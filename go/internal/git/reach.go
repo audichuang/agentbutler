@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -69,6 +70,105 @@ var (
 	WatchAfter = 2 * time.Second
 )
 
+// quietSSH keeps ssh from asking anything.
+func quietSSH() []string {
+	if os.Getenv("GIT_SSH_COMMAND") != "" || os.Getenv("GIT_SSH") != "" {
+		return nil
+	}
+	return []string{"GIT_SSH_COMMAND=ssh -o BatchMode=yes -o StrictHostKeyChecking=yes"}
+}
+
+// ErrTooSlow is a Download that was not done within DownloadTimeout.
+var ErrTooSlow = errors.New("operation timed out")
+
+// DownloadTimeout bounds Download: what aghub gives a fetch of its own.
+var DownloadTimeout = 30 * time.Second
+
+// Download is nil when a real download through git gets through to one of the
+// addresses. Listing refs, as Reach does, can work where every pack breaks. It
+// fetches ref (nil = the default branch) shallow and bare, as GitShallow does, and
+// throws it away. A connection under 1000 bytes a second for 15 s counts as a
+// stall, which git reports as a failed RPC; one that is only slow ends in
+// ErrTooSlow. The error is the first address's; KindTempDirFailed when this
+// machine, not the network, is what failed.
+func Download(ctx context.Context, ref *string, addresses ...string) error {
+	var first error
+	for _, address := range addresses {
+		err := download(ctx, ref, address)
+		if err == nil {
+			return nil
+		}
+		first = cmp.Or(first, err)
+	}
+	return first
+}
+
+func download(ctx context.Context, ref *string, address string) error {
+	dir, err := tempDir()
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	ctx, cancel := context.WithTimeout(ctx, DownloadTimeout)
+	defer cancel()
+	r := remoteFor(address)
+	r.env = append(append(r.env, quietSSH()...), "GIT_HTTP_LOW_SPEED_LIMIT=1000", "GIT_HTTP_LOW_SPEED_TIME=15")
+	// By fetch, not "clone --no-tags", which git 2.8 to 2.13 refuses.
+	full := "HEAD"
+	if ref != nil {
+		full, err = findRemoteRef(ctx, r, *ref, true)
+	}
+	if err == nil {
+		err = fetchDetached(ctx, r, full, dir, plumbing)
+	}
+	if err == nil {
+		return nil
+	}
+	// Asked too, as git has removed its files and the disk may have room again.
+	if full := noRoom(); full != "" || DiskFull(err) {
+		return &Error{Kind: KindTempDirFailed, Msg: err.Error() + full}
+	}
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return ErrTooSlow
+	}
+	return err
+}
+
+// HideHome writes ~ for the user's home directory, which git names in errors
+// about its own files, with either slash.
+func HideHome(text string) string {
+	home, err := os.UserHomeDir()
+	if err != nil || len(home) < 2 {
+		return text
+	}
+	slashed := filepath.ToSlash(home)
+	return strings.NewReplacer(home, "~", slashed, "~", strings.ReplaceAll(slashed, "/", `\`), "~").Replace(text)
+}
+
+// Reason is the line of err, git's, that says why, without credentials.
+func Reason(err error) string {
+	if strings.Contains(err.Error(), "executable file not found") {
+		return ErrNoGit.Error()
+	}
+	message := err.Error()
+	var e *Error
+	if errors.As(err, &e) {
+		message = strings.TrimPrefix(e.Msg, "Fetch failed: ")
+	}
+	// git's own output leads with progress lines and temp paths.
+	lines := strings.Split(strings.TrimSpace(message), "\n")
+	reason := lines[len(lines)-1]
+	// A broken download says why above "fatal: early EOF" and the like, and
+	// "error: " is how an older git refuses an option, above its usage text.
+	for _, prefix := range []string{"error: RPC failed", "fatal: ", "error: unknown option"} {
+		if i := slices.IndexFunc(lines, func(line string) bool { return strings.HasPrefix(line, prefix) }); i >= 0 {
+			reason = lines[i]
+			break
+		}
+	}
+	return HideHome(RedactURLUserinfo(strings.TrimSpace(reason)))
+}
+
 // Reach lists the refs of each address at once and returns nil as soon as one
 // answers, or when a failure is not the network's.
 //
@@ -84,10 +184,7 @@ func Reach(ctx context.Context, patient bool, addresses ...string) error {
 	if _, err := exec.LookPath("git"); err != nil && !errors.Is(err, exec.ErrDot) {
 		return ErrNoGit
 	}
-	var env []string
-	if os.Getenv("GIT_SSH_COMMAND") == "" && os.Getenv("GIT_SSH") == "" {
-		env = []string{"GIT_SSH_COMMAND=ssh -o BatchMode=yes -o StrictHostKeyChecking=yes"}
-	}
+	env := quietSSH()
 	type answer struct {
 		i   int
 		err error

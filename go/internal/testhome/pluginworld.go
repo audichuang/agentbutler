@@ -31,7 +31,7 @@ type PluginWorld struct {
 }
 
 // NewPluginWorld puts the two programs alone on PATH. git is "ok", "fail",
-// "hang", "slow" (answers late), "slow once" (hangs the first time it is asked
+// "no pack" (see fakeGit), "gone", "hang", "slow" (answers late), "slow once" (hangs the first time it is asked
 // about a repository) or "none" (not installed).
 func NewPluginWorld(t *testing.T, git string) *PluginWorld {
 	t.Helper()
@@ -245,12 +245,39 @@ func fakeGit(dir, mode string) {
 		if !strings.Contains(string(asked), line+"\n") {
 			time.Sleep(time.Minute)
 		}
+	// Refs are listed, the download breaks; "gone" says the repository is
+	// missing, "pack:" whatever follows, and "pack sleeps" never ends.
+	default:
+		if said, ok := downloadFailure(mode); ok && !strings.Contains(line, " ls-remote ") && !strings.Contains(line, " init ") {
+			if said == "sleep" {
+				time.Sleep(time.Minute)
+			}
+			fmt.Fprintln(os.Stderr, said)
+			os.Exit(128)
+		}
 	case "fail":
 		fmt.Fprintln(os.Stderr, "fatal: unable to access 'https://github.com/': Failed to connect to github.com port 443")
 		os.Exit(128)
 	}
 	fmt.Println(strings.Repeat("1", 40) + "\tHEAD")
 	os.Exit(0)
+}
+
+// downloadFailure is what git says of a download in mode, false for a mode
+// whose downloads are not what fails.
+func downloadFailure(mode string) (string, bool) {
+	if said, ok := strings.CutPrefix(mode, "pack:"); ok {
+		return said, true
+	}
+	switch mode {
+	case "no pack":
+		return "error: RPC failed; curl 56 Recv failure: Connection reset by peer\nfatal: early EOF", true
+	case "gone":
+		return "fatal: repository 'https://github.com/acme/market.git/' not found", true
+	case "pack sleeps":
+		return "sleep", true
+	}
+	return "", false
 }
 
 func die(format string, args ...any) {
