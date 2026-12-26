@@ -7,14 +7,15 @@ package plugins
 // same name changes source, and reads a directory marketplace without git.
 //
 // It never changes the source back, so a marketplace becomes a copy only when git
-// is missing, or failed for claude and once more for us, or hung for a patient
-// git.Reach.
+// is missing, or failed for claude and once more for us (git.Reach, or the
+// git.Download after it), or hung for a patient git.Reach.
 
 import (
 	"cmp"
 	"context"
 	"errors"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -105,6 +106,43 @@ func reach(ctx context.Context, r repo) error {
 	return git.Reach(ctx, !sure, r.source().URL, "git@github.com:"+r.Slug+".git")
 }
 
+// through is why claude cannot get r through git: reach, and then a real
+// download, as a git that lists the refs may still break every pack. Only a
+// broken pack counts there: every other failure of the download is nil, which
+// keeps claude's own answer.
+func through(ctx context.Context, r repo) error {
+	if err := reach(ctx, r); err != nil {
+		return err
+	}
+	var ref *string
+	if r.Ref != "" && !git.ClassifyRef(&r.Ref).Pinned {
+		ref = &r.Ref
+	}
+	url := r.source().URL
+	err := git.Download(ctx, ref, url, "git@github.com:"+r.Slug+".git")
+	if err == nil || ctx.Err() != nil || !packBroke(url, err) {
+		return nil
+	}
+	return errors.New(git.Reason(err))
+}
+
+var rpcStatus = regexp.MustCompile(`RPC failed;.*?HTTP (?:code = )?(\d{3})`)
+
+// packBroke reports positive evidence in err, git.Download's, that the network
+// broke the transfer of the pack: git's RPC failed, and not by an answer that a
+// server gives (5xx, 429, 401) or by this machine or git's own checks. A copy is
+// never turned back, so anything else does not count.
+func packBroke(url string, err error) bool {
+	var local *git.Error
+	text := err.Error()
+	if errors.As(err, &local) && local.Kind == git.KindTempDirFailed || !strings.Contains(text, "RPC failed") ||
+		strings.Contains(text, "fsck error") || !git.Obstructed(url, err, nil) {
+		return false
+	}
+	status := rpcStatus.FindStringSubmatch(text)
+	return status == nil || slices.Contains([]string{"200", "403", "407"}, status[1])
+}
+
 // hangs is why git cannot reach r when it hangs. What reach found some minutes
 // ago will do unless ask is set.
 func hangs(ctx context.Context, r repo, ask bool) error {
@@ -152,7 +190,7 @@ func throughGit(ctx context.Context, cli *CLI, r repo, step func(*CLI) error) (w
 	if !blamesGit(err) {
 		return nil, err
 	}
-	return reach(git.Life(), r), err
+	return through(git.Life(), r), err
 }
 
 // blamesGit reports that claude failed on something it needs git for; whether git
@@ -328,7 +366,7 @@ func (in *Installer) refreshAll(cli *CLI, req Request) (Result, error) {
 		converted := false
 		for _, name := range zips {
 			if !hung && name != zips[0] {
-				why = reach(git.Life(), repoOf(name))
+				why = through(git.Life(), repoOf(name))
 			}
 			if why != nil {
 				refresh(name, markets, why)

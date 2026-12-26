@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/audichuang/aghub/go/internal/git"
@@ -54,18 +53,11 @@ func networkError(detail string) error { return &FetchError{Detail: detail} }
 
 var errDiskFull = &FetchError{Detail: "the disk is full", DiskFull: true}
 
-// diskFull reads the words, because git's own errors are only text.
-func diskFull(err error) bool {
-	text := strings.ToLower(err.Error())
-	return errors.Is(err, syscall.ENOSPC) || strings.Contains(text, "no space left on device") ||
-		strings.Contains(text, "not enough space on the disk") || strings.Contains(text, "out of diskspace")
-}
-
 // git quotes the URL and temp directory in its errors.
 var quotedByGit = regexp.MustCompile(`'[^']*'`)
 
 func mapGitError(err error) error {
-	if diskFull(err) {
+	if git.DiskFull(err) {
 		return errDiskFull
 	}
 	var archive *git.ArchiveError
@@ -131,6 +123,9 @@ type Repository struct {
 	// stood in for git, else what no route got through to. It may be called
 	// from more than one goroutine.
 	Observe func(*git.Blocked)
+	// Broke, when set, hears the clone URL of each source whose ZIP stood in for
+	// git, and git's reason. It may be called from more than one goroutine.
+	Broke func(url, reason string)
 	// ByHand is for the error that no route got through.
 	ByHand ByHand
 	failed *sync.Map // see Repositories: route and host -> error
@@ -139,6 +134,12 @@ type Repository struct {
 func (r *Repository) observe(blocked *git.Blocked) {
 	if r.Observe != nil {
 		r.Observe(blocked)
+	}
+}
+
+func (r *Repository) stoodIn(source git.SourceRef, gitErr error) {
+	if r.Broke != nil {
+		r.Broke(source.URL, git.Reason(gitErr))
 	}
 }
 
@@ -730,7 +731,7 @@ func (r *Repository) Branches(sr SourceRef, token string) ([]string, error) {
 	case err != nil:
 		return nil, mapGitError(gitErr) // no ZIP would answer this
 	case gitErr != nil:
-		r.Log.Warnf("git cannot list the branches here (%s): only the default one is offered", gitReason(gitErr))
+		r.Log.Warnf("git cannot list the branches here (%s): only the default one is offered", git.Reason(gitErr))
 	}
 	return branches, nil
 }
