@@ -192,7 +192,7 @@ func init() {
 	if err := os.WriteFile(filepath.Join(full, "aghub.log"), []byte(settingsLog), 0o644); err != nil {
 		log.Fatal(err)
 	}
-	host := settingsHost{logDir: full, schedule: settings.Schedule{CLIPath: "/usr/local/bin/aghub-cli"}}
+	host := settingsHost{logDir: full, schedule: settings.Schedule{CLIPath: "/usr/local/bin/agentbutler"}}
 	settings.Default = host
 	on := func(h settingsHost, seed ...func(*store.Store) error) func(*store.Store) error {
 		return func(s *store.Store) error {

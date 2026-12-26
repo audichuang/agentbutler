@@ -45,10 +45,10 @@ func record(t *testing.T, goos string) *recorded {
 	return r
 }
 
-// cliAt is a file that stands for aghub-cli.
+// cliAt is a file that stands for agentbutler.
 func cliAt(t *testing.T, dir string) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), dir, "aghub-cli")
+	path := filepath.Join(t.TempDir(), dir, "agentbutler")
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +228,7 @@ func TestResolveCLI(t *testing.T) {
 	if got, err := ResolveCLI(cli); got != cli || err != nil {
 		t.Errorf("%q, %v", got, err)
 	}
-	for path, want := range map[string]string{"bin/aghub-cli": "absolute", filepath.Dir(cli): "not found", cli + "x": "not found"} {
+	for path, want := range map[string]string{"bin/agentbutler": "absolute", filepath.Dir(cli): "not found", cli + "x": "not found"} {
 		if _, err := ResolveCLI(path); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v", path, err)
 		}
@@ -342,7 +342,7 @@ func TestSystemdTimer(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 	// The unit the Tauri build wrote.
-	if got := firstWord(`'/opt/it'\''s here/aghub-cli' 'check'`); got != "/opt/it's here/aghub-cli" {
+	if got := firstWord(`'/opt/it'\''s here/agentbutler' 'check'`); got != "/opt/it's here/agentbutler" {
 		t.Errorf("%q", got)
 	}
 	if got := firstWord(systemdWord(cli, false) + " x"); got != cli {

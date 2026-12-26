@@ -50,7 +50,7 @@ func (v *view) schedule() {
 		missing := r.read && cli == ""
 		gone := r.status.Gone
 		// A job that no longer runs shows as off while switching it on can repair
-		// it, and as on, to be removed, when there is no aghub-cli to repair it with.
+		// it, and as on, to be removed, when there is no agentbutler to repair it with.
 		repairable := gone != "" && (r.status.CLIPath != "" || r.stored != "" && r.stored != gone)
 		description := t.T("skillCheckScheduleDescription")
 		if missing {
@@ -100,7 +100,7 @@ func (v *view) schedule() {
 				on := ui.NewSignal(r.status.Enabled && !repairable)
 				toggle := kit.Switch(on, "").Label(t.T("skillCheckScheduleHeading"))
 				toggle.Disabled(func() bool {
-					// A job without its aghub-cli can still be switched off.
+					// A job without its agentbutler can still be switched off.
 					return !r.read || r.status.Unavailable || missing && !r.status.Enabled || toggling.Get() || saving.Get()
 				})
 				toggle.OnChange(func() {
@@ -138,7 +138,7 @@ func (v *view) schedule() {
 	})
 }
 
-// cliPath is the field for the path of an aghub-cli that PATH does not have.
+// cliPath is the field for the path of an agentbutler that PATH does not have.
 func (v *view) cliPath(q *page.Query[Schedule], kept string, status Schedule, draft, stored *ui.Signal[string], saving *ui.Signal[bool]) {
 	t := v.e.T
 	blank := func() bool { return strings.TrimSpace(draft.Get()) == "" }

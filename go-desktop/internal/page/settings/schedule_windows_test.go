@@ -90,7 +90,7 @@ func TestRealSchedule(t *testing.T) {
 		_, _ = schtasks("/Delete", "/TN", task, "/F")
 		_ = os.RemoveAll(root)
 	})
-	cli := put(t, built, filepath.Join(root, "工具 & 100% 測試", "aghub-cli.exe"))
+	cli := put(t, built, filepath.Join(root, "工具 & 100% 測試", "agentbutler.exe"))
 	data := filepath.Join(root, "資料 & 50%")
 	sidecar := filepath.Join(data, "skill-check-last.json")
 	t.Setenv("AGHUB_DATA_DIR", data)
@@ -171,7 +171,7 @@ func TestRealSchedule(t *testing.T) {
 	set(false, "")
 	gone()
 
-	// The same, its aghub-cli gone since: repaired with the one on PATH.
+	// The same, its agentbutler gone since: repaired with the one on PATH.
 	if out, err := tauriCreate(cli, sidecar); err != nil {
 		t.Fatal(out)
 	}
@@ -191,7 +191,7 @@ func TestRealSchedule(t *testing.T) {
 
 	// Paths too long for the Tauri build's way of registering.
 	long := filepath.Join(root, strings.TrimSpace(strings.Repeat("long folder ", 8)))
-	cli = put(t, built, filepath.Join(long, "aghub-cli.exe"))
+	cli = put(t, built, filepath.Join(long, "agentbutler.exe"))
 	data = filepath.Join(long, "data")
 	sidecar = filepath.Join(data, "skill-check-last.json")
 	t.Setenv("AGHUB_DATA_DIR", data)

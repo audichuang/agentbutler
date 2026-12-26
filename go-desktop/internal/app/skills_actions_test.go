@@ -412,7 +412,7 @@ func TestMigrate(t *testing.T) {
 	a.quiet()
 	a.sees(zh.T("skillLayoutOutdatedRowHint", "count", 4))
 	a.press(zh.T("skillLayoutPreviewMigration"))
-	a.sees(zh.T("skillLayoutMigrateTitle"), "aghub-cli repair my-notes")
+	a.sees(zh.T("skillLayoutMigrateTitle"), "agentbutler repair my-notes")
 	// Unticking one sends the others by name.
 	a.press("docx")
 	a.sees(zh.T("skillLayoutApplyN", "count", 2))

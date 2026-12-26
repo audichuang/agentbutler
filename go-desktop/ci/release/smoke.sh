@@ -37,8 +37,8 @@ until_ok() { # <seconds> <command...>
 	done
 }
 
-programs='aghub-cli aghub-api'
-[ "${3:-}" != cli ] || programs=aghub-cli
+programs='agentbutler aghub-api'
+[ "${3:-}" != cli ] || programs=agentbutler
 for name in $programs; do
 	if [ $pack = zip ]; then
 		"$SYSTEMROOT/System32/tar.exe" -xf "$assets/$name-$triple.zip"
@@ -47,7 +47,7 @@ for name in $programs; do
 	fi
 	says "$name $version" "./$name$ext" --version
 done
-"./aghub-cli$ext" --help >/dev/null
+"./agentbutler$ext" --help >/dev/null
 [ "${3:-}" != cli ] || exit 0
 
 "./aghub-api$ext" --port 0 >api.log 2>&1 &

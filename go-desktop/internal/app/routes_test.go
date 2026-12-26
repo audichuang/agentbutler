@@ -39,11 +39,11 @@ func TestRoutes(t *testing.T) {
 	if m.Selected() != "docx" || !tt.HasText("anthropics/skills") {
 		t.Errorf("?skill= selected %q", m.Selected())
 	}
-	if err := tt.Click("aghub-cli"); err != nil {
+	if err := tt.Click("agentbutler"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
-	if m.Location() != "/skills?skill=aghub-cli" {
+	if m.Location() != "/skills?skill=agentbutler" {
 		t.Errorf("a selection is at %s", m.Location())
 	}
 }

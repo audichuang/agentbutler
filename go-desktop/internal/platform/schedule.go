@@ -2,7 +2,7 @@ package platform
 
 // The scheduled skill check, registered with the system under the very names,
 // arguments and time of the Tauri build (src-tauri/src/commands/skill_check.rs),
-// so an update from that build keeps one schedule. The job runs aghub-cli, never
+// so an update from that build keeps one schedule. The job runs agentbutler, never
 // this app, and only ever checks.
 
 import (
@@ -99,18 +99,18 @@ func (s Scheduler) Supported() bool {
 // ResolveCLI checks a path the user gave; "" asks PATH.
 func ResolveCLI(explicit string) (string, error) {
 	if explicit == "" {
-		path, err := exec.LookPath("aghub-cli")
+		path, err := exec.LookPath("agentbutler")
 		if err != nil {
-			return "", errors.New("aghub-cli not on PATH; install the CLI or set an explicit path")
+			return "", errors.New("agentbutler not on PATH; install the CLI or set an explicit path")
 		}
 		return path, nil
 	}
 	// The scheduler runs from a directory of its own.
 	if !filepath.IsAbs(explicit) {
-		return "", errors.New("the aghub-cli path must be absolute (the scheduler runs from a different directory)")
+		return "", errors.New("the agentbutler path must be absolute (the scheduler runs from a different directory)")
 	}
 	if !isFile(explicit) {
-		return "", fmt.Errorf("aghub-cli not found at %s", explicit)
+		return "", fmt.Errorf("agentbutler not found at %s", explicit)
 	}
 	return explicit, nil
 }

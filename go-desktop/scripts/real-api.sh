@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Runs a command beside two real aghub-api, one over seeded sample skills and
 # one over none, both in a temp home: $API and $EMPTY_API are their addresses.
-# Needs aghub-api and aghub-cli on PATH, and github.com to install the samples.
+# Needs aghub-api and agentbutler on PATH, and github.com to install the samples.
 #
 #   scripts/real-api.sh bash -c 'go run ./cmd/uishots -api "$API" -empty-api "$EMPTY_API" -outdated pdf -out /tmp/shots'
 set -euo pipefail
 
 api_bin=${AGHUB_API:-$(command -v aghub-api)}
-cli_bin=${AGHUB_CLI:-$(command -v aghub-cli)}
+cli_bin=${AGHUB_CLI:-$(command -v agentbutler)}
 tmp=$(mktemp -d)
 pids=()
 cleanup() {

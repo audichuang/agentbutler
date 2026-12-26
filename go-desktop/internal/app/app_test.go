@@ -133,14 +133,14 @@ func TestSkillsPage(t *testing.T) {
 	if m.Selected() != "pdf" {
 		t.Errorf("opens on %q, the React app on the first skill of the response", m.Selected())
 	}
-	if err := tt.Click("aghub-cli"); err != nil {
+	if err := tt.Click("agentbutler"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Advance(time.Second)
-	if m.Selected() != "aghub-cli" || !tt.HasText("/Users/demo/.codex/skills/aghub-cli") {
+	if m.Selected() != "agentbutler" || !tt.HasText("/Users/demo/.codex/skills/agentbutler") {
 		t.Errorf("click selected %q", m.Selected())
 	}
-	if err := tt.Focus("aghub-cli"); err != nil {
+	if err := tt.Focus("agentbutler"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Key(0, ui.KeyDown)

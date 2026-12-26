@@ -67,10 +67,10 @@
 		"already_installed": false
 	},
 	{
-		"name": "aghub-cli",
+		"name": "agentbutler",
 		"enabled": true,
-		"source_path": "/Users/demo/.claude/skills/aghub-cli/SKILL.md",
-		"description": "Installs, links, updates and diagnoses skills across coding agents via the aghub-cli binary.",
+		"source_path": "/Users/demo/.claude/skills/agentbutler/SKILL.md",
+		"description": "Installs, links, updates and diagnoses skills across coding agents via the agentbutler binary.",
 		"author": null,
 		"version": null,
 		"tools": [],
@@ -80,10 +80,10 @@
 		"already_installed": false
 	},
 	{
-		"name": "aghub-cli",
+		"name": "agentbutler",
 		"enabled": true,
-		"source_path": "/Users/demo/.codex/skills/aghub-cli/SKILL.md",
-		"description": "Installs, links, updates and diagnoses skills across coding agents via the aghub-cli binary.",
+		"source_path": "/Users/demo/.codex/skills/agentbutler/SKILL.md",
+		"description": "Installs, links, updates and diagnoses skills across coding agents via the agentbutler binary.",
 		"author": null,
 		"version": null,
 		"tools": [],

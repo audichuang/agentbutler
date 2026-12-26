@@ -65,7 +65,7 @@ func TestMain(m *testing.M) {
 	actAsEditor()
 	actAsClaude()
 	// The test binary under this name is the Go CLI.
-	if strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe") == "aghub-cli" {
+	if strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe") == "agentbutler" {
 		servertest.RunCLI()
 	}
 	flag.Parse()
@@ -91,7 +91,7 @@ func machine(temp string) {
 		exe = ".exe"
 	}
 	bin := filepath.Join(home, "bin")
-	cli = filepath.Join(bin, "aghub-cli"+exe)
+	cli = filepath.Join(bin, "agentbutler"+exe)
 	for _, dir := range []string{bin, filepath.Join(home, ".claude"), filepath.Join(home, ".codex")} {
 		check(os.MkdirAll(dir, 0o755))
 	}
@@ -363,7 +363,7 @@ func (w *window) aghub(dir string, args ...string) string {
 		if errors.As(err, &exit) {
 			err = fmt.Errorf("%w: %s", err, exit.Stderr)
 		}
-		w.t.Fatalf("aghub-cli %v: %v\n%s", args, err, out)
+		w.t.Fatalf("agentbutler %v: %v\n%s", args, err, out)
 	}
 	return string(out)
 }
@@ -391,7 +391,7 @@ func (w *window) listed(kind, agent string, scope ...string) []string {
 func (w *window) has(kind, agent, name string, want bool, scope ...string) {
 	w.t.Helper()
 	if got := w.listed(kind, agent, scope...); slices.Contains(got, name) != want {
-		w.t.Errorf("aghub-cli get %s -a %s = %q; has %s: want %v", kind, agent, got, name, want)
+		w.t.Errorf("agentbutler get %s -a %s = %q; has %s: want %v", kind, agent, got, name, want)
 	}
 }
 
@@ -612,7 +612,7 @@ func TestMcpServers(t *testing.T) {
 	})
 	for _, agent := range []string{"claude", "codex"} {
 		if got := w.aghub(home, "-g", "-a", agent, "get", "mcps", "--json"); !strings.Contains(got, "docs-server-2") {
-			t.Errorf("aghub-cli get mcps -a %s = %s", agent, got)
+			t.Errorf("agentbutler get mcps -a %s = %s", agent, got)
 		}
 	}
 
@@ -653,7 +653,7 @@ func TestSubAgents(t *testing.T) {
 	})
 	for _, agent := range []string{"claude", "codex"} {
 		if got := w.aghub(home, "-g", "-a", agent, "get", "sub-agents", "--json"); !strings.Contains(got, "whole branch") {
-			t.Errorf("aghub-cli get sub-agents -a %s = %s", agent, got)
+			t.Errorf("agentbutler get sub-agents -a %s = %s", agent, got)
 		}
 	}
 

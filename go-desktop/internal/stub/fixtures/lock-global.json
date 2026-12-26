@@ -39,11 +39,11 @@
 			"pluginName": null
 		},
 		{
-			"name": "aghub-cli",
+			"name": "agentbutler",
 			"source": "audichuang/aghub",
 			"sourceType": "github",
 			"sourceUrl": "https://github.com/audichuang/aghub.git",
-			"skillPath": "skills/aghub-cli/SKILL.md",
+			"skillPath": "skills/agentbutler/SKILL.md",
 			"skillFolderHash": "",
 			"contentHash": "78826c787070f81248968ca6d092509cb8cab486",
 			"installedAt": "2026-10-02T08:00:00.000Z",

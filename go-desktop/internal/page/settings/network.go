@@ -1,6 +1,6 @@
 package settings
 
-// The network check: "aghub-cli doctor --network" in the window (native app only).
+// The network check: "agentbutler doctor --network" in the window (native app only).
 
 import (
 	"context"

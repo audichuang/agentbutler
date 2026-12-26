@@ -279,7 +279,7 @@ func (s *Store) SkillTags() (logic.SkillTags, error) {
 
 func (s *Store) SetSkillTags(tags logic.SkillTags) error { return s.Set("skillTags", tags) }
 
-// AghubCLIPath is "" to find aghub-cli on PATH.
+// AghubCLIPath is "" to find agentbutler on PATH.
 func (s *Store) AghubCLIPath() (string, error) { return read(s, "aghubCliPath", "") }
 
 func (s *Store) SetAghubCLIPath(path string) error {

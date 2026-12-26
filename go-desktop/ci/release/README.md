@@ -32,7 +32,7 @@ cd go-desktop && go run ./ci/release/check -version 2.45.0 -dir /tmp/set
       不要再用 `tauri-action`：它會自己寫 `latest.json`。
     - `verify-ci` 現在只看 `ci.yml`；要一併要求 `go.yml` 與 `go-desktop.yml`，它們有路徑過濾，那個 commit 沒跑過就要手動跑。
 4. 改 `scripts/verify-release.sh`：拿掉 MSI 那一項，並對下載的 draft 跑 `check/`。其他名稱與三個必要的鍵不變。
-5. 改 `release.yml` 的 tap 步驟：`Formula/aghub-cli.rb` 的 `on_linux` 可加 `aghub-cli-aarch64-unknown-linux-gnu.tar.gz`；`Casks/aghub.rb` 加
+5. 改 `release.yml` 的 tap 步驟：`Formula/aghub-cli.rb` 留給 2.x（命令列工具改名 `agentbutler`，要另寫 formula）；`Casks/aghub.rb` 加
    `depends_on macos: ">= :ventura"`，否則舊系統會裝到打不開的 App。檔名、`app "aghub.app"` 不變。
 6. 同一個 PR 改 `.agents/skills/releasing-aghub`、README 的系統需求，並拿掉 `ci.yml` 替發布暖快取的 job。`crates/desktop/src-tauri/tauri.conf.json`
    要留著：公鑰、更新網址與圖示都從那裡讀。
@@ -52,8 +52,7 @@ cd go-desktop && go run ./ci/release/check -version 2.45.0 -dir /tmp/set
 | `aghub_2.44.3_amd64.deb`                                                                                   | App 內更新跑 `dpkg -i`。有 GTK 4.14（Ubuntu 24.04、Debian 13 起）就換好；沒有時 dpkg 拒絕、舊版原封不動，`apt install ./檔案` 會補上 GTK，太舊的系統補不了 |
 | `aghub-2.44.3-1.x86_64.rpm`                                                                                | 同上，`rpm -U` 拒絕時用 `dnf install ./檔案`                                                                                                               |
 | `aghub_2.44.3_amd64.AppImage`、`aghub-linux.AppImage`                                                      | App 內更新直接換掉檔案。**沒有 GTK 4.14 的系統，換完就打不開**，要自己抓回舊版                                                                             |
-| `aghub-cli-aarch64-apple-darwin.tar.gz`、`-x86_64-unknown-linux-gnu.tar.gz`、`-x86_64-pc-windows-msvc.zip` | 沒有自動更新；同名的新檔，裡面一樣只有一個執行檔。多了 Linux arm64 與 Windows arm64                                                                        |
-| `brew install audichuang/tap/aghub-cli`                                                                    | `brew upgrade`                                                                                                                                             |
+| `aghub-cli-aarch64-apple-darwin.tar.gz`、`-x86_64-unknown-linux-gnu.tar.gz`、`-x86_64-pc-windows-msvc.zip` | 沒有自動更新。命令列工具改名 `agentbutler`，檔名是 `agentbutler-<target>`；舊的 `aghub-cli`（含 `brew` 裝的）留著、可並存                                  |
 | 遠端機器上的 `aghub-api`（桌面版裝的，或 `aghub-api-x86_64-unknown-linux-gnu.tar.gz`）                     | 新桌面版連上時說版本不符，按重新部署就換新。還沒更新的 2.44.3 桌面版照舊抓 v2.44.3 的 `.deb`，所以舊的 release 不能刪                                      |
 
 Linux 使用者換到 Go 版之後，App 內更新就停了（Go 版的更新器只有 macOS 與 Windows），之後要手動下載或用套件管理。

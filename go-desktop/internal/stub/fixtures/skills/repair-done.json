@@ -46,7 +46,7 @@
 			"shape": null,
 			"outcome": "refused",
 			"reason": "兩份內容不同，無法判斷哪一份是正本",
-			"fix": "aghub-cli repair my-notes --from /Users/demo/.claude/skills/my-notes",
+			"fix": "agentbutler repair my-notes --from /Users/demo/.claude/skills/my-notes",
 			"master": "/Users/demo/.aghub/my-notes",
 			"referrers": [],
 			"unlinked": [],

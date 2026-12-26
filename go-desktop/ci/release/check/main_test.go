@@ -197,8 +197,8 @@ func TestCheck(t *testing.T) {
 		dmg    = "aghub_2.45.0_aarch64.dmg"
 		setup  = "aghub_2.45.0_x64-setup.exe"
 		bundle = "aghub_aarch64.app.tar.gz"
-		cliX64 = "aghub-cli-x86_64-unknown-linux-gnu.tar.gz"
-		cliArm = "aghub-cli-aarch64-unknown-linux-gnu.tar.gz"
+		cliX64 = "agentbutler-x86_64-unknown-linux-gnu.tar.gz"
+		cliArm = "agentbutler-aarch64-unknown-linux-gnu.tar.gz"
 		apiWin = "aghub-api-aarch64-pc-windows-msvc.zip"
 	)
 	type set = map[string][]byte
@@ -220,24 +220,24 @@ func TestCheck(t *testing.T) {
 		"a setup cut short":             {cut(setup), []string{setup + ": "}},
 		"an empty file":                 {func(s set) { s[setup] = nil }, []string{setup + ": 0 bytes", "is not a whole .exe file"}},
 		"a web page for a package":      {func(s set) { s["aghub_2.45.0_amd64.deb"] = []byte("<html>") }, []string{"is not a whole .deb file"}},
-		"the program of another CPU":    {func(s set) { s[cliX64] = s[cliArm] }, []string{cliX64 + ": aghub-cli is " + cli + " for linux/arm64, not"}},
-		"the program of another system": {func(s set) { s[cliArm] = s["aghub-cli-aarch64-apple-darwin.tar.gz"] }, []string{"for darwin/arm64, not"}},
+		"the program of another CPU":    {func(s set) { s[cliX64] = s[cliArm] }, []string{cliX64 + ": agentbutler is " + cli + " for linux/arm64, not"}},
+		"the program of another system": {func(s set) { s[cliArm] = s["agentbutler-aarch64-apple-darwin.tar.gz"] }, []string{"for darwin/arm64, not"}},
 		"an app of another CPU": {func(s set) {
 			a := byName[dmg]
 			a.goarch = "amd64"
 			s[dmg] = pack(t, dmg, set{a.path: program(a, version)})
 		}, []string{dmg + ": aghub.app/Contents/MacOS/aghub is " + app + " for darwin/amd64, not", "aghub_mac_arm.dmg: is not the same file"}},
-		"the other program": {func(s set) { s[cliX64] = s["aghub-api-x86_64-unknown-linux-gnu.tar.gz"] }, []string{cliX64 + ": aghub-cli is not in it"}},
+		"the other program": {func(s set) { s[cliX64] = s["aghub-api-x86_64-unknown-linux-gnu.tar.gz"] }, []string{cliX64 + ": agentbutler is not in it"}},
 		"the other program under its name": {func(s set) {
 			a := byName["aghub-api-x86_64-unknown-linux-gnu.tar.gz"]
-			s[cliX64] = pack(t, cliX64, set{"aghub-cli": program(a, version)})
-		}, []string{"aghub-cli is " + api}},
+			s[cliX64] = pack(t, cliX64, set{"agentbutler": program(a, version)})
+		}, []string{"agentbutler is " + api}},
 		"something beside the program": {func(s set) {
-			s[cliX64] = pack(t, cliX64, set{"aghub-cli": program(byName[cliX64], version), "README": nil})
-		}, []string{cliX64 + ": more than aghub-cli is in it"}},
+			s[cliX64] = pack(t, cliX64, set{"agentbutler": program(byName[cliX64], version), "README": nil})
+		}, []string{cliX64 + ": more than agentbutler is in it"}},
 		"the program of another version": {func(s set) {
-			s[cliX64] = pack(t, cliX64, set{"aghub-cli": program(byName[cliX64], "2.44.9")})
-		}, []string{cliX64 + `: aghub-cli has no "2.45.0" in it`}},
+			s[cliX64] = pack(t, cliX64, set{"agentbutler": program(byName[cliX64], "2.44.9")})
+		}, []string{cliX64 + `: agentbutler has no "2.45.0" in it`}},
 		"a new file under the old signature": {func(s set) {
 			s[bundle] = pack(t, bundle, set{byName[bundle].path: program(byName[bundle], version), "x": nil})
 		},
