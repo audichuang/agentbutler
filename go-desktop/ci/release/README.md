@@ -1,5 +1,8 @@
 # 發布 Go 版
 
+> 本 repo 只用 `release-cli.yml` 發布 CLI；桌面版還沒發布。下面提到的 `release.yml`、`scripts/`、`.agents/skills/` 與 `ci.yml` 都在 audichuang/aghub；
+> 已安裝的 App 仍向那裡的 release 查更新（`shipped/updater.json`），桌面版發布前要先決定更新檔怎麼送到那裡。
+
 現在發布的仍是 Rust 版（`release.yml`）。`go-release.yml` 只把一個 commit 變成發布需要的整組檔案並驗證，留在 workflow 的 artifact `release-assets`，
 不建 tag、release 或 draft，也沒有那個權限。
 
