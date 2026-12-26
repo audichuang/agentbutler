@@ -11,8 +11,14 @@
 
 ## 下載與執行
 
-下面的指令固定下載 0.1.0。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
+除了 Homebrew，下面的指令固定下載 0.1.0。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
 需要系統的 `git`（連不到時會改用網頁下載 ZIP）。
+
+### Homebrew（macOS 與 Linux）
+
+```sh
+brew install audichuang/tap/agentbutler
+```
 
 ### Windows（PowerShell 5.1 以上）
 

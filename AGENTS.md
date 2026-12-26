@@ -57,5 +57,6 @@ go/ci/lint.sh` is CI's lint job.
   branch and a pull request to `main` (`Closes #N`), merged when CI is green and
   the user has approved.
 - A tag `v*` releases the CLI (`release-cli.yml`): only on a commit of `main`,
-  and only when the user asks.
+  and only when the user asks. Then set the version and the four checksums in
+  `Formula/agentbutler.rb` of audichuang/homebrew-tap: no workflow does it.
 - `scripts/sync-aghub.sh` merges later work on the Go code of audichuang/aghub.
