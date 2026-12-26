@@ -7,7 +7,8 @@ name: Go desktop upgrade
 
 on:
     push:
-        paths:
+        branches: ["main"]
+        paths: &paths
             - ".github/workflows/go-desktop-upgrade.yml"
             - "go-desktop/ci/release/**"
             - "go-desktop/ci/upgrade/**"
@@ -16,6 +17,12 @@ on:
             - "go-desktop/internal/platform/login_*.go"
             - "go-desktop/internal/store/webview*.go"
             - "go-desktop/go.mod"
+            - "go-desktop/shipped/**"
+            - "go/ci/rust.pin"
+            - "go/ci/rust-repo.sh"
+    pull_request:
+        branches: ["main"]
+        paths: *paths
     workflow_dispatch:
     # go-release.yml, with the files of its own run: they are the second version
     # then, signed again with the key the old app of this test trusts.
@@ -85,7 +92,7 @@ jobs:
               uses: actions/cache/restore@v6
               with:
                   path: old
-                  key: old-app-${{ matrix.os }}-${{ hashFiles('crates/**', 'Cargo.lock', 'go-desktop/ci/upgrade/build-old.sh', 'go-desktop/ci/upgrade/inject.mjs', 'go-desktop/ci/upgrade/driver.js') }}
+                  key: old-app-${{ matrix.os }}-${{ hashFiles('go/ci/rust.pin', 'go-desktop/ci/upgrade/build-old.sh', 'go-desktop/ci/upgrade/inject.mjs', 'go-desktop/ci/upgrade/driver.js') }}
             - uses: dtolnay/rust-toolchain@stable
               if: steps.old.outputs.cache-hit != 'true'
             - name: Build the old app

@@ -1,50 +1,9 @@
-# Dependencies
+# What oxfmt leaves alone.
 node_modules/
-target/
 dist/
-
-# Lock files
-*.lock
-Cargo.lock
-package-lock.json
-yarn.lock
-pnpm-lock.yaml
-
-# Generated files
-*.min.js
-*.min.css
-coverage/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Claude Code scratch worktrees (transient checkouts of other branches — never
-# lint them; they carry their own branch's files, including byte-exact fixtures).
-.claude/worktrees/
-
-# Session history scratch (git-ignored already; listed here too so the
-# format gate never depends on .gitignore being read).
-.remember/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Byte-exact skill test fixtures (hash-parity golden + npx-interop locks).
-# These are hashed/compared verbatim; reformatting them breaks the golden tests.
-crates/skill/tests/fixtures/
+# The Rust build, checked out by go/ci/rust-repo.sh
+rust/
+# Compared byte for byte
 go/internal/*/testdata/
-
-# Tauri
-crates/desktop/src-tauri/gen/
-crates/desktop/src-tauri/target/
-crates/desktop/src-tauri/binaries/
-
-# Logs
 *.log
-
-# Cargo manifests keep their own style; the formatter never owned TOML.
 *.toml

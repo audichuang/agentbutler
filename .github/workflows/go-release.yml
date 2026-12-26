@@ -12,6 +12,7 @@ on:
         paths:
             - ".github/workflows/go-release.yml"
             - "go-desktop/ci/release/**"
+            - "go-desktop/shipped/**"
             - "go/ci/build.sh"
             - "go/ci/pack.sh"
             - "go/ci/overlay/**"
