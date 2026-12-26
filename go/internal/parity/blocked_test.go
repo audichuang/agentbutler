@@ -228,6 +228,15 @@ func TestBlockedNetworks(t *testing.T) {
 		expect(t, succeed(s, "doctor --network"), "doctor", "git downloads work")
 	})
 
+	// The quota shown is the one a download uses, wherever its token comes from.
+	t.Run("doctor, signed in", func(t *testing.T) {
+		s := g.sandbox(t, base, "g", network{git: "works"})
+		defer s.wipe()
+		expect(t, succeed(s, "doctor --network"), "doctor", " 0 requests left this hour")
+		s.Vars["GIT_PASSWORD"] = "ghp_x"
+		expect(t, succeed(s, "doctor --network"), "doctor", " 4000 requests left this hour")
+	})
+
 	// Only slow is not broken, and doctor says which.
 	t.Run("doctor, git is slow", func(t *testing.T) {
 		s := g.sandbox(t, base, "g", network{git: "works", policy: policy{block: apiBlocked, pack: "trickle"}})

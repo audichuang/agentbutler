@@ -53,6 +53,27 @@ type syncOptions struct {
 	consent             func(skills.Mutation) skills.Mutation
 }
 
+// updateFrom is Mutation.UpdateFrom: "" when apply-update would read the same.
+func (o syncOptions) updateFrom(source string) string {
+	if o.ref == nil && o.archive == nil {
+		return ""
+	}
+	safe := func(value, placeholder string) string {
+		if skills.PasteSafe.MatchString(value) {
+			return value
+		}
+		return placeholder
+	}
+	out := safe(source, "<SOURCE>")
+	if o.archive != nil {
+		out += " --archive <file.zip>"
+	}
+	if o.ref != nil {
+		out += " --ref " + safe(*o.ref, "<REF>")
+	}
+	return out
+}
+
 func syncRun(c *Context, cmd *cobra.Command, source string) error {
 	flags := cmd.Flags()
 	o := syncOptions{source: strings.TrimSpace(source), ref: flagValue(cmd, "ref"), archive: flagValue(cmd, "archive"),
@@ -164,6 +185,7 @@ func syncSource(c *Context, o syncOptions) error {
 		skills.Recover(m.Scope)
 	}
 	shown := git.RedactSourceCredentials(o.source)
+	m.UpdateFrom = o.updateFrom(shown)
 	deps := updateDeps(c)
 	deps.ByHand.Action, deps.ByHand.Flags = update.ImportAction(o.install, o.update, o.names), update.ImportFlags(o.do, m)
 	if o.archive != nil {
@@ -335,7 +357,7 @@ func applySyncUpdate(deps update.Deps, m skills.Mutation, plan *update.Plan, d u
 		return
 	}
 	if why, kept := keptEdits(err); kept && !alone {
-		row.Edited, row.Uncompared, row.Overwrite = true, why, skills.OverwriteCommand(d.Name, m.Scope)
+		row.Edited, row.Uncompared, row.Overwrite = true, why, m.OverwriteCommand(d.Name)
 		return
 	}
 	message, code := resyncRowError(d.Name, err)
@@ -450,7 +472,7 @@ func printSyncPreview(c *Context, m skills.Mutation, plan *update.Plan, actions 
 				}
 			}
 			if row.Error == nil && a.row.Edited && !m.OverwriteEdits {
-				row.Edited, row.Uncompared, row.Overwrite = true, a.row.Uncompared, skills.OverwriteCommand(a.row.Name, m.Scope)
+				row.Edited, row.Uncompared, row.Overwrite = true, a.row.Uncompared, m.OverwriteCommand(a.row.Name)
 				refused = refused || alone
 			}
 		}
