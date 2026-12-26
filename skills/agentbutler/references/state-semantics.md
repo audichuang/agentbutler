@@ -1,4 +1,4 @@
-# `aghub-cli` state semantics
+# `agentbutler` state semantics
 
 JSON shapes, the full value domains, the adoption guard, and the flags whose
 names mislead. Written against the 2.43 line. The call sites in `SKILL.md` say
@@ -68,7 +68,7 @@ in `-a` (>120 KB for `-a all` over a full global scope). Keep the roster tight
 and pipe when one skill matters:
 
 ```bash
-aghub-cli <SCOPE> -a <ROSTER> doctor --verify-links --json \
+agentbutler <SCOPE> -a <ROSTER> doctor --verify-links --json \
   | jq '.[] | select(.skill == "<NAME>")'
 ```
 
@@ -151,7 +151,7 @@ The distinctions that change what you do next:
   Confirm health with `doctor --verify-links`, not with this field.
 - `refused` is a DECISION: the next run repeats it. Its `fix` is a HINT, not
   something to paste blind — it can be prose, can carry `<source>` / `<agent>`
-  placeholders, and does not always spell the binary as `aghub-cli`.
+  placeholders, and does not always spell the binary as `agentbutler`.
 - `failed` is any per-skill error, not only an OS write failure, so it is not
   reliably transient either — read `reason`.
 - Exit code is 1 for either.
@@ -220,7 +220,7 @@ branch.
   `MANAGED_RESOURCE` (exit 1, nothing written) — the same code the HTTP
   API returns. For `enable`/`disable` this replaces the `UNSUPPORTED_OPERATION`
   they answer otherwise: the refusal order is not-found, then plugin-managed,
-  then unsupported. Manage it with `aghub-cli plugin`. When the plugin list
+  then unsupported. Manage it with `agentbutler plugin`. When the plugin list
   cannot be read (no `claude` CLI), the check is skipped and the command
   proceeds. An `--all-agents` (or exhaustive) `delete` refuses with
   `MANAGED_RESOURCE` when ANY copy it would sweep, not only the named agents'

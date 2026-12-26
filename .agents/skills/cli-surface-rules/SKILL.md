@@ -1,11 +1,11 @@
 ---
 name: cli-surface-rules
-description: How aghub-cli resolves scope and what `transfer`, `reconcile` and multi-agent `delete` promise. Use when changing those commands, adding a subcommand or touching `scope_policy` in crates/cli; not for operating the CLI as a user (aghub-cli).
+description: How agentbutler resolves scope and what `transfer`, `reconcile` and multi-agent `delete` promise. Use when changing those commands, adding a subcommand or touching `scope_policy` in crates/cli; not for operating the CLI as a user (agentbutler).
 ---
 
 # CLI surface rules
 
-A semantics change also edits `skills/aghub-cli/` in the same commit.
+A semantics change also edits `skills/agentbutler/` in the same commit.
 
 ## Scope funnel
 

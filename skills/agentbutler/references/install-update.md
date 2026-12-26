@@ -15,8 +15,8 @@ and roster fixed in `SKILL.md` step 1.
 Granting is an install action, so it goes through `source sync`, not `repair`:
 
 ```bash
-aghub-cli <SCOPE> -a <ROSTER> source sync <SOURCE> --skill <NAMES> --install-missing --json
-aghub-cli <SCOPE> -a <ROSTER> source sync <SOURCE> --skill <NAMES> --install-missing --yes --json
+agentbutler <SCOPE> -a <ROSTER> source sync <SOURCE> --skill <NAMES> --install-missing --json
+agentbutler <SCOPE> -a <ROSTER> source sync <SOURCE> --skill <NAMES> --install-missing --yes --json
 ```
 
 Preview first and read `targetAgents`; check `coverage` first if the roster
@@ -69,8 +69,8 @@ adoption guard refuse it later (`refusing to adopt it`). Edit the git source ins
 # in the source repo checkout
 git add <skill-dir> && git commit && git push
 # then, per scope
-aghub-cli <SCOPE> source sync <SOURCE> --skill <NAME> --update --json
-aghub-cli <SCOPE> source sync <SOURCE> --skill <NAME> --update --yes --json
+agentbutler <SCOPE> source sync <SOURCE> --skill <NAME> --update --json
+agentbutler <SCOPE> source sync <SOURCE> --skill <NAME> --update --yes --json
 ```
 
 `source diff` fetches the remote, so an unchanged diff right after an edit means
@@ -102,8 +102,8 @@ For EVERY outdated skill across all sources ("update everything", the desktop's
 update-all button):
 
 ```bash
-aghub-cli <SCOPE> apply-update skills --outdated --json         # preview
-aghub-cli <SCOPE> apply-update skills --outdated --yes --json
+agentbutler <SCOPE> apply-update skills --outdated --json         # preview
+agentbutler <SCOPE> apply-update skills --outdated --yes --json
 ```
 
 It runs `check --online` for that one scope and resyncs every `updateAvailable`
