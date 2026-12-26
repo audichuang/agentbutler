@@ -734,8 +734,8 @@ func TestScheduleSaysWhatDoesNotRun(t *testing.T) {
 		on       bool
 		press    string
 	}{
-		{"no aghub-cli", settings.Schedule{}, "github.com/audichuang/aghub/releases", false, ""},
-		{"an old registration without one", settings.Schedule{Enabled: true}, "github.com/audichuang/aghub/releases", true, "schedule false "},
+		{"no aghub-cli", settings.Schedule{}, "github.com/audichuang/agentbutler/releases", false, ""},
+		{"an old registration without one", settings.Schedule{Enabled: true}, "github.com/audichuang/agentbutler/releases", true, "schedule false "},
 		{"gone, to repair", settings.Schedule{Enabled: true, Gone: "/old/aghub-cli", CLIPath: "/new/aghub-cli"}, "打開開關即可修復", false, "schedule true /new/aghub-cli"},
 		{"gone, to remove", settings.Schedule{Enabled: true, Gone: "/old/aghub-cli"}, "或關閉開關移除排程", true, "schedule false "},
 		{"a failed run", settings.Schedule{Enabled: true, CLIPath: "/bin/aghub-cli", LastExit: 2}, "上次排程執行失敗（結束碼 2）", true, ""},
