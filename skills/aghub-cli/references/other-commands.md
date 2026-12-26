@@ -1,7 +1,7 @@
 # `aghub-cli` other commands
 
 The parts of the CLI that `SKILL.md` does not route: MCP servers, sub-agents,
-Claude Code plugins, inference providers and `skill-usage`. Syntax is in
+Claude Code plugins, inference providers, `skill-usage` and `audit`. Syntax is in
 `aghub-cli <command> --help`; this file carries only scope, preview and traps.
 
 ## Contents
@@ -12,6 +12,7 @@ Claude Code plugins, inference providers and `skill-usage`. Syntax is in
 - [`plugin`](#plugin)
 - [`inference`](#inference)
 - [`skill-usage`](#skill-usage)
+- [`audit`](#audit)
 - [`agents`](#agents)
 
 ## MCP servers
@@ -79,6 +80,10 @@ Claude Code plugins and marketplaces (`list`, `install`, `uninstall`, `update`,
 - `install <PLUGIN_ID>` takes `name@marketplace`; `--scope` is one of `global`
   (default), `project`, `local`, `managed`.
 - `update` needs a Claude Code restart to apply.
+- Where git is blocked, a GitHub marketplace or plugin is fetched as a ZIP by
+  itself; as a last resort `marketplace add <owner/repo> --archive <file.zip>`
+  and `marketplace update <name> --archive <file.zip>` take a ZIP downloaded in a
+  browser. An error names the ZIP that is missing and the commands to run.
 
 ## `inference`
 
@@ -97,6 +102,13 @@ API keys. Ignores scope.
 Reads Claude Code's own `skillUsage` counter from `~/.claude.json`, least-used
 first, read-only. Claude-global only: `-p` and `--all` are refused. Installed
 skills never dispatched show 0.
+
+## `audit`
+
+`audit [NAME]` checks installed skills for known warning signs, `audit --path
+<DIR>` any folder; it changes and runs nothing. Scope defaults to global plus the
+current project. Exit 1 for a block finding or a check that could not run. It can
+only say "no known warning signs", never that a skill is safe.
 
 ## `agents`
 
