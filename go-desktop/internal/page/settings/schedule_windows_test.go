@@ -181,7 +181,9 @@ func TestRealSchedule(t *testing.T) {
 	if s := read(); s.Gone != cli {
 		t.Fatalf("gone %q, want %q", s.Gone, cli)
 	}
-	t.Setenv("PATH", filepath.Dir(built)+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// Under the name PATH is asked for: built may be the released aghub-cli.
+	onPath := put(t, built, filepath.Join(root, "bin", "agentbutler.exe"))
+	t.Setenv("PATH", filepath.Dir(onPath)+string(os.PathListSeparator)+os.Getenv("PATH"))
 	if s := set(true, cli); !s.Enabled || s.Gone != "" {
 		t.Fatalf("repaired: %+v", s)
 	}
