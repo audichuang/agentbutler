@@ -56,6 +56,13 @@ func TestGitErrorClassification(t *testing.T) {
 	}
 }
 
+func TestMissingRepositoryIsNotANetworkFault(t *testing.T) {
+	err := mapGitError(errors.New("Fetch failed: Cloning into bare repository '/tmp/x'...\nremote: Repository not found.\nfatal: repository 'https://github.com/o/typo.git/' not found"))
+	if got := (*FetchError)(nil); !errors.As(err, &got) || !strings.Contains(got.Detail, "there is no such repository") {
+		t.Errorf("%+v", err)
+	}
+}
+
 // The stderr is what git 2.x printed cloning onto a full volume.
 func TestGitFullDiskIsNamed(t *testing.T) {
 	for _, err := range []error{

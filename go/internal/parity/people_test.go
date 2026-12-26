@@ -20,7 +20,24 @@ import (
 // Only the oracle's text is rewritten, so a message of ours that kept the old name fails.
 var oracleProgram = regexp.MustCompile(`\baghub-cli\b`)
 
-func ownName(out string) string { return oracleProgram.ReplaceAllString(out, "agentbutler") }
+func ownName(out string) string {
+	out = ownAdvice.Replace(oracleProgram.ReplaceAllString(out, "agentbutler"))
+	out = consolidate.ReplaceAllString(out, "$1. An agent whose copy you moved gets the skill back with "+
+		"`agentbutler <-g|-p> -a <agent> source sync <source> --skill <name> --install-missing --yes`")
+	return inspectThose.ReplaceAllString(out, "$1 $2 -a$3 Sync leaves a slot alone that holds a link to elsewhere or a real directory: preview `agentbutler $2 repair <name>`, then add --yes.")
+}
+
+// Advice of the oracle's that does not work when it is followed, in this build's words.
+var (
+	ownAdvice = strings.NewReplacer(
+		"run `agentbutler prune-lock` to clear", "get a skill back with `agentbutler <-g|-p> source sync <source> --skill <name> --install-missing --yes`, "+
+			"or run `agentbutler prune-lock` to forget it; agents' links to it then stay, to be removed by hand",
+		"`agentbutler source sync <source> --skill <name> --install-missing`", "`agentbutler <-g|-p> source sync <source> --skill <name> --install-missing --yes`",
+		"`agentbutler source sync <owner/repo> -a <agent>` (or `agentbutler -a <agent> add skill --from <dir>`)", "`agentbutler <-g|-p> -a <agent> source sync <owner/repo> "+
+			"--skill <name> --install-missing --yes` (or `agentbutler <-g|-p> -a <agent> add skill --from <dir>`)")
+	inspectThose = regexp.MustCompile("(agentbutler) (\\S+) -a( <agent> source sync <source> [^\\n]*\\n\\(<source> [^\\n]*?) Foreign links and real-path conflicts are not repaired by sync — inspect those\\.")
+	consolidate  = regexp.MustCompile("(move the copy you do not want aside and re-run `agentbutler repair [^`]*`)")
+)
 
 // printed is normalize for what a run printed or a route answered.
 func (s *sandbox) printed(out string) string { return s.normalize(s.forPeople(out)) }

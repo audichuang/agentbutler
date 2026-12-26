@@ -76,6 +76,8 @@ func httpRoute(route, method, address, token string, detail func(git.Answer) str
 	switch {
 	case err != nil:
 		row.Detail = err.Error()
+	case token != "" && answer.Status == http.StatusUnauthorized:
+		row.Detail = answer.Host + " refused the token in use (HTTP 401): sign in to git again, or renew GIT_PASSWORD or GITHUB_TOKEN"
 	case answer.Status < 200 || answer.Status >= 300:
 		row.Detail = fmt.Sprintf("HTTP %d from %s", answer.Status, answer.Host)
 	default:

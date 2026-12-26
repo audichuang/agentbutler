@@ -235,6 +235,8 @@ func TestBlockedNetworks(t *testing.T) {
 		expect(t, succeed(s, "doctor --network"), "doctor", " 0 requests left this hour")
 		s.Vars["GIT_PASSWORD"] = "ghp_x"
 		expect(t, succeed(s, "doctor --network"), "doctor", " 4000 requests left this hour")
+		s.Vars["GIT_PASSWORD"] = "ghp_expired"
+		expect(t, succeed(s, "doctor --network"), "doctor", "refused the token in use", "aghub will use git.")
 	})
 
 	// Only slow is not broken, and doctor says which.

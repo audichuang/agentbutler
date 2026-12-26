@@ -225,7 +225,11 @@ func webDo(deadline time.Time, method, address string, auth *Credentials, etag s
 		return nil, archiveErr("%s", err)
 	}
 	req.Header.Set("User-Agent", "aghub")
-	if auth != nil {
+	switch {
+	case auth == nil:
+	case req.URL.Host == "api.github.com": // it answers a bad token in Basic as if there were none
+		req.Header.Set("Authorization", "Bearer "+auth.Password)
+	default:
 		req.Header.Set("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(auth.Username+":"+auth.Password)))
 	}
 	if etag != "" {

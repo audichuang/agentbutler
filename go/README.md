@@ -499,6 +499,17 @@ still runs. A write that reads the skills before it takes the lock calls `skills
 that it sees what is put back and clears up even when it then has nothing to write. A new kind of
 temporary entry needs such a name, and a line in `internal/skills/sweep.go`.
 
+## Advice that works
+
+These messages of Rust name a command that fails or does not help; the parity tests rewrite the oracle's
+(`ownName` in `internal/parity/people_test.go`), so new wording goes there too.
+
+- `doctor`, a lost Master: reinstalling comes before `prune-lock`, after which agents' dead links stay unseen.
+- `doctor --verify-links`, a slot with a link to elsewhere or a real directory: `repair`, which sync cannot do.
+- `repair`: the `source sync` it names has its scope, `--install-missing` and `--yes`; after moving an agent's
+  own copy aside it says how that agent gets the skill back.
+- A repository that is not there: Rust says "Transport handshake failed", as for a network fault.
+
 ## Adding a case
 
 Add a row to the table in `internal/parity/cases_test.go`:

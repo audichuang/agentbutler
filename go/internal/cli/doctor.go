@@ -120,7 +120,8 @@ func doctorNotes(c *Context, rows []skills.Row) {
 		return n
 	}
 	if n := health("orphan-lock"); n > 0 {
-		note("%d orphan lock ent(y/ies) — run `agentbutler prune-lock` to clear", n)
+		note("%d orphan lock ent(y/ies) — get a skill back with `agentbutler <-g|-p> source sync <source> --skill <name> "+
+			"--install-missing --yes`, or run `agentbutler prune-lock` to forget it; agents' links to it then stay, to be removed by hand", n)
 	}
 	if n := health("untracked"); n > 0 {
 		note("%d untracked skill(s) on disk with no lock — compare or back up local content, then delete "+
@@ -170,8 +171,8 @@ func doctorNotes(c *Context, rows []skills.Row) {
 	if b := buckets[skills.Reinstall]; b.agents > 0 {
 		note("%d agent referrer issue(s) — repair a missing or dangling link with:\n  agentbutler %s -a <agent> "+
 			"source sync <source> --skill <name> --install-missing --yes\n(<source> is the SOURCE column of "+
-			"`agentbutler source list`.) Foreign links and real-path conflicts are not repaired by sync — "+
-			"inspect those.", b.agents, scopeFlag(b))
+			"`agentbutler source list`.) Sync leaves a slot alone that holds a link to elsewhere or a "+
+			"real directory: preview `agentbutler %s repair <name>`, then add --yes.", b.agents, scopeFlag(b), scopeFlag(b))
 	}
 	if b := buckets[skills.Relink]; b.agents > 0 {
 		note("%d agent referrer(s) reaching the master through ANOTHER link (`chain`) — re-point them with:\n"+

@@ -281,6 +281,9 @@ type netCase struct {
 	// routes: the server is unreachable over https, so this build also tries the
 	// ZIP download and reports every route (#120); exactly that block differs.
 	routes bool
+	// missing: the host answers that the repository is not there, which Rust words
+	// as a fault of the network.
+	missing bool
 	// added is what only this build prints on stdout, once.
 	added string
 }
@@ -332,6 +335,11 @@ func compare(t *testing.T, c netCase, rewrite map[string]string) {
 		}
 		for _, out := range []*string{&want.stdout, &want.stderr} {
 			*out = transportWhy.ReplaceAllString(*out, "<WHY>")
+		}
+	}
+	if c.missing {
+		for _, out := range []*string{&want.stdout, &want.stderr} {
+			*out = strings.ReplaceAll(*out, "Transport handshake failed", "there is no such repository, or it is private and this computer is not signed in to see it")
 		}
 	}
 	if c.added != "" {
@@ -653,7 +661,7 @@ func TestUpdateTransport(t *testing.T) {
 			}
 			t.Run(name+" "+args, func(t *testing.T) {
 				// A 404 is an answer the ZIP cannot improve on; the rest are not.
-				compare(t, netCase{args: args, fixture: fixture, code: code, routes: name != "http 404"},
+				compare(t, netCase{args: args, fixture: fixture, code: code, routes: name != "http 404", missing: name == "http 404"},
 					map[string]string{"https://fixture.invalid/": url})
 			})
 		}
