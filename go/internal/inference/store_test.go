@@ -12,7 +12,7 @@ import (
 // The embedded migrations must stay byte copies of the Rust ones: a checksum
 // that differs makes each build refuse the other's database.
 func TestMigrationsMatchRust(t *testing.T) {
-	const rust = "../../../crates/inference/migrations"
+	const rust = "../../../rust/crates/inference/migrations"
 	names, err := filepath.Glob(filepath.Join(rust, "*.sql"))
 	if err != nil || len(names) == 0 {
 		t.Skip("Rust sources not present")

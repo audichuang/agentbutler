@@ -49,7 +49,7 @@ const (
 	// The second part of the identifier, as Tauri's bundler takes it: the key of
 	// the installed location is under it.
 	publisher = "akrc"
-	tauriDir  = "crates/desktop/src-tauri"
+	shipped   = "go-desktop/shipped" // what installed apps already know
 	// The bundler's CLI signs the updates, so that the format is its own.
 	tauriCLI = "@tauri-apps/cli@2.12.4"
 )
@@ -96,7 +96,7 @@ func release(version, out, config, base string) error {
 	}
 	defer os.RemoveAll(work)
 
-	key, endpoint, err := updaterSettings(filepath.Join(root, tauriDir, "tauri.conf.json"), config)
+	key, endpoint, err := updaterSettings(filepath.Join(root, shipped, "updater.json"), config)
 	if err != nil {
 		return err
 	}
@@ -273,7 +273,7 @@ func packWindows(root, work, out, version string) error {
 	numbers, _, _ := strings.Cut(version, "-")
 	return run(exec.Command(nsis, "-V2", "-WX", "-INPUTCHARSET", "UTF8",
 		"-DVERSION="+version, "-DFILEVERSION="+numbers+".0", "-DPUBLISHER="+publisher, "-DIDENTIFIER="+identifier,
-		"-DEXE="+exe, "-DICON="+filepath.Join(root, tauriDir, "icons", "icon.ico"), "-DOUT="+stem+"-setup.exe", script))
+		"-DEXE="+exe, "-DICON="+filepath.Join(root, shipped, "icon.ico"), "-DOUT="+stem+"-setup.exe", script))
 }
 
 func portable(exe, file string) error {

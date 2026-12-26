@@ -4,9 +4,9 @@
 	"publisher": "akrc",
 	"main": "../..",
 	"out": "../../dist",
-	"icon": "../../../crates/desktop/src-tauri/icons/macOS-1024x1024@1x.png",
+	"icon": "../../shipped/icon.png",
 	"urlSchemes": ["aghub"],
-	"windows": { "icon": "../../../crates/desktop/src-tauri/icons/icon.ico" },
+	"windows": { "icon": "../../shipped/icon.ico" },
 	"linux": {
 		"formats": ["deb", "rpm", "appimage"],
 		"webview": false,

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs the Rust CLI's own tests, crates/cli/tests, against the Go build.
+# Runs the Rust CLI's own tests, crates/cli/tests of the checkout of
+# rust-repo.sh, against the Go build.
 #   go/ci/rust-cli-tests.sh          here: needs cargo, go and git, on Linux or macOS
 #   go/ci/rust-cli-tests.sh <host>   the same in a copy of this checkout over ssh, removed
 #                                    afterwards; it goes under $AGHUB_REMOTE_DIR (/tmp)
@@ -11,7 +12,7 @@ if [ $# -gt 0 ]; then
     host=$1
     dir=$(ssh -n "$host" "mktemp -d '${AGHUB_REMOTE_DIR:-/tmp}/aghub-cli-tests.XXXXXX'")
     trap 'ssh -n "$host" "rm -rf -- '"'$dir'"'"' EXIT
-    git ls-files -z --cached --others --exclude-standard -- Cargo.toml Cargo.lock .cargo crates fixtures skills .agents go |
+    git ls-files -z --cached --others --exclude-standard -- go |
         while IFS= read -r -d '' file; do
             if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi
         done | rsync -a --from0 --files-from=- ./ "$host:$dir/src/"
@@ -20,17 +21,19 @@ if [ $# -gt 0 ]; then
     exit
 fi
 
+bash go/ci/rust-repo.sh
 root=$PWD
+rust=$root/rust
 work=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/home" "$work/tmp"
 
 # The tag gives the Go build the environment hooks of a Rust debug build.
 (cd go && CGO_ENABLED=0 go build -trimpath -tags testhooks -o "$work/aghub-cli" ./cmd/aghub-cli)
-nice -n 15 cargo test --quiet --no-run --locked -j "${JOBS:-6}" -p aghub-cli --tests --message-format json >"$work/build.json"
-# One program per file in crates/cli/tests; the unit tests in src are Rust internals.
+(cd "$rust" && nice -n 15 cargo test --quiet --no-run --locked -j "${JOBS:-6}" -p aghub-cli --tests --message-format json) >"$work/build.json"
+# One program per file in rust/crates/cli/tests; the unit tests in src are Rust internals.
 programs=$(grep '"kind":\["test"\]' "$work/build.json" | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p')
-files=$(find crates/cli/tests -maxdepth 1 -name '*.rs' | wc -l)
+files=$(find rust/crates/cli/tests -maxdepth 1 -name '*.rs' | wc -l)
 if [ "$(wc -w <<<"$programs")" -ne "$files" ]; then
     echo "expected $((files)) test programs, cargo built: $programs"
     exit 1
@@ -38,7 +41,7 @@ fi
 
 path=$(dirname "$(command -v git)"):/usr/bin:/bin
 run() { # cli program args...
-    (cd "$root/crates/cli" && env -i PATH="$path" HOME="$work/home" TMPDIR="$work/tmp" \
+    (cd "$rust/crates/cli" && env -i PATH="$path" HOME="$work/home" TMPDIR="$work/tmp" \
         "CARGO_BIN_EXE_aghub-cli=$1" "$2" --test-threads "${JOBS:-6}" "${@:3}")
 }
 

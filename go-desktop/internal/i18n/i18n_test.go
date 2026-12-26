@@ -30,14 +30,14 @@ func TestTablesAreCurrent(t *testing.T) {
 		t.Skip("node is not installed")
 	}
 	out := t.TempDir()
-	cmd := exec.Command("node", "gen/gen.mjs", "../crates/desktop", out)
+	cmd := exec.Command("node", "gen/gen.mjs", "../rust/crates/desktop", out)
 	cmd.Dir = "../.."
 	if msg, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, msg)
 	}
 	for _, lang := range []string{"en", "zh-Hans", "zh-Hant"} {
 		if !reflect.DeepEqual(parse(t, out+"/locales/"+lang+".json"), parse(t, "../assets/locales/"+lang+".json")) {
-			t.Errorf("%s is stale: run node gen/gen.mjs ../crates/desktop", lang)
+			t.Errorf("%s is stale: run node gen/gen.mjs ../rust/crates/desktop", lang)
 		}
 	}
 }

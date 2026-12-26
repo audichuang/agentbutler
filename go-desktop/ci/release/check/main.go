@@ -42,7 +42,7 @@ func main() {
 	log.SetFlags(0)
 	version := flag.String("version", "", "version of the release, a leading v is dropped")
 	dir := flag.String("dir", "dist", "directory with the files of the release and nothing else")
-	config := flag.String("config", "../crates/desktop/src-tauri/tauri.conf.json", "the Tauri configuration, whose key and feed the installed apps know")
+	config := flag.String("config", "shipped/updater.json", "the Tauri configuration, whose key and feed the installed apps know")
 	key := flag.String("pubkey", "", "file with the public key of the signatures, when that is not the configuration's")
 	base := flag.String("url", "https://github.com/audichuang/aghub/releases/download/v{version}", "where the files will be served")
 	flag.Parse()

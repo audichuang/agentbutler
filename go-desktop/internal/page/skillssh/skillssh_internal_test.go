@@ -9,7 +9,7 @@ import (
 )
 
 func TestFeaturedMatchesTheApp(t *testing.T) {
-	want, err := os.ReadFile("../../../../crates/desktop/src/data/featured-skills.json")
+	want, err := os.ReadFile("../../../../rust/crates/desktop/src/data/featured-skills.json")
 	if err != nil {
 		t.Fatal(err)
 	}

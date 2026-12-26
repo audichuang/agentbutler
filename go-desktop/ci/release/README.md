@@ -11,7 +11,7 @@
 | Start   | `smoke.sh` 在五種系統解開壓縮檔、啟動 CLI 與 API；Ubuntu 另把 2.44.3 的 `.deb` 換成新的，並開啟 `.deb` 與 AppImage 的視窗     |
 | Upgrade | `go-desktop-upgrade.yml`：2.44.3 用自己的更新器換成這組檔案（macOS、Windows，Windows 含 MSI）。檔案會用測試金鑰重簽，內容不變 |
 
-對真的 draft 或已發布的版本也能查（公鑰取自 `tauri.conf.json`）：
+對真的 draft 或已發布的版本也能查（公鑰取自 `shipped/updater.json`）：
 
 ```bash
 gh release download v2.45.0 -R audichuang/aghub -D /tmp/set
