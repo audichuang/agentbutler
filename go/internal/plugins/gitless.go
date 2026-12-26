@@ -128,19 +128,24 @@ func through(ctx context.Context, r repo) error {
 
 var rpcStatus = regexp.MustCompile(`RPC failed;.*?HTTP (?:code = )?(\d{3})`)
 
+// notAPack is what git says of an answer with 200 that is a login or block page,
+// empty, or shorter than the pack: proxies end a download like that too.
+var notAPack = regexp.MustCompile(`bad line length character|expected 'packfile'|bytes of body are still expected`)
+
 // packBroke reports positive evidence in err, git.Download's, that the network
-// broke the transfer of the pack: git's RPC failed, and not by an answer that a
-// server gives (5xx, 429, 401) or by this machine or git's own checks. A copy is
-// never turned back, so anything else does not count.
+// broke the transfer of the pack: git's RPC failed or got no pack, and not by an
+// answer that a server gives (5xx, 429, 401) or by this machine or git's own
+// checks. A copy is never turned back, so anything else does not count.
 func packBroke(url string, err error) bool {
 	var local *git.Error
 	text := err.Error()
-	if errors.As(err, &local) && local.Kind == git.KindTempDirFailed || !strings.Contains(text, "RPC failed") ||
+	if errors.As(err, &local) && local.Kind == git.KindTempDirFailed ||
+		!strings.Contains(text, "RPC failed") && !notAPack.MatchString(text) ||
 		strings.Contains(text, "fsck error") || !git.Obstructed(url, err, nil) {
 		return false
 	}
 	status := rpcStatus.FindStringSubmatch(text)
-	return status == nil || slices.Contains([]string{"200", "403", "407"}, status[1])
+	return status == nil || slices.Contains([]string{"200", "302", "303", "307", "403", "407"}, status[1])
 }
 
 // hangs is why git cannot reach r when it hangs. What reach found some minutes

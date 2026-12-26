@@ -38,6 +38,7 @@ type Route struct {
 
 	interceptor string
 	slow        bool // git's test download was only too slow
+	diskFull    bool // no room for git's test download
 }
 
 type Report struct {
@@ -135,6 +136,7 @@ func Diagnose() Report {
 			} else if err := git.Download(git.Life(), nil, row.URL); err != nil {
 				row.OK = false
 				row.Detail, row.slow = downloadFailed(err)
+				row.diskFull = git.DiskFull(err)
 			}
 			return row
 		},
@@ -177,7 +179,9 @@ func (r *Report) networkAdvice(refused bool) {
 	proxy, routes := r.Proxy, r.Routes
 	api, gitOK, zip := routes[0].OK, routes[1].OK, routes[2].OK
 	switch {
-	case routes[1].slow:
+	case routes[1].diskFull:
+		r.advise("Free space on the disk of the temporary folder: aghub downloads there.", "diskFull")
+	case routes[1].slow && zip:
 		r.advise(fmt.Sprintf("git is slow here: aghub keeps using it, which works for small repositories, and takes "+
 			"the ZIP download for a fetch that is not done in %.0f s.", git.DownloadTimeout.Seconds()), "gitSlow")
 	case api && gitOK:
