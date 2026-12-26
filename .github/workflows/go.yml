@@ -10,9 +10,12 @@ on:
         branches: ["main"]
         paths: ["go/**", ".github/workflows/go.yml"]
     workflow_dispatch:
+    # release-cli.yml runs the tests of the commit it releases.
+    workflow_call:
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    # Not github.workflow, which is the caller's name in a call.
+    group: go-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:

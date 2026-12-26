@@ -17,9 +17,11 @@ on:
         branches: ["main"]
         paths: *paths
     workflow_dispatch:
+    # release-cli.yml runs these too.
+    workflow_call:
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: go-windows-network-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:

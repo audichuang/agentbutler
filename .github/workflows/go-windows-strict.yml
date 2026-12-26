@@ -12,9 +12,11 @@ on:
         branches: ["main"]
         paths: ["go/**", ".github/workflows/go-windows-strict.yml"]
     workflow_dispatch:
+    # release-cli.yml runs these too.
+    workflow_call:
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    group: go-windows-strict-${{ github.ref }}
     cancel-in-progress: true
 
 permissions:
