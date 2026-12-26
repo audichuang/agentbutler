@@ -1,7 +1,7 @@
 // Command overlay writes the file for `go build -overlay` that the shipped
 // builds use, and prints its name:
 //
-//	go build -overlay "$(go run ./ci/overlay)" ./cmd/aghub-cli
+//	go build -overlay "$(go run ./ci/overlay)" ./cmd/agentbutler
 //
 // It takes one global of the standard library's FIPS module, a 32 MiB scratch
 // buffer, out of the program and allocates it when that module asks for entropy,

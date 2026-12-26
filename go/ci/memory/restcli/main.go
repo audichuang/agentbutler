@@ -1,6 +1,6 @@
 //go:debug x509usefallbackroots=1
 
-// Command restcli is aghub-cli that trusts only the CA in $AGHUB_MEMORY_CA, so
+// Command restcli is agentbutler that trusts only the CA in $AGHUB_MEMORY_CA, so
 // that ci/memory can answer for api.github.com on every OS.
 package main
 

@@ -1,4 +1,4 @@
-# aghub-cli, Go port
+# agentbutler, Go port
 
 The Rust CLI of audichuang/aghub is the spec, its released `aghub-cli` binary the oracle. Paths that start
 with `crates/` are in that repository, which `ci/rust-repo.sh` checks out into `../rust` at the commit of
@@ -6,7 +6,7 @@ with `crates/` are in that repository, which `ci/rust-repo.sh` checks out into `
 
 ## Layout
 
-- `cmd/aghub-cli` entry point; stamp the version with
+- `cmd/agentbutler` entry point; stamp the version with
   `-ldflags "-X github.com/audichuang/agentbutler/go/internal/cli.Version=X.Y.Z"`
 - `internal/cli` global flags, shared checks, `scope.go` (the one scope table), `help.go`
   (clap's help layout; its texts are the commands' `Short`/`Long` and flag usages), `args.go`
@@ -47,8 +47,8 @@ with `crates/` are in that repository, which `ci/rust-repo.sh` checks out into `
 
 ## audit
 
-Exists in the Go build only (#121). `aghub-cli audit [NAME]` checks installed skills (scope flags
-as in `doctor`; default global plus the current project), `aghub-cli audit --path <dir>` any
+Exists in the Go build only (#121). `agentbutler audit [NAME]` checks installed skills (scope flags
+as in `doctor`; default global plus the current project), `agentbutler audit --path <dir>` any
 folder. It changes nothing, runs nothing and makes no network request. Exit 0 when nothing blocks,
 1 when there is a block finding or the check could not run. It says "no known warning signs", never
 "safe": static patterns miss what is split across files, built at run time or written in prose.
@@ -266,7 +266,7 @@ opened) are absent when empty; `detail` and `advice` are prose.
 
 `ci/windows-network.ps1` rebuilds a company Windows PC on a CI runner: a firewall that stops git and
 aghub, a proxy known to the Windows settings only (`ci/blockproxy`), a company certificate. Each
-scenario installs, checks and updates with `aghub-cli` and through `aghub-api` and must leave the
+scenario installs, checks and updates with `agentbutler` and through `aghub-api` and must leave the
 files git leaves; the plugin scenarios do so with the real claude program from npm, without a login. `bash ci/real-github.sh` runs install, check and diff against the real github.com
 with a git that always fails (macOS, Linux). `.github/workflows/go-windows-network.yml` runs them all
 on pushes to main and pull requests that touch these packages.
@@ -360,6 +360,9 @@ Updating one still rewrites that file's own frontmatter: its YAML or TOML commen
     bash ci/rust-repo.sh    # once, and after ci/rust.pin changes
     AGHUB_ORACLE=/opt/homebrew/bin/aghub-cli go test ./...
 
+The program is `agentbutler`, the oracle `aghub-cli`: that one name, as a whole word, is rewritten in the
+oracle's output (`ownName` in `people_test.go`) and, by `ci/rust-cli-tests.sh`, in what the Rust tests
+expect. A message of ours that kept the old name fails.
 Without `AGHUB_ORACLE` the parity tests skip locally and fail when `CI` is set.
 The Go side is the test binary re-run as the CLI, so source edits invalidate
 go test's cache; a replaced oracle does not (use `-count=1`).

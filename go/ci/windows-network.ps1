@@ -4,7 +4,7 @@
 #   - the proxy is named in the user's Windows settings only, no environment variable;
 #   - it opens TLS with a company certificate authority from the Windows store, and
 #     refuses the git protocol.
-# Every scenario installs, checks and updates with aghub-cli and through aghub-api,
+# Every scenario installs, checks and updates with agentbutler and through aghub-api,
 # and must leave the files and the lock git leaves. The plugin scenarios do the same
 # with the real claude program, which the workflow installs beforehand.
 #
@@ -21,11 +21,11 @@ foreach ($dir in $installed) {
 }
 $work = "$env:RUNNER_TEMP\company-network"
 New-Item -ItemType Directory -Force $work, "$work\fake\o", "$userHome\.claude" | Out-Null
-foreach ($program in 'cmd/aghub-cli', 'cmd/aghub-api', 'ci/blockproxy') {
+foreach ($program in 'cmd/agentbutler', 'cmd/aghub-api', 'ci/blockproxy') {
     go build -C (Split-Path $PSScriptRoot) -trimpath -o "$work\bin\$(Split-Path -Leaf $program).exe" "./$program"
     if ($LASTEXITCODE) { throw "building $program failed" }
 }
-$cli = "$work\bin\aghub-cli.exe"
+$cli = "$work\bin\agentbutler.exe"
 $gitExe = (Get-Command git).Source
 $claudeDir = "$env:RUNNER_TEMP\claude\node_modules\.bin"
 $claudeExe = @(Get-ChildItem -Recurse "$claudeDir\.." -Filter claude.exe | ForEach-Object FullName)

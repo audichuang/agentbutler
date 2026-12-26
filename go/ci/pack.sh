@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # pack.sh <out>: what build.sh left in go/dist, as the archives of a release. Homebrew,
-# go/internal/remote and the users' scripts know these names, which the Rust
-# releases gave them.
+# go/internal/remote and the users' scripts know these names; aghub-api's are the Rust
+# releases'.
 set -euo pipefail
 mkdir -p "$1"
 out=$(cd "$1" && pwd)
@@ -12,7 +12,7 @@ export TZ=UTC COPYFILE_DISABLE=1
 owner=(--owner=0 --group=0 --numeric-owner)
 if [ "$(uname)" = Darwin ]; then owner=(--uid 0 --gid 0 --numeric-owner); fi
 
-for file in aghub-*-*; do
+for file in *-*-*; do
     case "$file" in
     *-darwin-arm64) triple=aarch64-apple-darwin ;;
     *-darwin-amd64) triple=x86_64-apple-darwin ;;
@@ -22,7 +22,7 @@ for file in aghub-*-*; do
     *-windows-arm64.exe) triple=aarch64-pc-windows-msvc ;;
     *) echo "pack.sh: $file is of no shipped target" >&2; exit 1 ;;
     esac
-    name=${file:0:9} # aghub-cli or aghub-api
+    name=${file%-*-*} # agentbutler or aghub-api
     ext=
     case "$file" in *.exe) ext=.exe ;; esac
     install -m 755 "$file" "$work/$name$ext"

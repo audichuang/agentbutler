@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build.sh [os/arch...]: cross-compile aghub-cli and aghub-api into go/dist, for
+# build.sh [os/arch...]: cross-compile agentbutler and aghub-api into go/dist, for
 # every shipped target unless some are named. $VERSION is what both say they are,
 # "dev" without it. pack.sh makes the archives of a release from that.
 set -euo pipefail
@@ -17,7 +17,7 @@ for target; do
     arch=${target#*/}
     ext=
     if [ "$os" = windows ]; then ext=.exe; fi
-    for name in aghub-cli aghub-api; do
+    for name in agentbutler aghub-api; do
         echo "build $name $target"
         CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -overlay "$overlay" -ldflags "$ldflags" \
             -o "dist/$name-$os-$arch$ext" "./cmd/$name"

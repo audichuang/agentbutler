@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 [ "${CI:-}" = true ] || { echo "changes the system proxy: CI only" >&2; exit 1; }
 
 work=$(mktemp -d)
-CGO_ENABLED=0 go build -o "$work/" ./cmd/aghub-cli ./ci/blockproxy
+CGO_ENABLED=0 go build -o "$work/" ./cmd/agentbutler ./ci/blockproxy
 "$work/blockproxy" >"$work/proxy.url" &
 proxy_pid=$!
 services() { networksetup -listallnetworkservices | tail -n +2 | grep -v '^\*'; }
@@ -29,7 +29,7 @@ sleep 2
 scutil --proxy
 
 unset HTTP_PROXY HTTPS_PROXY ALL_PROXY http_proxy https_proxy all_proxy NO_PROXY no_proxy
-report=$("$work/aghub-cli" doctor --network --json)
+report=$("$work/agentbutler" doctor --network --json)
 echo "$report"
 # The proxy refuses api.github.com only: its failure shows the requests went
 # through it, the ZIP route that they got out.

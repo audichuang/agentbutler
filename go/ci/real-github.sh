@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 proxy_pid=
 trap '[ -z "$proxy_pid" ] || kill "$proxy_pid" 2>/dev/null || true; rm -rf "$work"' EXIT
-CGO_ENABLED=0 go build -o "$work/aghub-cli" ./cmd/aghub-cli
+CGO_ENABLED=0 go build -o "$work/agentbutler" ./cmd/agentbutler
 CGO_ENABLED=0 go build -o "$work/blockproxy" ./ci/blockproxy
 mkdir -p "$work/bin" "$work/home/.claude" "$work/data" "$work/state"
 printf '#!/bin/sh\necho "git: blocked by policy" >&2\nexit 1\n' >"$work/bin/git"
@@ -21,8 +21,8 @@ export AGHUB_DATA_DIR="$work/data" XDG_STATE_HOME="$work/state" XDG_DATA_HOME="$
 unset CLAUDE_CONFIG_DIR CODEX_HOME GIT_PASSWORD
 
 cli() {
-    echo "\$ aghub-cli $*"
-    PATH="$path" "$work/aghub-cli" "$@"
+    echo "\$ agentbutler $*"
+    PATH="$path" "$work/agentbutler" "$@"
     echo "exit $?"
 }
 
