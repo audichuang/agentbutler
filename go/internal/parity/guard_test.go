@@ -65,7 +65,8 @@ func movingUpstream(t *testing.T) (rewrite map[string]string, publish func(path,
 		put(path, content)
 	}
 	bare := filepath.Join(served, "o", "g.git")
-	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"add", "-A"}, {"commit", "-qm", "c"}, {"clone", "-q", "--bare", work, bare}} {
+	for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"add", "-A"}, {"commit", "-qm", "c"}, {"clone", "-q", "--bare", work, bare},
+		{"push", "-q", bare, "main:old"}} {
 		git(args...)
 	}
 	return map[string]string{"https://fixture.invalid/": serveGit(t, served)}, func(path, content string) {
@@ -145,6 +146,29 @@ func TestGuardBatchKeepsEditedSkills(t *testing.T) {
 				}
 				if r := s.exec(bin, line(args+" --yes")...); r.code != 0 || strings.Contains(r.stdout, "one") {
 					return fmt.Sprintf("it is not settled: %+v", r)
+				}
+				return ""
+			})
+		})
+	}
+}
+
+// The lock names another ref than the one asked for, which apply-update would take.
+func TestGuardAdviceKeepsTheRefAskedFor(t *testing.T) {
+	rewrite, publish := movingUpstream(t)
+	publish("one/SKILL.md", skillMD("one", "v3")) // the lock follows main, "old" stays at v2
+	for args, code := range map[string]int{"": 0, " --skill one": 1} {
+		t.Run(args, func(t *testing.T) {
+			fixedDefect(t, guarded(rewrite, []string{"one"}, "one"), func(s *sandbox, bin string) string {
+				const command = "-g " + guardSync + " --ref old --update --skill one --yes --overwrite-edits"
+				for _, flag := range []string{"", " --yes", " --yes --json"} {
+					r := s.exec(bin, line(guardSync+" -g --ref old --update"+args+flag)...)
+					if fault := missing(r.stdout, "agentbutler "+command); r.code != code || fault != "" {
+						return fmt.Sprintf("%s: %+v", fault, r)
+					}
+				}
+				if r := s.exec(bin, line(command)...); r.code != 0 || s.skillText("one") != skillMD("one", "v2") {
+					return fmt.Sprintf("the advice does not work: %+v", r)
 				}
 				return ""
 			})

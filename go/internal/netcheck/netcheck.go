@@ -114,13 +114,14 @@ func proxyInUse() (Proxy, *url.URL) {
 	return out, address
 }
 
-// Diagnose tries every route and reads the proxy settings.
-func Diagnose() Report {
+// Diagnose tries every route and reads the proxy settings. token is what the
+// caller's downloads sign in with, so that the quota shown is theirs.
+func Diagnose(token func(source string) string) Report {
 	proxy, address := proxyInUse()
 	routes := make([]Route, 4)
 	probes := []func() Route{
 		func() Route {
-			return httpRoute("github-api", http.MethodGet, "https://api.github.com/rate_limit", os.Getenv("GITHUB_TOKEN"),
+			return httpRoute("github-api", http.MethodGet, "https://api.github.com/rate_limit", token(probeRepository),
 				func(a git.Answer) string {
 					if left := a.Headers.Get("x-ratelimit-remaining"); left != "" {
 						return left + " requests left this hour"

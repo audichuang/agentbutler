@@ -26,6 +26,9 @@ type Mutation struct {
 	// Judged, when set, is the content that yes is about, per skill, as the
 	// refusals gave it.
 	Judged map[string]string
+	// UpdateFrom is the arguments of the `source sync` that updates, when it reads
+	// something else than what the lock names, for OverwriteCommand.
+	UpdateFrom string
 }
 
 // Recover puts back, or clears away, what a killed run left in scope. A write

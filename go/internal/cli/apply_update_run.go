@@ -127,7 +127,7 @@ func applyOutdated(c *Context, cmd *cobra.Command, yes bool) error {
 	}
 	m = consent(m, cmd)
 	keep := func(name, uncompared string) {
-		report.Kept = append(report.Kept, kept{name, skills.OverwriteCommand(name, m.Scope), uncompared})
+		report.Kept = append(report.Kept, kept{name, m.OverwriteCommand(name), uncompared})
 	}
 	type failedRow struct {
 		Name        string  `json:"name"`

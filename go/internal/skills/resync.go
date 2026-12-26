@@ -360,7 +360,7 @@ func (m Mutation) Resync(r Resync) (swapped []string, hash string, err error) {
 		case r.Ask && !proven:
 			return nil, "", ErrEditUnproven
 		case edited:
-			return nil, "", locallyEdited(r.Name, m.Scope, targets, r.SourceDir)
+			return nil, "", m.locallyEdited(r.Name, targets, r.SourceDir)
 		}
 	}
 	// The Master, when there is one: refuseConflictingCopy found the others equal.

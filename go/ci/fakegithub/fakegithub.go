@@ -161,6 +161,11 @@ func (g *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // api is as much of the REST API as aghub asks: commits, trees and blobs.
 func (g *Server) api(w http.ResponseWriter, r *http.Request, parts []string) {
 	if r.URL.Path == "/rate_limit" {
+		left := "0"
+		if r.Header.Get("Authorization") != "" {
+			left = "4000"
+		}
+		w.Header().Set("x-ratelimit-remaining", left)
 		return
 	}
 	if len(parts) < 5 || parts[0] != "repos" {

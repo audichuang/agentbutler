@@ -44,9 +44,9 @@ var (
 )
 
 // OverwriteCommand is the command line that updates name in spite of its edits.
-func OverwriteCommand(name string, scope model.WriteScope) string {
+func (m Mutation) OverwriteCommand(name string) string {
 	flag := "-g"
-	if scope.ProjectRoot != "" {
+	if m.Scope.ProjectRoot != "" {
 		flag = "-p"
 	}
 	switch {
@@ -55,6 +55,9 @@ func OverwriteCommand(name string, scope model.WriteScope) string {
 		name = "\"" + name + "\""
 	default:
 		name = "<NAME>"
+	}
+	if m.UpdateFrom != "" {
+		return "agentbutler " + flag + " source sync " + m.UpdateFrom + " --update --skill " + name + " --yes --overwrite-edits"
 	}
 	return "agentbutler " + flag + " apply-update skills " + name + " --yes --overwrite-edits"
 }
@@ -71,12 +74,12 @@ func Uncompared(dirs []string) string {
 }
 
 // locallyEdited refuses to replace dirs with the content of fetched.
-func locallyEdited(name string, scope model.WriteScope, dirs []string, fetched string) error {
+func (m Mutation) locallyEdited(name string, dirs []string, fetched string) error {
 	out := resyncError(CodeLocallyEdited, "skill '"+name+"' was edited here since it was installed, so it was kept and nothing was written; "+
-		"to replace your edits with the source's content, run: "+OverwriteCommand(name, scope))
+		"to replace your edits with the source's content, run: "+m.OverwriteCommand(name))
 	if out.Uncompared = Uncompared(dirs); out.Uncompared != "" {
 		out.Message = "skill '" + name + "' could not be compared with what was installed (" + out.Uncompared + "), so it may hold edits of yours: " +
-			"it was kept and nothing was written; to replace it with the source's content, run: " + OverwriteCommand(name, scope)
+			"it was kept and nothing was written; to replace it with the source's content, run: " + m.OverwriteCommand(name)
 	}
 	out.Judged = judged(name, fetched)
 	return out

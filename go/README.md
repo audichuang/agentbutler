@@ -28,7 +28,7 @@ with `crates/` are in that repository, which `ci/rust-repo.sh` checks out into `
 - `internal/serdeyaml` the one YAML package: reads and writes like serde_yaml, `libyaml.go`
   being a port of libyaml's scanner and parser
 - `internal/format` parse and serialize every MCP config dialect (`toml_parse.go` reads TOML
-  like the toml crate, error text included)
+  like the toml crate, error text included except the quoted line)
   (see "Files the user wrote")
 - `internal/subagent` sub-agent files, markdown and Codex TOML
 - `internal/load` one or every agent's MCP servers, sub-agents and skills per scope
@@ -312,7 +312,9 @@ a configuration of its own (macOS, Linux). On ubuntu it also connects to the Rus
 ## Files the user wrote
 
 Adding, changing, enabling, disabling or deleting an MCP server changes that server's entry only
-(`internal/format/keep*.go`); Rust writes the whole file anew. What Rust loses:
+(`internal/format/keep*.go`); Rust writes the whole file anew. An error about a config that cannot be
+parsed names the line and the reason, but does not print the line as Rust does: it may hold an API key.
+What Rust loses:
 
 | Format                      | Lost by Rust, kept here                                                                                                                                       |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

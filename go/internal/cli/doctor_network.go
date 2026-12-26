@@ -11,7 +11,7 @@ import (
 
 func doctorNetwork(c *Context) error {
 	c.app.stopOnSignal()
-	report := netcheck.Diagnose()
+	report := netcheck.Diagnose(sourceToken)
 	if c.JSON {
 		return output.JSON(c.Stdout, report)
 	}
