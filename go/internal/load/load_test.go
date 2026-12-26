@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/output"
 )
 
 func TestManagedDropsDisabledAgents(t *testing.T) {

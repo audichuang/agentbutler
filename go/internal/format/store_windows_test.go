@@ -7,7 +7,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 func TestReadFileHeldByAnotherProgramNamesIt(t *testing.T) {

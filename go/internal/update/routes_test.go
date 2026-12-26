@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/git"
 )
 
 // A guessed address must not be shown as a download, nor its 404 as a missing

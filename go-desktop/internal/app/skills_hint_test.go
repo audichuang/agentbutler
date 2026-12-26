@@ -6,8 +6,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/i18n"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // The credential hint is said while a check runs, and not after one.

@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/plugins"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/plugins"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // The routes the desktop uses, on a network that blocks git (Go only).

@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	aghubskill "github.com/audichuang/aghub/go/internal/skill"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	aghubskill "github.com/audichuang/agentbutler/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // The oracle has no test hook, but both binaries honour git's

@@ -7,8 +7,8 @@ package query
 import (
 	"context"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
 func stored[T any](key Key, read func() (T, error)) Options[T] {

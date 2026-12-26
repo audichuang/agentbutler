@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/audichuang/aghub/go/internal/agents"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/agents"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // Parse reads the MCP servers of a config document.

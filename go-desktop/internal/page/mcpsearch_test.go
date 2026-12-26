@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
 // The order is Fuse's: testdata/search.json is what Fuse itself answered.

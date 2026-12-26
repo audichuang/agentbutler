@@ -5,7 +5,7 @@ The Rust CLI in `../crates` is the spec; the released `aghub-cli` binary is the 
 ## Layout
 
 - `cmd/aghub-cli` entry point; stamp the version with
-  `-ldflags "-X github.com/audichuang/aghub/go/internal/cli.Version=X.Y.Z"`
+  `-ldflags "-X github.com/audichuang/agentbutler/go/internal/cli.Version=X.Y.Z"`
 - `internal/cli` global flags, shared checks, `scope.go` (the one scope table), `help.go`
   (clap's help layout; its texts are the commands' `Short`/`Long` and flag usages), `args.go`
   (clap's parsing order and usage errors; cobra only runs what it accepted), one file per command

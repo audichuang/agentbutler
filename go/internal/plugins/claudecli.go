@@ -14,10 +14,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // InstallScope is one of the `--scope` values; "global" is aghub's name for

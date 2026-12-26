@@ -11,10 +11,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/audichuang/aghub/go/internal/batch"
-	"github.com/audichuang/aghub/go/internal/manage"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/batch"
+	"github.com/audichuang/agentbutler/go/internal/manage"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/output"
 )
 
 // skillCommands is the skills half of the write commands, by command path

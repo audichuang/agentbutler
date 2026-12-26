@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go/server"
 	"github.com/egoist/mygo/netproxy"
 	"golang.org/x/crypto/blake2b"
 )

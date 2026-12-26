@@ -5,7 +5,7 @@ package remote
 import (
 	"context"
 
-	"github.com/audichuang/aghub/go/internal/remote"
+	"github.com/audichuang/agentbutler/go/internal/remote"
 )
 
 type (

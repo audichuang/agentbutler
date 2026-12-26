@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // InstalledKey keys a skill on the lock's spelling of its source: a GitHub one

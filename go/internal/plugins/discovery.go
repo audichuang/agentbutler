@@ -12,10 +12,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // CatalogAuthor is a marketplace's idea of an author.

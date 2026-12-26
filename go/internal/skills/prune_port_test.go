@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // prune.rs combine_prune_* and prune_status_failure_*: the `--all` fold lives in

@@ -11,7 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 )
 
 // ErrorCard says what kind of failure, what failed and why, over actions.

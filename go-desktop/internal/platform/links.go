@@ -5,10 +5,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/i18n"
-	"github.com/audichuang/aghub/go-desktop/internal/kit"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page/deeplink"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/deeplink"
 )
 
 // Links answers the deep links as src/App.tsx does. The one that starts the app

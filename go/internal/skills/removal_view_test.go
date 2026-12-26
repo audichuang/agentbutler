@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // viewOf is the single-agent view of one outcome.

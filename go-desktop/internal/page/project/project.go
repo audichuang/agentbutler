@@ -10,15 +10,15 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/api/query"
-	"github.com/audichuang/aghub/go-desktop/internal/kit"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page"
-	"github.com/audichuang/aghub/go-desktop/internal/page/mcp"
-	"github.com/audichuang/aghub/go-desktop/internal/page/skillimport"
-	skillui "github.com/audichuang/aghub/go-desktop/internal/page/skills"
-	"github.com/audichuang/aghub/go-desktop/internal/page/subagents"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/mcp"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/skillimport"
+	skillui "github.com/audichuang/agentbutler/go-desktop/internal/page/skills"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/subagents"
 )
 
 // View makes the page of the project named by the route.

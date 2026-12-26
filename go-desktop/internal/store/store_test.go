@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
 
 func open(t *testing.T, content string) (*Store, string) {

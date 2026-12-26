@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go/server"
 )
 
 // version is stamped with -ldflags "-X main.version=...".

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
 func logNames(t *testing.T, dir string) []string {

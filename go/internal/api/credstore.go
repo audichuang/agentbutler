@@ -9,11 +9,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/keyring"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/output"
 )
 
 // Stored git credentials and the sources bound to them, all in one keyring

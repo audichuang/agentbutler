@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // testdata/oracle.json is what aghub-cli 2.44.3 read from each file and wrote

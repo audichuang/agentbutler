@@ -10,10 +10,10 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/agents"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/agents"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // isolate points every home the removal reads at temp dirs.

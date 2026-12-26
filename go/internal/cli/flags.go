@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 type resource int

@@ -15,9 +15,9 @@ import (
 
 	mygo "github.com/egoist/mygo"
 
-	"github.com/audichuang/aghub/go-desktop/internal/i18n"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
 const scheme = "aghub"

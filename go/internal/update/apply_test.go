@@ -11,12 +11,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/load"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
-	"github.com/audichuang/aghub/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/load"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
 const fixtureURL = "https://fixture.invalid/o/r.git"

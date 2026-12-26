@@ -15,10 +15,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/app"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/store"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/app"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // skillsshAnswering stands behind the stub and answers where answer says so: a

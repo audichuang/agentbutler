@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/skill"
 )
 
 // crates/core/src/manager/skill/tests.rs, the tests of add, update and

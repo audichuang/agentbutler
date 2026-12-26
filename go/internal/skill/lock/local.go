@@ -3,9 +3,9 @@ package lock
 import (
 	"bytes"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // LocalVersion is the schema version of the project lock.

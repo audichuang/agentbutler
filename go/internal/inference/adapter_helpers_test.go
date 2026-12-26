@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/format"
-	"github.com/audichuang/aghub/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/format"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
 )
 
 func put(t *testing.T, path, content string) {

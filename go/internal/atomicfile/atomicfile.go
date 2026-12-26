@@ -13,8 +13,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // ErrHeld is in WriteFile's error when another program has the file open in a

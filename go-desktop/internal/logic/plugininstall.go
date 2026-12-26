@@ -7,7 +7,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // minInstalling keeps a fast install visible.

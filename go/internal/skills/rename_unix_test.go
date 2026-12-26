@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
 // Ports of the tests of crates/core/src/skills/rename.rs.

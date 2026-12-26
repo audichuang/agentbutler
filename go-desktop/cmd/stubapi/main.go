@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 func main() {

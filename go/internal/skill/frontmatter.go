@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/serdeyaml"
+	"github.com/audichuang/agentbutler/go/internal/serdeyaml"
 )
 
 // Frontmatter is the raw frontmatter map of a SKILL.md, for callers that must

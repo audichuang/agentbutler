@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
 func TestAPreferenceThatWasNotReadIsNotWritten(t *testing.T) {

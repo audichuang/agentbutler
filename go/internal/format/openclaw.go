@@ -3,8 +3,8 @@ package format
 import (
 	"strconv"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 var openclawVocabulary = vocabulary{tagKey: "transport", stdio: "stdio", sse: "sse", http: "streamable-http"}

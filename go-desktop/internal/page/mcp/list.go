@@ -7,7 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
 // list is page.McpList with this page's marks and its two selection modes.

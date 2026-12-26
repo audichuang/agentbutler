@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // transfer.rs delete_row_result_maps_each_verdict.

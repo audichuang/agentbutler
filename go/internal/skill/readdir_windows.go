@@ -3,7 +3,7 @@ package skill
 import (
 	"syscall"
 
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // findable fails as Rust's read_dir does, which lists through the pattern

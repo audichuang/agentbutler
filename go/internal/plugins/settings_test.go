@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // No command writes pluginConfig (only the Rust HTTP API does), so this is the

@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go/server"
 )
 
 // asAPI makes the test binary behave as aghub-api, stamped with its value (see

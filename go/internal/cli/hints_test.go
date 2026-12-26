@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/settings"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/settings"
 )
 
 var commandLine = regexp.MustCompile("`([^`]+)`")

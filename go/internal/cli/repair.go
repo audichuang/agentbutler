@@ -10,11 +10,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/plugins"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
-	"github.com/audichuang/aghub/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/plugins"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
 func (a *app) repairCmd() *cobra.Command {

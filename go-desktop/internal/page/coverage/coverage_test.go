@@ -14,11 +14,11 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page/coverage"
-	"github.com/audichuang/aghub/go-desktop/internal/page/pagetest"
-	"github.com/audichuang/aghub/go-desktop/internal/store"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/coverage"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // spy records what the page sends, and answers or holds back a write as told.

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // A write case runs several commands in one sandbox and compares, after each

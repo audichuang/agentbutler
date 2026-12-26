@@ -3,7 +3,7 @@ package platform
 import (
 	mygo "github.com/egoist/mygo"
 
-	"github.com/audichuang/aghub/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
 // Preferences brings the preferences file up to date, as the Tauri build does at

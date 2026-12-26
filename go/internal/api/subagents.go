@@ -3,8 +3,8 @@ package api
 import (
 	"slices"
 
-	"github.com/audichuang/aghub/go/internal/manage"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/manage"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 func init() {

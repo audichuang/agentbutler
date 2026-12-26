@@ -5,9 +5,9 @@ package update
 import (
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
 // SourceRef is one upstream coordinate; entries sharing it are fetched once.

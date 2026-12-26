@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page/connections"
-	"github.com/audichuang/aghub/go-desktop/internal/platform"
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/connections"
+	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
+	"github.com/audichuang/agentbutler/go/server"
 )
 
 // A private repository whose token only this machine holds is imported, checked

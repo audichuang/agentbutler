@@ -35,7 +35,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/updater"
+	"github.com/audichuang/agentbutler/go-desktop/internal/updater"
 )
 
 func main() {
@@ -76,9 +76,9 @@ var versionPattern = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 
 // The programs, by the package that each was built from.
 const (
-	cli = "github.com/audichuang/aghub/go/cmd/aghub-cli"
-	api = "github.com/audichuang/aghub/go/cmd/aghub-api"
-	app = "github.com/audichuang/aghub/go-desktop"
+	cli = "github.com/audichuang/agentbutler/go/cmd/aghub-cli"
+	api = "github.com/audichuang/agentbutler/go/cmd/aghub-api"
+	app = "github.com/audichuang/agentbutler/go-desktop"
 )
 
 // Every program is some 15 MB or more, and packed at least a third of that. The

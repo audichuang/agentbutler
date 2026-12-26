@@ -218,7 +218,7 @@ func build(root, work, version, key, endpoint string) error {
 	// another name, beside the copy to replace. Building it fetches NSIS, though.
 	cmd := exec.Command("go", append(args, "ci/release")...)
 	cmd.Dir = desktop
-	const module = "github.com/audichuang/aghub/go-desktop/internal/"
+	const module = "github.com/audichuang/agentbutler/go-desktop/internal/"
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOFLAGS=-overlay="+overlay,
 		"MYGO_LDFLAGS=-X "+module+"platform.name="+name+" -X "+module+"platform.remoteVersion="+version+" -X "+module+"updater.publicKey="+key+" -X "+module+"updater.endpoint="+endpoint)
 	return run(cmd)

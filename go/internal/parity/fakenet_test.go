@@ -27,9 +27,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/ci/fakegithub"
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/update"
+	"github.com/audichuang/agentbutler/go/ci/fakegithub"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/update"
 )
 
 // fakeNetworkHooks makes the CLI child trust the fake server's CA and, for the

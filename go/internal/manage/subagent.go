@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 	"slices"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/serdeyaml"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
-	"github.com/audichuang/aghub/go/internal/subagent"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/serdeyaml"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/subagent"
 )
 
 // SubAgent is the loaded definition of that name, nil when absent.

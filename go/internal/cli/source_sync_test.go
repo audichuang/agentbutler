@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/skill/lock"
-	"github.com/audichuang/aghub/go/internal/skills"
-	"github.com/audichuang/aghub/go/internal/update"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/update"
 )
 
 func TestNarrowByName(t *testing.T) {

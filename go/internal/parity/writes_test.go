@@ -13,10 +13,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/agents"
-	"github.com/audichuang/aghub/go/internal/inference"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/agents"
+	"github.com/audichuang/agentbutler/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 type scenario struct {

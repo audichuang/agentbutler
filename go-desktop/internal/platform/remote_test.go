@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go/server"
 )
 
 func TestForwarded(t *testing.T) {

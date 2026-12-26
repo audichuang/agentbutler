@@ -5,7 +5,7 @@ import (
 	"io/fs"
 	"os"
 
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // ScanOptions tunes ScanSkills.

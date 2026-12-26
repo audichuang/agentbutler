@@ -5,7 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // Coming back to the page, the cached list shows the detail at once; its

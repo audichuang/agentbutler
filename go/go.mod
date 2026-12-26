@@ -1,4 +1,4 @@
-module github.com/audichuang/aghub/go
+module github.com/audichuang/agentbutler/go
 
 go 1.26.0
 

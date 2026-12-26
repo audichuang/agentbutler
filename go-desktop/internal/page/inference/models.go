@@ -12,7 +12,7 @@ import (
 	"golang.org/x/text/collate"
 	"golang.org/x/text/language"
 
-	"github.com/audichuang/aghub/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 )
 
 type model struct {

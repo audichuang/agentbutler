@@ -15,8 +15,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/skill"
 )
 
 // Severity of a finding. Block is what a caller should stop on.

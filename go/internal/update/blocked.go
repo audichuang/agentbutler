@@ -3,7 +3,7 @@ package update
 import (
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/git"
 )
 
 // From reports that e is fetched from the source and ref a git.Blocked names.

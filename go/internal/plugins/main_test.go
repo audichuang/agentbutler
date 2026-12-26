@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 var gitBin string // found before PATH is emptied

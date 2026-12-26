@@ -1,8 +1,8 @@
 package skills
 
 import (
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // View is the wire form of a skill, shared by `get`, `describe` and the

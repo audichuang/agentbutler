@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
 
 // Fake is a Backend for tests and screenshots. Set the answers before it is

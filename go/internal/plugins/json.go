@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
 )
 
 func parseJSON(data []byte) (any, error) { return jsonc.Decode(data, nil) }

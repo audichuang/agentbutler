@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	aghubskill "github.com/audichuang/aghub/go/internal/skill"
+	aghubskill "github.com/audichuang/agentbutler/go/internal/skill"
 )
 
 // Two protections only this build has: an update keeps a skill the user edited,

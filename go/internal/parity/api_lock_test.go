@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // Another process holds a project's mutation lock. Only what needs that lock

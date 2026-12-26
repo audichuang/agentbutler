@@ -5,11 +5,11 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/audichuang/aghub/go/internal/batch"
-	"github.com/audichuang/aghub/go/internal/format"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/batch"
+	"github.com/audichuang/agentbutler/go/internal/format"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 func (m *Manager) unsupported(operation, resource string) error {

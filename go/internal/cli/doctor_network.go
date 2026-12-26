@@ -5,8 +5,8 @@ package cli
 import (
 	"fmt"
 
-	"github.com/audichuang/aghub/go/internal/netcheck"
-	"github.com/audichuang/aghub/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/netcheck"
+	"github.com/audichuang/agentbutler/go/internal/output"
 )
 
 func doctorNetwork(c *Context) error {

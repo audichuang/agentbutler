@@ -3,8 +3,8 @@ package cli
 import (
 	"slices"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
 func describeSkill(c *Context, name string) error {

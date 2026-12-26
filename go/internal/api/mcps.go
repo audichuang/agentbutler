@@ -7,11 +7,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/batch"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/load"
-	"github.com/audichuang/aghub/go/internal/manage"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/batch"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/load"
+	"github.com/audichuang/agentbutler/go/internal/manage"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 func init() {

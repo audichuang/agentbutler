@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // compareAgents puts known agents in the server's order, then the rest by id.

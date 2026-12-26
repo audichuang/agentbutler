@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // Every process that says it switched an agent off has done so, however many

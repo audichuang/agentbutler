@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // A check that cannot run refuses, and says why. Asked directly: a folder that

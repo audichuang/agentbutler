@@ -4,9 +4,9 @@ package page
 // all, as the React app drops its per-host caches.
 
 import (
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/api/query"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
 
 // Switch leaves the host the pages read from for the connection id. Nothing is

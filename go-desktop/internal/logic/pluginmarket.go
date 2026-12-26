@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )

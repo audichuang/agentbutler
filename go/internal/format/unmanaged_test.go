@@ -3,9 +3,9 @@ package format
 import (
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/agents"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/agents"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // The tests of crates/agents/src/format/mod.rs, with the same literals.

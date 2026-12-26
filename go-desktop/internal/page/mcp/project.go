@@ -18,10 +18,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/api/query"
-	"github.com/audichuang/aghub/go-desktop/internal/kit"
-	"github.com/audichuang/aghub/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
 // Project shows the servers of one project.

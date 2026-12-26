@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // The API side of recover_test.go, over the same owning packages.

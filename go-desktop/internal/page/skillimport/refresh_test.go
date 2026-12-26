@@ -7,11 +7,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api/query"
-	"github.com/audichuang/aghub/go-desktop/internal/page"
-	"github.com/audichuang/aghub/go-desktop/internal/page/pagetest"
-	"github.com/audichuang/aghub/go-desktop/internal/page/skillimport"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/skillimport"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // What other pages have on screen is asked for again after each write.

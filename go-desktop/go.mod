@@ -1,9 +1,9 @@
-module github.com/audichuang/aghub/go-desktop
+module github.com/audichuang/agentbutler/go-desktop
 
 go 1.27.3
 
 require (
-	github.com/audichuang/aghub/go v0.0.0
+	github.com/audichuang/agentbutler/go v0.0.0
 	github.com/egoist/mygo v1.0.0-beta.15
 	github.com/syndtr/goleveldb v1.0.0
 	golang.org/x/crypto v0.57.0
@@ -33,4 +33,4 @@ require (
 )
 
 // The API server inside the app is the module beside this one.
-replace github.com/audichuang/aghub/go => ../go
+replace github.com/audichuang/agentbutler/go => ../go

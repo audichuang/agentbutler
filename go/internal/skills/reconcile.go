@@ -5,8 +5,8 @@ package skills
 import (
 	"slices"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // Lock takes the mutation lock of the scope until release.

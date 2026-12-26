@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/git"
 )
 
 const userAgent = "aghub-plugin-installer"

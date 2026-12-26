@@ -9,11 +9,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page/connections"
-	"github.com/audichuang/aghub/go-desktop/internal/page/deeplink"
-	"github.com/audichuang/aghub/go-desktop/internal/page/onboarding"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/connections"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/deeplink"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/onboarding"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // Each test model has fresh preferences, so every one would open the welcome

@@ -3,7 +3,7 @@ package project_test
 import (
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // A chosen skill shows the skills page's detail, in the project's scope.

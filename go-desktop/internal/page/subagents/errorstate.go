@@ -4,7 +4,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 )
 
 // errorState is kit.ErrorState with the folded details in the middle, as

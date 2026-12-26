@@ -7,16 +7,16 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page"
-	"github.com/audichuang/aghub/go-desktop/internal/page/coverage"
-	"github.com/audichuang/aghub/go-desktop/internal/page/inference"
-	"github.com/audichuang/aghub/go-desktop/internal/page/mcp"
-	"github.com/audichuang/aghub/go-desktop/internal/page/plugins"
-	"github.com/audichuang/aghub/go-desktop/internal/page/project"
-	"github.com/audichuang/aghub/go-desktop/internal/page/settings"
-	"github.com/audichuang/aghub/go-desktop/internal/page/skillssh"
-	"github.com/audichuang/aghub/go-desktop/internal/page/subagents"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/coverage"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/inference"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/mcp"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/plugins"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/project"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/settings"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/skillssh"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/subagents"
 )
 
 // route makes the page at r.

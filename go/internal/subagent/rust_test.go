@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/agents"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/agents"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // The tests of crates/agents/src/sub_agents.rs, agents/codex/sub_agent.rs and

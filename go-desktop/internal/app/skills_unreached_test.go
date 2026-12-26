@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/page"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // No route reaches either source: opening the page says so in a banner and asks

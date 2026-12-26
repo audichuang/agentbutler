@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/keyring"
 )
 
 // The routes that need a key, which no release build of Rust can be run against

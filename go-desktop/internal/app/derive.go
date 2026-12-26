@@ -3,7 +3,7 @@ package app
 import (
 	"slices"
 
-	"github.com/audichuang/aghub/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
 // group is one skill name with its rows, one per agent that reads it.

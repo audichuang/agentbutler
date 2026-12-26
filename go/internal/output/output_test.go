@@ -3,7 +3,7 @@ package output
 import (
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 func TestMarshalMatchesSerde(t *testing.T) {

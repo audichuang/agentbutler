@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // Two aghub processes that change one file of the user's, or one provider, at

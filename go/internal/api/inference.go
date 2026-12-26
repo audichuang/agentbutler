@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/inference"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 func init() {

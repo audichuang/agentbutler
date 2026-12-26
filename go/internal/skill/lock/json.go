@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/output"
 )
 
 // The Rust lock types. They decide what a lock file may hold; the decoders

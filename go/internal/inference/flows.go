@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // The multi-step flows the HTTP routes run: matching an agent's entry to the

@@ -5,8 +5,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/audichuang/aghub/go/internal/inference"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // LegacyInferenceHint is what to tell a user whose inference providers are still

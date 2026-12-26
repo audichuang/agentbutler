@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
 
 // The test binary under this name stands for the claude CLI, with one plugin.

@@ -3,10 +3,10 @@ package cli
 import (
 	"slices"
 
-	"github.com/audichuang/aghub/go/internal/load"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/load"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
 func getSkills(c *Context) error {

@@ -9,8 +9,8 @@ import (
 	"slices"
 	"uuid"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
 
 // version is CURRENT_VERSION of lib/store/types.ts.

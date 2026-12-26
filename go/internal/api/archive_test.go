@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/update"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/update"
 )
 
 // Git is blocked: the reply says why per route, and an uploaded ZIP then stands

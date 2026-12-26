@@ -5,7 +5,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/video"
 
-	"github.com/audichuang/aghub/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 )
 
 // OpenVideo opens a clip of the welcome. Tests and screenshots replace it, as

@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
-	gocli "github.com/audichuang/aghub/go/internal/cli"
-	"github.com/audichuang/aghub/go/internal/inference"
-	"github.com/audichuang/aghub/go/internal/keyring"
-	"github.com/audichuang/aghub/go/internal/paths"
+	gocli "github.com/audichuang/agentbutler/go/internal/cli"
+	"github.com/audichuang/agentbutler/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // These tests write to the OS keyring. ci/native-keyring.sh runs them on

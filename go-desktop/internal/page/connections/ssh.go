@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/audichuang/aghub/go/remote"
+	"github.com/audichuang/agentbutler/go/remote"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
 
 // SSH is the Backend that connects, over the system's ssh.

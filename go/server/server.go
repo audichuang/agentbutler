@@ -15,10 +15,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/api"
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/keyring"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/api"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // Options configures a server. The zero value binds a free port and uses the

@@ -7,7 +7,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 const (

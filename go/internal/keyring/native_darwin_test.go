@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/inference"
-	"github.com/audichuang/aghub/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/keyring"
 )
 
 func disallowPrompts(t *testing.T) {

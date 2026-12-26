@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/skill/unidata"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/skill/unidata"
 )
 
 // Validate detects the format of path and returns the problems found; none

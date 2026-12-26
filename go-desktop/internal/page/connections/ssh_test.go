@@ -14,9 +14,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
-	"github.com/audichuang/aghub/go/remote"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go/remote"
 )
 
 // The test binary under the name ssh is an ssh to a machine whose aghub-api is

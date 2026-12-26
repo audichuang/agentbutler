@@ -7,11 +7,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/atomicfile"
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/atomicfile"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // OpenCode keeps providers in opencode.json and /connect keys in auth.json: the

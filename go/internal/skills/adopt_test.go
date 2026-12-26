@@ -3,7 +3,7 @@ package skills
 import (
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/skill"
 )
 
 // Port of the unit tests of skills/adoption.rs, one subtest per Rust test.

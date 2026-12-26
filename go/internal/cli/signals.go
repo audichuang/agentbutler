@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/git"
 )
 
 // signals is how a command that fetches ends on Ctrl-C: with its git and its temp

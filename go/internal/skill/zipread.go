@@ -17,7 +17,7 @@ import (
 	"math/bits"
 	"unicode/utf8"
 
-	"github.com/audichuang/aghub/go/internal/skill/codec"
+	"github.com/audichuang/agentbutler/go/internal/skill/codec"
 )
 
 const (

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // Ports of the unit tests of skills/health.rs that skills_test.go does not

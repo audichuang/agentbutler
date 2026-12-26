@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"slices"
 
-	"github.com/audichuang/aghub/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/git"
 )
 
 // These routes have their own lock: they can wait on a keychain dialog, which

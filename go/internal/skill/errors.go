@@ -3,8 +3,8 @@ package skill
 import (
 	"fmt"
 
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // ErrorKind classifies an Error.

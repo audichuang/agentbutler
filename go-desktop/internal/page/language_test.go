@@ -3,7 +3,7 @@ package page
 import (
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
 )
 
 func TestSetLanguageReachesEveryCopy(t *testing.T) {

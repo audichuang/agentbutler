@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // Rust renames agents.json.tmp over agents.json, so a symlinked file becomes a

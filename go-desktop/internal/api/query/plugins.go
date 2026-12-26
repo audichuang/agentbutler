@@ -10,7 +10,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // TogglePlugin enables or disables current, showing the new state before the

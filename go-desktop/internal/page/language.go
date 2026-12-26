@@ -4,7 +4,7 @@ import (
 	"maps"
 	"unsafe"
 
-	"github.com/audichuang/aghub/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
 )
 
 // SetLanguage swaps the strings behind every copy of t for those of tag. The

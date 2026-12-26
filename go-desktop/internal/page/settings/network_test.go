@@ -14,13 +14,13 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/i18n"
-	"github.com/audichuang/aghub/go-desktop/internal/kit"
-	"github.com/audichuang/aghub/go-desktop/internal/page"
-	"github.com/audichuang/aghub/go-desktop/internal/page/settings"
-	"github.com/audichuang/aghub/go-desktop/internal/store"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/settings"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // shot keeps a picture of the window when AGHUB_SHOTS names a directory.

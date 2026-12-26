@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"github.com/audichuang/aghub/go/internal/serdeyaml"
+	"github.com/audichuang/agentbutler/go/internal/serdeyaml"
 )
 
 // ResourceScope selects which config layers a command reads.

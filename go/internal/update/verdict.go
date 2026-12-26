@@ -1,6 +1,6 @@
 package update
 
-import "github.com/audichuang/aghub/go/internal/skill"
+import "github.com/audichuang/agentbutler/go/internal/skill"
 
 type verdict int
 

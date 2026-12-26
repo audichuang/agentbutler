@@ -5,10 +5,10 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/page"
-	"github.com/audichuang/aghub/go-desktop/internal/page/pagetest"
-	"github.com/audichuang/aghub/go-desktop/internal/page/skillimport"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/skillimport"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 func enter(t *testing.T, p pagetest.Page) {

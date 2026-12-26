@@ -3,7 +3,7 @@ package skills
 import (
 	"strings"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // LockEntry is a record of either lock, global or of a project.

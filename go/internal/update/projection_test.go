@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/skill"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 func TestOfflineReachesTheSweep(t *testing.T) {

@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 type pick = struct{ ID string }

@@ -19,8 +19,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // Op is what Apply does.

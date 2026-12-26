@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/git"
 )
 
 // Remote is a parsed repository reference (aghub_git::ResolvedRemoteSource).

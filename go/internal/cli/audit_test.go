@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/agents"
+	"github.com/audichuang/agentbutler/go/internal/agents"
 )
 
 func auditRun(t *testing.T, args ...string) (int, string, string) {

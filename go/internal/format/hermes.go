@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/serdeyaml"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/serdeyaml"
 )
 
 var hermesVocabulary = vocabulary{tagKey: "transport", sse: "sse", aliases: []string{"http", "streamable-http"}}

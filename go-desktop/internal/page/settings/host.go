@@ -12,9 +12,9 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/platform"
-	"github.com/audichuang/aghub/go-desktop/internal/updater"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
+	"github.com/audichuang/agentbutler/go-desktop/internal/updater"
 )
 
 // Schedule is the scheduled skill check as the desktop knows it.

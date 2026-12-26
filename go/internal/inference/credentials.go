@@ -12,9 +12,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/audichuang/aghub/go/internal/keyring"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // CredentialStore keeps API keys outside the database.

@@ -16,7 +16,7 @@ import (
 
 	mygo "github.com/egoist/mygo"
 
-	"github.com/audichuang/aghub/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
 const logName = "aghub"

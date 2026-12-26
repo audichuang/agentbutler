@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/atomicfile"
-	"github.com/audichuang/aghub/go/internal/format"
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/atomicfile"
+	"github.com/audichuang/agentbutler/go/internal/format"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // Codex keeps providers in config.toml: the port of codex/.

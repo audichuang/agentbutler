@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // RepoSnapshot pins a resolved repository state. CommitOID is the only value a

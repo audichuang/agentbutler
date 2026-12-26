@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // files writes fixtures: keys starting with "~/" go under HOME, the rest under

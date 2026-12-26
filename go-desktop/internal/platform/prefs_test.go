@@ -10,7 +10,7 @@ import (
 	mygo "github.com/egoist/mygo"
 	"github.com/syndtr/goleveldb/leveldb"
 
-	"github.com/audichuang/aghub/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
 // webview stores theme and language as the Tauri build's webview on this system

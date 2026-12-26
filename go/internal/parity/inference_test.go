@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/inference"
 )
 
 // The released oracle reads no credential-file hook: any command that gets as

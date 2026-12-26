@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // TestMain points every global path at a temp dir before any test runs.

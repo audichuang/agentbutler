@@ -8,7 +8,7 @@ import (
 	"crypto/x509"
 	"os"
 
-	"github.com/audichuang/aghub/go/internal/cli"
+	"github.com/audichuang/agentbutler/go/internal/cli"
 )
 
 func main() {

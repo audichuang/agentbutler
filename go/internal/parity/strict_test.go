@@ -29,9 +29,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/inference"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // Large enough that a write takes a while and needs new disk blocks.

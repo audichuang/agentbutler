@@ -20,17 +20,17 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/app"
-	"github.com/audichuang/aghub/go-desktop/internal/i18n"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page/pagetest"
-	projectpage "github.com/audichuang/aghub/go-desktop/internal/page/project"
-	"github.com/audichuang/aghub/go-desktop/internal/page/settings"
-	"github.com/audichuang/aghub/go-desktop/internal/platform"
-	"github.com/audichuang/aghub/go-desktop/internal/store"
-	"github.com/audichuang/aghub/go/server"
-	"github.com/audichuang/aghub/go/server/servertest"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/app"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
+	projectpage "github.com/audichuang/agentbutler/go-desktop/internal/page/project"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/settings"
+	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go/server"
+	"github.com/audichuang/agentbutler/go/server/servertest"
 )
 
 var (

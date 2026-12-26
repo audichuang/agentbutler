@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // With every route blocked, "refresh all" offers each source its ZIP, as

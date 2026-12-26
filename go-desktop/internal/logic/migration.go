@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // MigrationBanner is whether to offer the migration, and for which skills.

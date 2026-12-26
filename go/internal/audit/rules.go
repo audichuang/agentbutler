@@ -10,8 +10,8 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/audichuang/aghub/go/internal/serdeyaml"
-	"github.com/audichuang/aghub/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/serdeyaml"
+	"github.com/audichuang/agentbutler/go/internal/skill"
 )
 
 // pattern is a regexp behind the literals one of which it needs: looking for

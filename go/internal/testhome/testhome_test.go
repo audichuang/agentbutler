@@ -42,7 +42,7 @@ func TestGuardFailsOnNewAgentState(t *testing.T) {
 // A package whose tests can reach paths can reach the home. The three that
 // only look paths up cannot import this package: it imports them.
 func TestEveryPackageIsGuarded(t *testing.T) {
-	const module = "github.com/audichuang/aghub/go/"
+	const module = "github.com/audichuang/agentbutler/go/"
 	exempt := []string{module + "internal/agents", module + "internal/model", module + "internal/paths"}
 	cmd := exec.Command("go", "list", "-test", "-f",
 		`{{if .ForTest}}{{.ForTest}}|{{.Dir}}|{{join .Deps " "}}{{end}}`, "./...")

@@ -1,8 +1,8 @@
 package skills
 
 import (
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // PluginRoot is where one installed Claude Code plugin lives.

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go-desktop/internal/page/settings"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/settings"
 )
 
 const task = "aghub-skillcheck"

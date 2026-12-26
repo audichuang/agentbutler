@@ -12,14 +12,14 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/app"
-	"github.com/audichuang/aghub/go-desktop/internal/i18n"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page/connections"
-	"github.com/audichuang/aghub/go-desktop/internal/page/project"
-	"github.com/audichuang/aghub/go-desktop/internal/store"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/app"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/connections"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/project"
+	"github.com/audichuang/agentbutler/go-desktop/internal/store"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 const connVM, connLong = "開發虛擬機", "繁體中文超長名稱的遠端開發機-用來確認清單與下拉選單在很窄的欄位裡會正確截斷"

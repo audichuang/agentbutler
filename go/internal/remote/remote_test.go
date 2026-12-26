@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // The test binary is also the ssh of the tests that need no machine, the

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
 )
 
 // The unit tests of crates/skill/src/lock whose literals the other tests here do

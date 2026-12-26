@@ -3,7 +3,7 @@ package cli
 import (
 	"fmt"
 
-	"github.com/audichuang/aghub/go/internal/manage"
+	"github.com/audichuang/agentbutler/go/internal/manage"
 )
 
 // runToggle is enable and disable; both take MCP servers only.

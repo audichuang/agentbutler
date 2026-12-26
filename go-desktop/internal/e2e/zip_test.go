@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/platform"
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
+	"github.com/audichuang/agentbutler/go/server"
 )
 
 // Two skills of one repository follow two branches, and only ZIPs get through:

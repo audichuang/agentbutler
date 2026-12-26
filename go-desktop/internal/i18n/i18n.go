@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/audichuang/aghub/go-desktop/internal/assets"
+	"github.com/audichuang/agentbutler/go-desktop/internal/assets"
 )
 
 // Table is one language's strings.

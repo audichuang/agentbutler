@@ -19,8 +19,8 @@ import (
 
 	"modernc.org/sqlite"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // FileName is the database file under the app data directory.

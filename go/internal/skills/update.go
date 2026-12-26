@@ -7,11 +7,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/atomicfile"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/serdeyaml"
-	"github.com/audichuang/aghub/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/atomicfile"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/serdeyaml"
+	"github.com/audichuang/agentbutler/go/internal/skill"
 )
 
 // Patch is what an update changes; nil keeps the current value. Tools that are

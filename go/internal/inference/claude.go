@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
-	"github.com/audichuang/aghub/go/internal/output"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // Claude Code keeps one provider in the "env" object of settings.json, so the

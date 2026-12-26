@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // RefKind classifies a requested ref.

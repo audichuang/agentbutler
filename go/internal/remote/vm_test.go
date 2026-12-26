@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go/server"
 )
 
 func consoleWindow() uintptr { return 0 }

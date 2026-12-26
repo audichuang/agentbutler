@@ -10,12 +10,12 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/page"
-	"github.com/audichuang/aghub/go-desktop/internal/page/pagetest"
-	"github.com/audichuang/aghub/go-desktop/internal/page/skillimport"
-	"github.com/audichuang/aghub/go-desktop/internal/platform"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/skillimport"
+	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go/server"
 )
 
 // pipeToShell is the shape of go/internal/audit's test data, put together at run

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	aghubskill "github.com/audichuang/aghub/go/internal/skill"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	aghubskill "github.com/audichuang/agentbutler/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // TestSourceSyncBrokenState compares the warnings of damaged aghub state.

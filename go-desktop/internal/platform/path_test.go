@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/platform"
+	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
 )
 
 // A stand-in for the login shell, so that no real profile runs.

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // SkillLocation is one existing install of a skill name.

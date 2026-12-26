@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/audichuang/aghub/go/internal/skill/unidata"
+	"github.com/audichuang/agentbutler/go/internal/skill/unidata"
 )
 
 // The input limits the idna crate shares with ICU4C.

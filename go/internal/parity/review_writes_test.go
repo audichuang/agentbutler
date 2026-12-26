@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/paths"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // Losses that the final review found in both builds, or only in this one.

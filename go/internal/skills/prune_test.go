@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 const entry = `{"source":"o/r","sourceType":"github","sourceUrl":"u","skillFolderHash":"","computedHash":"h",` +

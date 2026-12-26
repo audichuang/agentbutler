@@ -7,7 +7,7 @@ import (
 	"os"
 	"syscall"
 
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // Kind is the Display text of the Rust std::io::ErrorKind an error carries.

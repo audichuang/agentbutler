@@ -6,8 +6,8 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/audichuang/aghub/go/internal/cli"
-	"github.com/audichuang/aghub/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/cli"
+	"github.com/audichuang/agentbutler/go/internal/inference"
 )
 
 // The Go side of a parity run must never reach a real keyring by accident: it

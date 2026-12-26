@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 func TestRosterMatchesModel(t *testing.T) {

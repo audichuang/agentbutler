@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 const tomlServers = "mcp_servers"

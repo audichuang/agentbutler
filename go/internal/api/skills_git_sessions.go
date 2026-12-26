@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/update"
+	"github.com/audichuang/agentbutler/go/internal/update"
 )
 
 // sessionTTL bounds how long a scan's clone and credential are kept.

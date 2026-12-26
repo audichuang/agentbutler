@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 ldflags='-s -w'
 if [ -n "${VERSION:-}" ]; then
     # Each program has one of the two; the linker passes over the other.
-    ldflags+=" -X main.version=${VERSION#v} -X github.com/audichuang/aghub/go/internal/cli.Version=${VERSION#v}"
+    ldflags+=" -X main.version=${VERSION#v} -X github.com/audichuang/agentbutler/go/internal/cli.Version=${VERSION#v}"
 fi
 overlay=$(go run ./ci/overlay)
 for target; do

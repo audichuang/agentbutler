@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 // The tests of crates/agents/src/format/mcp_policy.rs, with the same literals.

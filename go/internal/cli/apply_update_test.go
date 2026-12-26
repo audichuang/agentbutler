@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/skills"
-	"github.com/audichuang/aghub/go/internal/update"
+	"github.com/audichuang/agentbutler/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/update"
 )
 
 // Ports crates/cli/src/commands/apply_update.rs locked_resync_error and the

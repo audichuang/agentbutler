@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/inference"
+	"github.com/audichuang/agentbutler/go/internal/inference"
 )
 
 // "inference delete --yes" reads keys, so it cannot run against the released

@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/git"
-	"github.com/audichuang/aghub/go/internal/plugins"
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/plugins"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // A git that answers nothing, its credential helpers included, must not hold up

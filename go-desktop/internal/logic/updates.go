@@ -6,7 +6,7 @@ package logic
 import (
 	"strings"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // SourceCoordinate is how a source is named to the server: its URL when the

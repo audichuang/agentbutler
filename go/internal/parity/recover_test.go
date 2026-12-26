@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // Old defects of the Rust build that this one fixes, each on what a killed run,

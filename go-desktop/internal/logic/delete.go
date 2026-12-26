@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // DeleteItem is one row a dialog may delete; Source is "global" or "project".

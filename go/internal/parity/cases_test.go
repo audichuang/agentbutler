@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/agents"
+	"github.com/audichuang/agentbutler/go/internal/agents"
 )
 
 // line turns a command line without quoting into args.

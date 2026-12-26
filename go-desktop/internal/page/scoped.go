@@ -3,7 +3,7 @@ package page
 import (
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // Scoped is a copy of e for panels that another page shows: they send through

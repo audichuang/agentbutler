@@ -11,9 +11,9 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/audichuang/aghub/go/remote"
+	"github.com/audichuang/agentbutler/go/remote"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
 
 // Backend is what the React app asks src-tauri (crates/remote) for. Each method

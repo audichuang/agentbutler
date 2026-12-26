@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/audit"
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/audit"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
 // errorBody is every error answer.

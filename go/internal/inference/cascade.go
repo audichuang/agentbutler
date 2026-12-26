@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // Deleting a provider first detaches every agent from it, so no config keeps

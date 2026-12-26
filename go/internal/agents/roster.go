@@ -7,8 +7,8 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/model"
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // PathOverrideVars are the variables that outrank $HOME when resolving a

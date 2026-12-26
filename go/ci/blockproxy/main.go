@@ -25,7 +25,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/audichuang/aghub/go/ci/fakegithub"
+	"github.com/audichuang/agentbutler/go/ci/fakegithub"
 )
 
 type policy struct {

@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/git"
+	"github.com/audichuang/agentbutler/go/internal/git"
 )
 
 // webClient goes through the system's proxy, as every download of the CLI does.

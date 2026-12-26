@@ -8,7 +8,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/assets"
+	"github.com/audichuang/agentbutler/go-desktop/internal/assets"
 )
 
 var icons sync.Map

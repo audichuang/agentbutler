@@ -15,7 +15,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/aghub/go-desktop/internal/platform"
+	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
 )
 
 // The Han fonts Windows and macOS ship.

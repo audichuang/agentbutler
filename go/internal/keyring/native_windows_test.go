@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/keyring"
 )
 
 func disallowPrompts(*testing.T) {}

@@ -1,12 +1,12 @@
 package platform
 
 import (
-	"github.com/audichuang/aghub/go/remote"
-	"github.com/audichuang/aghub/go/server"
+	"github.com/audichuang/agentbutler/go/remote"
+	"github.com/audichuang/agentbutler/go/server"
 
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
-	"github.com/audichuang/aghub/go-desktop/internal/page/connections"
-	"github.com/audichuang/aghub/go-desktop/internal/page/project"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/connections"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/project"
 )
 
 // remoteVersion is the aghub-api the app puts on other machines, and whose

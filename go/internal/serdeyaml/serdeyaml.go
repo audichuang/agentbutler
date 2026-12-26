@@ -14,7 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
 )
 
 // Scalar types.

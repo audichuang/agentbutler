@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/audichuang/aghub/go/internal/jsonc"
+	"github.com/audichuang/agentbutler/go/internal/jsonc"
 )
 
 func init() {

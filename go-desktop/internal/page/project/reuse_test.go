@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/api"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // globalOnly is a roster in which Cursor is in use and keeps no project servers.

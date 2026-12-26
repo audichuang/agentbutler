@@ -3,7 +3,7 @@ package skills
 import (
 	"os"
 
-	"github.com/audichuang/aghub/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // Shape is what one (referrer, master) pair looks like on disk. Observation

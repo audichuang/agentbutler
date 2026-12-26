@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/audichuang/aghub/go/internal/testhome"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // No redirect: the macOS keychain is found through HOME.

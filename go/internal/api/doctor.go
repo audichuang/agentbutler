@@ -1,6 +1,6 @@
 package api
 
-import "github.com/audichuang/aghub/go/internal/netcheck"
+import "github.com/audichuang/agentbutler/go/internal/netcheck"
 
 // Go only: the desktop's network check.
 func init() { handle("POST /doctor/network", networkCheck) }

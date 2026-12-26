@@ -3,9 +3,9 @@ package skillimport_test
 import (
 	"testing"
 
-	"github.com/audichuang/aghub/go-desktop/internal/page"
-	"github.com/audichuang/aghub/go-desktop/internal/page/skillimport"
-	"github.com/audichuang/aghub/go-desktop/internal/stub"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/skillimport"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 func TestCreatePanel(t *testing.T) {

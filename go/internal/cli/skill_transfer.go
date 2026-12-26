@@ -3,8 +3,8 @@ package cli
 // `transfer skill` and `reconcile skill`, run by the manage package.
 
 import (
-	"github.com/audichuang/aghub/go/internal/manage"
-	"github.com/audichuang/aghub/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/manage"
+	"github.com/audichuang/agentbutler/go/internal/model"
 )
 
 func transferSkill(c *Context, source manage.Locator, destinations []manage.Target) (manage.BatchView, error) {

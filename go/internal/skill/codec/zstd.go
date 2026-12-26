@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/audichuang/aghub/go/internal/skill/codec/zstd"
+	"github.com/audichuang/agentbutler/go/internal/skill/codec/zstd"
 )
 
 // Zstd decodes the frames of zip method 93.

@@ -20,8 +20,8 @@ import (
 
 	mygo "github.com/egoist/mygo"
 
-	"github.com/audichuang/aghub/go-desktop/internal/app"
-	"github.com/audichuang/aghub/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/app"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
 
 var started = time.Now()
