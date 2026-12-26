@@ -26,6 +26,7 @@
 	"scanSourceGoneOrPrivate": "The source does not exist or is private.",
 	"networkAdviceUseApiThenGit": "aghub will use the GitHub API, then git.",
 	"networkAdviceUseGit": "aghub will use git.",
+	"networkAdviceGitSlow": "git is slow here: aghub keeps using it, which works for small repositories, and takes the ZIP download for a fetch that is not done in 30 s.",
 	"networkAdviceUseApiAndZip": "aghub will use the GitHub API, and the ZIP download where it would have used git. Nothing to do.",
 	"networkAdviceUseZip": "aghub will use the ZIP download automatically. Nothing to do.",
 	"networkAdviceApiOnly": "Only the GitHub API answers, which serves small downloads within its hourly quota.",

@@ -26,6 +26,7 @@
 	"scanSourceGoneOrPrivate": "這個來源不存在或是私有的。",
 	"networkAdviceUseApiThenGit": "aghub 會先用 GitHub API，再用 git。",
 	"networkAdviceUseGit": "aghub 會使用 git。",
+	"networkAdviceGitSlow": "這裡的 git 很慢：aghub 仍會用它，小型 repo 沒問題；30 秒內抓不完的改用 ZIP 下載。",
 	"networkAdviceUseApiAndZip": "aghub 會使用 GitHub API，原本要用 git 的地方改用 ZIP 下載。不需要做任何事。",
 	"networkAdviceUseZip": "aghub 會自動使用 ZIP 下載。不需要做任何事。",
 	"networkAdviceApiOnly": "只有 GitHub API 有回應，它只能在每小時額度內做小量下載。",
