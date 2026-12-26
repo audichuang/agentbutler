@@ -1,6 +1,8 @@
 # aghub-cli, Go port
 
-The Rust CLI in `../crates` is the spec; the released `aghub-cli` binary is the oracle.
+The Rust CLI of audichuang/aghub is the spec, its released `aghub-cli` binary the oracle. Paths that start
+with `crates/` are in that repository, which `ci/rust-repo.sh` checks out into `../rust` at the commit of
+`ci/rust.pin`.
 
 ## Layout
 
@@ -246,7 +248,7 @@ aghub, a proxy known to the Windows settings only (`ci/blockproxy`), a company c
 scenario installs, checks and updates with `aghub-cli` and through `aghub-api` and must leave the
 files git leaves; the plugin scenarios do so with the real claude program from npm, without a login. `bash ci/real-github.sh` runs install, check and diff against the real github.com
 with a git that always fails (macOS, Linux). `.github/workflows/go-windows-network.yml` runs them all
-on every push to go-cli and on pull requests that touch these packages.
+on pushes to main and pull requests that touch these packages.
 
 ## The Rust CLI's own tests
 
@@ -278,8 +280,8 @@ What differs from Rust:
   `aghub-api-<triple>.tar.gz` for macOS arm64 and Linux amd64 and arm64, where Rust unpacks the `.deb` for
   Linux amd64 and has cargo build for the others. An app without a version stamped in asks for 2.44.3, which has
   the archive of Linux amd64 only. Any other machine (an Intel Mac) still needs `cargo install` of the Rust
-  server from the release's tag (`$AGHUB_REMOTE_INSTALL_GIT_URL`, `_TAG`, `_BRANCH`), which ends when
-  `crates/` leaves the repository. Rust also takes the git remote and branch of the folder the app was started in.
+  server from the release's tag (`$AGHUB_REMOTE_INSTALL_GIT_URL`, `_TAG`, `_BRANCH`), both still of
+  audichuang/aghub. Rust also takes the git remote and branch of the folder the app was started in.
 - `Include` in an included ssh configuration starts at `~/.ssh`, as ssh has it.
 
 `vm_test.go` runs a real sshd, unprivileged, with its own port, keys and home, and the user's ssh with
@@ -334,6 +336,7 @@ Updating one still rewrites that file's own frontmatter: its YAML or TOML commen
 
 ## Parity
 
+    bash ci/rust-repo.sh    # once, and after ci/rust.pin changes
     AGHUB_ORACLE=/opt/homebrew/bin/aghub-cli go test ./...
 
 Without `AGHUB_ORACLE` the parity tests skip locally and fail when `CI` is set.
@@ -363,7 +366,7 @@ open, denied access, 16 writers at once, Go and Rust mixed. Each file has to be 
 version, and running the command again has to finish. `AGHUB_STRICT_RUST=1` runs them on the oracle,
 to see whether it does the same.
 
-- Windows: `.github/workflows/go-windows-strict.yml`, on every push to `go-cli` or by hand, with
+- Windows: `.github/workflows/go-windows-strict.yml`, on pushes to main and pull requests that touch `go/`, with
   Defender on. A standard user without the symlink right, paths near MAX_PATH, UNC, subst, another
   drive, junctions, `core.autocrlf`, git 2.7, console code pages, memory, and the writes above.
 - macOS: `AGHUB_ORACLE=/opt/homebrew/bin/aghub-cli ci/macos-strict.sh`, about half an hour, no sudo.
@@ -524,5 +527,5 @@ Its parity cases go in the table of `internal/parity/api_cases_test.go`, or a ne
 
     AGHUB_ORACLE=/opt/homebrew/bin/aghub-cli AGHUB_API_ORACLE=$HOME/.local/bin/aghub-api go test ./internal/parity -run TestAPI
 
-CI builds that oracle from the checkout (`cargo build -p aghub-api`). Rust writes
+CI builds that oracle from the checkout of `ci/rust-repo.sh` (`cargo build -p aghub-api`). Rust writes
 maps in random order, so give a seeded env or header map one key.
