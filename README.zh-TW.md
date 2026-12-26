@@ -6,24 +6,24 @@
 
 ## 目前狀態
 
-- CLI（指令名稱 `aghub-cli`）：beta，版本 3.0.0-beta.1。
+- CLI（指令名稱 `agentbutler`）：第一版，0.1.0。
 - 桌面版：還沒發布。要桌面版請用 [aghub 2.x](https://github.com/audichuang/aghub/releases)。
 
 ## 下載與執行
 
-下面的指令固定下載 3.0.0-beta.1（beta 是 prerelease，沒有「latest」網址）。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
+下面的指令固定下載 0.1.0。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
 需要系統的 `git`（連不到時會改用網頁下載 ZIP）。
 
 ### Windows（PowerShell 5.1 以上）
 
 ```powershell
 # ARM64 的電腦把 x86_64 改成 aarch64
-$zip = "$env:TEMP\aghub-cli.zip"
-$dir = "$env:LOCALAPPDATA\Programs\aghub-cli"
+$zip = "$env:TEMP\agentbutler.zip"
+$dir = "$env:LOCALAPPDATA\Programs\agentbutler"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/download/v3.0.0-beta.1/aghub-cli-x86_64-pc-windows-msvc.zip
+Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/download/v0.1.0/agentbutler-x86_64-pc-windows-msvc.zip
 Expand-Archive -Force $zip $dir
-& "$dir\aghub-cli.exe" --version
+& "$dir\agentbutler.exe" --version
 # 加進使用者的 PATH（新開的視窗生效）
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$dir", 'User')
 ```
@@ -32,40 +32,40 @@ Expand-Archive -Force $zip $dir
 
 ```sh
 # Intel Mac 把 aarch64 改成 x86_64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v3.0.0-beta.1/aghub-cli-aarch64-apple-darwin.tar.gz
-tar -xzf aghub-cli-aarch64-apple-darwin.tar.gz
-mkdir -p ~/.local/bin && mv aghub-cli ~/.local/bin/
-~/.local/bin/aghub-cli --version
+curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.0/agentbutler-aarch64-apple-darwin.tar.gz
+tar -xzf agentbutler-aarch64-apple-darwin.tar.gz
+mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
+~/.local/bin/agentbutler --version
 ```
 
-release 說明若寫 macOS 執行檔未簽章，而檔案是用瀏覽器下載的，先跑 `xattr -d com.apple.quarantine aghub-cli`。
+release 說明若寫 macOS 執行檔未簽章，而檔案是用瀏覽器下載的，先跑 `xattr -d com.apple.quarantine agentbutler`。
 
 ### Linux
 
 ```sh
 # ARM64 把 x86_64 改成 aarch64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v3.0.0-beta.1/aghub-cli-x86_64-unknown-linux-gnu.tar.gz
-tar -xzf aghub-cli-x86_64-unknown-linux-gnu.tar.gz
-mkdir -p ~/.local/bin && mv aghub-cli ~/.local/bin/
-~/.local/bin/aghub-cli --version
+curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.0/agentbutler-x86_64-unknown-linux-gnu.tar.gz
+tar -xzf agentbutler-x86_64-unknown-linux-gnu.tar.gz
+mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
+~/.local/bin/agentbutler --version
 ```
 
 `~/.local/bin` 要在 `PATH` 裡。
 
-## 跟 aghub 2.x 的關係
+### 想打短一點
 
-指令仍是 `aghub-cli`，讀寫的檔案和 aghub 2.x 相同（`~/.aghub`、各 agent 的設定與技能目錄、lock 檔、app data 目錄 `aghub`、系統 keyring 項目），裝上就接著用，不需要搬資料。跟 2.x 行為不同的地方見 [go/README.md](go/README.md)。
+想打 `agb` 就自己做一個。Windows（cmd 與 PowerShell 都能用，不需要 profile），照上面步驟裝完後在同一個視窗執行：`Set-Content -Encoding ascii "$dir\agb.cmd" '@"%~dp0agentbutler.exe" %*'`。macOS／Linux：`ln -s agentbutler ~/.local/bin/agb`，此時 `--help` 的用法行會顯示 `agb`。
 
-## 換回去
+## 和 aghub 2.x 並存
 
-換回 2.x 的執行檔即可，資料不用動：macOS／Linux 用 `brew install audichuang/tap/aghub-cli`，或從 [audichuang/aghub 的 releases](https://github.com/audichuang/aghub/releases) 下載蓋過去。`PATH` 上有兩個 `aghub-cli` 時，用 `which -a aghub-cli`（Windows：`Get-Command aghub-cli -All`）確認跑的是哪一個。2.x 改 agent 清單時會丟掉 `"hints": false` 設定。
+指令是 `agentbutler`，和 aghub 2.x 的 `aghub-cli` 不同名，兩個可以同時安裝，用哪一個操作的都是同一份資料，不需要搬：`~/.aghub`、各 agent 的設定與技能目錄、lock 檔、app data 目錄 `aghub`、系統 keyring 項目。寫著 `aghub-cli` 的指令稿照舊跑 2.x（macOS／Linux 用 `brew install audichuang/tap/aghub-cli`，或從 [audichuang/aghub 的 releases](https://github.com/audichuang/aghub/releases) 下載）。`agentbutler` 跟 2.x 行為不同的地方見 [go/README.md](go/README.md)。2.x 改 agent 清單時會丟掉 `"hints": false` 設定。
 
 ## git 被擋的網路
 
-先跑 `aghub-cli doctor --network`，它會列出哪些下載方式可用與目前的 proxy。GitHub、GitLab、Gitea 的技能在 git 不通時會自動改下載 ZIP；完全不通時，用瀏覽器下載 repo 的 ZIP 再匯入：
+先跑 `agentbutler doctor --network`，它會列出哪些下載方式可用與目前的 proxy。GitHub、GitLab、Gitea 的技能在 git 不通時會自動改下載 ZIP；完全不通時，用瀏覽器下載 repo 的 ZIP 再匯入：
 
 ```sh
-aghub-cli -g source sync <owner/repo> --archive <file.zip> --install-missing --yes
+agentbutler -g source sync <owner/repo> --archive <file.zip> --install-missing --yes
 ```
 
 ## 來源

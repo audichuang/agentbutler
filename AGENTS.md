@@ -4,10 +4,10 @@ The Go build of aghub: manages the skills, MCP servers, sub-agents and plugins
 of AI coding agents. It reads and writes the files the Rust build
 (audichuang/aghub) does, so users go from one to the other and back.
 
-- `go/`: `aghub-cli`, the API server and their packages; layout and how it
+- `go/`: `agentbutler`, the API server and their packages; layout and how it
   differs from Rust in [go/README.md](go/README.md).
 - `go-desktop/`: the native desktop app, a module of its own.
-- `skills/aghub-cli/`: the skill users' agents read. It is part of the CLI's
+- `skills/agentbutler/`: the skill users' agents read. It is part of the CLI's
   contract: a change of flags or behaviour changes it in the same commit.
 
 ## Rules
@@ -16,7 +16,8 @@ of AI coding agents. It reads and writes the files the Rust build
   on purpose and listed in go/README.md, else it is a bug. The Rust sources are
   checked out into `rust/` by `bash go/ci/rust-repo.sh` at the commit of
   `go/ci/rust.pin`; never edit them there.
-- Keep what users and other programs know: the command `aghub-cli`,
+- The command is `agentbutler`, with no alias for the `aghub-cli` of aghub 2.x:
+  both can be installed. Keep the data they share and what other programs know:
   `~/.aghub`, the `aghub` app data directory, `AGHUB_*` variables, keyring
   service names, lock file contents.
 - The updater's public key and feed address (`go-desktop/shipped/`) are never
