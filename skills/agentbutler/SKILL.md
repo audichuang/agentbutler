@@ -1,15 +1,17 @@
 ---
-name: aghub-cli
-description: "Installs, links, updates and diagnoses skills across coding agents (Claude Code, Codex, Cursor and others) via the `aghub-cli` binary. Use when an agent cannot see or run a skill, a skill needs syncing to every agent or publishing from its git source, or `doctor` / `.skill-lock.json` / `.agents/skills` state needs reading; not for dual-engine plugins (dual-host-plugin)."
+name: agentbutler
+description: "Installs, links, updates and diagnoses skills across coding agents (Claude Code, Codex, Cursor and others) via the `agentbutler` binary. Use when an agent cannot see or run a skill, a skill needs syncing to every agent or publishing from its git source, or `doctor` / `.skill-lock.json` / `.agents/skills` state needs reading; not for dual-engine plugins (dual-host-plugin). Replaces the aghub-cli skill; for the `agentbutler` program."
 ---
 
-# Manage skills with `aghub-cli`
+# Manage skills with `agentbutler`
+
+This replaces the `aghub-cli` skill and is for the `agentbutler` program (AgentButler), not the `aghub-cli` of aghub 2.x.
 
 Decide two axes before touching anything. **Scope** says where the Master lives;
 **roster** says which agents may read it. Most bad installs come from deciding
 only one.
 
-Exact syntax belongs to `aghub-cli <command> --help` — it is unusually complete,
+Exact syntax belongs to `agentbutler <command> --help` — it is unusually complete,
 including the destructive-default and token rules. This file carries what the
 help cannot: the storage model, which branch to take, and the traps.
 
@@ -35,7 +37,7 @@ Which dir an agent uses — and whether it is SHARED — differs per agent **and
 scope**. Ask, never hard-code:
 
 ```bash
-aghub-cli <SCOPE> coverage    # REFERRER DIR + SHARES WITH, per agent (-a is ignored)
+agentbutler <SCOPE> coverage    # REFERRER DIR + SHARES WITH, per agent (-a is ignored)
 ```
 
 Granting to one agent on a shared dir grants to every agent that READS it, and a
@@ -63,16 +65,16 @@ asked for. **For a requested agent, `linked` is the only pass.**
 ## 1. Establish the matrix
 
 ```bash
-aghub-cli --version
+agentbutler --version
 ```
 
-This file is written for 3.x (the Go build, AgentButler), which uses the same
-files as aghub 2.44; on an older build trust `--help` over it. 2.x has none of
-`audit`, `doctor --network`, `--archive`, `--overwrite-edits` or
-`--accept-findings`, and overwrites skills you edited. Below 2.18.0 the Master lived in `.agents/skills` and agents read it
-without a Referrer — none of the model above applies. Upgrade before mutating.
-A 3.x build from source says `dev`. 3.x runs the `git` program: it must be on
-`PATH`.
+This file is written for `agentbutler` 0.1.0 and later, which uses the same
+files as aghub 2.44; on a newer build trust `--help` over it. aghub 2.x's
+`aghub-cli` is another program on the same files: it has none of `audit`,
+`doctor --network`, `--archive`, `--overwrite-edits` or `--accept-findings`,
+and overwrites skills you edited, so do not use it where this file says
+`agentbutler`. A build from source says `dev`. `agentbutler` runs the `git`
+program: it must be on `PATH`.
 
 Fix four values:
 
@@ -87,7 +89,7 @@ Fix four values:
   the real root.
 - **roster** — one id or a comma list. `-a all` only when the user asks for it,
   and it (like every fan-out: repair, update, rename, delete-from-all) expands
-  only to agents ENABLED in `aghub-cli agents list`; a disabled agent is silently
+  only to agents ENABLED in `agentbutler agents list`; a disabled agent is silently
   left out.
 - **skill name(s)** — the `name:` in the skill's SKILL.md frontmatter, which is
   what install matches. A folder name that disagrees is not found.
@@ -116,9 +118,9 @@ fine: do not log out or log in again.
 ## 2. Read the current state
 
 ```bash
-aghub-cli <SCOPE> -a <ROSTER> doctor --verify-links --json
-aghub-cli <SCOPE> source list --json
-aghub-cli <SCOPE> source diff <SOURCE> --json     # git sources only; always fetches
+agentbutler <SCOPE> -a <ROSTER> doctor --verify-links --json
+agentbutler <SCOPE> source list --json
+agentbutler <SCOPE> source diff <SOURCE> --json     # git sources only; always fetches
 ```
 
 `doctor` emits a FLAT array (`.[] | select(...)`); `source diff` nests skills
@@ -214,7 +216,7 @@ private directory does not count — repair leaves that alone.
   (`SKILL_AUDIT_BLOCKED`, exit 1; `SKILL_AUDIT_FAILED` when the check could not
   run). Read the findings. `--accept-findings` installs anyway, so ask the user
   first; a pass is no proof of safety.
-- **git blocked** (a company network): run `aghub-cli doctor --network`. A skill
+- **git blocked** (a company network): run `agentbutler doctor --network`. A skill
   from GitHub, GitLab or Gitea is then fetched as a web ZIP by itself. When no
   route works, the error ends with the `source sync <SOURCE> --archive <file.zip>`
   command for a ZIP downloaded in a browser.
@@ -227,8 +229,8 @@ never fetches. A named skill is repaired whether or not the lock knows it; a
 bulk run (no NAME) walks only lock names and suppresses `conformant` rows.
 
 ```bash
-aghub-cli <SCOPE> repair [NAME] --json        # preview
-aghub-cli <SCOPE> repair [NAME] --yes --json
+agentbutler <SCOPE> repair [NAME] --json        # preview
+agentbutler <SCOPE> repair [NAME] --yes --json
 ```
 
 - **Read the whole preview before `--yes`**: `referrers[]` (links created or
@@ -266,9 +268,9 @@ Exit zero is not enough. Read the verb's own verdict:
 ## 4. Prove the matrix
 
 ```bash
-aghub-cli <SCOPE> -a <ROSTER> doctor --verify-links --fail-on-issues --json
-aghub-cli <SCOPE> source diff <SOURCE> --json
-aghub-cli <SCOPE> check skills --online --json
+agentbutler <SCOPE> -a <ROSTER> doctor --verify-links --fail-on-issues --json
+agentbutler <SCOPE> source diff <SOURCE> --json
+agentbutler <SCOPE> check skills --online --json
 ```
 
 `--fail-on-issues` makes the exit code count every bad link state plus health

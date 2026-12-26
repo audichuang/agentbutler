@@ -1,8 +1,8 @@
-# `aghub-cli` other commands
+# `agentbutler` other commands
 
 The parts of the CLI that `SKILL.md` does not route: MCP servers, sub-agents,
 Claude Code plugins, inference providers, `skill-usage` and `audit`. Syntax is in
-`aghub-cli <command> --help`; this file carries only scope, preview and traps.
+`agentbutler <command> --help`; this file carries only scope, preview and traps.
 
 ## Contents
 

@@ -41,7 +41,7 @@ readers. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
   granted the skill. aghub never sweeps a disabled agent's dirs unless that agent
   is NAMED (the `-a` target or list, or a `reconcile --remove` row; `-a`
   defaults to `claude`, so a disabled claude IS swept when you omit `-a`), and an
-  unnamed one's link keeps the Master alive. Either `aghub-cli agents enable
+  unnamed one's link keeps the Master alive. Either `agentbutler agents enable
   <id>` (see `agents list`), unlink exactly the listed entries, or name the
   holders (`reconcile skill --remove a,b`, or the desktop delete dialog's "also
   remove these agents' links") — naming is the consent. Do not widen to `-a all`.
