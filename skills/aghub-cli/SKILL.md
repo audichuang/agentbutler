@@ -66,11 +66,13 @@ asked for. **For a requested agent, `linked` is the only pass.**
 aghub-cli --version
 ```
 
-This file is written against the 2.43 line; on an older build trust `--help`
-over it. Below 2.18.0 the Master lived in `.agents/skills` and agents read it
+This file is written for 3.x (the Go build, AgentButler), which uses the same
+files as aghub 2.44; on an older build trust `--help` over it. 2.x has none of
+`audit`, `doctor --network`, `--archive`, `--overwrite-edits` or
+`--accept-findings`, and overwrites skills you edited. Below 2.18.0 the Master lived in `.agents/skills` and agents read it
 without a Referrer — none of the model above applies. Upgrade before mutating.
-`X.Y.Z-N-gSHA` is a clean source build N commits past the tag; a `-dev` suffix
-means a dirty build, not a broken install.
+A 3.x build from source says `dev`. 3.x runs the `git` program: it must be on
+`PATH`.
 
 Fix four values:
 
@@ -199,6 +201,24 @@ private directory does not count — repair leaves that alone.
   and nothing is written. No flag gets past it — the fix is in the git source:
   commit a regular `SKILL.md`, then sync again.
 
+### Refused: your edits, warning signs, blocked git
+
+- **A skill edited since it was installed is never overwritten by itself.**
+  `source sync --update` and `apply-update --outdated` keep it, list it with the
+  command that replaces it, update the others and exit 0; naming that one skill,
+  or `source accept-rename`, fails with `SKILL_LOCALLY_EDITED` and writes
+  nothing. `check --online`, `source diff` and previews name it (`"edited": true`
+  in `--json`). `--overwrite-edits` replaces it and keeps no copy: move the edit
+  to the source repo first.
+- **New or updated content with a block finding of `audit` is not written**
+  (`SKILL_AUDIT_BLOCKED`, exit 1; `SKILL_AUDIT_FAILED` when the check could not
+  run). Read the findings. `--accept-findings` installs anyway, so ask the user
+  first; a pass is no proof of safety.
+- **git blocked** (a company network): run `aghub-cli doctor --network`. A skill
+  from GitHub, GitLab or Gitea is then fetched as a web ZIP by itself. When no
+  route works, the error ends with the `source sync <SOURCE> --archive <file.zip>`
+  command for a ZIP downloaded in a browser.
+
 ### Repair the layout
 
 `repair` is one verb for every non-conformant on-disk shape — un-migrated copy,
@@ -239,8 +259,9 @@ Exit zero is not enough. Read the verb's own verdict:
   `agents`), then each `agents[]` entry's `installed`/`error`; an update row has
   no `agents` and is judged by `applied`/`error`.
 - `preview`, `kept`, `refused` and any partial result are open work. `absent`
-  from `delete` means already gone — except that a plain `delete` on an orphan
-  Master also says `absent` because it never found the Master.
+  from `delete` means already gone. A plain `delete` of a skill that no agent
+  reads any more removes nothing, names the kept folder and `--all-agents`, and
+  exits 1.
 
 ## 4. Prove the matrix
 

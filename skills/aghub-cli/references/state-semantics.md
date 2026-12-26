@@ -199,8 +199,8 @@ branch.
   rewrites the SHARED Master's frontmatter in place, so every agent sees the
   change, not just `-a`. On a git-sourced skill that is the in-place edit the
   authoring branch warns about: the row turns `installedOutdated` /
-  `updateAvailable`, and the next `--update` or `apply-update --outdated --yes`
-  reverts it. Change a tracked skill's metadata in its git source instead.
+  `updateAvailable`, and every later update keeps it back as locally edited
+  (`--overwrite-edits` reverts it). Change a tracked skill's metadata in its git source instead.
 - `update mcps <name>` is a patch: flags you omit keep their old value (`-u`
   alone keeps the SSE/HTTP kind and headers; `-c` alone keeps `--env`).
   `--header`/`--env` replace the whole map, `-t` switches the remote kind, and
@@ -225,8 +225,8 @@ branch.
   proceeds. An `--all-agents` (or exhaustive) `delete` refuses with
   `MANAGED_RESOURCE` when ANY copy it would sweep, not only the named agents'
   copies, sits under a plugin, and writes nothing.
-- `delete`: plain `delete` never looks up `.aghub/<name>` directly (an orphan
-  Master reports `absent`), a single-agent preview can say `kept` and then
+- `delete`: a plain `delete` of an orphan Master removes nothing and exits 1
+  (`--all-agents` takes it), a single-agent preview can say `kept` and then
   fail on `--yes`, and the JSON row fields live under `results[].output` —
   all in [delete and rename](delete-rename.md).
 - `check` is offline unless `--online`, and its scope spans global + project

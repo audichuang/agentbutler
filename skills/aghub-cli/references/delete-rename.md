@@ -94,13 +94,14 @@ JSON shape depends on the roster:
 ## Clean up leftovers
 
 An `orphanMaster` is typically what an earlier `delete` left when it spared a
-Master another agent still read. Plain `delete skills <NAME>` discovers skills
-through the AGENT CONFIGS, so with no Referrer left it reports `absent` while
-the Master stays. `delete skills <NAME> --all-agents` reaches it: the preview
-lists `.aghub/<name>` in `paths`, `--yes` removes it (`removed`). Do not `rm` it
-by hand, and check the other agents' rows first — an untracked Master can still
-have a live `linked` Referrer. A stale LOCK entry is a separate job:
-`prune-lock`.
+Master another agent still read. Plain `delete skills <NAME>` with no Referrer
+left removes nothing: it names the Master's folder and `--all-agents`, and exits
+
+1. `delete skills <NAME> --all-agents` reaches it: the preview
+   lists `.aghub/<name>` in `paths`, `--yes` removes it (`removed`). Do not `rm` it
+   by hand, and check the other agents' rows first — an untracked Master can still
+   have a live `linked` Referrer. A stale LOCK entry is a separate job:
+   `prune-lock`.
 
 ## Accept an upstream rename
 
@@ -111,9 +112,10 @@ directory moved.
 
 - The preview names no paths and no agents, and refuses without fetching a
   degenerate rename, an old name not in the lock, and a new name that already
-  exists in the scope (`RENAME_TARGET_EXISTS`) — exit 1 before `--yes`. A locked
-  old name with no installed copy (`NoInstalledCopy`) previews as success and
-  fails only on `--yes`. Under `--json` the `error.code` matches the desktop/API.
+  exists in the scope (`RENAME_TARGET_EXISTS`) — exit 1 before `--yes`. It also
+  answers with the refusal of `--yes` for an edited skill, a locked old name with
+  no installed copy, a new name the source does not have, and new content with a
+  block finding (it fetches the source for that). Under `--json` the `error.code` matches the desktop/API.
 - The commit grants the new name to every MANAGED agent that could READ the old
   one (shared-slot readers get their own Referrer, a disabled agent gets
   nothing); its `paths` can list a shared slot more than once, so dedupe before
@@ -121,7 +123,7 @@ directory moved.
   a disabled agent still holds a Referrer to it; then the old Master is kept and
   shows up `untracked` in `doctor` (enable the agent or unlink that entry, then
   `delete skills <OLD> --all-agents`).
-- Rollback is BEST-EFFORT: `--help` says "rolls back on any failure", but the
-  restore path discards its own errors. After any failed rename, inspect with
+- Rollback moves the old folders aside and puts them back, but can itself fail on
+  the disk that made the rename fail. After any failed rename, inspect with
   `doctor --verify-links` rather than assuming the disk is back. Run it after a
   successful one too, as the completion check.

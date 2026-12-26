@@ -61,9 +61,9 @@ its real URL first.
 
 ## Publish an edit to a skill you author
 
-The Master is a materialized copy. Editing it in place is overwritten by the
-next `--update`, and the changed hash makes the install path's adoption guard
-refuse it later (`refusing to adopt it`). Edit the git source instead:
+The Master is a materialized copy. Editing it in place makes every later update
+keep it back as locally edited, and the changed hash makes the install path's
+adoption guard refuse it later (`refusing to adopt it`). Edit the git source instead:
 
 ```bash
 # in the source repo checkout
@@ -76,7 +76,8 @@ aghub-cli <SCOPE> source sync <SOURCE> --skill <NAME> --update --yes --json
 `source diff` fetches the remote, so an unchanged diff right after an edit means
 the fetched ref does not carry your change — usually an unpushed commit, but
 check which ref the entry is pinned to. If the Master was already edited in
-place, `--update --yes` restores it from upstream and the local edit is lost.
+place, `--update --yes` keeps it; once the edit is pushed to the source (or is
+not wanted), add `--overwrite-edits`, which keeps no copy of it.
 
 Before publishing a source, check for frontmatter-name collisions. Discovery
 scans up to folder depth 10 (installed locks hold paths five segments deep,
@@ -109,9 +110,9 @@ It runs `check --online` for that one scope and resyncs every `updateAvailable`
 row in one batch, so its target list is the online check's, not `source
 diff`'s. Read the preview:
 
-- **"Update available" includes a local edit.** An edited Master is on the list
-  and `--yes` restores it from upstream. Compare `skills[]` with what the user
-  edited on purpose; that edit belongs in the publish branch.
+- **"Update available" includes a local edit.** An edited Master is on the list,
+  named as edited, and `--yes` keeps it unless `--overwrite-edits` is given.
+  That edit belongs in the publish branch.
 - **One scope per run.** `--all` is refused; run `-g` and `-p` separately.
 - **`renamed` rows are skipped** (listed under `renamed[]` — the accept-rename
   branch), and `uncheckable` rows are listed under `uncheckable[]` with a
