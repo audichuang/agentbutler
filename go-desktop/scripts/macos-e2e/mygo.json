@@ -3,7 +3,7 @@
 	"identifier": "com.akrc.aghub.go-e2e",
 	"main": "../..",
 	"out": "../../dist",
-	"icon": "../../../crates/desktop/src-tauri/icons/macOS-1024x1024@1x.png",
+	"icon": "../../shipped/icon.png",
 	"macos": {
 		"infoPlist": {
 			"CFBundleDisplayName": "aghub",

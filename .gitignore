@@ -1,0 +1,10 @@
+# The Rust build, checked out by go/ci/rust-repo.sh
+/rust/
+# Build output
+dist/
+bin/
+out/
+/go-desktop/releases/
+node_modules/
+.codegraph/
+.DS_Store

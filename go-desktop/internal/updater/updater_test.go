@@ -214,7 +214,7 @@ func TestThroughASignInProxy(t *testing.T) {
 // shipped is the endpoint and key of the Tauri configuration.
 func shipped(t *testing.T) (endpoint, key string) {
 	t.Helper()
-	b, err := os.ReadFile(filepath.FromSlash("../../../crates/desktop/src-tauri/tauri.conf.json"))
+	b, err := os.ReadFile(filepath.FromSlash("../../shipped/updater.json"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const desktop = path.resolve(process.argv[2] ?? "../crates/desktop");
+const desktop = path.resolve(process.argv[2] ?? "../rust/crates/desktop");
 const require = createRequire(path.join(desktop, "package.json"));
 const Fuse = require("fuse.js").default ?? require("fuse.js");
 const { estimateSkillContextCost } = await import(

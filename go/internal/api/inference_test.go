@@ -154,7 +154,7 @@ func TestDeleteOpenCodeKeepsOtherKeys(t *testing.T) {
 // ships, so a new catalog there fails here until it is regenerated:
 // UPDATE_PRESETS=1 go test ./internal/api -run Vendored
 func TestVendoredPresets(t *testing.T) {
-	catalog, err := os.Open("../../../crates/api/src/dto/data/models_dev_api.json")
+	catalog, err := os.Open("../../../rust/crates/api/src/dto/data/models_dev_api.json")
 	if err != nil {
 		t.Fatal(err)
 	}

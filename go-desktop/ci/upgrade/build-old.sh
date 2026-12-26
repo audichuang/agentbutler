@@ -2,11 +2,13 @@
 # build-old.sh <out>: the app of today's releases, as version 2.44.3, with an
 # updater that trusts a key made here and asks server.mjs. <out> then holds the
 # installers a user would have downloaded, the key pair and config.json, the
-# settings the Go build has to share. Nothing in crates/ changes.
+# settings the Go build has to share. It is built from the Rust checkout of
+# go/ci/rust-repo.sh, in which nothing but its build output changes.
 set -euo pipefail
 out=$1
 here=$(cd "$(dirname "$0")" && pwd)
-root=$(cd "$here/../../.." && pwd)
+bash "$here/../../../go/ci/rust-repo.sh"
+root=$(cd "$here/../../../rust" && pwd)
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 case "$(uname -s)" in
@@ -22,7 +24,7 @@ const { readFileSync, writeFileSync } = require("node:fs");
 const out = process.argv[2];
 writeFileSync(`${out}/config.json`, JSON.stringify({
 	version: "2.44.3",
-	build: { beforeBuildCommand: "bun run build && node ../../go-desktop/ci/upgrade/inject.mjs" },
+	build: { beforeBuildCommand: "bun run build && node ../../../go-desktop/ci/upgrade/inject.mjs" },
 	bundle: { createUpdaterArtifacts: false },
 	plugins: { updater: {
 		pubkey: readFileSync(`${out}/test.key.pub`, "utf8").trim(),

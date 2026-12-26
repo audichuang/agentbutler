@@ -287,7 +287,7 @@ func TestCheck(t *testing.T) {
 // What the installed apps trust and ask is in the repository's configuration.
 func TestReadsTheConfiguration(t *testing.T) {
 	var r release
-	if err := r.readConfig("../../../../crates/desktop/src-tauri/tauri.conf.json"); err != nil || !strings.HasSuffix(r.endpoint, "/latest.json") {
+	if err := r.readConfig("../../../shipped/updater.json"); err != nil || !strings.HasSuffix(r.endpoint, "/latest.json") {
 		t.Error(r, err)
 	}
 }

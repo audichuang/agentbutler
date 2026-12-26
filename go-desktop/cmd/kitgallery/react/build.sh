@@ -8,7 +8,7 @@
 # PLAYWRIGHT names a playwright-core directory.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-desktop="$here/../../../../crates/desktop"
+desktop="$here/../../../../rust/crates/desktop"
 out="$(mkdir -p "$1" && cd "$1" && pwd)"
 script="${2:-shoot.mjs}"
 work="$(mktemp -d)"

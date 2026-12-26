@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-const desktop = path.resolve(process.argv[2] ?? "../crates/desktop");
+const desktop = path.resolve(process.argv[2] ?? "../rust/crates/desktop");
 const out = path.resolve(process.argv[3] ?? "internal/assets");
 const load = (file) => import(pathToFileURL(path.join(desktop, file)).href);
 
