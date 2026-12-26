@@ -15,6 +15,7 @@ if [ "$(uname)" = Darwin ]; then owner=(--uid 0 --gid 0 --numeric-owner); fi
 for file in aghub-*-*; do
     case "$file" in
     *-darwin-arm64) triple=aarch64-apple-darwin ;;
+    *-darwin-amd64) triple=x86_64-apple-darwin ;;
     *-linux-amd64) triple=x86_64-unknown-linux-gnu ;;
     *-linux-arm64) triple=aarch64-unknown-linux-gnu ;;
     *-windows-amd64.exe) triple=x86_64-pc-windows-msvc ;;

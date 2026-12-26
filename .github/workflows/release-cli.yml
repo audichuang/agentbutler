@@ -1,0 +1,163 @@
+name: Release CLI
+
+# A tag v* releases aghub-cli: the tests of that commit, the binaries, each one
+# started on its own system, checksums, then one GitHub release. A tag with a
+# hyphen (v3.0.0-beta.1) is a prerelease and never "latest". The parts are those
+# of go-release.yml, which builds the whole set with the desktop app.
+
+on:
+    push:
+        tags: ["v*"]
+
+concurrency:
+    group: release-cli-${{ github.ref }}
+
+permissions:
+    contents: read
+
+env:
+    GO_VERSION: 1.27.5
+
+defaults:
+    run:
+        shell: bash
+
+jobs:
+    tag:
+        name: Check the tag
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - run: |
+                  [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] ||
+                      { echo "::error::$GITHUB_REF_NAME is not vX.Y.Z or vX.Y.Z-suffix"; exit 1; }
+
+    tests:
+        name: Tests
+        needs: tag
+        uses: ./.github/workflows/go.yml
+
+    strict:
+        name: Strict Windows
+        needs: tag
+        uses: ./.github/workflows/go-windows-strict.yml
+
+    network:
+        name: Blocked networks
+        needs: tag
+        uses: ./.github/workflows/go-windows-network.yml
+
+    build:
+        name: Build (${{ matrix.os }})
+        needs: tag
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 90
+        strategy:
+            matrix:
+                include:
+                    - { os: macos-latest, programs: darwin/arm64 darwin/amd64 }
+                    - {
+                          os: ubuntu-latest,
+                          programs: linux/amd64 linux/arm64 windows/amd64 windows/arm64,
+                      }
+        env:
+            SIGN: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY != '' && secrets.APPLE_API_ISSUER != '' }}
+        steps:
+            - run: git config --global core.autocrlf false
+            - uses: actions/checkout@v6
+            # A Go that GOTOOLCHAIN fetched refuses the overlay.
+            - uses: actions/setup-go@v7
+              with:
+                  go-version: ${{ env.GO_VERSION }}
+                  cache: false
+            - name: The certificate
+              if: env.SIGN == 'true' && runner.os == 'macOS'
+              env:
+                  APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+                  APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+              run: go-desktop/ci/release/apple.sh keychain
+            - name: The notary
+              if: env.SIGN == 'true' && runner.os == 'macOS'
+              env:
+                  APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+                  APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+              run: go-desktop/ci/release/apple.sh notary
+            - name: SKIPPED, macOS signing (secrets are missing)
+              if: env.SIGN != 'true' && runner.os == 'macOS'
+              run: |
+                  note="The macOS binaries are NOT signed or notarized: set the secrets APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_API_KEY_P8, APPLE_API_KEY and APPLE_API_ISSUER."
+                  echo "::warning::$note"
+                  echo "$note" >>"$GITHUB_STEP_SUMMARY"
+            - name: Build, sign, pack
+              env:
+                  PROGRAMS: ${{ matrix.programs }}
+              run: |
+                  read -ra targets <<<"$PROGRAMS"
+                  VERSION=$GITHUB_REF_NAME bash go/ci/build.sh "${targets[@]}"
+                  rm go/dist/aghub-api-* # of the desktop app, which is not released
+                  if [ "$SIGN" = true ] && [ "$RUNNER_OS" = macOS ]; then
+                      go-desktop/ci/release/apple.sh sign go/dist/aghub-cli-darwin-*
+                  fi
+                  go/ci/pack.sh dist
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: cli-${{ matrix.os }}
+                  path: dist
+                  if-no-files-found: error
+                  retention-days: 1
+
+    start:
+        name: Start it (${{ matrix.os }})
+        needs: build
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 10
+        strategy:
+            fail-fast: false
+            matrix:
+                os:
+                    - macos-latest
+                    - macos-15-intel
+                    - ubuntu-latest
+                    - ubuntu-24.04-arm
+                    - windows-latest
+                    - windows-11-arm
+        steps:
+            - run: git config --global core.autocrlf false
+            - uses: actions/checkout@v6
+            - uses: actions/download-artifact@v8
+              with:
+                  pattern: cli-*
+                  path: dist
+                  merge-multiple: true
+            - run: go-desktop/ci/release/smoke.sh dist "$GITHUB_REF_NAME" cli
+
+    publish:
+        name: Publish
+        needs: [tests, strict, network, start]
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/download-artifact@v8
+              with:
+                  pattern: cli-*
+                  path: dist
+                  merge-multiple: true
+            - name: Checksums, then the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  SIGN: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY != '' && secrets.APPLE_API_ISSUER != '' }}
+              run: |
+                  cd dist
+                  files=(aghub-cli-*)
+                  [ ${#files[@]} -eq 6 ] || { echo "::error::${#files[@]} archives, not 6"; exit 1; }
+                  sha256sum "${files[@]}" >SHA256SUMS
+                  notes="aghub-cli ${GITHUB_REF_NAME#v}. SHA256SUMS lists every archive."
+                  [ "$SIGN" = true ] || notes+=" The macOS binaries are not signed or notarized."
+                  flags=(--latest)
+                  [[ "$GITHUB_REF_NAME" != *-* ]] || flags=(--prerelease --latest=false)
+                  gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag \
+                      --title "AgentButler ${GITHUB_REF_NAME#v}" --notes "$notes" "${flags[@]}" \
+                      "${files[@]}" SHA256SUMS

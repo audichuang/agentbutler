@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# smoke.sh <assets> <version>: the files of a release that this system runs, started
-# from the release's own archives. For a throwaway runner: on Linux it installs
+# smoke.sh <assets> <version> [cli]: the files of a release that this system runs,
+# started from the release's own archives; with "cli", of a release of the CLI alone. For a throwaway runner: on Linux it installs
 # the packages. What updates an installed app is in go-desktop-upgrade.yml.
 set -euo pipefail
 [ -n "${GITHUB_ACTIONS:-}" ] || { echo "for a throwaway runner only" >&2; exit 2; }
@@ -13,6 +13,7 @@ export AGHUB_DATA_DIR=$work/data
 ext='' pack=tar.gz
 case "$RUNNER_OS-$RUNNER_ARCH" in
 macOS-ARM64) triple=aarch64-apple-darwin ;;
+macOS-X64) triple=x86_64-apple-darwin ;;
 Linux-X64) triple=x86_64-unknown-linux-gnu ;;
 Linux-ARM64) triple=aarch64-unknown-linux-gnu ;;
 Windows-X64) triple=x86_64-pc-windows-msvc ext=.exe pack=zip ;;
@@ -36,7 +37,9 @@ until_ok() { # <seconds> <command...>
 	done
 }
 
-for name in aghub-cli aghub-api; do
+programs='aghub-cli aghub-api'
+[ "${3:-}" != cli ] || programs=aghub-cli
+for name in $programs; do
 	if [ $pack = zip ]; then
 		"$SYSTEMROOT/System32/tar.exe" -xf "$assets/$name-$triple.zip"
 	else
@@ -45,6 +48,7 @@ for name in aghub-cli aghub-api; do
 	says "$name $version" "./$name$ext" --version
 done
 "./aghub-cli$ext" --help >/dev/null
+[ "${3:-}" != cli ] || exit 0
 
 "./aghub-api$ext" --port 0 >api.log 2>&1 &
 api=$!
