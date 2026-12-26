@@ -11,8 +11,14 @@ One place to manage the skills, MCP servers and plugins of all your AI coding ag
 
 ## Download and run
 
-The commands below fetch 0.1.0. Each archive holds one program; `SHA256SUMS` on the [release page](https://github.com/audichuang/agentbutler/releases) lists them.
+Apart from Homebrew, the commands below fetch 0.1.0. Each archive holds one program; `SHA256SUMS` on the [release page](https://github.com/audichuang/agentbutler/releases) lists them.
 It needs the system's `git` (where git cannot connect, it downloads a ZIP over the web instead).
+
+### Homebrew (macOS and Linux)
+
+```sh
+brew install audichuang/tap/agentbutler
+```
 
 ### Windows (PowerShell 5.1 or later)
 
