@@ -302,7 +302,7 @@ func TestTheNamedImportKeepsToItsRef(t *testing.T) {
 				s.write(s.at("home/.aghub/alpha/SKILL.md"), skillMD("alpha", "v1")+myEdit)
 			}
 			r := s.exec(goBin, line(c.args)...)
-			const start = "aghub-cli -g source sync https://github.com/o/r --archive <file.zip> --ref "
+			const start = "agentbutler -g source sync https://github.com/o/r --archive <file.zip> --ref "
 			commands := map[string]string{}
 			for text := range strings.Lines(r.stderr + r.stdout) {
 				if _, command, ok := strings.Cut(strings.TrimSpace(text), start); ok {

@@ -16,11 +16,20 @@ import (
 // rewrites the oracle's text to that form. A --json field that is a real path
 // stays as it is, and so do files; everything else must still be equal.
 
+// And on every system: this build's program is agentbutler, the oracle's aghub-cli.
+// Only the oracle's text is rewritten, so a message of ours that kept the old name fails.
+var oracleProgram = regexp.MustCompile(`\baghub-cli\b`)
+
+func ownName(out string) string { return oracleProgram.ReplaceAllString(out, "agentbutler") }
+
 // printed is normalize for what a run printed or a route answered.
 func (s *sandbox) printed(out string) string { return s.normalize(s.forPeople(out)) }
 
 func (s *sandbox) forPeople(out string) string {
-	if s.oracle && runtime.GOOS == "windows" {
+	if !s.oracle {
+		return out
+	}
+	if out = ownName(out); runtime.GOOS == "windows" {
 		return forPeople(out, s.Home, s.Root)
 	}
 	return out
@@ -33,7 +42,7 @@ const filePeople = "AGHUB_PARITY_FOR_PEOPLE"
 func rewriteForPeople(file string, args []string) int {
 	text, err := os.ReadFile(file)
 	if err == nil {
-		err = os.WriteFile(file, []byte(forPeople(string(text), args[0], args[1:]...)), 0o644)
+		err = os.WriteFile(file, []byte(forPeople(ownName(string(text)), args[0], args[1:]...)), 0o644)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

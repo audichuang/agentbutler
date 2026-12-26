@@ -126,7 +126,7 @@ func addSkillFor(c *Context, cmd *cobra.Command, agent model.AgentType) (skills.
 		}
 		if added.AlreadyInstalled {
 			fmt.Fprintf(c.Stderr, "note: nothing was written — the existing master was left as-is. To take the source's current content, "+
-				"delete the skill (aghub-cli delete skills %s --yes) and remove the master it reports as kept, then add it again.\n", added.Skill.Name)
+				"delete the skill (agentbutler delete skills %s --yes) and remove the master it reports as kept, then add it again.\n", added.Skill.Name)
 		}
 		log.Debugf("Skill '%s' added successfully", added.Skill.Name)
 	} else {
@@ -155,7 +155,7 @@ func addSkillFor(c *Context, cmd *cobra.Command, agent model.AgentType) (skills.
 	}
 	if from == nil && added.AlreadyInstalled {
 		fmt.Fprintf(c.Stderr, "note: nothing was written — skill '%s' is already installed for this agent; "+
-			"use `aghub-cli update skills %s` to change its metadata\n", added.Skill.Name, added.Skill.Name)
+			"use `agentbutler update skills %s` to change its metadata\n", added.Skill.Name, added.Skill.Name)
 	}
 
 	view := added.View()

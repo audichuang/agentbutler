@@ -43,8 +43,8 @@ func (a *app) sourceCmd() *cobra.Command {
 	sync.Aliases = []string{"install"}
 	sync.Annotations = map[string]string{visibleAlias: "install"}
 	sync.Long = "This is also the INSTALL entry point — there is no separate `source add`. Neither --install-missing nor --update means \"report only\": both preview unless --yes is passed, and --yes with NEITHER is refused. Private repos read GIT_PASSWORD (any host) or GITHUB_TOKEN (github.com only) from the environment, else your git credential helper (e.g. `gh auth login`). Runnable examples are at the end of this help."
-	sync.Example = `  aghub-cli -p source sync <owner/repo> --install-missing --yes
-  aghub-cli -p source sync <owner/repo> --skill <name> --install-missing --yes`
+	sync.Example = `  agentbutler -p source sync <owner/repo> --install-missing --yes
+  agentbutler -p source sync <owner/repo> --skill <name> --install-missing --yes`
 	argHelp(sync, "<SOURCE>", "Repo to sync from: `owner/repo`, an https git URL, or a source id from `source list`")
 	ref(sync, "Branch/tag/commit to fetch (defaults to each skill's locked ref)")
 	f := sync.Flags()

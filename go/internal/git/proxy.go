@@ -134,7 +134,7 @@ func (e *proxyRefusal) Error() string {
 	text := "Proxy Authentication Required: "
 	switch {
 	case !wantsSignIn(e.schemes) || offers(e.schemes, "Basic"):
-		return text + "the proxy asks for a password; put user and password into HTTPS_PROXY (`aghub-cli doctor --network` shows how)"
+		return text + "the proxy asks for a password; put user and password into HTTPS_PROXY (`agentbutler doctor --network` shows how)"
 	case systemSignIn == nil:
 		return text + "the proxy asks for NTLM or Kerberos sign-in, which aghub only supports on Windows"
 	case e.proxy.User != nil:

@@ -483,7 +483,7 @@ func TestBlockedNetworks(t *testing.T) {
 			}
 			succeed(s, "source sync o/r -g --ref main --install-missing --skill alpha --yes --archive "+zip(first))
 			r := s.exec(goBin, s.line(args)...)
-			_, command, found := strings.Cut(r.stderr, "then run:\n  aghub-cli ")
+			_, command, found := strings.Cut(r.stderr, "then run:\n  agentbutler ")
 			command, _, _ = strings.Cut(command, "\n")
 			if !found || !strings.HasPrefix(command, "-g source sync https://github.com/o/r --archive <file.zip>") {
 				t.Fatalf("%s: %s", args, r.stderr)

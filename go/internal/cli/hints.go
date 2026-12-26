@@ -29,13 +29,13 @@ import (
 // hintLines is all that can be said. {words} are filled in, and what stands in
 // backquotes is a command line: a test runs each through the parser.
 var hintLines = map[string]string{
-	"updates": "{count} skill(s) have an update. Preview it, then add --yes: `aghub-cli {scope} apply-update skills --outdated`",
-	"links":   "{count} skill(s) have a broken link. Preview the fix, then add --yes: `aghub-cli {scope} repair`",
+	"updates": "{count} skill(s) have an update. Preview it, then add --yes: `agentbutler {scope} apply-update skills --outdated`",
+	"links":   "{count} skill(s) have a broken link. Preview the fix, then add --yes: `agentbutler {scope} repair`",
 	// The error above it already says how to import the ZIP.
-	"blocked": "this network seems to block git. See what works: `aghub-cli doctor --network`",
-	"copies":  "{count} other agent(s) still have '{name}'. List them: `aghub-cli --all -a all get {resource}`",
+	"blocked": "this network seems to block git. See what works: `agentbutler doctor --network`",
+	"copies":  "{count} other agent(s) still have '{name}'. List them: `agentbutler --all -a all get {resource}`",
 	"oneAgent": "only {from} has '{name}'. Give it to another agent: " +
-		"`aghub-cli {scope} transfer skill --from-agent {from} --name {name} --to {to}`",
+		"`agentbutler {scope} transfer skill --from-agent {from} --name {name} --to {to}`",
 }
 
 // Names and sources come from other people's repositories, and a hint is made to

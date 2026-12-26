@@ -172,7 +172,7 @@ func TestResyncKeepsWhatTheUserEdited(t *testing.T) {
 					t.Fatal("no edit is in the way, and yet: ", err)
 				}
 			} else {
-				if resyncCode(err) != skills.CodeLocallyEdited || !strings.Contains(err.Error(), "aghub-cli -p apply-update skills "+name+" --yes --overwrite-edits") {
+				if resyncCode(err) != skills.CodeLocallyEdited || !strings.Contains(err.Error(), "agentbutler -p apply-update skills "+name+" --yes --overwrite-edits") {
 					t.Fatal(err)
 				}
 				if read(t, marker) != before || read(t, lockFile) != lockBefore {

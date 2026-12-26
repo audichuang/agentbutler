@@ -120,7 +120,7 @@ func doctorNotes(c *Context, rows []skills.Row) {
 		return n
 	}
 	if n := health("orphan-lock"); n > 0 {
-		note("%d orphan lock ent(y/ies) — run `aghub-cli prune-lock` to clear", n)
+		note("%d orphan lock ent(y/ies) — run `agentbutler prune-lock` to clear", n)
 	}
 	if n := health("untracked"); n > 0 {
 		note("%d untracked skill(s) on disk with no lock — compare or back up local content, then delete "+
@@ -168,20 +168,20 @@ func doctorNotes(c *Context, rows []skills.Row) {
 			"dangle that link.", b.agents)
 	}
 	if b := buckets[skills.Reinstall]; b.agents > 0 {
-		note("%d agent referrer issue(s) — repair a missing or dangling link with:\n  aghub-cli %s -a <agent> "+
+		note("%d agent referrer issue(s) — repair a missing or dangling link with:\n  agentbutler %s -a <agent> "+
 			"source sync <source> --skill <name> --install-missing --yes\n(<source> is the SOURCE column of "+
-			"`aghub-cli source list`.) Foreign links and real-path conflicts are not repaired by sync — "+
+			"`agentbutler source list`.) Foreign links and real-path conflicts are not repaired by sync — "+
 			"inspect those.", b.agents, scopeFlag(b))
 	}
 	if b := buckets[skills.Relink]; b.agents > 0 {
 		note("%d agent referrer(s) reaching the master through ANOTHER link (`chain`) — re-point them with:\n"+
-			"  aghub-cli %s repair <name> --yes\n(`source sync --install-missing` cannot: the chain already "+
+			"  agentbutler %s repair <name> --yes\n(`source sync --install-missing` cannot: the chain already "+
 			"resolves to the master, so linking reports it as already linked and writes nothing.)",
 			b.agents, scopeFlag(b))
 	}
 	if unusableMasters > 0 {
 		note("%d skill(s) whose master is not a real directory — the store holds a link (or a file) where "+
-			"the skill's own bytes must live. `aghub-cli repair` refuses it, naming this layout: replace the "+
+			"the skill's own bytes must live. `agentbutler repair` refuses it, naming this layout: replace the "+
 			"entry under the `.aghub` store with a real directory yourself, then re-run.", unusableMasters)
 	}
 }

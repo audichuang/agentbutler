@@ -27,7 +27,7 @@ var (
 	goBin     string // this test binary, see TestMain
 )
 
-// asCLI makes the test binary behave as aghub-cli, stamped with its value.
+// asCLI makes the test binary behave as agentbutler, stamped with its value.
 // Running the CLI this way, not through a `go build` subprocess, puts its
 // sources into go test's cache key; a subprocess build would leave a stale
 // "ok (cached)" after a change.
@@ -76,7 +76,7 @@ type sandbox struct {
 	Dir     string            // cwd of the run
 	Vars    map[string]string // the complete child environment
 	oracle  bool              // the last run was the oracle's
-	Program string            // argv[0] of both binaries, "" = the oracle's path
+	Program string            // argv[0] of both binaries, "" = the oracle's path, under our name for ours
 	// flagged: what --from installs has warning signs (vendored code), so the Go
 	// build is given --accept-findings, which Rust does not have.
 	flagged bool
@@ -303,6 +303,7 @@ func (s *sandbox) command(bin string, args ...string) *exec.Cmd {
 	}
 	cmd.Args[0] = cmp.Or(s.Program, oracleBin) // usage lines print its file name
 	if bin == goBin {
+		cmd.Args[0] = cmp.Or(s.Program, ownName(filepath.Base(oracleBin)))
 		cmd.Env = append(cmd.Env, asCLI+"="+oracleVersion)
 	}
 	return cmd

@@ -214,7 +214,7 @@ func (r *Repository) everyRouteFailed(source git.SourceRef, restErr, gitErr, zip
 	if r.ByHand.None {
 		b.WriteString("\nA downloaded ZIP cannot do this: try again on a network where one of these works.")
 	} else {
-		b.WriteString("\n" + where + ", then run:\n  aghub-cli " + cmp.Or(r.ByHand.Global, "<-g|-p>") + " source sync " +
+		b.WriteString("\n" + where + ", then run:\n  agentbutler " + cmp.Or(r.ByHand.Global, "<-g|-p>") + " source sync " +
 			strings.TrimSuffix(source.URL, ".git") + " --archive <file.zip>")
 		if source.Ref != nil {
 			b.WriteString(" --ref " + *source.Ref)

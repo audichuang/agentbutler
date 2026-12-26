@@ -214,7 +214,7 @@ func TestEditedSkillThatCannotBeHashedIsKept(t *testing.T) {
 			rewrite := guardUpstream(t)
 			fixedDefect(t, all(realCopy(rewrite), extra), func(s *sandbox, bin string) string {
 				defer testhome.Unrestrict(s.at("home/.claude"))
-				const command = "aghub-cli -g apply-update skills one --yes --overwrite-edits"
+				const command = "agentbutler -g apply-update skills one --yes --overwrite-edits"
 				for args, code := range map[string]int{
 					"apply-update skills --outdated -g": 0, "apply-update skills --outdated -g --yes": 0,
 					guardSync + " -g --update": 0, guardSync + " -g --update --yes": 0, "apply-update skills one -g --yes": 1,

@@ -112,7 +112,7 @@ plugin inference`, "\n") {
 		{"inference", ""},
 		{"inference", "add", ""},
 		{"inference", "get", "", ""},
-		{"inference", "add", "--format", "a\n\nUsage: aghub-cli inference add"},
+		{"inference", "add", "--format", "a\n\nUsage: agentbutler inference add"},
 	} {
 		checkUsage(t, strings.Join(args, " "), args, secret)
 	}
@@ -213,7 +213,7 @@ func bothUsage(t *testing.T, args []string) (want, got result) {
 		r := s.exec(bin, args...)
 		s.wipe()
 		// clap names the binary after the file it runs as.
-		r.stderr = strings.ReplaceAll(s.printed(r.stderr), "aghub-cli.exe", "aghub-cli")
+		r.stdout, r.stderr = s.printed(r.stdout), strings.ReplaceAll(s.printed(r.stderr), "agentbutler.exe", "agentbutler")
 		return r
 	}
 	return one("o", oracleBin), one("g", goBin)

@@ -171,7 +171,7 @@ func (m Mutation) inspect(name, had, fetched string) error {
 		return &FindingsError{Name: name, Findings: blocking, Judged: judged(name, fetched)}
 	}
 	if len(lesser) > 0 {
-		m.Log.Warnf("skill '%s' has lesser warning signs, which do not stop it: %s (details: aghub-cli audit)",
+		m.Log.Warnf("skill '%s' has lesser warning signs, which do not stop it: %s (details: agentbutler audit)",
 			audit.Printable(name), strings.Join(lesser, ", "))
 	}
 	return nil

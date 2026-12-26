@@ -197,9 +197,9 @@ func (r *Report) networkAdvice(refused bool) {
 			r.advise("Only the GitHub API answers, which serves small downloads within its hourly quota.", "apiOnly")
 		}
 		r.advise("Download the repository ZIP in a browser (https://github.com/<owner>/<repo>/archive/HEAD.zip), then run:\n"+
-			"  aghub-cli <-g|-p> source sync <owner>/<repo> --archive <file.zip> --update --yes\n"+
+			"  agentbutler <-g|-p> source sync <owner>/<repo> --archive <file.zip> --update --yes\n"+
 			"to update the installed skills, or to install one:\n"+
-			"  aghub-cli <-g|-p> source sync <owner>/<repo> --archive <file.zip> --install-missing --skill <name> --yes", "importByHand")
+			"  agentbutler <-g|-p> source sync <owner>/<repo> --archive <file.zip> --install-missing --skill <name> --yes", "importByHand")
 	}
 	asks := func(scheme string) bool {
 		return slices.ContainsFunc(proxy.AuthSchemes, func(s string) bool { return strings.EqualFold(s, scheme) })
