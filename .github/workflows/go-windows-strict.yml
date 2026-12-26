@@ -6,7 +6,10 @@ name: Go, strict Windows
 
 on:
     push:
-        branches: ["go-cli"]
+        branches: ["main"]
+        paths: ["go/**", ".github/workflows/go-windows-strict.yml"]
+    pull_request:
+        branches: ["main"]
         paths: ["go/**", ".github/workflows/go-windows-strict.yml"]
     workflow_dispatch:
 
@@ -85,6 +88,9 @@ jobs:
             - name: Defender on, as on a user's machine
               shell: pwsh
               run: ./go/ci/windows-defender.ps1
+            - name: Check out the Rust build
+              shell: bash
+              run: bash go/ci/rust-repo.sh
             - name: Fetch the Rust oracle
               shell: bash
               run: |

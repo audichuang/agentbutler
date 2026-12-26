@@ -11,7 +11,7 @@ on:
         paths:
             ["go-desktop/**", "go/**", ".github/workflows/go-desktop-e2e.yml"]
     pull_request:
-        branches: ["main", "go-cli"]
+        branches: ["main"]
         paths:
             ["go-desktop/**", "go/**", ".github/workflows/go-desktop-e2e.yml"]
     workflow_dispatch:

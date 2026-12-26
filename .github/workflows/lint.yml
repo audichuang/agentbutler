@@ -1,0 +1,52 @@
+name: Lint
+
+# What the old repository ran over every change besides the Go workflows: the
+# workflow files, the format of everything oxfmt knows, and the links and size
+# limits of the documents.
+
+on:
+    push:
+        branches: ["main"]
+    pull_request:
+        branches: ["main"]
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+    contents: read
+
+jobs:
+    actionlint:
+        name: Lint Workflows
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v6
+            - name: Download actionlint (pinned)
+              run: |
+                  set -e
+                  ACTIONLINT_VERSION="1.7.12"
+                  curl -sSL -o /tmp/actionlint.tar.gz \
+                      "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+                  sudo tar -xzf /tmp/actionlint.tar.gz -C /usr/local/bin actionlint
+            - name: Run actionlint
+              run: actionlint -color
+
+    format:
+        name: Format Check
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v6
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.3.14
+            - name: Format (oxfmt)
+              run: bunx oxfmt@0.78.0 --check .
+            - name: docs/history links
+              run: node scripts/check-history-links.mjs
+            - name: AGENTS.md load chains
+              run: node scripts/check-agents-chain.mjs

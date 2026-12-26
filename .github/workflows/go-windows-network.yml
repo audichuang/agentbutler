@@ -5,13 +5,17 @@ name: Go, blocked networks
 # proxy, and the lighter checks for macOS and Linux.
 
 on:
-    pull_request:
-        paths:
+    push:
+        branches: ["main"]
+        paths: &paths
             - "go/internal/git/**"
             - "go/internal/update/**"
             - "go/internal/plugins/**"
             - "go/ci/**"
             - ".github/workflows/go-windows-network.yml"
+    pull_request:
+        branches: ["main"]
+        paths: *paths
     workflow_dispatch:
 
 concurrency:

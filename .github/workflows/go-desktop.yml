@@ -9,7 +9,7 @@ on:
         branches: ["main"]
         paths: ["go-desktop/**", "go/**", ".github/workflows/go-desktop.yml"]
     pull_request:
-        branches: ["main", "go-cli"]
+        branches: ["main"]
         paths: ["go-desktop/**", "go/**", ".github/workflows/go-desktop.yml"]
     workflow_dispatch:
 
@@ -46,6 +46,10 @@ jobs:
                   cache-dependency-path: |
                       go-desktop/go.sum
                       go/go.sum
+            # The React app's tables, which tests compare with (go/ci/rust.pin).
+            - name: Check out the Rust build
+              working-directory: .
+              run: bash go/ci/rust-repo.sh
             - name: Format
               run: test -z "$(gofmt -l .)"
             - name: Vet
