@@ -64,7 +64,7 @@ func (m Mutation) CopyAcross(from string, target model.AgentType, record CopyLoc
 func LockScopes(op string, scopes ...model.WriteScope) (release func(), err error) {
 	var all []lock.Scope
 	for _, s := range scopes {
-		all = append(all, lockScope(s))
+		all = append(all, lock.For(s.ProjectRoot))
 	}
 	held, err := lock.Acquire(op, all...)
 	if err != nil {
@@ -241,12 +241,8 @@ func (m Mutation) installLocal(from string, targets []model.AgentType, installNa
 		if hash == "" {
 			hash, err = skill.FolderHash(hashed)
 		}
-		switch {
-		case err != nil:
-		case m.Scope.ProjectRoot == "":
-			_, err = skill.WriteGlobalInstallLockHashed(name, source, record.SkillPath, hash, record.RefCommit)
-		default:
-			_, err = skill.WriteProjectInstallLockHashed(name, source, record.SkillPath, hash, m.Scope.ProjectRoot, record.RefCommit)
+		if err == nil {
+			_, err = skill.WriteInstallLockHashed(lock.For(m.Scope.ProjectRoot), name, source, record.SkillPath, hash, record.RefCommit)
 		}
 		if err == nil && record.UpstreamName != "" {
 			err = recordUpstreamName(name, record.UpstreamName, m.Scope)

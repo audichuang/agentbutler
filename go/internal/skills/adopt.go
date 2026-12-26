@@ -8,7 +8,6 @@ import (
 	"github.com/audichuang/aghub/go/internal/model"
 	"github.com/audichuang/aghub/go/internal/paths"
 	"github.com/audichuang/aghub/go/internal/skill"
-	"github.com/audichuang/aghub/go/internal/skill/lock"
 	"github.com/audichuang/aghub/go/internal/skill/sanitize"
 )
 
@@ -20,20 +19,13 @@ type Owner struct {
 
 // LockOwner is the owner of name in the scope's lock, false when untracked.
 func LockOwner(name string, scope model.WriteScope) (Owner, bool) {
-	if scope.ProjectRoot == "" {
-		e, ok := lock.ReadGlobal().Skills[name]
-		return Owner{e.Source, e.SourceType, e.SourceURL, e.Ref, e.SkillPath, e.RefCommit}, ok
-	}
-	e, ok := lock.ReadLocal(scope.ProjectRoot).Skills[name]
-	url := ""
-	if e.SourceURL != nil {
-		url = *e.SourceURL
-	}
-	return Owner{e.Source, e.SourceType, url, e.Ref, e.SkillPath, e.RefCommit}, ok
+	e, ok := lockedEntry(name, scope)
+	return Owner{e.Source, e.SourceType, e.URL(), e.Ref, e.SkillPath, e.RefCommit}, ok
 }
 
-// remoteOwner is "host/path" of a remote URL, false for anything else.
-func remoteOwner(url string) (string, bool) {
+// RemoteOwner is "host/path" of a remote URL, without credentials; false for
+// anything else.
+func RemoteOwner(url string) (string, bool) {
 	url = strings.TrimSpace(url)
 	if url == "" || strings.HasPrefix(url, "file:") {
 		return "", false
@@ -80,8 +72,8 @@ func sameOwner(existing Owner, requested skill.LockSource) bool {
 		return false
 	}
 	if strings.TrimSpace(existing.SourceURL) != "" {
-		a, okA := remoteOwner(existing.SourceURL)
-		b, okB := remoteOwner(requested.SourceURL)
+		a, okA := RemoteOwner(existing.SourceURL)
+		b, okB := RemoteOwner(requested.SourceURL)
 		if okA && okB {
 			return a == b
 		}
