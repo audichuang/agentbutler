@@ -1,4 +1,4 @@
-# Runs the Go and the Rust aghub-cli from PowerShell and from cmd.exe over
+# Runs agentbutler and the Rust aghub-cli from PowerShell and from cmd.exe over
 # Windows path and encoding edge cases, and compares stdout and exit code.
 # It writes into the REAL user profile (the Rust binary asks the Known Folder
 # API, so no env var redirects it): disposable runners only.
@@ -12,8 +12,8 @@ function Get-Full([string]$base, [string]$child) { [IO.Path]::GetFullPath([IO.Pa
 $userHome = $env:USERPROFILE
 $work = Get-Full $userHome "aghub-shell-test-$PID"
 New-Item -ItemType Directory $work | Out-Null
-$goExe = Get-Full $work 'go/aghub-cli.exe'
-go build -C (Split-Path $PSScriptRoot) -trimpath -o $goExe ./cmd/aghub-cli
+$goExe = Get-Full $work 'go/agentbutler.exe'
+go build -C (Split-Path $PSScriptRoot) -trimpath -o $goExe ./cmd/agentbutler
 if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
 # Holds the one rewriting of what the oracle prints (internal/parity/people_test.go).
 $parity = Get-Full $work 'go/parity.exe'

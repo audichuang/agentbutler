@@ -1,8 +1,8 @@
 name: Release CLI
 
-# A tag v* releases aghub-cli: the tests of that commit, the binaries, each one
+# A tag v* releases agentbutler: the tests of that commit, the binaries, each one
 # started on its own system, checksums, then one GitHub release. A tag with a
-# hyphen (v3.0.0-beta.1) is a prerelease and never "latest". The parts are those
+# hyphen (v0.2.0-rc.1) is a prerelease and never "latest". The parts are those
 # of go-release.yml, which builds the whole set with the desktop app.
 
 on:
@@ -97,7 +97,7 @@ jobs:
                   VERSION=$GITHUB_REF_NAME bash go/ci/build.sh "${targets[@]}"
                   rm go/dist/aghub-api-* # of the desktop app, which is not released
                   if [ "$SIGN" = true ] && [ "$RUNNER_OS" = macOS ]; then
-                      go-desktop/ci/release/apple.sh sign go/dist/aghub-cli-darwin-*
+                      go-desktop/ci/release/apple.sh sign go/dist/agentbutler-darwin-*
                   fi
                   go/ci/pack.sh dist
             - uses: actions/upload-artifact@v7
@@ -151,10 +151,10 @@ jobs:
                   SIGN: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY != '' && secrets.APPLE_API_ISSUER != '' }}
               run: |
                   cd dist
-                  files=(aghub-cli-*)
+                  files=(agentbutler-*)
                   [ ${#files[@]} -eq 6 ] || { echo "::error::${#files[@]} archives, not 6"; exit 1; }
                   sha256sum "${files[@]}" >SHA256SUMS
-                  notes="aghub-cli ${GITHUB_REF_NAME#v}. SHA256SUMS lists every archive."
+                  notes="agentbutler ${GITHUB_REF_NAME#v}. The command is agentbutler; it uses the same skills and settings as aghub 2.x, and aghub-cli can stay installed beside it. SHA256SUMS lists every archive."
                   [ "$SIGN" = true ] || notes+=" The macOS binaries are not signed or notarized."
                   flags=(--latest)
                   [[ "$GITHUB_REF_NAME" != *-* ]] || flags=(--prerelease --latest=false)

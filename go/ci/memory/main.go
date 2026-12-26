@@ -55,7 +55,7 @@ func main() {
 	compile := func(out, pkg string) {
 		run(".", "go", "build", "-trimpath", "-overlay", strings.TrimSpace(string(overlay)), "-ldflags", "-s -w", "-o", out, pkg)
 	}
-	compile(goBin, "./cmd/aghub-cli")
+	compile(goBin, "./cmd/agentbutler")
 	restBin := strings.Replace(goBin, "aghub-go", "aghub-rest", 1)
 	compile(restBin, "./ci/memory/restcli")
 	type build struct{ label, path string }

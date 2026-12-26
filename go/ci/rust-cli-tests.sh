@@ -10,7 +10,7 @@ cd "$(dirname "$0")/../.."
 
 if [ $# -gt 0 ]; then
     host=$1
-    dir=$(ssh -n "$host" "mktemp -d '${AGHUB_REMOTE_DIR:-/tmp}/aghub-cli-tests.XXXXXX'")
+    dir=$(ssh -n "$host" "mktemp -d '${AGHUB_REMOTE_DIR:-/tmp}/agentbutler-cli-tests.XXXXXX'")
     trap 'ssh -n "$host" "rm -rf -- '"'$dir'"'"' EXIT
     git ls-files -z --cached --others --exclude-standard -- go |
         while IFS= read -r -d '' file; do
@@ -25,11 +25,15 @@ bash go/ci/rust-repo.sh
 root=$PWD
 rust=$root/rust
 work=$(cd "$(mktemp -d)" && pwd -P)
-trap 'rm -rf "$work"' EXIT
+trap 'git -C "$rust" checkout -q -- crates/cli/tests; rm -rf "$work"' EXIT
 mkdir "$work/home" "$work/tmp"
 
+# Our program is agentbutler: what the tests expect of its output is renamed for this run,
+# and undone on exit. The name cargo knows the Rust program by stays.
+find "$rust/crates/cli/tests" -name '*.rs' -exec perl -pi -e 's/\baghub-cli\b/agentbutler/g unless /cargo_bin/' {} +
+
 # The tag gives the Go build the environment hooks of a Rust debug build.
-(cd go && CGO_ENABLED=0 go build -trimpath -tags testhooks -o "$work/aghub-cli" ./cmd/aghub-cli)
+(cd go && CGO_ENABLED=0 go build -trimpath -tags testhooks -o "$work/agentbutler" ./cmd/agentbutler)
 (cd "$rust" && nice -n 15 cargo test --quiet --no-run --locked -j "${JOBS:-6}" -p aghub-cli --tests --message-format json) >"$work/build.json"
 # One program per file in rust/crates/cli/tests; the unit tests in src are Rust internals.
 programs=$(grep '"kind":\["test"\]' "$work/build.json" | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p')
@@ -54,7 +58,7 @@ for program in $programs; do
         echo "$name does not run the program it is given"
         exit 1
     fi
-    run "$work/aghub-cli" "$program" >"$work/$name.log" 2>&1 || true
+    run "$work/agentbutler" "$program" >"$work/$name.log" 2>&1 || true
     if ! grep '^test result: ' "$work/$name.log"; then
         tail -n 40 "$work/$name.log"
         exit 1

@@ -194,7 +194,7 @@ jobs:
               run: bash go/ci/build.sh
             - uses: actions/upload-artifact@v7
               with:
-                  name: aghub-cli-go
+                  name: agentbutler-go
                   path: go/dist/
                   if-no-files-found: error
 
@@ -207,21 +207,21 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - { os: ubuntu-latest, binary: aghub-cli-linux-amd64 }
-                    - { os: ubuntu-24.04-arm, binary: aghub-cli-linux-arm64 }
-                    - { os: macos-latest, binary: aghub-cli-darwin-arm64 }
+                    - { os: ubuntu-latest, binary: agentbutler-linux-amd64 }
+                    - { os: ubuntu-24.04-arm, binary: agentbutler-linux-arm64 }
+                    - { os: macos-latest, binary: agentbutler-darwin-arm64 }
                     - {
                           os: windows-latest,
-                          binary: aghub-cli-windows-amd64.exe,
+                          binary: agentbutler-windows-amd64.exe,
                       }
                     - {
                           os: windows-11-arm,
-                          binary: aghub-cli-windows-arm64.exe,
+                          binary: agentbutler-windows-arm64.exe,
                       }
         steps:
             - uses: actions/download-artifact@v8
               with:
-                  name: aghub-cli-go
+                  name: agentbutler-go
             - name: Run it
               shell: bash
               env:

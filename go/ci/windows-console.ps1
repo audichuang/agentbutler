@@ -10,8 +10,8 @@ $work = Join-Path $env:RUNNER_TEMP "console 主控台 $PID"
 # One folder per build, so that both run under the same file name and program
 # paths of the same length.
 New-Item -ItemType Directory -Force "$work\o", "$work\g", "$work\project\.git" | Out-Null
-Copy-Item (Resolve-Path $env:AGHUB_ORACLE).Path "$work\o\aghub-cli.exe"
-go build -C (Split-Path $PSScriptRoot) -trimpath -o "$work\g\aghub-cli.exe" ./cmd/aghub-cli
+Copy-Item (Resolve-Path $env:AGHUB_ORACLE).Path "$work\o\agentbutler.exe"
+go build -C (Split-Path $PSScriptRoot) -trimpath -o "$work\g\agentbutler.exe" ./cmd/agentbutler
 if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
 # Holds the one rewriting of what the oracle prints (internal/parity/people_test.go).
 go test -C (Split-Path $PSScriptRoot) -c -o "$work\parity.exe" ./internal/parity
@@ -51,7 +51,7 @@ exit $code
 
 $env:CLI_WORK = $work
 function Show([string]$build) {
-    $env:CLI_BIN = "$work\$build\aghub-cli.exe"
+    $env:CLI_BIN = "$work\$build\agentbutler.exe"
     $env:CLI_OUT = "$work\$build.out"
     Remove-Item $env:CLI_OUT -ErrorAction SilentlyContinue
     $process = Start-Process pwsh.exe -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$work\shot.ps1`"" -PassThru
