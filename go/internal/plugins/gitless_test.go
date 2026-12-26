@@ -415,7 +415,7 @@ func TestZipFailureListsRoutesAndTheHandImport(t *testing.T) {
 	}
 	for _, want := range []string{"Routes tried:", "git: fatal: unable to access", "ZIP download: ",
 		"Download https://github.com/acme/market/archive/HEAD.zip in a browser",
-		"aghub-cli plugin marketplace add acme/market --archive <file.zip>"} {
+		"agentbutler plugin marketplace add acme/market --archive <file.zip>"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Error(want, "missing in", err)
 		}
@@ -530,7 +530,7 @@ func TestPluginsThatNeedTheirOwnZip(t *testing.T) {
 	delete(w.zips, toolURL)
 	w.zips[marketURL] = w.Zip("acme/market", 'c', repoFiles("1.1.0"))
 	want := "far@acme comes from acme/tool and still needs its own ZIP to be updated. Download https://github.com/acme/tool/archive/HEAD.zip in a browser, then run:\n" +
-		"  aghub-cli plugin marketplace update acme --archive <file.zip>"
+		"  agentbutler plugin marketplace update acme --archive <file.zip>"
 	for _, archive := range []string{"", w.zips[marketURL]} {
 		out := w.apply(Request{Op: OpRefresh, Target: "acme", Archive: archive})
 		if len(out.Notes) != 2 || out.Notes[1] != want {

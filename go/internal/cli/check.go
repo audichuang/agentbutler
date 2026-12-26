@@ -304,7 +304,7 @@ func printChecks(c *Context, views []checkView, online bool) error {
 	}
 	fmt.Fprintln(c.Stdout, output.Table(rows))
 	if outdated > 0 {
-		fmt.Fprintf(c.Stdout, "%d skill(s) can be updated: aghub-cli apply-update skills <name> --yes (or --outdated for all of them)\n", outdated)
+		fmt.Fprintf(c.Stdout, "%d skill(s) can be updated: agentbutler apply-update skills <name> --yes (or --outdated for all of them)\n", outdated)
 		fmt.Fprint(c.Stdout, kept)
 	}
 	if suggest {

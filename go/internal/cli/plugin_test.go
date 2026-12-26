@@ -92,7 +92,7 @@ func TestTheMessagesLeadToTheInstalledPlugin(t *testing.T) {
 					file = w.ZipOf("acme/tools", "1", 'a', files)
 				}
 				for _, next := range strings.Split(strings.TrimSpace(rest), "\n") {
-					args := strings.Fields(strings.TrimPrefix(strings.TrimSpace(next), "aghub-cli "))
+					args := strings.Fields(strings.TrimPrefix(strings.TrimSpace(next), "agentbutler "))
 					if i := slices.Index(args, "<file.zip>"); i >= 0 {
 						args[i] = file
 					}

@@ -22,8 +22,8 @@ func Main(m *testing.M, setup ...func(home string)) { testhome.Main(m, setup...)
 // TestMain that runs its tests some other way, and moves no home.
 func Guard() func(code int) int { return testhome.Guard() }
 
-// RunCLI runs aghub-cli in a test binary started under that name, and exits. A
-// binary built from cmd/aghub-cli would not do: on Windows it asks the system
+// RunCLI runs agentbutler in a test binary started under that name, and exits. A
+// binary built from cmd/agentbutler would not do: on Windows it asks the system
 // for the profile, which no variable moves away from the real one.
 func RunCLI() {
 	paths.FoldersFromEnv = true

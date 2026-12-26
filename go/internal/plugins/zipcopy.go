@@ -488,9 +488,9 @@ func (f *fetcher) failure(r repo, name string, zipErr error) error {
 		if r.Ref != "" {
 			source += "#" + r.Ref
 		}
-		then = download(r) + "\n  aghub-cli plugin marketplace add " + source + scope + " --archive <file.zip>"
+		then = download(r) + "\n  agentbutler plugin marketplace add " + source + scope + " --archive <file.zip>"
 	case OpInstall:
-		then += "\n  aghub-cli plugin install " + f.req.ID.String() + scope
+		then += "\n  agentbutler plugin install " + f.req.ID.String() + scope
 	}
 	address, _ := git.DownloadURL(r.source())
 	blocked := &git.Blocked{Source: "https://github.com/" + r.Slug, Ref: r.Ref, Marketplace: name, Download: address}
@@ -508,7 +508,7 @@ func download(r repo) string {
 
 // byHand is how to bring a repository's ZIP into the marketplace name.
 func byHand(r repo, name string) string {
-	return download(r) + "\n  aghub-cli plugin marketplace update " + name + " --archive <file.zip>"
+	return download(r) + "\n  agentbutler plugin marketplace update " + name + " --archive <file.zip>"
 }
 
 // gitReason is the line of git's output that says what happened.

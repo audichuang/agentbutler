@@ -1,4 +1,4 @@
-// Command aghub-cli is the Go port of the Rust aghub CLI.
+// Command agentbutler is the Go port of the Rust aghub CLI.
 package main
 
 import (

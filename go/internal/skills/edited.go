@@ -56,7 +56,7 @@ func OverwriteCommand(name string, scope model.WriteScope) string {
 	default:
 		name = "<NAME>"
 	}
-	return "aghub-cli " + flag + " apply-update skills " + name + " --yes --overwrite-edits"
+	return "agentbutler " + flag + " apply-update skills " + name + " --yes --overwrite-edits"
 }
 
 // Uncompared is why one of dirs, found edited, could not be compared at all, ""

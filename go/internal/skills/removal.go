@@ -880,7 +880,7 @@ func (r Remover) verifyRemovalShape(name string) error {
 			list = " (the skills directory of " + strings.Join(agentsOf, ", ") + ")"
 		}
 		return model.Unsupported("Cannot remove skill '" + name + "': " + label + " at " + paths.Native(path) + list + " — " + detail +
-			". Run `aghub-cli repair " + name + "` first; deleting now could destroy content aghub cannot recover.")
+			". Run `agentbutler repair " + name + "` first; deleting now could destroy content aghub cannot recover.")
 	}
 	return nil
 }

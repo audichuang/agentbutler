@@ -133,7 +133,7 @@ func (m Mutation) Repair(name *string, dryRun bool) ([]RepairReport, error) {
 			// No path: that would claim a write landed.
 			report = newReport(n, "", dryRun)
 			report.Outcome = Outcome{Failed, err.Error(), fmt.Sprintf("fix the cause above (most often a permission on the skill "+
-				"directory), then re-run `aghub-cli repair %s` — repair is idempotent, so a partly-applied skill "+
+				"directory), then re-run `agentbutler repair %s` — repair is idempotent, so a partly-applied skill "+
 				"is picked up where it stands", n)}
 		case report.Outcome.Kind == Conformant && name == nil:
 			continue // a batch stays quiet about healthy skills
@@ -160,8 +160,8 @@ func (m Mutation) repairOne(name string, inLock, dryRun bool) (RepairReport, err
 			fmt.Sprintf("no skill named '%s' at this scope: no Master at %s, no lock entry, and no agent reads it from "+
 				"any of its skill dirs", name, paths.Native(plan.master)),
 			"check the spelling: repair takes the SKILL.md frontmatter `name:`. List what exists with " +
-				"`aghub-cli doctor` (or `get skills -a all`); to install it, use " +
-				"`aghub-cli source sync <source> --skill <name> --install-missing`"}
+				"`agentbutler doctor` (or `get skills -a all`); to install it, use " +
+				"`agentbutler source sync <source> --skill <name> --install-missing`"}
 		return report, nil
 	}
 	return m.executeRepair(plan, dryRun)
@@ -212,7 +212,7 @@ func (m Mutation) executeRepair(plan repairPlan, dryRun bool) (RepairReport, err
 		case err != nil:
 			report.Outcome = Outcome{Refused,
 				fmt.Sprintf("cannot hash %s to compare it with the master: %s", paths.Native(row.path), err),
-				fmt.Sprintf("make it readable, or move it aside yourself (`mv %s %s.bak`) and re-run `aghub-cli repair %s`",
+				fmt.Sprintf("make it readable, or move it aside yourself (`mv %s %s.bak`) and re-run `agentbutler repair %s`",
 					paths.Native(row.path), paths.Native(row.path), plan.name)}
 			return report, nil
 		case fork != master:
@@ -220,7 +220,7 @@ func (m Mutation) executeRepair(plan repairPlan, dryRun bool) (RepairReport, err
 				fmt.Sprintf("%s holds content that differs from the master at %s", paths.Native(row.path), paths.Native(plan.master)),
 				fmt.Sprintf("both copies are preserved; aghub will not choose which one to discard. Compare them first: "+
 					"`diff -r %s %s`. If you choose to consolidate them, move the copy you do not want aside and re-run "+
-					"`aghub-cli repair %s`", paths.Native(row.path), paths.Native(plan.master), plan.name)}
+					"`agentbutler repair %s`", paths.Native(row.path), paths.Native(plan.master), plan.name)}
 			return report, nil
 		}
 	}
@@ -439,7 +439,7 @@ func copyPreservingLinks(src, dst, final string) error {
 
 func refusalText(row plannedReferrer, name string) (reason, fix string) {
 	at := paths.Native(row.path)
-	replace := fmt.Sprintf("replace the store entry with a real directory, then re-run `aghub-cli repair %s`", name)
+	replace := fmt.Sprintf("replace the store entry with a real directory, then re-run `agentbutler repair %s`", name)
 	switch row.refuse {
 	case refuseAliasedMaster:
 		return at + " IS the master, reached through a symlinked parent",
@@ -451,23 +451,23 @@ func refusalText(row plannedReferrer, name string) (reason, fix string) {
 		return "something that is not a directory occupies the master path", replace
 	case refuseReferrerIsNotADir:
 		return at + " is neither a link nor a directory",
-			fmt.Sprintf("move %s aside yourself, then re-run `aghub-cli repair %s`", at, name)
+			fmt.Sprintf("move %s aside yourself, then re-run `agentbutler repair %s`", at, name)
 	case refuseMasterMissing:
 		return "there is no master and nothing that may be adopted as one",
-			fmt.Sprintf("nothing to repair from — install it again with `aghub-cli source sync <owner/repo> -a <agent>` "+
-				"(or `aghub-cli -a <agent> add skill --from <dir>`), or delete the dead referrer at %s", at)
+			fmt.Sprintf("nothing to repair from — install it again with `agentbutler source sync <owner/repo> -a <agent>` "+
+				"(or `agentbutler -a <agent> add skill --from <dir>`), or delete the dead referrer at %s", at)
 	case refuseUnreadableCompat:
 		return at + " could not be read, so it is undecided whether it is safe to detach",
 			fmt.Sprintf("fix the permission on %s (or one of its parent directories), or move it aside if it is not yours "+
 				"to change or its mount is unreachable — repair proceeds once the path is readable or gone; then re-run "+
-				"`aghub-cli repair %s`", at, name)
+				"`agentbutler repair %s`", at, name)
 	case refuseGitTracked:
 		return fmt.Sprintf("git tracks %s, so it is authored in place rather than installed — migrating would move it "+
 				"into the store and delete it from version control", paths.Native(strings.Join(row.tracked, ", "))),
 			fmt.Sprintf("keep authoring it there, or migrate it deliberately: `git rm -r --cached %s` (and commit that), "+
-				"then re-run `aghub-cli repair %s`", paths.Native(strings.Join(row.tracked, " ")), name)
+				"then re-run `agentbutler repair %s`", paths.Native(strings.Join(row.tracked, " ")), name)
 	}
 	return at + " is inside a git repository, but `git` could not say whether it tracks the directory",
 		fmt.Sprintf("make `git ls-files --error-unmatch %s` answer — install `git`, or repair the repository above it "+
-			"— then re-run `aghub-cli repair %s`", at, name)
+			"— then re-run `agentbutler repair %s`", at, name)
 }

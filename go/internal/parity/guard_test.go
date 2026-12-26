@@ -117,7 +117,7 @@ func missing(text string, words ...string) string {
 
 func TestGuardBatchKeepsEditedSkills(t *testing.T) {
 	rewrite := guardUpstream(t)
-	const command = "aghub-cli -g apply-update skills one --yes --overwrite-edits"
+	const command = "agentbutler -g apply-update skills one --yes --overwrite-edits"
 	for _, args := range []string{"apply-update skills --outdated -g", guardSync + " -g --update"} {
 		t.Run(args, func(t *testing.T) {
 			fixedDefect(t, guarded(rewrite, []string{"one", "two"}, "one"), func(s *sandbox, bin string) string {
@@ -160,7 +160,7 @@ func TestGuardOneEditedSkillIsRefused(t *testing.T) {
 				lockFile := s.text(globalLockFile)
 				for _, json := range []string{"", " --json"} {
 					r := s.exec(bin, line(args+json)...)
-					want := []string{"aghub-cli -g apply-update skills one --yes --overwrite-edits"}
+					want := []string{"agentbutler -g apply-update skills one --yes --overwrite-edits"}
 					if json != "" {
 						want = append(want, "SKILL_LOCALLY_EDITED")
 					}

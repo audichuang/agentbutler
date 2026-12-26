@@ -27,7 +27,7 @@ func parse(t *testing.T, hint string) {
 		a := &app{stdout: io.Discard, stderr: io.Discard}
 		root := a.newRoot()
 		args, _, err := a.precheck(root, words[1:])
-		if words[0] != "aghub-cli" || err != nil {
+		if words[0] != "agentbutler" || err != nil {
 			t.Errorf("%q: %v", line[1], err)
 			continue
 		}
@@ -116,7 +116,7 @@ func TestHintsAfterCommands(t *testing.T) {
 	expect("", "-g", "get", "skills")
 
 	expect("", "-g", "delete", "skills", "pdf")
-	expect("have 'pdf'. List them: `aghub-cli --all -a all get skills`", "-g", "delete", "skills", "pdf", "--yes")
+	expect("have 'pdf'. List them: `agentbutler --all -a all get skills`", "-g", "delete", "skills", "pdf", "--yes")
 	expect("", "-g", "delete", "skills", "pdf", "--all-agents", "--yes")
 
 	system := filepath.Join(home, ".codex", "skills", ".system", "imagegen")
@@ -137,7 +137,7 @@ func TestHintsForABrokenLink(t *testing.T) {
 	symlink(t, master, filepath.Join(home, "elsewhere"))
 	symlink(t, filepath.Join(home, "elsewhere"), filepath.Join(home, ".claude", "skills", "alpha"))
 	for _, args := range [][]string{{"-g", "get", "skills"}, {"-g", "doctor"}} {
-		if got := hinted(t, 0, args...); !strings.Contains(got, "`aghub-cli -g repair`") {
+		if got := hinted(t, 0, args...); !strings.Contains(got, "`agentbutler -g repair`") {
 			t.Errorf("%q hints %q", args, got)
 		}
 	}
@@ -193,7 +193,7 @@ func TestHintsAreSilent(t *testing.T) {
 
 func TestHintsForUpdatesAndABlockedNetwork(t *testing.T) {
 	views := []checkView{{Name: "a", Scope: "global", Status: "upToDate"}, {Name: "b", Scope: "project", Status: "updateAvailable"}}
-	if got := updatesHint(views); !strings.Contains(got, "`aghub-cli -p apply-update skills --outdated`") {
+	if got := updatesHint(views); !strings.Contains(got, "`agentbutler -p apply-update skills --outdated`") {
 		t.Errorf("%q", got)
 	}
 	if got := updatesHint(views[:1]); got != "" {
@@ -211,7 +211,7 @@ func TestHintsForUpdatesAndABlockedNetwork(t *testing.T) {
 		t.Fatalf("exit %d", code)
 	}
 	_, hint, _ := strings.Cut(stderr.String(), "\nhint: ")
-	if !strings.Contains(hint, "doctor --network") || !strings.Contains(stderr.String(), "aghub-cli -g source sync https://github.com/o/r --archive <file.zip>\n") {
+	if !strings.Contains(hint, "doctor --network") || !strings.Contains(stderr.String(), "agentbutler -g source sync https://github.com/o/r --archive <file.zip>\n") {
 		t.Errorf("%s", stderr.String())
 	}
 	parse(t, strings.TrimSpace(hint))

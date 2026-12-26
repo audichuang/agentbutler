@@ -13,7 +13,7 @@ import (
 var goOnlyText = []struct{ after, added string }{
 	// The root help.
 	{"\n  skill-usage  ", "  audit         Look for known warning signs in installed skills or a folder (read-only)\n"},
-	// "'aghub-cli' requires a subcommand" lists them.
+	// "'agentbutler' requires a subcommand" lists them.
 	{"skill-usage, help]", "audit, "},
 	// And a typo close to it suggests it.
 	{"similar subcommands exist: 'transfer', 'enable', 'agents', ", "'audit', "},

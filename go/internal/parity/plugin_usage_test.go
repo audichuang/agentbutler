@@ -126,7 +126,7 @@ plugin marketplace -a a -a b add --help
 				r := s.exec(bin, args...)
 				s.wipe()
 				// clap names the binary after the file it runs as.
-				r.stderr = strings.ReplaceAll(s.printed(r.stderr), "aghub-cli.exe", "aghub-cli")
+				r.stdout, r.stderr = s.printed(r.stdout), strings.ReplaceAll(s.printed(r.stderr), "agentbutler.exe", "agentbutler")
 				return r
 			}
 			want, got := one("o", oracleBin), one("g", goBin)

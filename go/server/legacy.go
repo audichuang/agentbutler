@@ -32,7 +32,7 @@ func LegacyInferenceHint(appDataDir string) string {
 	return fmt.Sprintf("inference providers added before this upgrade are in %s, but aghub "+
 		"now reads %s on every surface, so that list starts out empty. To "+
 		"bring the old one over by hand: quit every aghub process (this app, "+
-		"aghub-api, aghub-cli), back up the destination first if it already "+
+		"aghub-api, agentbutler), back up the destination first if it already "+
 		"exists — it holds anything added since the upgrade, and copying over "+
 		"it discards that — then copy the file across. Finally RENAME the old "+
 		"file aside (any name works); this notice keys on its existence, so "+

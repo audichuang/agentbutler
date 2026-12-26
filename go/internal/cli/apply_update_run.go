@@ -184,7 +184,7 @@ func applyOutdated(c *Context, cmd *cobra.Command, yes bool) error {
 			fmt.Fprint(c.Stdout, "kept: "+keptLine(k.Name, k.Uncompared, k.Overwrite))
 		}
 		for _, r := range report.Renamed {
-			fmt.Fprintf(c.Stdout, "skipped: %s was renamed upstream to '%s' — run `aghub-cli source accept-rename %s %s`\n",
+			fmt.Fprintf(c.Stdout, "skipped: %s was renamed upstream to '%s' — run `agentbutler source accept-rename %s %s`\n",
 				r.Name, r.NewName, r.Name, r.NewName)
 		}
 		for _, u := range report.Uncheckable {

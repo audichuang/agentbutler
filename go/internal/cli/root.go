@@ -22,7 +22,7 @@ var Version = "dev"
 
 // Program is the file name of argv[0], which clap's usage lines carry: renamed
 // copies show their own name, and on Windows ".exe" when invoked with it.
-var Program = "aghub-cli"
+var Program = "agentbutler"
 
 const about = "Manage Code Agent configurations"
 
@@ -88,7 +88,7 @@ func (a *app) execute(args []string, stdout, stderr io.Writer) int {
 	args, version, err := a.precheck(root, args)
 	if err == nil {
 		if version {
-			fmt.Fprintf(stdout, "aghub-cli %s\n", Version)
+			fmt.Fprintf(stdout, "agentbutler %s\n", Version)
 			return 0
 		}
 		root.SetArgs(args)
@@ -169,7 +169,7 @@ func init() {
 
 func (a *app) newRoot() *cobra.Command {
 	root := &cobra.Command{
-		Use:                "aghub-cli",
+		Use:                "agentbutler",
 		Short:              about,
 		SilenceErrors:      true,
 		SilenceUsage:       true,
@@ -246,7 +246,7 @@ func takesAgentList(cmd *cobra.Command, path string) bool {
 }
 
 func commandPath(cmd *cobra.Command) string {
-	return strings.TrimPrefix(cmd.CommandPath(), "aghub-cli ")
+	return strings.TrimPrefix(cmd.CommandPath(), "agentbutler ")
 }
 
 func (a *app) preflight(cmd *cobra.Command) (*Context, error) {
