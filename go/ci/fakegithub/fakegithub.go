@@ -162,8 +162,14 @@ func (g *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (g *Server) api(w http.ResponseWriter, r *http.Request, parts []string) {
 	if r.URL.Path == "/rate_limit" {
 		left := "0"
-		if r.Header.Get("Authorization") != "" {
+		switch auth := r.Header.Get("Authorization"); {
+		case auth == "Bearer ghp_expired":
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		case strings.HasPrefix(auth, "Bearer "):
 			left = "4000"
+		case auth != "": // as api.github.com does for a bad one
+			left = "60"
 		}
 		w.Header().Set("x-ratelimit-remaining", left)
 		return

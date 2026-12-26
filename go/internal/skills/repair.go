@@ -161,7 +161,7 @@ func (m Mutation) repairOne(name string, inLock, dryRun bool) (RepairReport, err
 				"any of its skill dirs", name, paths.Native(plan.master)),
 			"check the spelling: repair takes the SKILL.md frontmatter `name:`. List what exists with " +
 				"`agentbutler doctor` (or `get skills -a all`); to install it, use " +
-				"`agentbutler source sync <source> --skill <name> --install-missing`"}
+				"`agentbutler <-g|-p> source sync <source> --skill <name> --install-missing --yes`"}
 		return report, nil
 	}
 	return m.executeRepair(plan, dryRun)
@@ -220,7 +220,8 @@ func (m Mutation) executeRepair(plan repairPlan, dryRun bool) (RepairReport, err
 				fmt.Sprintf("%s holds content that differs from the master at %s", paths.Native(row.path), paths.Native(plan.master)),
 				fmt.Sprintf("both copies are preserved; aghub will not choose which one to discard. Compare them first: "+
 					"`diff -r %s %s`. If you choose to consolidate them, move the copy you do not want aside and re-run "+
-					"`agentbutler repair %s`", paths.Native(row.path), paths.Native(plan.master), plan.name)}
+					"`agentbutler repair %s`. An agent whose copy you moved gets the skill back with "+
+					"`agentbutler <-g|-p> -a <agent> source sync <source> --skill <name> --install-missing --yes`", paths.Native(row.path), paths.Native(plan.master), plan.name)}
 			return report, nil
 		}
 	}
@@ -454,8 +455,8 @@ func refusalText(row plannedReferrer, name string) (reason, fix string) {
 			fmt.Sprintf("move %s aside yourself, then re-run `agentbutler repair %s`", at, name)
 	case refuseMasterMissing:
 		return "there is no master and nothing that may be adopted as one",
-			fmt.Sprintf("nothing to repair from — install it again with `agentbutler source sync <owner/repo> -a <agent>` "+
-				"(or `agentbutler -a <agent> add skill --from <dir>`), or delete the dead referrer at %s", at)
+			fmt.Sprintf("nothing to repair from — install it again with `agentbutler <-g|-p> -a <agent> source sync <owner/repo> "+
+				"--skill <name> --install-missing --yes` (or `agentbutler <-g|-p> -a <agent> add skill --from <dir>`), or delete the dead referrer at %s", at)
 	case refuseUnreadableCompat:
 		return at + " could not be read, so it is undecided whether it is safe to detach",
 			fmt.Sprintf("fix the permission on %s (or one of its parent directories), or move it aside if it is not yours "+

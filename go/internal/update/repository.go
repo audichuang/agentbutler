@@ -56,6 +56,9 @@ var errDiskFull = &FetchError{Detail: "the disk is full", DiskFull: true}
 // git quotes the URL and temp directory in its errors.
 var quotedByGit = regexp.MustCompile(`'[^']*'`)
 
+// notFound is git's answer for a repository the host does not show.
+var notFound = regexp.MustCompile(`(?m)^fatal: repository '[^']*' not found`)
+
 func mapGitError(err error) error {
 	if git.DiskFull(err) {
 		return errDiskFull
@@ -94,6 +97,9 @@ func mapGitError(err error) error {
 		// The pack arrived and could not be stored, as on a full disk.
 		if strings.Contains(detail, "index-pack") || strings.Contains(detail, "unpack-objects") {
 			return networkError(head + "Fetch failed: Failed to consume the pack sent by the remote")
+		}
+		if notFound.MatchString(detail) {
+			return networkError(head + "Fetch failed: there is no such repository, or it is private and this computer is not signed in to see it")
 		}
 		for _, marker := range []string{"Cloning into ", "unable to access", "remote error:", "Could not read from remote repository"} {
 			if strings.Contains(detail, marker) {
