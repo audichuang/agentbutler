@@ -17,7 +17,7 @@ import (
 
 // adviceKeys word the server's advice codes.
 var adviceKeys = map[string]string{
-	"useApiThenGit": "networkAdviceUseApiThenGit", "useGit": "networkAdviceUseGit", "gitSlow": "networkAdviceGitSlow",
+	"useApiThenGit": "networkAdviceUseApiThenGit", "useGit": "networkAdviceUseGit", "gitSlow": "networkAdviceGitSlow", "diskFull": "networkAdviceDiskFull",
 	"useApiAndZip": "networkAdviceUseApiAndZip", "useZip": "networkAdviceUseZip",
 	"apiOnly": "networkAdviceApiOnly", "importByHand": "networkAdviceImportByHand",
 	"proxySignedIn": "networkAdviceProxySignedIn", "proxySignInRefused": "networkAdviceProxySignInRefused",
@@ -36,7 +36,7 @@ func advice(t i18n.Table, r *api.NetworkReport) []string {
 			continue
 		}
 		v := note.Values
-		out[i] = t.T(adviceKey, "schemes", v["schemes"], "error", v["error"], "name", v["name"]) //keys: networkAdviceUseApiThenGit networkAdviceUseGit networkAdviceGitSlow networkAdviceUseApiAndZip networkAdviceUseZip networkAdviceApiOnly networkAdviceImportByHand networkAdviceProxySignedIn networkAdviceProxySignInRefused networkAdviceProxySignInUnsupported networkAdviceProxyPassword networkAdvicePacFollowed networkAdvicePacUnread networkAdvicePacFailed networkAdviceInterceptor
+		out[i] = t.T(adviceKey, "schemes", v["schemes"], "error", v["error"], "name", v["name"]) //keys: networkAdviceUseApiThenGit networkAdviceUseGit networkAdviceGitSlow networkAdviceDiskFull networkAdviceUseApiAndZip networkAdviceUseZip networkAdviceApiOnly networkAdviceImportByHand networkAdviceProxySignedIn networkAdviceProxySignInRefused networkAdviceProxySignInUnsupported networkAdviceProxyPassword networkAdvicePacFollowed networkAdvicePacUnread networkAdvicePacFailed networkAdviceInterceptor
 	}
 	return out
 }
