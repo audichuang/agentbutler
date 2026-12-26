@@ -76,7 +76,7 @@ var versionPattern = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
 
 // The programs, by the package that each was built from.
 const (
-	cli = "github.com/audichuang/agentbutler/go/cmd/aghub-cli"
+	cli = "github.com/audichuang/agentbutler/go/cmd/agentbutler"
 	api = "github.com/audichuang/agentbutler/go/cmd/aghub-api"
 	app = "github.com/audichuang/agentbutler/go-desktop"
 )
@@ -120,7 +120,7 @@ func assets(version string) []asset {
 			list = append(list, asset{name: a.name + ".sig"})
 		}
 	}
-	for name, program := range map[string]string{"aghub-cli": cli, "aghub-api": api} {
+	for name, program := range map[string]string{"agentbutler": cli, "aghub-api": api} {
 		for _, t := range [][3]string{
 			{"aarch64-apple-darwin.tar.gz", "darwin", "arm64"},
 			{"x86_64-unknown-linux-gnu.tar.gz", "linux", "amd64"},

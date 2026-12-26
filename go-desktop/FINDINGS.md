@@ -116,10 +116,12 @@ SSH 遠端連線用 `go/remote`（系統的 `ssh`；與 Rust 版的差異寫在 
 ## 定期 skill 檢查（`internal/platform/schedule.go`，對照 `commands/skill_check.rs`）
 
 名稱、參數、時間與 Tauri 版相同（launchd `com.aghub.skillcheck`、工作排程器 `aghub-skillcheck`、systemd `aghub-skillcheck.timer`，每天
-09:00 跑 `aghub-cli check skills --online -g --json --write-result <data root>/skill-check-last.json`），所以從 Tauri 版更新只有一份排程。
+09:00 跑 `agentbutler check skills --online -g --json --write-result <data root>/skill-check-last.json`），所以從 Tauri 版更新只有一份排程。
+排程只靠上述名稱辨認，不看它跑哪個程式：Tauri 版註冊、跑 `aghub-cli` 的工作就是同一個 App 的排程，照樣顯示開啟，只有使用者切開關或改路徑時才改寫或移除。
+命令列工具本身從不註冊或移除排程。
 開發版（`aghub-go-dev`）用的也是這些名稱：在裝了正式版的機器上切開關，改的是同一個排程。
 
-`aghub-cli` 照舊要另外安裝，App 不附（Tauri 版也沒有）；找不到時設定頁說明去哪下載。
+`agentbutler` 要另外安裝，App 不附（Tauri 版也沒有）；找不到時設定頁說明去哪下載。
 
 實跑證據：
 
@@ -171,9 +173,9 @@ SSH 遠端連線用 `go/remote`（系統的 `ssh`；與 Rust 版的差異寫在 
 | 設定            | 憑證讀取中轉圈（只畫表頭）                                                                                                   | `settings.TestCredentialsBeingReadSpin`                                                       |
 | 設定            | 沒有編輯器：停用的下拉「不可用」（空選單，未翻譯的 Select an item）                                                          | `settings.TestNoEditorsShowsAPlaceholder`                                                     |
 | 設定            | 排程狀態讀不到：原因與重試（顯示成關閉、沒跑過）                                                                             | `settings.TestScheduleThatCannotBeReadSaysWhy`                                                |
-| 設定            | 定期檢查指向的 aghub-cli 已不存在：說明不會執行，打開開關即修復（照樣顯示開啟）                                              | `settings.TestScheduleSaysWhatDoesNotRun`                                                     |
-| 設定            | 找不到 aghub-cli 時，已註冊的排程仍可關閉（開關停用）                                                                        | `settings.TestScheduleSaysWhatDoesNotRun`                                                     |
-| 設定            | 找不到 aghub-cli：說明去哪下載（只說要安裝）                                                                                 | `settings.TestScheduleSaysWhatDoesNotRun`                                                     |
+| 設定            | 定期檢查指向的 agentbutler 已不存在：說明不會執行，打開開關即修復（照樣顯示開啟）                                            | `settings.TestScheduleSaysWhatDoesNotRun`                                                     |
+| 設定            | 找不到 agentbutler 時，已註冊的排程仍可關閉（開關停用）                                                                      | `settings.TestScheduleSaysWhatDoesNotRun`                                                     |
+| 設定            | 找不到 agentbutler：說明去哪下載（只說要安裝）                                                                               | `settings.TestScheduleSaysWhatDoesNotRun`                                                     |
 | 設定            | 上次排程執行失敗顯示結束碼（沒寫出結果就只剩舊結果）                                                                         | `settings.TestRealSchedule`                                                                   |
 | 設定            | 排程結果檔讀不到顯示原因（「尚未跑過背景檢查」）                                                                             | `settings.TestScheduleSaysWhatDoesNotRun`                                                     |
 | 設定            | 重新註冊被 launchd 拒絕時保留原本的排程（刪掉 plist，排程就沒了）                                                            | `platform.TestFailedLaunchdRegistrationKeepsWhatWorked`                                       |

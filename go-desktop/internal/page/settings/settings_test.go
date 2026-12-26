@@ -627,7 +627,7 @@ func TestUpdateFailuresSayWhyAndCanBeRetried(t *testing.T) {
 
 func TestScheduleIsSwitched(t *testing.T) {
 	host := &fake{schedule: settings.Schedule{
-		CLIPath: "/bin/aghub-cli",
+		CLIPath: "/bin/agentbutler",
 		Last:    logic.LastSkillCheck{UpdateAvailable: 2, Failed: 1, NeedsAuth: 3, FinishedAt: "2026-12-20T09:00:00Z"},
 	}}
 	s := open(t, "application", stub.Options{}, host, nil)
@@ -645,27 +645,27 @@ func TestScheduleIsSwitched(t *testing.T) {
 	s.named(ui.RoleSwitch, "定期檢查 skill 更新")
 	s.shows("systemctl failed")
 	s.until("back off", func() bool { return !s.switched("定期檢查 skill 更新") })
-	want := []string{"schedule true /bin/aghub-cli", "schedule false /bin/aghub-cli", "schedule true /bin/aghub-cli"}
+	want := []string{"schedule true /bin/agentbutler", "schedule false /bin/agentbutler", "schedule true /bin/agentbutler"}
 	if !slices.Equal(host.made(), want) {
 		t.Errorf("made %q", host.made())
 	}
 }
 
 func TestScheduleTakesACLIPath(t *testing.T) {
-	host := &fake{checkErr: errors.New("aghub-cli not found at /x")}
+	host := &fake{checkErr: errors.New("agentbutler not found at /x")}
 	s := open(t, "application", stub.Options{}, host, nil)
-	s.shows("需要安裝 aghub-cli（或把它加進 PATH）才能啟用定期檢查。", "尚未跑過背景檢查。")
+	s.shows("需要安裝 agentbutler（或把它加進 PATH）才能啟用定期檢查。", "尚未跑過背景檢查。")
 	s.named(ui.RoleSwitch, "定期檢查 skill 更新")
-	s.fill("aghub-cli 路徑", "/x")
+	s.fill("agentbutler 路徑", "/x")
 	s.click("使用這個路徑")
-	s.shows("aghub-cli not found at /x")
+	s.shows("agentbutler not found at /x")
 	if kept, _ := s.Env.Store.AghubCLIPath(); kept != "" {
 		t.Errorf("kept %q", kept)
 	}
 	// What was typed stays, so it is sent again.
 	host.set(func() { host.checkErr = nil })
 	s.click("使用這個路徑")
-	s.shows("已存下 aghub-cli 路徑", "每天 09:00")
+	s.shows("已存下 agentbutler 路徑", "每天 09:00")
 	if kept, _ := s.Env.Store.AghubCLIPath(); kept != "/x" {
 		t.Errorf("kept %q", kept)
 	}
@@ -677,7 +677,7 @@ func TestScheduleTakesACLIPath(t *testing.T) {
 func TestSchedulePathIsRegisteredBeforeItIsKept(t *testing.T) {
 	host := &fake{schedule: settings.Schedule{Enabled: true}, setErr: errors.New("launchctl failed")}
 	s := open(t, "application", stub.Options{}, host, nil)
-	s.fill("aghub-cli 路徑", "/x")
+	s.fill("agentbutler 路徑", "/x")
 	s.click("使用這個路徑")
 	s.shows("launchctl failed")
 	if kept, _ := s.Env.Store.AghubCLIPath(); kept != "" {
@@ -689,7 +689,7 @@ func TestSchedulePathIsRegisteredBeforeItIsKept(t *testing.T) {
 }
 
 func TestScheduleThatCannotBeReadSaysWhy(t *testing.T) {
-	host := &fake{scheduleErr: errors.New("schtasks is stuck"), schedule: settings.Schedule{CLIPath: "/bin/aghub-cli"}}
+	host := &fake{scheduleErr: errors.New("schtasks is stuck"), schedule: settings.Schedule{CLIPath: "/bin/agentbutler"}}
 	s := open(t, "application", stub.Options{}, host, nil)
 	s.shows("schtasks is stuck")
 	s.named(ui.RoleSwitch, "定期檢查 skill 更新")
@@ -716,8 +716,8 @@ func TestUnavailableControlsAskNothing(t *testing.T) {
 }
 
 func TestScheduleRepairForgetsAPathThatIsGone(t *testing.T) {
-	host := &fake{schedule: settings.Schedule{Enabled: true, Gone: "/old/aghub-cli", CLIPath: "/new/aghub-cli"}}
-	s := open(t, "application", stub.Options{}, host, func(p *store.Store) error { return p.SetAghubCLIPath("/old/aghub-cli") })
+	host := &fake{schedule: settings.Schedule{Enabled: true, Gone: "/old/agentbutler", CLIPath: "/new/agentbutler"}}
+	s := open(t, "application", stub.Options{}, host, func(p *store.Store) error { return p.SetAghubCLIPath("/old/agentbutler") })
 	s.named(ui.RoleSwitch, "定期檢查 skill 更新")
 	s.shows("已啟用定期 skill 檢查")
 	if kept, _ := s.Env.Store.AghubCLIPath(); kept != "" {
@@ -734,12 +734,12 @@ func TestScheduleSaysWhatDoesNotRun(t *testing.T) {
 		on       bool
 		press    string
 	}{
-		{"no aghub-cli", settings.Schedule{}, "github.com/audichuang/agentbutler/releases", false, ""},
+		{"no agentbutler", settings.Schedule{}, "github.com/audichuang/agentbutler/releases", false, ""},
 		{"an old registration without one", settings.Schedule{Enabled: true}, "github.com/audichuang/agentbutler/releases", true, "schedule false "},
-		{"gone, to repair", settings.Schedule{Enabled: true, Gone: "/old/aghub-cli", CLIPath: "/new/aghub-cli"}, "打開開關即可修復", false, "schedule true /new/aghub-cli"},
-		{"gone, to remove", settings.Schedule{Enabled: true, Gone: "/old/aghub-cli"}, "或關閉開關移除排程", true, "schedule false "},
-		{"a failed run", settings.Schedule{Enabled: true, CLIPath: "/bin/aghub-cli", LastExit: 2}, "上次排程執行失敗（結束碼 2）", true, ""},
-		{"an unreadable result", settings.Schedule{CLIPath: "/bin/aghub-cli", Unread: "unexpected EOF"}, "讀不到上次執行的結果：unexpected EOF", false, ""},
+		{"gone, to repair", settings.Schedule{Enabled: true, Gone: "/old/agentbutler", CLIPath: "/new/agentbutler"}, "打開開關即可修復", false, "schedule true /new/agentbutler"},
+		{"gone, to remove", settings.Schedule{Enabled: true, Gone: "/old/agentbutler"}, "或關閉開關移除排程", true, "schedule false "},
+		{"a failed run", settings.Schedule{Enabled: true, CLIPath: "/bin/agentbutler", LastExit: 2}, "上次排程執行失敗（結束碼 2）", true, ""},
+		{"an unreadable result", settings.Schedule{CLIPath: "/bin/agentbutler", Unread: "unexpected EOF"}, "讀不到上次執行的結果：unexpected EOF", false, ""},
 	} {
 		t.Run(c.what, func(t *testing.T) {
 			host := &fake{schedule: c.schedule}

@@ -416,7 +416,7 @@ function SeedHome {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue ($mine + (Join-Path $env:APPDATA 'aghub'))
     'claude\agents', 'codex' | ForEach-Object { New-Item -ItemType Directory -Force (Join-Path $env:USERPROFILE ".$_") | Out-Null }
     FixtureGit -C $repo reset -q --hard one
-    & (Join-Path $Bin 'aghub-cli.exe') source sync $Source --install-missing --yes -g -a claude | Out-Null
+    & (Join-Path $Bin 'agentbutler.exe') source sync $Source --install-missing --yes -g -a claude | Out-Null
     if ($LASTEXITCODE) { throw 'the skills of the fixture were not installed' }
     FixtureGit -C $repo reset -q --hard two
     Set-Content (Join-Path $env:USERPROFILE '.claude.json') '{"mcpServers":{"github":{"type":"stdio","command":"cmd"}}}'

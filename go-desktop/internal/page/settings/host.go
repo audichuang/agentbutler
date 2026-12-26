@@ -23,7 +23,7 @@ type Schedule struct {
 	Unavailable bool
 	// Enabled: the system has the job and will run it.
 	Enabled bool
-	// CLIPath is the aghub-cli found on PATH, "" when none is.
+	// CLIPath is the agentbutler found on PATH, "" when none is.
 	CLIPath string
 	// Gone is the program the job runs when that file no longer exists.
 	Gone string
