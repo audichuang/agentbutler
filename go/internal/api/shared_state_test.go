@@ -132,7 +132,6 @@ func TestTwoFilesOfOneSubAgent(t *testing.T) {
 	}
 	for _, c := range [][3]string{
 		{"DELETE", "/agents/claude/sub-agents/twin?scope=global&confirm=true", ""},
-		{"POST", "/sub-agents/transfer", `{"source":{"agent":"claude","scope":"global","name":"twin"},"destinations":[{"agent":"codex","scope":"global"}]}`},
 	} {
 		if code, out := call(s, c[0], c[1], c[2]); code < 400 || !strings.Contains(out, "one.md") || !strings.Contains(out, "two.md") {
 			t.Errorf("%s %s: %d %s", c[0], c[1], code, out)

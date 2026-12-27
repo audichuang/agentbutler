@@ -26,12 +26,12 @@ func indexSubAgent(list []model.SubAgent, name string) int {
 	return slices.IndexFunc(list, func(a model.SubAgent) bool { return a.Name == name })
 }
 
-// theSubAgent finds the definition to delete or copy. Two files of one name are
-// refused: the first would go, whichever the user meant.
-func (m *Manager) theSubAgent(name string) (int, error) {
+// OneSubAgent refuses a name that two files have: a delete would take the first,
+// whichever the user meant. The CLI prints the file it is about to delete.
+func (m *Manager) OneSubAgent(name string) error {
 	i := indexSubAgent(m.Res.SubAgents, name)
 	if i < 0 {
-		return i, model.ResourceNotFound("sub_agent", name)
+		return nil
 	}
 	if j := indexSubAgent(m.Res.SubAgents[i+1:], name); j >= 0 {
 		file := func(a model.SubAgent) string {
@@ -40,10 +40,10 @@ func (m *Manager) theSubAgent(name string) (int, error) {
 			}
 			return paths.Native(*a.SourcePath)
 		}
-		return i, model.InvalidConfig("Two files define sub-agent '" + name + "': " + file(m.Res.SubAgents[i]) + " and " +
+		return model.InvalidConfig("Two files define sub-agent '" + name + "': " + file(m.Res.SubAgents[i]) + " and " +
 			file(m.Res.SubAgents[i+1+j]) + "; change the name in one of them, or delete it")
 	}
-	return i, nil
+	return nil
 }
 
 // SupportsSubAgents reports whether the agent has sub-agents in the scope.
@@ -189,9 +189,9 @@ func (m *Manager) removeSubAgent(name string, dryRun bool, want *unchanged, chec
 		}
 		defer guard.Release()
 	}
-	i, err := m.theSubAgent(name)
-	if err != nil {
-		return none, err
+	i := indexSubAgent(m.Res.SubAgents, name)
+	if i < 0 {
+		return none, model.ResourceNotFound("sub_agent", name)
 	}
 	current := m.Res.SubAgents[i]
 	var out Removal
