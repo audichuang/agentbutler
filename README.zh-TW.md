@@ -6,12 +6,12 @@
 
 ## 目前狀態
 
-- CLI（指令名稱 `agentbutler`）：0.1.3。
+- CLI（指令名稱 `agentbutler`）：0.1.4。
 - 桌面版：還沒發布。要桌面版請用 [aghub 2.x](https://github.com/audichuang/aghub/releases)。
 
 ## 下載與執行
 
-除了 Homebrew，下面的指令固定下載 0.1.3。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
+除了 Homebrew，下面的指令固定下載 0.1.4。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
 需要系統的 `git`（連不到時會改用網頁下載 ZIP）。
 
 ### Homebrew（macOS 與 Linux）
@@ -27,7 +27,7 @@ brew install audichuang/tap/agentbutler
 $zip = "$env:TEMP\agentbutler.zip"
 $dir = "$env:LOCALAPPDATA\Programs\agentbutler"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/download/v0.1.3/agentbutler-x86_64-pc-windows-msvc.zip
+Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-x86_64-pc-windows-msvc.zip
 Expand-Archive -Force $zip $dir
 & "$dir\agentbutler.exe" --version
 # 加進使用者的 PATH（新開的視窗生效）
@@ -38,7 +38,7 @@ Expand-Archive -Force $zip $dir
 
 ```sh
 # Intel Mac 把 aarch64 改成 x86_64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.3/agentbutler-aarch64-apple-darwin.tar.gz
+curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-aarch64-apple-darwin.tar.gz
 tar -xzf agentbutler-aarch64-apple-darwin.tar.gz
 mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 ~/.local/bin/agentbutler --version
@@ -50,7 +50,7 @@ release 說明若寫 macOS 執行檔未簽章，而檔案是用瀏覽器下載�
 
 ```sh
 # ARM64 把 x86_64 改成 aarch64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.3/agentbutler-x86_64-unknown-linux-gnu.tar.gz
+curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf agentbutler-x86_64-unknown-linux-gnu.tar.gz
 mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 ~/.local/bin/agentbutler --version
