@@ -6,12 +6,12 @@ One place to manage the skills, MCP servers and plugins of all your AI coding ag
 
 ## State
 
-- CLI (the command is `agentbutler`): 0.1.2.
+- CLI (the command is `agentbutler`): 0.1.3.
 - Desktop app: not released yet. For a desktop app use [aghub 2.x](https://github.com/audichuang/aghub/releases).
 
 ## Download and run
 
-Apart from Homebrew, the commands below fetch 0.1.2. Each archive holds one program; `SHA256SUMS` on the [release page](https://github.com/audichuang/agentbutler/releases) lists them.
+Apart from Homebrew, the commands below fetch 0.1.3. Each archive holds one program; `SHA256SUMS` on the [release page](https://github.com/audichuang/agentbutler/releases) lists them.
 It needs the system's `git` (where git cannot connect, it downloads a ZIP over the web instead).
 
 ### Homebrew (macOS and Linux)
@@ -27,7 +27,7 @@ brew install audichuang/tap/agentbutler
 $zip = "$env:TEMP\agentbutler.zip"
 $dir = "$env:LOCALAPPDATA\Programs\agentbutler"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/download/v0.1.2/agentbutler-x86_64-pc-windows-msvc.zip
+Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/download/v0.1.3/agentbutler-x86_64-pc-windows-msvc.zip
 Expand-Archive -Force $zip $dir
 & "$dir\agentbutler.exe" --version
 # add it to your PATH (takes effect in new windows)
@@ -38,7 +38,7 @@ Expand-Archive -Force $zip $dir
 
 ```sh
 # On an Intel Mac, aarch64 becomes x86_64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.2/agentbutler-aarch64-apple-darwin.tar.gz
+curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.3/agentbutler-aarch64-apple-darwin.tar.gz
 tar -xzf agentbutler-aarch64-apple-darwin.tar.gz
 mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 ~/.local/bin/agentbutler --version
@@ -50,7 +50,7 @@ If the release notes say the macOS programs are unsigned and you downloaded one 
 
 ```sh
 # On ARM64, x86_64 becomes aarch64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.2/agentbutler-x86_64-unknown-linux-gnu.tar.gz
+curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.3/agentbutler-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf agentbutler-x86_64-unknown-linux-gnu.tar.gz
 mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 ~/.local/bin/agentbutler --version
