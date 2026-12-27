@@ -187,6 +187,9 @@ func deleteSubAgent(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := m.OneSubAgent(r.params["name"]); err != nil {
+		return nil, err
+	}
 	dryRun := !r.flag("confirm")
 	out, err := m.RemoveSubAgent(r.params["name"], dryRun)
 	return removalReply(out, dryRun, err)

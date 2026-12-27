@@ -580,8 +580,8 @@ More than Rust does, all found with the desktop app:
   the app can ask before it takes one from an agent.
 - Renaming a server keeps the fields aghub does not model (Codex's `startup_timeout_sec`): the entry is renamed in
   place. Rust refuses, and in several agents it stopped halfway.
-- A sub-agent that two files name is neither deleted nor copied: the error names both files. Rust takes the first,
-  whichever was meant.
+- `DELETE /agents/{agent}/sub-agents/{name}` refuses a name that two files have and names both; Rust deletes the first.
+  The CLI does as Rust: it prints the file first.
 - `GET /skills/unread?scope=` lists the folders in the agents' own directories whose `SKILL.md` does not parse, which no
   list has. Those of the store are in `/skills/health`.
 - `/skills/git/sync` records the branch or tag it took the skill from. Rust keeps the old one, so the next update
