@@ -128,6 +128,11 @@ func TestABrokenLockIsNotUpToDate(t *testing.T) {
 	if a.HasText(zh.T("skillCheckCompleteAllGood")) {
 		t.Error("called up to date")
 	}
+	// Once repaired, the same button reads it again.
+	a.quiet()
+	a.net.Set()
+	a.press(zh.T("refreshSkills"))
+	a.until("the notice to go", func() bool { return !a.HasText(zh.T("lockUnreadTitle")) })
 }
 
 func TestBulkDelete(t *testing.T) {

@@ -70,6 +70,8 @@ func (c *Client) RepairFailed() {
 // update check.
 func (c *Client) SkillsRefreshed() {
 	c.Refetch(skillLists)
+	// Another program may have written, or someone repaired, the lock.
+	c.Refetch(Key{"skills", "lock"})
 	c.Invalidate(sources, true)
 	c.Invalidate(repairs, true)
 	// Files edited by hand keep their path.
