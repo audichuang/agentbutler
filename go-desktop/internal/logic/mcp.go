@@ -157,10 +157,12 @@ func ImportedTransportType(c McpImportConfig) string {
 		_ = json.Unmarshal(c.Transport, &object)
 		tag = object.Type
 	}
-	if slices.Contains([]string{"streamable_http", "http", "streamable-http", "streamableHttp"}, tag) {
-		return "streamable_http"
+	// Without a type it is what the tools themselves take it for: HTTP, unless
+	// the address is of the older kind.
+	if tag == "sse" || tag == "" && strings.HasSuffix(strings.TrimRight(strings.Split(c.URL, "?")[0], "/"), "/sse") {
+		return "sse"
 	}
-	return "sse"
+	return "streamable_http"
 }
 
 // ImportConfigFromTransport is the reverse, for the export view.
@@ -178,9 +180,7 @@ func ImportConfigFromTransport(t api.TransportDto) McpImportConfig {
 		return c
 	}
 	c.URL, c.Headers = t.URL, t.Headers
-	if t.Type == "streamable_http" {
-		c.Type = &t.Type
-	}
+	c.Type = &t.Type
 	return c
 }
 

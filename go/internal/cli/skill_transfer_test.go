@@ -396,16 +396,18 @@ func TestReconcileSkillUnreadableConfigKeepsTheMaster(t *testing.T) {
 	master := claudeAndShared(t, root, "mover")
 	symlink(t, master, filepath.Join(root, ".github", "skills", "mover"))
 	put(t, filepath.Join(root, ".mcp.json"), "{ not json")
-	readable := holders(t, root, "mover")
-	if len(readable) == 0 || slices.Contains(readable, model.Claude) {
-		t.Fatalf("fixture: %v", readable)
+	holding := holders(t, root, "mover")
+	if !slices.Contains(holding, model.Claude) {
+		t.Fatalf("a broken MCP file hides the skill: %v", holding)
 	}
+	// Copilot reads the same broken file, so its row would fail.
+	readable := slices.DeleteFunc(holding, func(a model.AgentType) bool { return a == model.Claude || a == model.Copilot })
 	got := reconcile(t, model.Cursor, "mover", nil, readable)
 	if !got.allOK() || !gone(filepath.Join(root, ".agents", "skills", "mover")) {
 		t.Fatalf("%+v", got)
 	}
 	if gone(filepath.Join(master, "SKILL.md")) || !isLink(filepath.Join(root, ".claude", "skills", "mover")) {
-		t.Error("the invisible holder lost the skill")
+		t.Error("the holder with a broken MCP file lost the skill")
 	}
 }
 

@@ -39,6 +39,10 @@ const (
 	CodeSkillUpdateConflict      = "SKILL_UPDATE_CONFLICT"
 	CodeSkillSync                = "SKILL_SYNC_ERROR"
 	CodeRootSkillTooLarge        = "ROOT_SKILL_TOO_LARGE"
+	// Not in Rust.
+	CodeSkillFolderTaken = "SKILL_FOLDER_TAKEN"
+	CodeSharedFile       = "SHARED_FILE"
+	CodeSourceRefsDiffer = "SOURCE_REFS_DIFFER"
 )
 
 // RejectedTargetReader is a reader of a kept path.

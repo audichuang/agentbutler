@@ -31,6 +31,7 @@ type skillsQueries struct {
 	stars    *page.Query[[]string]
 	tags     *page.Query[logic.SkillTags]
 	withheld *page.Query[[]api.SkillResponse]
+	broken   *page.Query[[]string]
 	repairs  *page.Query[api.RepairResponse]
 	sources  *page.Query[api.SourcesListResponse]
 }
@@ -108,6 +109,7 @@ func (m *Model) bind(k scopeKey) {
 	q.sources = page.Use(e, sources)
 	withheld := query.WithheldSkills(a, k.scope, k.path)
 	q.withheld = page.Use(e, withheld)
+	q.broken = page.Use(e, query.BrokenSkills(a, k.scope, k.path))
 	q.repairs = page.Use(e, query.RepairPreview(a, k.scope, k.path))
 	m.readLastCheck()
 	// A file that cannot be read hides no hint; writing to it says why.
@@ -150,6 +152,7 @@ func (m *Model) sync() {
 	m.checkedAt = updates.UpdatedAt
 	m.tags = q.tags.Observer.State().Data
 	m.withheld = len(q.withheld.Observer.State().Data)
+	m.broken = q.broken.Observer.State().Data
 	repairs := q.repairs.Observer.State()
 	m.repairs = logic.MigrationBannerModel(repairs.Data, repairs.HasData && repairs.Err == nil).Rows
 	m.starred = map[string]bool{}

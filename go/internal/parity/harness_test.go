@@ -355,13 +355,24 @@ func (s *sandbox) normalize(out string) string {
 var columns = regexp.MustCompile("(\\S) {2,}")
 
 type parityCase struct {
-	name     string
-	args     []string
-	fixture  func(*sandbox) // may be nil
-	unixOnly bool           // needs to choose HOME, which the Windows oracle ignores
-	added    []string       // exact text only this build prints on stdout, once each
-	addedErr string         // the same for stderr
-	widened  bool           // the added text makes the option column wider
+	name       string
+	args       []string
+	fixture    func(*sandbox) // may be nil
+	unixOnly   bool           // needs to choose HOME, which the Windows oracle ignores
+	added      []string       // exact text only this build prints on stdout, once each
+	addedErr   string         // the same for stderr
+	widened    bool           // the added text makes the option column wider
+	instead    [2]string      // text of Rust's stdout, once, and what is there here
+	insteadErr [2]string      // the same for stderr
+}
+
+// instead is output of Rust with the text this build differs in on purpose.
+func instead(t *testing.T, out string, texts [2]string) string {
+	t.Helper()
+	if n := strings.Count(out, texts[0]); n != 1 {
+		t.Fatalf("%d copies of Rust's %q in\n%s", n, texts[0], out)
+	}
+	return strings.Replace(out, texts[0], texts[1], 1)
 }
 
 // check runs the case against both binaries and compares exit code, stdout and
@@ -388,6 +399,12 @@ func check(t *testing.T, c parityCase) {
 	got.stdout, got.stderr = withoutGoOnly(t, want.stdout, got.stdout), withoutGoOnly(t, want.stderr, got.stderr)
 	if c.widened {
 		want.stdout, got.stdout = columns.ReplaceAllString(want.stdout, "$1  "), columns.ReplaceAllString(got.stdout, "$1  ")
+	}
+	if c.instead[0] != "" {
+		want.stdout = instead(t, want.stdout, c.instead)
+	}
+	if c.insteadErr[0] != "" {
+		want.stderr = instead(t, want.stderr, c.insteadErr)
 	}
 	for _, text := range c.added {
 		if c.widened {

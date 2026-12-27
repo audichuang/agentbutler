@@ -19,8 +19,12 @@ import (
 // InstalledKey keys a skill on the lock's spelling of its source: a GitHub one
 // is "owner/repo" there and "github/owner/repo" on skills.sh.
 func InstalledKey(source, name string) string {
-	return strings.TrimPrefix(source, "github/") + "|" + name
+	return RepoSource(source) + "|" + name
 }
+
+// RepoSource is a skills.sh source as the server takes it: it refuses the
+// "github/" in front.
+func RepoSource(source string) string { return strings.TrimPrefix(source, "github/") }
 
 // InstalledSkillRef is a skill of a lock.
 type InstalledSkillRef struct {
@@ -183,7 +187,7 @@ func (t InstallTarget) Request(skill api.MarketSkill, agents []string, everythin
 	if len(agents) == 0 || toProject && t.ProjectID == "" {
 		return api.InstallSkillRequest{}, false
 	}
-	body := api.InstallSkillRequest{Source: skill.Source, Agents: agents, Skills: []string{skill.Name}, Scope: "global", InstallAll: &everything}
+	body := api.InstallSkillRequest{Source: RepoSource(skill.Source), Agents: agents, Skills: []string{skill.Name}, Scope: "global", InstallAll: &everything}
 	if everything {
 		body.Skills = []string{}
 	}

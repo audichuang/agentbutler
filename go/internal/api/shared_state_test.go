@@ -1,0 +1,101 @@
+package api
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/audichuang/agentbutler/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/model"
+)
+
+type memoryRing map[string]string
+
+func (m memoryRing) Get(_, user string) (string, error) {
+	if v, ok := m[user]; ok {
+		return v, nil
+	}
+	return "", keyring.ErrNotFound
+}
+func (m memoryRing) Set(_, user, secret string) error { m[user] = secret; return nil }
+func (m memoryRing) Delete(_, user string) error      { delete(m, user); return nil }
+func (m memoryRing) Close()                           {}
+
+// Two aghub processes share the keyring: neither may write back what it read
+// before the other saved a token.
+func TestCredentialsOfAnotherProcessSurvive(t *testing.T) {
+	ring := memoryRing{}
+	open := func() (keyring.Keyring, error) { return ring, nil }
+	a, b := &credentialStore{open: open}, &credentialStore{open: open}
+	if _, err := b.read(); err != nil {
+		t.Fatal(err)
+	}
+	add := func(s *credentialStore, id string) {
+		t.Helper()
+		if err := s.update(func(all *bundle) error {
+			all.Credentials = append(all.Credentials, credential{ID: id})
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(a, "theirs")
+	add(b, "mine")
+	got, err := (&credentialStore{open: open}).read()
+	if err != nil || len(got.Credentials) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+// A broken MCP file says nothing about the skills of its agent: calling them
+// unread offered to delete ones in use.
+func TestABrokenMcpFileHidesNoSkill(t *testing.T) {
+	s, _ := testServer(t, &fakeRing{})
+	home := os.Getenv("HOME")
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(home, ".aghub", "used", "SKILL.md"), "---\nname: used\ndescription: d\n---\n")
+	write(filepath.Join(home, ".codex", "skills", "used", "SKILL.md"), "---\nname: used\ndescription: d\n---\n")
+	write(filepath.Join(home, ".codex", "config.toml"), "a = [")
+	if code, body := call(s, "GET", "/agents/codex/mcps?scope=global", ""); code == 200 {
+		t.Fatalf("fixture: the config is not broken: %s", body)
+	}
+	if code, body := call(s, "GET", "/skills/withheld?scope=global", ""); code != 200 || strings.Contains(body, "used") {
+		t.Errorf("offered to delete a skill in use: %d %s", code, body)
+	}
+	if _, body := call(s, "GET", "/agents/all/skills?scope=global", ""); !strings.Contains(body, "used") {
+		t.Errorf("the skill is not listed: %s", body)
+	}
+}
+
+// Folder names keep only a-z and digits, so every Chinese name shares one.
+func TestASecondNameInOneFolderIsRefused(t *testing.T) {
+	s, _ := testServer(t, &fakeRing{})
+	if code, body := call(s, "POST", "/agents/claude/skills", `{"name":"會議紀錄","content":"a"}`); code != 201 {
+		t.Fatal(code, body)
+	}
+	code, body := call(s, "POST", "/agents/claude/skills", `{"name":"翻譯助手","content":"b"}`)
+	if code != 409 || !strings.Contains(body, model.CodeSkillFolderTaken) || !strings.Contains(body, "會議紀錄") {
+		t.Error(code, body)
+	}
+	// From a folder it answered "already installed".
+	from := filepath.Join(t.TempDir(), "helper")
+	if err := os.MkdirAll(from, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(from, "SKILL.md"), []byte("---\nname: 翻譯助手\ndescription: d\n---\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, body = call(s, "POST", "/agents/claude/skills/import", `{"path":"`+filepath.ToSlash(from)+`"}`)
+	if code != 409 || !strings.Contains(body, model.CodeSkillFolderTaken) {
+		t.Error(code, body)
+	}
+}

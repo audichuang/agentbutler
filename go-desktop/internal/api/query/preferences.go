@@ -52,9 +52,10 @@ func (c *Client) ProjectsChanged(connectionID string) {
 	c.Invalidate(Key{"projects", connectionID}, true)
 }
 
-// changePreference applies change to the value last read, shows it at once and
-// saves it. Without a successful read nothing is shown or written.
-func changePreference[T any](c *Client, key Key, name string, save func(T) error, change func(T) T) error {
+// changePreference applies change to what the file holds, which another window
+// may have written since the screen read it, shows it at once and saves it.
+// Without a successful read nothing is shown or written.
+func changePreference[T any](c *Client, key Key, name string, read func() (T, error), save func(T) error, change func(T) T) error {
 	c.prefs.Lock()
 	defer c.prefs.Unlock()
 	c.mu.Lock()
@@ -64,22 +65,25 @@ func changePreference[T any](c *Client, key Key, name string, save func(T) error
 	}
 	c.mu.Unlock()
 	// The store's own reads answer the fallback when nothing was saved.
-	previous, ok := logic.PreferenceWriteBasis(s.HasData && s.Err == nil, &s.Data, s.Data)
-	if !ok {
+	if _, ok := logic.PreferenceWriteBasis(s.HasData && s.Err == nil, &s.Data, s.Data); !ok {
 		return &logic.PreferenceNotReadError{Preference: name}
+	}
+	previous, err := read()
+	if err != nil {
+		return err
 	}
 	show := func(v T) { Edit(c, key, func(T) T { return v }) }
 	return logic.WritePreference(previous, change(previous), show, save)
 }
 
 func (c *Client) ToggleSkillStar(s *store.Store, name string) error {
-	return changePreference(c, Key{"starredSkills"}, "starredSkills", s.SetStarredSkills, func(v []string) []string {
+	return changePreference(c, Key{"starredSkills"}, "starredSkills", s.StarredSkills, s.SetStarredSkills, func(v []string) []string {
 		return logic.ToggleSelection(v, name)
 	})
 }
 
 func (c *Client) ToggleMCPStar(s *store.Store, mergeKey string) error {
-	return changePreference(c, Key{"starredMcps"}, "starredMcps", s.SetStarredMCPs, func(v []string) []string {
+	return changePreference(c, Key{"starredMcps"}, "starredMcps", s.StarredMCPs, s.SetStarredMCPs, func(v []string) []string {
 		return logic.ToggleSelection(v, mergeKey)
 	})
 }
@@ -87,12 +91,12 @@ func (c *Client) ToggleMCPStar(s *store.Store, mergeKey string) error {
 // ChangeSidebar takes logic.SetSidebarVisibility, logic.MoveSidebarItem or, to
 // reset, logic.DefaultSidebarItems.
 func (c *Client) ChangeSidebar(s *store.Store, change func([]logic.SidebarItem) []logic.SidebarItem) error {
-	return changePreference(c, Key{"sidebar-navigation"}, "sidebar", s.SaveSidebarItems, change)
+	return changePreference(c, Key{"sidebar-navigation"}, "sidebar", s.SidebarItems, s.SaveSidebarItems, change)
 }
 
 // SetCodeEditor chooses the editor files open in, "" for the first installed.
 func (c *Client) SetCodeEditor(s *store.Store, editor string) error {
-	return changePreference(c, Key{"integration-preferences"}, "integrationPreferences", s.SaveIntegrationPreferences,
+	return changePreference(c, Key{"integration-preferences"}, "integrationPreferences", s.IntegrationPreferences, s.SaveIntegrationPreferences,
 		func(p logic.IntegrationPreferences) logic.IntegrationPreferences {
 			p.CodeEditor = editor
 			return p
@@ -105,7 +109,7 @@ func (c *Client) ApplyTag(s *store.Store, names []string, op, tag string) error 
 	if _, ok := logic.ApplyTagOp(nil, names, op, tag); !ok {
 		return nil
 	}
-	return changePreference(c, Key{"skillTags"}, "skillTags", s.SetSkillTags, func(tags logic.SkillTags) logic.SkillTags {
+	return changePreference(c, Key{"skillTags"}, "skillTags", s.SkillTags, s.SetSkillTags, func(tags logic.SkillTags) logic.SkillTags {
 		next, _ := logic.ApplyTagOp(tags, names, op, tag)
 		return next
 	})

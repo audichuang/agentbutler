@@ -6,6 +6,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"uuid"
 
@@ -168,12 +169,16 @@ func (s *Store) AddConnection(c logic.Connection) (logic.Connection, error) {
 func (s *Store) UpdateConnection(c logic.Connection) error {
 	return s.edit("connections", func(e []json.RawMessage) ([]json.RawMessage, error) {
 		b, err := json.Marshal(c)
-		for i := range e {
-			if idOf(e[i]) == c.ID {
-				e[i] = b
-			}
+		i := slices.IndexFunc(e, func(old json.RawMessage) bool { return idOf(old) == c.ID })
+		if err == nil && i < 0 {
+			// Another window removed it: saying "saved" would lose what was typed.
+			err = errors.New("the connection no longer exists")
 		}
-		return e, err
+		if err != nil {
+			return nil, err
+		}
+		e[i] = b
+		return e, nil
 	})
 }
 

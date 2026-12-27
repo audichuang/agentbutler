@@ -14,7 +14,9 @@ import (
 var (
 	skills       = Key{"skills"}
 	skillLists   = Key{"skills", "list"}
+	brokenSkills = Key{"skills", "broken"}
 	skillLocks   = Key{"skills", "lock"}
+	sourceLists  = Key{"skills", "sources", "list"}
 	repairs      = Key{"skills", "repair-preview"}
 	withheld     = Key{"skills", "withheld"}
 	contents     = Key{"skills", "content"}
@@ -31,7 +33,7 @@ var (
 func (c *Client) SkillsWritten() {
 	// The family includes the source diffs, which are too slow to ask for here.
 	c.Invalidate(skills, false)
-	for _, k := range []Key{skillLists, skillLocks, repairs, withheld} {
+	for _, k := range []Key{skillLists, brokenSkills, skillLocks, sourceLists, repairs, withheld} {
 		c.Refetch(k)
 	}
 }
@@ -66,12 +68,13 @@ func (c *Client) RepairFailed() {
 	c.Invalidate(repairs, true)
 }
 
-// SkillsRefreshed is the skills page's refresh button, ahead of its own manual
-// update check.
+// SkillsRefreshed is a refresh button: everything on screen about skills but the
+// update check, which is slow.
 func (c *Client) SkillsRefreshed() {
-	c.Refetch(skillLists)
-	// Another program may have written, or someone repaired, the lock.
-	c.Refetch(Key{"skills", "lock"})
+	// Another program may have written any of them, or someone repaired the lock.
+	for _, k := range []Key{skillLists, brokenSkills, skillLocks, withheld, {"skills", "usage"}} {
+		c.Refetch(k)
+	}
 	c.Invalidate(sources, true)
 	c.Invalidate(repairs, true)
 	// Files edited by hand keep their path.

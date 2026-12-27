@@ -336,7 +336,7 @@ func TestInstall(t *testing.T) {
 	locks := len(s.lines("GET skills/lock/global"))
 	click(t, p, "安裝")
 	until(t, p, has(p, "安裝成功"))
-	want := []string{`POST skills/install {"source":"github/anthropics/skills","agents":["codex","claude"],"skills":["pptx"],"scope":"global","project_path":null,"install_all":false}`}
+	want := []string{`POST skills/install {"source":"anthropics/skills","agents":["codex","claude"],"skills":["pptx"],"scope":"global","project_path":null,"install_all":false}`}
 	if got := installs(s); !slices.Equal(got, want) {
 		t.Errorf("sent %q, want %q", got, want)
 	}
@@ -374,7 +374,7 @@ func TestInstallFromResults(t *testing.T) {
 	click(t, p, "Claude Code")
 	click(t, p, "安裝")
 	until(t, p, func() bool { return len(installs(s)) == 1 })
-	want := `POST skills/install {"source":"github/文件團隊/辦公室技能集","agents":["claude"],"skills":["PDF 表單自動填寫與簽核流程助手"],"scope":"global","project_path":null,"install_all":false}`
+	want := `POST skills/install {"source":"文件團隊/辦公室技能集","agents":["claude"],"skills":["PDF 表單自動填寫與簽核流程助手"],"scope":"global","project_path":null,"install_all":false}`
 	if got := installs(s)[0]; got != want {
 		t.Errorf("sent %s, want %s", got, want)
 	}
@@ -424,7 +424,7 @@ func TestInstallAllIntoProject(t *testing.T) {
 	click(t, p, "demo-app")
 	click(t, p, "安裝")
 	until(t, p, func() bool { return len(installs(s)) == 1 })
-	want := `POST skills/install {"source":"github/anthropics/skills","agents":["claude"],"skills":[],"scope":"project","project_path":"/Users/demo/demo-app","install_all":true}`
+	want := `POST skills/install {"source":"anthropics/skills","agents":["claude"],"skills":[],"scope":"project","project_path":"/Users/demo/demo-app","install_all":true}`
 	if got := installs(s)[0]; got != want {
 		t.Errorf("sent %s, want %s", got, want)
 	}

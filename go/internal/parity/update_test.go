@@ -286,6 +286,8 @@ type netCase struct {
 	missing bool
 	// added is what only this build prints on stdout, once.
 	added string
+	// instead is text of Rust's stdout, once, and what is there here.
+	instead [2]string
 }
 
 // compare is check plus the whole stderr and the files a run leaves behind.
@@ -341,6 +343,9 @@ func compare(t *testing.T, c netCase, rewrite map[string]string) {
 		for _, out := range []*string{&want.stdout, &want.stderr} {
 			*out = strings.ReplaceAll(*out, "Transport handshake failed", "there is no such repository, or it is private and this computer is not signed in to see it")
 		}
+	}
+	if c.instead[0] != "" {
+		want.stdout = instead(t, want.stdout, c.instead)
 	}
 	if c.added != "" {
 		if strings.Count(got.stdout, c.added) != 1 {
@@ -448,9 +453,14 @@ func TestUpdateOnline(t *testing.T) {
 	}
 
 	cases := []netCase{
-		{name: "check broken mcp", args: "check skills --online --json -g", fixture: brokenMCP(".claude.json"), after: []string{globalLockFile}},
-		{name: "diff broken mcp", args: "source diff o/r --json -g", fixture: brokenMCP(".claude.json")},
-		{name: "check other copy behind broken mcp", args: "check skills --online --json -g", fixture: brokenOtherCopy, after: []string{globalLockFile}},
+		// A broken MCP file hides no skill of its agent, unlike in Rust.
+		{name: "check broken mcp", args: "check skills --online --json -g", fixture: brokenMCP(".claude.json"), after: []string{globalLockFile},
+			instead: [2]string{"\"uncheckable\",\n    \"reason\": \"local\"", "\"upToDate\""}},
+		{name: "diff broken mcp", args: "source diff o/r --json -g", fixture: brokenMCP(".claude.json"),
+			instead: [2]string{"\"uncheckable\",\n        \"skillPath\": \"skills/alpha/SKILL.md\",\n        \"reason\": \"local\"",
+				"\"installedCurrent\",\n        \"skillPath\": \"skills/alpha/SKILL.md\""}},
+		{name: "check other copy behind broken mcp", args: "check skills --online --json -g", fixture: brokenOtherCopy, after: []string{globalLockFile},
+			added: ",\n    \"edited\": true"},
 		{name: "check mcp count", args: "-v check skills --online --json", fixture: oneMCP},
 		{name: "check two copies", args: "check skills --online --json", fixture: twoCopies},
 		{name: "check master only", args: "-v check skills --online --json", fixture: masterOnly},

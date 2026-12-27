@@ -191,8 +191,8 @@ func plain(text string) string {
 // WordRefusals puts the app's words on the rows of an install that were refused.
 func (e *Env) WordRefusals(rows []api.GitInstallResultEntry) {
 	for i, r := range rows {
-		if logic.RefusalKey(r.Code) != "" {
-			why := e.Why(r.Code, "")
+		if r.Code != "" && r.Error != nil {
+			why := e.Why(r.Code, *r.Error)
 			rows[i].Error = &why
 		}
 	}
@@ -239,6 +239,22 @@ func (e *Env) Why(code, message string) string {
 		return e.T.T("cloneFailed")
 	case "KEYCHAIN_UNAVAILABLE":
 		return e.T.T("keychainUnavailable")
+	case "SKILL_FOLDER_TAKEN":
+		return e.T.T("skillFolderTaken")
+	case "SHARED_FILE":
+		return e.T.T("sharedFile")
+	case "SOURCE_REFS_DIFFER":
+		return e.T.T("sourceRefsDiffer")
+	case "SESSION_NOT_FOUND":
+		return e.T.T("scanExpired")
+	case "INVALID_GITHUB_CREDENTIAL_URL":
+		return e.T.T("credentialNotGitHub")
+	case "SKILL_MUTATION_LOCK_BUSY":
+		return e.T.T("mutationBusy")
+	case "RESOURCE_NOT_FOUND":
+		return e.T.T("resourceGone")
+	case api.CodeTimeout:
+		return e.T.T("requestTimedOut")
 	}
 	return message
 }

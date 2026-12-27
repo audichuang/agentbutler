@@ -645,12 +645,33 @@ func (v *sourceView) deleteText(key string, values map[string]string) string {
 	return v.e.T.T(key, "name", values["name"], "path", values["path"], "writtenScope", values["writtenScope"], "failedScope", values["failedScope"], "reason", values["reason"]) //keys: deleteSkillKeptGit deleteSkillRetryWithUnmanaged deleteSkillKeptSharedMaster deleteSkillPartial sourceRemovedCleanLockOnly failedToDeleteSkill
 }
 
+// movedAway reports that name is recorded under another source by now.
+func (v *sourceView) movedAway(ctx context.Context, name string) (bool, error) {
+	if v.root != "" {
+		lock, err := v.e.API.ProjectSkillLock(ctx, v.root)
+		return slices.ContainsFunc(lock.Skills, func(e api.LocalSkillLockEntryResponse) bool {
+			return e.Name == name && e.Source != v.o.Row.Source
+		}), err
+	}
+	lock, err := v.e.API.GlobalSkillLock(ctx)
+	return slices.ContainsFunc(lock.Skills, func(e api.SkillLockEntryResponse) bool {
+		return e.Name == name && e.Source != v.o.Row.Source
+	}), err
+}
+
 // deleteOne removes a skill its source dropped, "" when it is gone. It runs off
 // the UI thread.
 func (v *sourceView) deleteOne(ctx context.Context, agents []api.AgentInfo, name string) string {
 	t := v.e.T
 	if len(agents) == 0 {
 		return t.T("sourceRemoveNoAgents")
+	}
+	// Deleting goes by name, so a skill reinstalled from elsewhere since this list
+	// was read must stay.
+	if moved, err := v.movedAway(ctx, name); err != nil {
+		return t.T("sourceRemovedCleanFailed", "name", name) + " " + reason(err)
+	} else if moved {
+		return t.T("changedElsewhere")
 	}
 	res, err := logic.DeleteSkill(ctx, v.e.API, logic.DeleteSkillOptions{
 		Name: name, Agent: agents[0].ID, Scope: v.o.Row.Scope, ProjectRoot: v.root,

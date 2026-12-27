@@ -96,11 +96,11 @@ func (c *Client) ListSkills(ctx context.Context, scope, root string, includeMana
 }
 
 func (c *Client) CreateSkill(ctx context.Context, agent string, body CreateSkillRequest, root string) (SkillResponse, error) {
-	return fetch[SkillResponse](ctx, c, request{method: "POST", path: "agents/" + esc(agent) + "/skills", query: writeScope(root), body: body})
+	return fetch[SkillResponse](ctx, c, request{method: "POST", path: "agents/" + esc(agent) + "/skills", query: writeScope(root), body: body, timeout: mutationBudget})
 }
 
 func (c *Client) ImportSkill(ctx context.Context, agent string, body ImportSkillRequest, root string) (SkillResponse, error) {
-	return fetch[SkillResponse](ctx, c, request{method: "POST", path: "agents/" + esc(agent) + "/skills/import", query: writeScope(root), body: body})
+	return fetch[SkillResponse](ctx, c, request{method: "POST", path: "agents/" + esc(agent) + "/skills/import", query: writeScope(root), body: body, timeout: mutationBudget})
 }
 
 // RepairRequest asks to repair the skill layout; without DryRun it writes.
@@ -133,8 +133,8 @@ func (c *Client) RepairSkillsNamed(ctx context.Context, body RepairRequest, name
 	return all, nil
 }
 
-func (c *Client) InstallSkill(ctx context.Context, body InstallSkillRequest) (InstallSkillResponse, error) {
-	return post[InstallSkillResponse](ctx, c, "skills/install", body, repairBudget)
+func (c *Client) InstallSkill(ctx context.Context, body InstallSkillRequest, forward string) (InstallSkillResponse, error) {
+	return fetch[InstallSkillResponse](ctx, c, request{method: "POST", path: "skills/install", body: body, timeout: repairBudget, forward: forward})
 }
 
 // GetSkill is one agent's view of one skill; a missing skill is a 404.
@@ -214,6 +214,25 @@ func (c *Client) SkillUsage(ctx context.Context) ([]SkillUsageResponse, error) {
 // WithheldSkills lists the stored skills no agent reads.
 func (c *Client) WithheldSkills(ctx context.Context, scope, root string) ([]SkillResponse, error) {
 	return get[[]SkillResponse](ctx, c, "skills/withheld", scoped(scope, root))
+}
+
+// BrokenSkills are the folders of the store whose SKILL.md does not parse: no
+// list has them. It is empty from a server that does not know the question.
+func (c *Client) BrokenSkills(ctx context.Context, scope, root string) ([]string, error) {
+	rows, err := get[[]struct {
+		Skill  string `json:"skill"`
+		Health string `json:"health"`
+	}](ctx, c, "skills/health", scoped(scope, root))
+	if IsStatus(err, 404) {
+		return nil, nil
+	}
+	var out []string
+	for _, r := range rows {
+		if r.Health == "invalid-skill" {
+			out = append(out, r.Skill)
+		}
+	}
+	return out, err
 }
 
 func (c *Client) ProjectSkillLock(ctx context.Context, path string) (ProjectSkillLockResponse, error) {
@@ -344,8 +363,8 @@ func (c *Client) ListMcps(ctx context.Context, scope, root string) ([]McpRespons
 
 func mcpPath(agent, name string) string { return "agents/" + esc(agent) + "/mcps/" + esc(name) }
 
-func (c *Client) GetMcp(ctx context.Context, name, agent, scope string) (McpResponse, error) {
-	return get[McpResponse](ctx, c, mcpPath(agent, name), scoped(scope, ""))
+func (c *Client) GetMcp(ctx context.Context, name, agent, scope, root string) (McpResponse, error) {
+	return get[McpResponse](ctx, c, mcpPath(agent, name), scoped(scope, root))
 }
 
 func (c *Client) CreateMcp(ctx context.Context, agent, scope string, body CreateMcpRequest, root string) (McpResponse, error) {

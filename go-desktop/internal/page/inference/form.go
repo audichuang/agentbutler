@@ -272,7 +272,20 @@ func (f *form) save(values formValues, syncAgents bool) {
 				targets, err = f.backed(ctx, f.provider.ID)
 			}
 			if err == nil {
-				body := api.UpdateInferenceProviderRequest{DisplayName: &values.name, Format: &format, APIBaseURL: &values.base, Models: list}
+				// Only what was changed here: the rest may be newer than this form.
+				was, body := f.provider, api.UpdateInferenceProviderRequest{}
+				if values.name != was.DisplayName {
+					body.DisplayName = &values.name
+				}
+				if format != was.Format {
+					body.Format = &format
+				}
+				if values.base != was.APIBaseURL {
+					body.APIBaseURL = &values.base
+				}
+				if !slices.Equal(values.models, was.Models) {
+					body.Models = list
+				}
 				if values.key != "" {
 					body.APIKey = &values.key
 				}
@@ -292,7 +305,12 @@ func (f *form) save(values formValues, syncAgents bool) {
 			f.saving.Set(false)
 			f.asking.Set(false)
 			if err != nil {
-				f.rejected(redact(err.Error(), values.key))
+				message := err.Error()
+				// Matched below by the server's own words.
+				if body := api.ErrorBodyOf(err); body != nil && providerExists.MatchString(body.Error) {
+					message = body.Error
+				}
+				f.rejected(redact(message, values.key))
 				return
 			}
 			switch {

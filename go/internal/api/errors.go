@@ -90,6 +90,9 @@ var coded = map[string]struct {
 }{
 	model.CodeResourceNotFound:     {http.StatusNotFound, "Resource not found: ", ""},
 	model.CodeResourceExists:       {http.StatusConflict, "Resource already exists: ", ""},
+	model.CodeSkillFolderTaken:     {http.StatusConflict, "", ""},
+	model.CodeSharedFile:           {http.StatusBadRequest, "Invalid configuration: ", ""},
+	model.CodeSourceRefsDiffer:     {http.StatusUnprocessableEntity, "Agent validation failed: ", ""},
 	model.CodeConfigNotFound:       {http.StatusNotFound, "Configuration file not found: ", "Config file not found: "},
 	model.CodeUnsupportedOperation: {http.StatusUnprocessableEntity, "Unsupported operation for agent: ", ""},
 	model.CodeValidationFailed:     {http.StatusUnprocessableEntity, "Agent validation failed: ", ""},

@@ -281,7 +281,48 @@ func TestSkillCases(t *testing.T) {
 		}
 	}
 
+	// Rust lists no skill of an agent whose MCP file or sub-agents cannot be
+	// read, which made skills in use look unused.
+	listed := [2]string{"[]\n", `[
+  {
+    "name": "alpha",
+    "enabled": true,
+    "source_path": "~/.claude/skills/alpha/SKILL.md",
+    "canonical_path": "~/.aghub/alpha/SKILL.md",
+    "description": "about alpha",
+    "author": null,
+    "version": null,
+    "tools": [],
+    "source": "global",
+    "agent": "claude",
+    "shared_with": [],
+    "already_installed": false
+  }
+]
+`}
+	table := [2]string{"No skills.\n", `┌───────┬────────┬─────────┬─────────────┐
+│ NAME  │ AGENT  │ ENABLED │ DESCRIPTION │
+├───────┼────────┼─────────┼─────────────┤
+│ alpha │ claude │ yes     │ about alpha │
+└───────┴────────┴─────────┴─────────────┘
+`}
+	onPurpose := map[string][2]string{
+		"mcp not an object -a all get skills --json":           listed,
+		"mcp not json -a all get skills --json":                listed,
+		"claude.json mode 0 -a all get skills --json":          listed,
+		"claude.json mode 100 -a all get skills --json":        listed,
+		"unreadable sub-agent dir -a all -g get skills --json": listed,
+		"mcp not an object -a claude,codex get skills -v":      table,
+		"mcp not json -a claude,codex get skills -v":           table,
+	}
 	for _, c := range cases {
+		if c.instead = onPurpose[c.name]; c.instead == table {
+			c.insteadErr = [2]string{"# Found 0 skills across", "# Found 1 skills across"}
+		}
+		delete(onPurpose, c.name)
 		t.Run(c.name, func(t *testing.T) { check(t, c) })
+	}
+	if len(onPurpose) > 0 {
+		t.Errorf("no case has these names: %v", onPurpose)
 	}
 }

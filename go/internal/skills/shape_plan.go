@@ -47,6 +47,7 @@ const (
 	refuseReferrerIsNotADir
 	refuseMasterMissing
 	refuseUnreadableCompat
+	refuseUnreadableMaster
 	refuseGitTracked
 	refuseGitUndecided
 )
@@ -179,6 +180,16 @@ func planRepair(scope model.WriteScope, name string, inLock bool, grantTo []mode
 	disabled := disabledAgents(log)
 	managed := func(ids []model.AgentType) bool {
 		return slices.ContainsFunc(ids, func(a model.AgentType) bool { return !slices.Contains(disabled, a) })
+	}
+	// A store that cannot be read is not an empty one: its links are fine.
+	if _, err := os.Lstat(plan.master); errors.Is(err, fs.ErrPermission) {
+		plan.masterExists = true
+		for i := range plan.rows {
+			if row := &plan.rows[i]; managed(row.agents) && entryExists(row.path) {
+				row.action, row.refuse = actRefuse, refuseUnreadableMaster
+			}
+		}
+		return plan
 	}
 	// Whether a Referrer is owed depends on whether a Master will exist, and in
 	// a migration it is only about to be adopted out of the shared slot.

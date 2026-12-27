@@ -294,7 +294,7 @@ func TestSkillWrites(t *testing.T) {
 			argv("add", "skills", "--name", "中文 技能", "-d", "é \t #", "--json"),
 			run("add skills --name plain -v"),
 		}},
-		{name: "manual add of names without a letter", refuses: "already exists with different content", outputOnly: true, steps: []skillStep{
+		{name: "manual add of names without a letter", refuses: "which already holds the skill", outputOnly: true, steps: []skillStep{
 			argv("add", "skills", "--name", "", "--json"),
 			argv("add", "skills", "--name", "..", "--json"),
 		}},

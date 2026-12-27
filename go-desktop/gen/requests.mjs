@@ -155,7 +155,7 @@ const install = {
 	project_path: null,
 	install_all: true,
 };
-await add("InstallSkill", [install], () => api.skills.install(install));
+await add("InstallSkill", [install, ""], () => api.skills.install(install));
 await add("GetSkill", ["claude", "a b", "global", ""], () =>
 	api.skills.get("claude", "a b", "global", null),
 );
@@ -312,7 +312,7 @@ await add("DiffSkillSource", ["project", "/p", "o/r", "main", fwd], () =>
 );
 
 await add("ListMcps", ["all", "/p"], () => api.mcps.listAll("all", "/p"));
-await add("GetMcp", ["m", "claude", "global"], () =>
+await add("GetMcp", ["m", "claude", "global", ""], () =>
 	api.mcps.get("m", "claude", "global"),
 );
 for (const transport of [stdio, stdioEnv, sse, http]) {

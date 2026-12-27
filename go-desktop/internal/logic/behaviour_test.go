@@ -405,3 +405,21 @@ func TestADeepLinkedServerIsPostedAsTheLinkHasIt(t *testing.T) {
 		t.Errorf("shown %+v", shown)
 	}
 }
+
+// A URL without a type is HTTP, as the tools and `add mcps -u` take it; SSE is
+// said when it is exported, or a copy would come back as HTTP.
+func TestImportedURLType(t *testing.T) {
+	for url, want := range map[string]string{
+		"https://x.test/mcp": "streamable_http", "https://x.test/sse": "sse", "https://x.test/sse/?k=1": "sse", "https://x.test/?u=/sse": "streamable_http",
+	} {
+		if got := ImportedTransportType(McpImportConfig{URL: url}); got != want {
+			t.Errorf("%s is %s", url, got)
+		}
+	}
+	for _, kind := range []string{"sse", "streamable_http"} {
+		c := ImportConfigFromTransport(api.TransportDto{Type: kind, URL: "https://x.test/any"})
+		if got := ImportedTransportType(c); got != kind {
+			t.Errorf("%s came back as %s", kind, got)
+		}
+	}
+}

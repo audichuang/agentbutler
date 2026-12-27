@@ -1,4 +1,8 @@
 {
+	"brokenSkillsTitle": "有 {{count}} 個技能讀不出來",
+	"brokenSkillsBody": "這些技能的 SKILL.md 格式有問題，所以沒有列在下面。修好檔案後，按重新整理。",
+	"coverageRemoveOwnTitle": "從 {{agent}} 移除「{{resource}}」？",
+	"coverageRemoveOwnBody": "{{agent}} 上的是獨立的一份，和其他代理的不是同一份。移除會刪掉這一份；之後再加回來，拿到的會是其他代理的版本。",
 	"blockedTitle": "無法連到 {{source}}",
 	"blockedHint": "在瀏覽器下載儲存庫的 ZIP，再到這裡選擇它。",
 	"openDownloadPage": "打開下載頁",
@@ -149,6 +153,14 @@
 	"changedElsewhere": "這個項目在你編輯時被其他程式改過，所以沒有儲存。請取消後重新打開編輯，就會看到最新的內容。",
 	"lockUnreadTitle": "讀不到技能的來源記錄",
 	"lockUnreadBody": "所以看不到技能的來源，也無法檢查更新。檔案沒有被更動，修好後按重試。",
-	"keychainUnavailable": "讀不到這台電腦的鑰匙圈，所以無法使用已存的 token。這個來源不存在，或是需要登入。",
+	"keychainUnavailable": "讀不到這台電腦的鑰匙圈，所以無法使用已存的 token。需要登入的來源會讀不到。",
+	"skillFolderTaken": "另一個技能已經用了它要存放的資料夾，所以沒有安裝。資料夾名稱只保留英文字母、數字、點和底線：請在 SKILL.md 把名稱改成能用這些字元區分的。",
+	"sharedFile": "這個代理和另一個代理共用同一個設定檔，無法只從其中一個移除。請兩個一起取消勾選，或都保留。",
+	"sourceRefsDiffer": "這個來源的技能跟著不同的分支，無法判斷要從哪個安裝。請改用「匯入遠端來源」並選擇分支。",
+	"scanExpired": "這次掃描已經過期，請重新掃描來源。",
+	"credentialNotGitHub": "這個憑證只能用在 github.com。其他主機請在來源頁面綁定憑證。",
+	"mutationBusy": "另一個程式正在修改技能，請稍後再試。",
+	"resourceGone": "它已經不存在，可能被其他程式刪除了。請重新整理查看目前的清單。",
+	"requestTimedOut": "等候逾時，但動作可能已經完成。請先重新整理確認結果，再決定要不要重試。",
 	"cloneFailed": "讀不到這個來源的內容。"
 }

@@ -462,6 +462,9 @@ func refusalText(row plannedReferrer, name string) (reason, fix string) {
 			fmt.Sprintf("fix the permission on %s (or one of its parent directories), or move it aside if it is not yours "+
 				"to change or its mount is unreachable — repair proceeds once the path is readable or gone; then re-run "+
 				"`agentbutler repair %s`", at, name)
+	case refuseUnreadableMaster:
+		return "the skill store could not be read, so nothing is known about what " + at + " points at",
+			fmt.Sprintf("make the `.aghub` folder readable again, then re-run `agentbutler repair %s`; keep the link", name)
 	case refuseGitTracked:
 		return fmt.Sprintf("git tracks %s, so it is authored in place rather than installed — migrating would move it "+
 				"into the store and delete it from version control", paths.Native(strings.Join(row.tracked, ", "))),

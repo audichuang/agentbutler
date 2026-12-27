@@ -741,7 +741,7 @@ func TestMissingToolsAreSaid(t *testing.T) {
 	w.fill("API Key", "not-a-real-key")
 	w.fill("模型名稱", "probe-model")
 	w.button(tr.T("create"))
-	w.sees("Credential storage is temporarily unavailable")
+	w.sees(tr.T("keychainUnavailable"))
 	w.go_("/settings?tab=integrations")
-	w.sees("Credential storage is temporarily unavailable")
+	w.sees(tr.T("keychainUnavailable"))
 }

@@ -57,6 +57,26 @@ func read[T any](t *testing.T, c *Client, o Options[T]) *Observer[T] {
 	return seen
 }
 
+// Another window writes the same file: a click here must not undo it.
+func TestAPreferenceChangeKeepsAnotherWindows(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "store.json")
+	c, _, _ := testClient(t)
+	s, other := store.Open(path), store.Open(path)
+	read(t, c, StarredSkills(s))
+	read(t, c, SkillTags(s))
+	if err := errors.Join(other.SetStarredSkills([]string{"theirs"}), other.SetSkillTags(logic.SkillTags{"theirs": {"t"}})); err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(c.ToggleSkillStar(s, "mine"), c.ApplyTag(s, []string{"mine"}, "add", "t")); err != nil {
+		t.Fatal(err)
+	}
+	stars, _ := s.StarredSkills()
+	tags, _ := s.SkillTags()
+	if !slices.Equal(stars, []string{"theirs", "mine"}) || len(tags) != 2 {
+		t.Errorf("%v %v", stars, tags)
+	}
+}
+
 func TestPreferenceChangesShowAndSave(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sub", "store.json") // nothing saved yet
 	c, _, _ := testClient(t)

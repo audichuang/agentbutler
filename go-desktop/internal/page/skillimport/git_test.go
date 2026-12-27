@@ -126,7 +126,7 @@ func TestGitImportFailures(t *testing.T) {
 	click(t, p, "掃描")
 	wait(t, p, "the scan", func() bool { return p.HasText("安裝已選") })
 	click(t, p, "安裝已選")
-	wait(t, p, "the refusal", func() bool { return p.HasText("Session not found or expired") })
+	wait(t, p, "the refusal", func() bool { return p.HasText("這次掃描已經過期，請重新掃描來源。") })
 	// Still choosing, with everything as it was.
 	shows(t, p, "release-checklist", "安裝已選")
 

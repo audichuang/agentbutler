@@ -26,12 +26,10 @@ func (d Deps) managedSkills(scope model.ResourceScope, root string) []installed 
 	d.Log.Debugf("loading resources for all agents in scope %s", load.ScopeName(scope))
 	var out []installed
 	for _, a := range agents.All {
-		// An agent whose MCP, skill or sub-agent config cannot be read counts
-		// for none of its skills.
+		// What could be read counts: a broken MCP file does not uninstall skills.
 		r, err := load.Load(a, root, scope, d.Log)
 		if err != nil {
 			d.Log.Warnf("failed to load resources for agent '%s': %v", a.ID, err)
-			continue
 		}
 		if slices.Contains(disabled, a.ID) {
 			continue

@@ -154,6 +154,18 @@ func (v *view) manageDialog(key string) dialog {
 		kit.Modal(open, kit.ModalOptions{Title: t.T("manageAgents"), Width: dialogWidth, Close: t.T("menu.close")}, func() {
 			st := st
 			usable := v.data.Peek().capable(v.scope)
+			// A box never touched follows the list: left behind, it would remove
+			// what another program added.
+			ui.WatchFunc(current, func(has, had []string) {
+				touched := func(id string) bool { return slices.Contains(st.selected.Peek(), id) != slices.Contains(had, id) }
+				next := slices.DeleteFunc(slices.Clone(st.selected.Peek()), func(id string) bool { return !touched(id) && !slices.Contains(has, id) })
+				for _, id := range has {
+					if !touched(id) && !slices.Contains(next, id) {
+						next = append(next, id)
+					}
+				}
+				st.selected.Set(next)
+			}, slices.Equal[[]string])
 			ui.Column().Style(bodyInset, s.Align(s.Stretch), s.NoShrink(true), s.When(st.applying.Get, s.Opacity(.5))).Children(func() {
 				v.agentList(agentList{
 					agents: usable, selected: st.selected, states: st.states, disabled: st.applying.Get,

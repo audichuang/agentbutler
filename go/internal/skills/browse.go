@@ -1,6 +1,7 @@
 package skills
 
 import (
+	"errors"
 	"slices"
 
 	"github.com/audichuang/agentbutler/go/internal/agents"
@@ -11,7 +12,8 @@ import (
 // What reading installed skills needs beyond discovery.
 
 // WithheldMasters lists the Masters of one scope that no agent reads; read is every
-// agent's skills there. An agent that cannot be loaded reads nothing.
+// agent's skills there. With a skill folder that cannot be read none is listed:
+// what is in there may be using them, and the list offers to delete.
 func WithheldMasters(scope model.WriteScope, read func() []AgentSkills) ([]model.Skill, error) {
 	store := MasterStoreDir(scope)
 	if store == "" {
@@ -21,6 +23,9 @@ func WithheldMasters(scope model.WriteScope, read func() []AgentSkills) ([]model
 	if err != nil || len(masters) == 0 {
 		return masters, err
 	}
+	if unreadableSkills(scope) != nil {
+		return nil, nil
+	}
 	names := map[string]bool{}
 	for _, agent := range read() {
 		for _, s := range agent.Skills {
@@ -28,6 +33,16 @@ func WithheldMasters(scope model.WriteScope, read func() []AgentSkills) ([]model
 		}
 	}
 	return slices.DeleteFunc(masters, func(s model.Skill) bool { return names[s.Name] }), nil
+}
+
+// unreadableSkills is the first failure to read an agent's skill folders.
+func unreadableSkills(scope model.WriteScope) error {
+	for _, d := range agents.All {
+		if _, err := ReadDirs(d.SkillReadPaths(scope.ProjectRoot, scope.Kind())); err != nil {
+			return errors.New("the skills of agent '" + string(d.ID) + "' could not be read: " + err.Error())
+		}
+	}
+	return nil
 }
 
 // ReadRoots are the resolved folders a skill file may be read from: the stores
