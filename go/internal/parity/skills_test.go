@@ -300,6 +300,9 @@ func TestSkillCases(t *testing.T) {
   }
 ]
 `}
+	if runtime.GOOS == "windows" {
+		listed[1] = strings.ReplaceAll(listed[1], "/", `\\`) // as JSON has a backslash
+	}
 	table := [2]string{"No skills.\n", `┌───────┬────────┬─────────┬─────────────┐
 │ NAME  │ AGENT  │ ENABLED │ DESCRIPTION │
 ├───────┼────────┼─────────┼─────────────┤
