@@ -249,9 +249,6 @@ func (d *Differ) Close() {
 }
 
 func (d *Differ) fetch(sr SourceRef, installed []Folder) (*Fetched, error) {
-	if d.unavailable(sr.Source) {
-		return nil, ErrCredentialsUnavailable
-	}
 	token := d.Token(sr.Source)
 	key := fetchKey{repo: sr.Source, ref: sr.Ref, hasRef: sr.HasRef}
 	if resolved, err := git.ResolveRemoteSource(sr.Source); err == nil {
@@ -265,7 +262,7 @@ func (d *Differ) fetch(sr SourceRef, installed []Folder) (*Fetched, error) {
 	d.repos = append(d.repos, repo)
 	pinned, err := repo.Resolve(sr, token)
 	if err != nil {
-		return nil, err
+		return nil, d.refused(sr.Source, err)
 	}
 	fetched, err := repo.Fetch(pinned, installed, true)
 	if err != nil {

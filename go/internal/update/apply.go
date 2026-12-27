@@ -103,15 +103,12 @@ func projectLockSource(source skill.LockSource) skill.LockSource {
 // open resolves and fetches one source. The clone is gone when it returns; the
 // caller removes the tree.
 func (d Deps) open(sr SourceRef, installed []Folder, whole bool) (*Fetched, error) {
-	if d.unavailable(sr.Source) {
-		return nil, ErrCredentialsUnavailable
-	}
 	token := d.Token(sr.Source)
 	repo := d.repository()
 	defer repo.Close()
 	pinned, err := repo.Resolve(sr, token)
 	if err != nil {
-		return nil, err
+		return nil, d.refused(sr.Source, err)
 	}
 	if whole {
 		return repo.FetchCatalog(pinned)
@@ -258,8 +255,9 @@ var (
 
 // Resync replaces what is installed of name with the fetched tree's content.
 // expected is nil when there was no entry before the fetch, and then nothing
-// gives this call the right to overwrite one.
-func (d Deps) ResyncFetched(m skills.Mutation, tree *Fetched, name, source, skillPath string, expected *Coordinates,
+// gives this call the right to overwrite one. ref, when not nil, is recorded as
+// the one to follow from now on.
+func (d Deps) ResyncFetched(m skills.Mutation, tree *Fetched, name, source, skillPath string, ref *string, expected *Coordinates,
 	scan func() []skills.Holder) (paths []string, hash string, err error) {
 	switch {
 	case expected == nil:
@@ -277,6 +275,7 @@ func (d Deps) ResyncFetched(m skills.Mutation, tree *Fetched, name, source, skil
 			Name:      name,
 			SourceDir: file[:len(file)-len("SKILL.md")-1],
 			RefCommit: &oid,
+			Ref:       ref,
 			Unchanged: func() error { return expected.Unchanged(name, m.Scope) },
 			Scan:      scan,
 			Recorded:  recorded, Ask: ask,
@@ -407,7 +406,7 @@ func (d Deps) ApplyLockedFrom(m skills.Mutation, sourceGroup *string, names []st
 			row.Err = ErrSkillNotFound
 			continue
 		}
-		row.Paths, row.Hash, row.Err = d.ResyncFetched(m, g.tree, row.Name, p.source.Source, p.path, &p.coordinates, scan)
+		row.Paths, row.Hash, row.Err = d.ResyncFetched(m, g.tree, row.Name, p.source.Source, p.path, nil, &p.coordinates, scan)
 	}
 	return out
 }

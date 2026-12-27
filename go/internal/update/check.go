@@ -20,8 +20,9 @@ import (
 // Deps are what a run needs from its caller.
 type Deps struct {
 	Token func(source string) string // "" = anonymous
-	// Unavailable reports that whether source has a token cannot be told, and
-	// then nothing is fetched. nil = it always can.
+	// Unavailable reports that whether source has a token cannot be told. It is
+	// then asked without one, and only a refusal names the credentials. nil = it
+	// always can.
 	Unavailable   func(source string) bool
 	NewRepository func() *Repository
 	Log           output.Log // written to by several goroutines
@@ -71,10 +72,21 @@ type Result struct {
 	Refused error
 }
 
-// ErrCredentialsUnavailable is why nothing was fetched when Deps.Unavailable.
+// ErrCredentialsUnavailable is a source that refused a request without a token
+// while Deps.Unavailable.
 var ErrCredentialsUnavailable = errors.New("credential backend unavailable")
 
 func (d Deps) unavailable(source string) bool { return d.Unavailable != nil && d.Unavailable(source) }
+
+// refused is err, or ErrCredentialsUnavailable when source wants credentials
+// that could not be looked up.
+func (d Deps) refused(source string, err error) error {
+	var fetch *FetchError
+	if errors.As(err, &fetch) && fetch.Auth && d.unavailable(source) {
+		return ErrCredentialsUnavailable
+	}
+	return err
+}
 
 // perFetch is a variable for a test to shorten.
 var perFetch = 30 * time.Second
@@ -411,12 +423,6 @@ func (d Deps) Check(entries []Entry, offline bool) []Result {
 		if status != "" {
 			for _, m := range fetch {
 				out = append(out, m.terminal(status, reason))
-			}
-			continue
-		}
-		if d.unavailable(sr.Source) {
-			for _, m := range fetch {
-				out = append(out, m.terminal(StatusUncheckable, ReasonNetwork))
 			}
 			continue
 		}

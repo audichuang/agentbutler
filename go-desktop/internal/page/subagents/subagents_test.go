@@ -276,8 +276,8 @@ func TestCreate(t *testing.T) {
 	s := open(t, stub.Options{}, nil, hold("POST", "sub-agents"))
 	s.click(t9n.T("createSubAgent"))
 	s.press(t9n.T("createSubAgent"))
-	for _, key := range []string{"validationNameRequired", "validationDescriptionRequired", "validationInstructionRequired"} {
-		if !s.HasText(t9n.T(key)) { //keys: validationNameRequired validationDescriptionRequired validationInstructionRequired
+	for _, key := range []string{"subAgentNameRequired", "subAgentDescriptionRequired", "validationInstructionRequired"} {
+		if !s.HasText(t9n.T(key)) { //keys: subAgentNameRequired subAgentDescriptionRequired validationInstructionRequired
 			t.Errorf("no %s: %q", key, s.Texts())
 		}
 	}
@@ -289,7 +289,7 @@ func TestCreate(t *testing.T) {
 		t.Fatalf("sent %q", s.net.Writes())
 	}
 	s.fill(t9n.T("subAgentName"), " doc-writer ")
-	s.wait("the error to clear", func() bool { return !s.HasText(t9n.T("validationNameRequired")) })
+	s.wait("the error to clear", func() bool { return !s.HasText(t9n.T("subAgentNameRequired")) })
 	s.fill(t9n.T("subAgentDescription"), "Writes docs.")
 	s.fill(t9n.T("subAgentInstruction"), "Write the docs.")
 	s.press(t9n.T("createSubAgent"))
@@ -353,7 +353,7 @@ func TestEdit(t *testing.T) {
 	}
 	s.fill(t9n.T("subAgentName"), "")
 	s.press(t9n.T("save"))
-	s.shows(t9n.T("validationNameRequired"))
+	s.shows(t9n.T("subAgentNameRequired"))
 	s.fill(t9n.T("subAgentName"), "test-writer-2")
 	s.press(t9n.T("save"))
 	s.shows(t9n.T("saving"))

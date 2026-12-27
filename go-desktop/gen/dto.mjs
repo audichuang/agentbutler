@@ -46,6 +46,7 @@ const goOnly = {
 	},
 	ImportSkillRequest: { accept_findings: "bool", ...judged },
 	InstallSkillRequest: { accept_findings: "bool", ...judged },
+	SkillLockEntryResponse: { ref: "string" },
 	SkillUpdateResponse: { edited: "bool" },
 	SourceSkillDiff: { edited: "bool" },
 };

@@ -331,7 +331,9 @@ func (l *SkillList) header(r listRow) {
 					}
 				})
 			default:
-				kit.Line(l.T.T("skillGroupAllUncheckable"), kit.TextXS, kit.LineXS, kit.Muted).Tooltip(l.T.T(logic.UncheckableTooltipKey(r.reason)))
+				// The words would take the room of the source's name.
+				note := l.T.T("skillGroupAllUncheckable")
+				kit.Icon("ExclamationTriangle", 16, kit.Muted).Label(note).Tooltip(note + "\n" + l.T.T(logic.UncheckableTooltipKey(r.reason)))
 			}
 			if view {
 				kit.IconButton("ArrowTopRightOnSquare", 16, 32, kit.Muted, l.T.T("viewSkillSource"), func() { l.OnViewSource(r.group) })

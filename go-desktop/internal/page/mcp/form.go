@@ -363,7 +363,7 @@ func (v *view) createPanel() {
 				ui.Row().Style(
 					// CSS keeps a sticky row inside the scroller's padding; MyGo
 					// measures from its edge.
-					s.Position(s.Sticky), s.Bottom(kit.Space6), s.MarginTop(-kit.Space4), s.PaddingY(kit.Space3), s.Gap(kit.Space2), s.Justify(s.End),
+					s.Position(s.Sticky), s.Bottom(0), s.MarginTop(-kit.Space4), s.PaddingY(kit.Space3), s.Gap(kit.Space2), s.Justify(s.End),
 					s.Background(kit.Surface),
 				).Children(func() {
 					kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { v.done("") })

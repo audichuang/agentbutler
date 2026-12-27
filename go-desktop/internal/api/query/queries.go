@@ -153,6 +153,13 @@ func McpList(a *api.Client, scope, root string) Options[[]api.McpResponse] {
 	})
 }
 
+// UnreadMcps are the configs McpList leaves out.
+func UnreadMcps(a *api.Client, scope, root string) Options[[]api.UnreadConfig] {
+	return simple(Key{"mcps", "unread", scope, root}, listStale, func(ctx context.Context) ([]api.UnreadConfig, error) {
+		return a.UnreadMcps(ctx, scope, root)
+	})
+}
+
 func SubAgentList(a *api.Client, scope, root string) Options[[]api.SubAgentResponse] {
 	return simple(Key{"sub-agents", "list", scope, root}, listStale, func(ctx context.Context) ([]api.SubAgentResponse, error) {
 		return a.ListAllSubAgents(ctx, scope, root)

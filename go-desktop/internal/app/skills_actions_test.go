@@ -374,6 +374,23 @@ func TestSyncFromSource(t *testing.T) {
 	a.sees(zh.T("skillSyncedSuccessfully"))
 }
 
+// A skill that follows a tag is synced from it, not from the default branch, and
+// the tag is among the choices.
+func TestSyncFollowsTheRecordedRef(t *testing.T) {
+	a := openActions(t, nil,
+		answer("GET", "skills/lock/global", `{"version":3,"skills":[{"name":"pdf","source":"anthropics/skills","sourceType":"github",
+			"sourceUrl":"https://github.com/anthropics/skills.git","skillPath":"skills/pdf/SKILL.md","skillFolderHash":"","ref":"v1.3.2","installedAt":"","updatedAt":""}]}`),
+		answer("POST", "skills/git/scan", `{"session_id":"scan-1","branches":["main"],"current_branch":"v1.3.2",
+			"skills":[{"name":"pdf","description":"d","path":"skills/pdf"}]}`))
+	a.quiet()
+	a.press(zh.T("syncFromSource"))
+	a.button(zh.T("scanRepo"))
+	a.wrote("POST /skills/git/scan", `"branch":"v1.3.2"`)
+	a.sees("v1.3.2")
+	a.choose(zh.T("branch"), "main")
+	a.wrote("POST /skills/git/scan", `"branch":"main"`, `"session_id":"scan-1"`)
+}
+
 // A sync the server says it did not do is not a success.
 func TestSyncRefused(t *testing.T) {
 	a := openActions(t, nil, answer("POST", "skills/git/sync", `{"success":false,"name":null,"updated_hash":null,"error":"local edits"}`))

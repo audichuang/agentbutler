@@ -263,11 +263,11 @@ func (g *gitPanel) submitScan() {
 	g.scanRequest(body, func(res api.GitScanResponse, err error) {
 		g.scanning.Set(false)
 		if err != nil {
-			g.scanError.Set(reason(err))
+			g.scanError.Set(g.e.Why(api.ErrorCode(err), reason(err)))
 			// A token to check is only the advice when one was sent.
-			hint := g.e.T.T("scanFailedHint")
+			hint := g.e.T.T("scanFailedCheckSource")
 			var failed *api.HTTPError
-			if errors.As(err, &failed) && failed.NoToken {
+			if errors.As(err, &failed) && (failed.NoToken || api.ErrorCode(err) == "KEYCHAIN_UNAVAILABLE") {
 				hint = g.e.T.T("scanSourceGoneOrPrivate")
 			}
 			g.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: g.e.T.T("scanFailed"), Description: hint})

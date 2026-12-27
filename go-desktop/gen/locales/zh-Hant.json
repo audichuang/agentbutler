@@ -139,5 +139,12 @@
 	"auditRule.vendored-code": "技能裡夾帶了第三方程式碼，光看 SKILL.md 看不到。",
 	"connIncompatibleVersions": "{{name}} 執行的是 aghub-api {{remote}}，但此桌面需要 {{version}}。",
 	"connNoApiForPlatform": "沒有適合這種機器的 aghub-api 可以安裝，請在 VM 上手動安裝。",
-	"connRedeployBody": "這會用此桌面需要的版本覆寫遠端的 aghub-api（包含你自己的 fork），然後重新啟動並重新連線。要繼續嗎？"
+	"connRedeployBody": "這會用此桌面需要的版本覆寫遠端的 aghub-api（包含你自己的 fork），然後重新啟動並重新連線。要繼續嗎？",
+	"unreadMcpTitle": "讀不到 {{agent}} 的設定檔",
+	"unreadMcpBody": "它的伺服器不會出現在清單裡，檔案沒有被更動。修好後按重新整理。\n{{path}}\n{{error}}",
+	"subAgentNameRequired": "請輸入子代理名稱。",
+	"subAgentDescriptionRequired": "請輸入子代理描述。",
+	"scanFailedCheckSource": "請確認網址沒有打錯。私有的來源還要確認 token 有效，SSO 也已授權。",
+	"resourceExists": "已經有同名但內容不同的項目，所以沒有變更。請換一個名稱，或直接編輯原本的項目。",
+	"keychainUnavailable": "讀不到這台電腦的鑰匙圈，所以無法使用已存的 token。這個來源不存在，或是需要登入。"
 }
