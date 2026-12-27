@@ -82,6 +82,10 @@ type logFile struct {
 func (l *logFile) path() string { return filepath.Join(l.dir, logName+".log") }
 
 func (l *logFile) start() error {
+	// MyGo makes its own folder only, not one set with SetPath.
+	if err := os.MkdirAll(l.dir, 0o755); err != nil {
+		return err
+	}
 	if err := l.open(); err != nil {
 		return err
 	}
