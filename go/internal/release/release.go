@@ -33,7 +33,6 @@ var (
 func transport() *http.Transport {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.DisableCompression = true // the body is an archive, whatever a host labels it
-	t.ResponseHeaderTimeout = 30 * time.Second
 	// Some proxies cut large files sent over HTTP/2. A default transport that was
 	// used has set its TLS up to offer that.
 	t.TLSClientConfig = nil
@@ -42,12 +41,15 @@ func transport() *http.Transport {
 	return t
 }
 
-// Client gets through company proxies. pick chooses the proxy, nil as the CLI does.
-func Client(pick func(*http.Request) (*url.URL, error)) *http.Client {
+// Client gets through company proxies. system is the proxy of the system's settings,
+// nil for the CLI's own way to read them.
+func Client(system func(*url.URL) *url.URL) *http.Client {
 	t := transport()
 	through := git.ThroughProxy(t)
-	if pick != nil {
-		t.Proxy = pick
+	if system != nil {
+		t.Proxy = func(req *http.Request) (*url.URL, error) {
+			return git.EnvironmentOr(req, func(target *url.URL) (*url.URL, error) { return system(target), nil })
+		}
 	}
 	return &http.Client{Transport: through, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {
@@ -63,6 +65,14 @@ func secure(u *url.URL) error {
 		return nil
 	}
 	return final{fmt.Errorf("%s: not an https address", u)}
+}
+
+func request(ctx context.Context, method, address string) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, method, address, nil)
+	if err == nil {
+		req.Header.Set("User-Agent", "aghub") // GitHub's API refuses without one, and WinHTTP sends none
+	}
+	return req, err
 }
 
 // final is a failure that another try would only repeat.
@@ -132,7 +142,7 @@ func (d *download) get(ctx context.Context, address string) error {
 	defer cancel(nil)
 	idle := time.AfterFunc(stall, func() { cancel(errors.New("the server stopped answering")) })
 	defer idle.Stop()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	req, err := request(ctx, http.MethodGet, address)
 	if err != nil {
 		return final{err}
 	}
@@ -203,7 +213,7 @@ type described struct {
 func describe(ctx context.Context, c *http.Client, repository, which string) (out described, err error) {
 	ctx, cancel := context.WithTimeout(ctx, stall)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, api+"/repos/"+repository+"/releases/"+which, nil)
+	req, err := request(ctx, http.MethodGet, api+"/repos/"+repository+"/releases/"+which)
 	if err != nil {
 		return out, err
 	}
@@ -245,9 +255,11 @@ func assetOf(ctx context.Context, c *http.Client, address string) (string, error
 // them. Its redirect comes first: the API allows few requests without a token.
 func Latest(ctx context.Context, c *http.Client, releases string) (string, error) {
 	page := releases + "/latest"
+	ctx, cancel := context.WithTimeout(ctx, stall)
+	defer cancel()
 	still := *c
 	still.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	req, err := http.NewRequestWithContext(ctx, http.MethodHead, page, nil)
+	req, err := request(ctx, http.MethodHead, page)
 	if err != nil {
 		return "", err
 	}

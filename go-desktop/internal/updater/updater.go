@@ -124,7 +124,7 @@ func (u *Update) download(ctx context.Context, dir, publicKey string, progress f
 
 // client picks the proxy as MyGo does: that follows PAC scripts on macOS too,
 // which the server does not.
-var client = server.ReleaseClient(netproxy.Proxy)
+var client = server.ReleaseClient(netproxy.System)
 
 // compare orders two semantic versions.
 func compare(a, b string) (int, error) {

@@ -61,10 +61,18 @@ func ReadSystemProxy() SystemProxy {
 // Proxy is the Proxy function of every HTTP client of the CLI: the environment
 // wins, else the system settings.
 func Proxy(req *http.Request) (*url.URL, error) {
-	if EnvProxy() != "" {
+	return EnvironmentOr(req, func(target *url.URL) (*url.URL, error) { return systemProxyFor(ReadSystemProxy(), target) })
+}
+
+// EnvironmentOr is the environment's proxy for req when it names one for its
+// scheme, else what system says. NO_PROXY alone names none, and neither does
+// HTTP_PROXY for https: a company machine may have those beside its settings.
+func EnvironmentOr(req *http.Request, system func(*url.URL) (*url.URL, error)) (*url.URL, error) {
+	name := strings.ToUpper(req.URL.Scheme) + "_PROXY"
+	if os.Getenv(name) != "" || os.Getenv(strings.ToLower(name)) != "" {
 		return http.ProxyFromEnvironment(req)
 	}
-	return systemProxyFor(ReadSystemProxy(), req.URL)
+	return system(req.URL)
 }
 
 func systemProxyFor(p SystemProxy, target *url.URL) (*url.URL, error) {
@@ -163,6 +171,9 @@ func challengeSchemes(h http.Header) []string {
 // proxied is a transport that gets through the proxies of company networks.
 type proxied struct{ *http.Transport }
 
+// errSignIn is the system's sign-in turned away.
+var errSignIn = errors.New("the proxy did not accept the logged-in user")
+
 // signInAt holds the proxies known to want a sign-in, by host: asking them
 // without one first would cost every request a round trip.
 var signInAt sync.Map
@@ -188,7 +199,7 @@ func (t proxied) RoundTrip(req *http.Request) (*http.Response, error) {
 		return t.Transport.RoundTrip(req)
 	}
 	if _, known := signInAt.Load(proxy.Host); known {
-		return systemSignIn(req, proxy)
+		return t.signIn(req, proxy)
 	}
 	res, err := t.Transport.RoundTrip(req)
 	var refusal *proxyRefusal
@@ -202,9 +213,28 @@ func (t proxied) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	if systemSignIn != nil && proxy.User == nil && wantsSignIn(refusal.schemes) {
 		signInAt.Store(proxy.Host, true)
-		return systemSignIn(req, proxy)
+		return t.signIn(req, proxy)
 	}
 	return t.Transport.RoundTrip(req)
+}
+
+// signIn goes on without one where it is turned away: a proxy that answers 407 now
+// and then asks for a sign-in it does not need.
+func (t proxied) signIn(req *http.Request, proxy *url.URL) (*http.Response, error) {
+	res, err := systemSignIn(req, proxy)
+	if !errors.Is(err, errSignIn) && !errors.As(err, new(*proxyRefusal)) {
+		return res, err
+	}
+	signInAt.Delete(proxy.Host)
+	plain, failed := t.Transport.RoundTrip(req)
+	if failed != nil {
+		return nil, err
+	}
+	if plain.StatusCode == http.StatusProxyAuthRequired {
+		plain.Body.Close()
+		return nil, err
+	}
+	return plain, nil
 }
 
 // bypassed matches the exception lists of both systems: "*" wildcards, Windows'

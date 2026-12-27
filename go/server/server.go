@@ -136,9 +136,10 @@ func ResolveGitToken(source string) (ResolvedToken, bool) {
 	return api.ResolveGitToken(nil, source)
 }
 
-// ReleaseClient is for DownloadRelease; pick chooses the proxy.
-func ReleaseClient(pick func(*http.Request) (*url.URL, error)) *http.Client {
-	return release.Client(pick)
+// ReleaseClient is for DownloadRelease. system is the proxy of the system's
+// settings, asked where the environment names none.
+func ReleaseClient(system func(*url.URL) *url.URL) *http.Client {
+	return release.Client(system)
 }
 
 // DownloadRelease writes the release file at address to w, as the CLI's

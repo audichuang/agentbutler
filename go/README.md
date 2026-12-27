@@ -270,7 +270,9 @@ is followed, and a proxy that asks for NTLM or Negotiate (Kerberos) gets the log
 through Windows' own WinHTTP (`internal/git/winhttp_windows.go`); the user is offered to the proxy
 only, never to a web server. Elsewhere neither is supported and `doctor --network` says when they
 are in the way. A GET or HEAD is repeated once after a 407, which some proxies answer now and then.
-Every HTTP client wraps its transport in `git.ThroughProxy` for this. "Automatically detect settings"
+A sign-in that is turned away is followed by one try without it. `NO_PROXY` alone, or `HTTP_PROXY` for
+an https address, does not hide the system's settings. The server of a PAC script gets the logged-in user
+when it asks. Every HTTP client wraps its transport in `git.ThroughProxy` for this. "Automatically detect settings"
 (WPAD) and settings a group policy makes for the whole machine count as Windows reports them. The
 settings and what a script answered, failures too, are read again after a minute. Not covered: a
 second proxy of a PAC answer when the first is down. `doctor --network --json` is

@@ -40,7 +40,7 @@ var (
 	globalFree           = windows.NewLazySystemDLL("kernel32.dll").NewProc("GlobalFree")
 	winHTTPErrorMessages = map[syscall.Errno]string{
 		12002: "timed out", 12005: "invalid URL", 12007: "the host name could not be resolved",
-		12015: "the proxy did not accept the logged-in user", 12029: "could not connect", 12030: "the connection was closed",
+		12029: "could not connect", 12030: "the connection was closed",
 		12152: "invalid answer from the server", 12166: "the PAC script has an error", 12167: "the PAC script could not be downloaded",
 		12175: "the server's certificate is not trusted", 12180: "no proxy settings were found",
 	}
@@ -80,6 +80,9 @@ func winCall(proc *windows.LazyProc, args ...uintptr) (uintptr, error) {
 	}
 	var number syscall.Errno
 	if errors.As(err, &number) {
+		if number == 12015 {
+			return 0, errSignIn
+		}
 		if text := winHTTPErrorMessages[number]; text != "" {
 			return 0, errors.New(text)
 		}
@@ -130,7 +133,7 @@ type autoProxyOptions struct {
 	config        *uint16
 	reserved      uintptr
 	reserved2     uint32
-	logon         int32 // stays 0: the script's server is not offered the user
+	logon         int32 // 1 offers the script's server the user
 }
 
 type proxyInfo struct {
@@ -181,7 +184,16 @@ func askPAC(p SystemProxy, target string) (*url.URL, error) {
 		return nil, err
 	}
 	var info proxyInfo
-	if _, err := winCall(winHTTPProxyForURL, h, uintptr(unsafe.Pointer(to)), uintptr(unsafe.Pointer(&options)), uintptr(unsafe.Pointer(&info))); err != nil {
+	ask := func() error {
+		_, err := winCall(winHTTPProxyForURL, h, uintptr(unsafe.Pointer(to)), uintptr(unsafe.Pointer(&options)), uintptr(unsafe.Pointer(&info)))
+		return err
+	}
+	err = ask()
+	if errors.Is(err, errSignIn) { // the server of the script asks who it is, as Windows would tell it
+		options.logon = 1
+		err = ask()
+	}
+	if err != nil {
 		return nil, err
 	}
 	list := takeUTF16(info.proxy)
