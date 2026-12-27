@@ -1,7 +1,7 @@
 # `agentbutler` other commands
 
 The parts of the CLI that `SKILL.md` does not route: MCP servers, sub-agents,
-Claude Code plugins, inference providers, `skill-usage` and `audit`. Syntax is in
+Claude Code plugins, inference providers, `skill-usage`, `audit` and `self-update`. Syntax is in
 `agentbutler <command> --help`; this file carries only scope, preview and traps.
 
 ## Contents
@@ -13,6 +13,7 @@ Claude Code plugins, inference providers, `skill-usage` and `audit`. Syntax is i
 - [`inference`](#inference)
 - [`skill-usage`](#skill-usage)
 - [`audit`](#audit)
+- [`self-update`](#self-update)
 - [`agents`](#agents)
 
 ## MCP servers
@@ -109,6 +110,14 @@ skills never dispatched show 0.
 <DIR>` any folder; it changes and runs nothing. Scope defaults to global plus the
 current project. Exit 1 for a block finding or a check that could not run. It can
 only say "no known warning signs", never that a skill is safe.
+
+## `self-update`
+
+`self-update` replaces the `agentbutler` program itself with the newest release;
+`--check` only looks. It does not touch skills: those are `apply-update`. A copy
+from Homebrew (`managed_by: "homebrew"` under `--json`) or from the desktop app
+(`"desktop"`) exits 1 without a change and names the way to update it. Update
+only when the user asks.
 
 ## `agents`
 

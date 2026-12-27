@@ -29,6 +29,7 @@ type Model struct {
 	version  *ui.Signal[int]
 	offline  error // set while no aghub-api answers
 	storeErr error // the preferences file could not be brought up to date
+	offered  bool  // the app looks for newer versions of itself
 
 	// The rest is the skills page, made anew each time it shows.
 	query    *ui.Signal[string]

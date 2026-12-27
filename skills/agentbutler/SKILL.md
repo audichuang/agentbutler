@@ -71,7 +71,7 @@ agentbutler --version
 This file is written for `agentbutler` 0.1.0 and later, which uses the same
 files as aghub 2.44; on a newer build trust `--help` over it. aghub 2.x's
 `aghub-cli` is another program on the same files: it has none of `audit`,
-`doctor --network`, `--archive`, `--overwrite-edits` or `--accept-findings`,
+`self-update`, `doctor --network`, `--archive`, `--overwrite-edits` or `--accept-findings`,
 and overwrites skills you edited, so do not use it where this file says
 `agentbutler`. A build from source says `dev`. `agentbutler` runs the `git`
 program: it must be on `PATH`.

@@ -35,8 +35,15 @@ func main() {
 	lang := flag.String("lang", "", "interface language: en, zh-Hant or zh-Hans; default the system's")
 	minimized := flag.Bool("minimized", false, "start in the tray (Windows), as the login item asks")
 	autostart := flag.String("autostart", "", "turn start at login \"on\" or \"off\" and exit (Windows)")
+	cliPath := flag.String("cli-path", "", "put the agentbutler installed with the app on the user's PATH, \"on\" or \"off\", and exit (Windows)")
 	flag.Parse()
 
+	if *cliPath != "" {
+		if err := platform.SetCLIPath(*cliPath); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *autostart != "" {
 		if err := platform.SetAutostart(*autostart); err != nil {
 			log.Fatal(err)

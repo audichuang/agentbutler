@@ -1,8 +1,9 @@
 package cli
 
 // After a command, at most one line on stderr names the next useful one, for a
-// person at a terminal. Go only. A hint never changes stdout, a file or the exit
-// code, and is worked out only once it is known that it will be shown.
+// person at a terminal. Go only. A hint never changes stdout, a file of the user
+// or the exit code, and is worked out only once it is known that it will be shown.
+// Once a day it is a newer release of this program instead, if there is one.
 
 import (
 	"errors"
@@ -34,6 +35,7 @@ var hintLines = map[string]string{
 	// The error above it already says how to import the ZIP.
 	"blocked": "this network seems to block git. See what works: `agentbutler doctor --network`",
 	"copies":  "{count} other agent(s) still have '{name}'. List them: `agentbutler --all -a all get {resource}`",
+	"release": "version {name} of agentbutler is out. Install it: `agentbutler self-update`",
 	"oneAgent": "only {from} has '{name}'. Give it to another agent: " +
 		"`agentbutler {scope} transfer skill --from-agent {from} --name {name} --to {to}`",
 }
@@ -92,7 +94,9 @@ func (a *app) sayHint(err error) {
 	switch {
 	case a.blocked.Load(), errors.As(err, &zip) && zip.Blocked != nil:
 		line = hintLine("blocked")
-	case a.hint != nil && (err == nil || a.answered):
+	case err != nil && !a.answered:
+	case !a.noNews && a.sayRelease():
+	case a.hint != nil:
 		// Whatever there was to warn about, the command has.
 		warnf := lock.Warnf
 		lock.Warnf = func(string, ...any) {}
@@ -102,6 +106,14 @@ func (a *app) sayHint(err error) {
 	if line != "" {
 		fmt.Fprintln(a.stderr, "hint: "+line)
 	}
+}
+
+func (a *app) sayRelease() bool {
+	line := releaseHint()
+	if line != "" {
+		fmt.Fprintln(a.stderr, "hint: "+line)
+	}
+	return line != ""
 }
 
 func scopeFlag(project bool) string {

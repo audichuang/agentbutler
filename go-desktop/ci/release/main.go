@@ -221,6 +221,14 @@ func build(root, work, version, key, endpoint string) error {
 	const module = "github.com/audichuang/agentbutler/go-desktop/internal/"
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOFLAGS=-overlay="+overlay,
 		"MYGO_LDFLAGS=-X "+module+"platform.name="+name+" -X "+module+"platform.remoteVersion="+version+" -X "+module+"updater.publicKey="+key+" -X "+module+"updater.endpoint="+endpoint)
+	if err := run(cmd); err != nil || runtime.GOOS != "windows" {
+		return err
+	}
+	// For the setup, as go/ci/build.sh makes it.
+	cmd = exec.Command("go", "build", "-trimpath", "-overlay", overlay, "-ldflags",
+		"-s -w -X github.com/audichuang/agentbutler/go/internal/cli.Version="+version, "-o", filepath.Join(work, "agentbutler.exe"), "./cmd/agentbutler")
+	cmd.Dir = filepath.Join(root, "go")
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	return run(cmd)
 }
 
@@ -273,7 +281,7 @@ func packWindows(root, work, out, version string) error {
 	numbers, _, _ := strings.Cut(version, "-")
 	return run(exec.Command(nsis, "-V2", "-WX", "-INPUTCHARSET", "UTF8",
 		"-DVERSION="+version, "-DFILEVERSION="+numbers+".0", "-DPUBLISHER="+publisher, "-DIDENTIFIER="+identifier,
-		"-DEXE="+exe, "-DICON="+filepath.Join(root, shipped, "icon.ico"), "-DOUT="+stem+"-setup.exe", script))
+		"-DEXE="+exe, "-DCLI="+filepath.Join(work, "agentbutler.exe"), "-DICON="+filepath.Join(root, shipped, "icon.ico"), "-DOUT="+stem+"-setup.exe", script))
 }
 
 func portable(exe, file string) error {

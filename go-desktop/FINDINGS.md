@@ -121,7 +121,7 @@ SSH 遠端連線用 `go/remote`（系統的 `ssh`；與 Rust 版的差異寫在 
 命令列工具本身從不註冊或移除排程。
 開發版（`aghub-go-dev`）用的也是這些名稱：在裝了正式版的機器上切開關，改的是同一個排程。
 
-`agentbutler` 要另外安裝，App 不附（Tauri 版也沒有）；找不到時設定頁說明去哪下載。
+Windows 的安裝程式附 `agentbutler`（見「附帶的 CLI」）；macOS、Linux 與免安裝版要另外安裝（Tauri 版都沒有）。找不到時設定頁說明去哪下載。
 
 實跑證據：
 
@@ -209,6 +209,7 @@ SSH 遠端連線用 `go/remote`（系統的 `ssh`；與 Rust 版的差異寫在 
 | 設定                          | 定期檢查的 CLI 路徑重新註冊成功才儲存                                                                                        |                                                                                               |
 | 設定                          | 新增憑證失敗保留輸入，送出中不能重複送出                                                                                     |                                                                                               |
 | 設定                          | 離開設定頁再回來，更新下載狀態仍在，不會重複下載                                                                             | settings.TestUpdateIsCheckedDownloadedAndRestarted                                            |
+| 設定                          | 啟動時與每天自動檢查 App 更新，有新版就用常駐提示推薦安裝；失敗不出聲（只在設定頁手動檢查）                                  | `settings.TestUpdateIsOffered`、`settings.TestFailedUpdateOfferIsSilent`                      |
 | 覆蓋                          | 技能或 MCP 讀不到：原因與重試（少掉那一區，都沒有就顯示空狀態）                                                              | `coverage.TestReadFailureAndRetry`、`coverage.TestServersFailureKeepsSkills`                  |
 | MCP                           | 內容相同但名稱不同的伺服器各佔一列（併成一列，刪除會動到沒列名的）                                                           | `mcp.TestOneRowPerName`                                                                       |
 | MCP／子代理／覆蓋             | 收回帶有 App 不顯示設定的項目前先問（直接刪掉）                                                                              | `mcp.TestManageAgentsAsksBeforeLosingFields`、`subagents.TestManageAsksBeforeLosingSettings`  |
@@ -468,6 +469,12 @@ MyGo 的更新器有自己的清單與簽章格式，不能共用同一份 `late
 - macOS 更新後，換下來的 .app 留到下次啟動才刪。立刻刪（Tauri 版的做法）會讓系統查不到執行中的 App 是誰，到重開前 VoiceOver 等輔助使用程式讀不到視窗。
 - proxy 位址由 MyGo 的 `netproxy` 選（環境變數、系統設定、PAC），連線走 `../go/server` 的 `ThroughProxy`，和內建伺服器同一套：407 重試一次；Windows 上要
   NTLM／Kerberos 登入的 proxy 用登入中的使用者登入（Tauri 版過不了）。`ci/upgrade/proxy.ps1` 在 CI 經這種 proxy 下載並驗證真的發布檔。
+
+### 附帶的 CLI（只有 Windows 安裝程式）
+
+安裝程式把同版本的 `agentbutler.exe` 放進 `$INSTDIR\bin`，由 `aghub.exe -cli-path on` 加到使用者 PATH 最前面，解除安裝時拿掉。
+放獨立資料夾，PATH 才不會連 `aghub.exe` 一起帶進去；由 Go 改而不是 NSIS，因為 NSIS 的字串上限會截斷長的 PATH。執行中的 CLI（例如排程檢查）
+先改名再放新的，不強制結束。這一份的 `self-update` 會請使用者改在 App 更新。
 
 ### 發布
 

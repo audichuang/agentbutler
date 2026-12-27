@@ -105,6 +105,7 @@ func assets(version string) []asset {
 			keys: []string{"darwin-aarch64", "darwin-aarch64-app"}},
 		{name: setup, program: app, path: "aghub.exe", goos: "windows", goarch: "amd64",
 			keys: []string{"windows-x86_64", "windows-x86_64-nsis", "windows-x86_64-msi"}},
+		{name: setup, program: cli, path: "bin/agentbutler.exe", goos: "windows", goarch: "amd64"},
 		{name: "aghub-windows-setup.exe", copyOf: setup},
 		{name: "aghub_" + version + "_x64-portable.zip", program: app, path: "aghub.exe", goos: "windows", goarch: "amd64", alone: true},
 		{name: image, program: app, path: "aghub", goos: "linux", goarch: "amd64",

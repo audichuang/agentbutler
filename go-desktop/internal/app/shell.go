@@ -13,6 +13,7 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/connections"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/deeplink"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/onboarding"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/settings"
 )
 
 const isDarwin = runtime.GOOS == "darwin"
@@ -42,6 +43,10 @@ func (m *Model) View() {
 	c := ui.Current()
 	kit.Themes(c)
 	m.env.Mount()
+	if !m.offered {
+		m.offered = true
+		settings.Offer(m.env, settings.Default)
+	}
 	kit.Toasts(m.t.T("menu.close"))
 	m.env.ZIPDialog()
 	m.env.GuardDialog()

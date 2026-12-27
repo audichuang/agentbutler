@@ -41,6 +41,7 @@ type app struct {
 	answered       bool
 	longHelp       bool // --help or the help subcommand, not -h
 	hint           func() string
+	noNews         bool        // the command is about this program's own releases
 	blocked        atomic.Bool // a source no route got to; set by the goroutines that fetch
 	zipped         sync.Map    // source -> why git's ZIP stood in for it
 	repositories   func() *update.Repository
@@ -190,7 +191,7 @@ func (a *app) newRoot() *cobra.Command {
 		a.enableCmd(), a.describeCmd(), a.checkCmd(), a.applyUpdateCmd(),
 		a.pruneLockCmd(), a.repairCmd(), a.pluginCmd(), a.sourceCmd(),
 		a.inferenceCmd(), a.agentsCmd(), a.transferCmd(), a.reconcileCmd(),
-		a.coverageCmd(), a.doctorCmd(), a.skillUsageCmd(), a.auditCmd(),
+		a.coverageCmd(), a.doctorCmd(), a.skillUsageCmd(), a.auditCmd(), a.selfUpdateCmd(),
 	)
 	root.SetHelpFunc(func(cmd *cobra.Command, _ []string) {
 		fmt.Fprint(cmd.OutOrStdout(), helpText(cmd, a.longHelp))

@@ -2,6 +2,7 @@ package settings
 
 import (
 	"context"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -93,7 +94,63 @@ func (v *view) updates() {
 	})
 }
 
+// Offer looks for a newer version now and once a day, and offers it whatever
+// page is up. Nothing is said when there is none or the check fails: nobody
+// asked. Call it on the UI thread, with the window mounted.
+func Offer(e *page.Env, h Host) {
+	if !h.CanUpdate() {
+		return
+	}
+	v := &view{e, h}
+	go func() {
+		for {
+			e.Post(v.offer)
+			time.Sleep(24 * time.Hour)
+		}
+	}()
+}
+
+func (v *view) offer() {
+	t := v.e.T
+	u := v.update()
+	if u.phase == updateAvailable {
+		return // said already
+	}
+	v.check(func(version string, err error) {
+		if err != nil || version == "" {
+			*u = update{}
+			return
+		}
+		*u = update{phase: updateAvailable, version: version}
+		v.e.Toast(kit.ToastOptions{
+			Status: kit.StatusAccent, Title: t.T("updateAvailable", "version", version),
+			Action: t.T("downloadAndInstall"), Persist: true,
+			OnAction: func() {
+				v.e.Go("/settings?tab=application") // which shows the progress
+				if u.phase == updateAvailable {
+					v.installUpdate()
+				}
+			},
+		})
+	})
+}
+
 func (v *view) checkUpdate() {
+	u := v.update()
+	v.check(func(version string, err error) {
+		switch {
+		case err != nil:
+			*u = update{phase: updateFailed, err: err.Error()}
+		case version == "":
+			*u = update{phase: updateCurrent}
+		default:
+			*u = update{phase: updateAvailable, version: version}
+		}
+	})
+}
+
+// check asks for a newer version unless the update is busy; done sets the phase.
+func (v *view) check(done func(version string, err error)) {
 	u := v.update()
 	if !u.idle() {
 		return
@@ -105,14 +162,7 @@ func (v *view) checkUpdate() {
 		version, err = v.h.CheckUpdate()
 		return err
 	}, func(err error) {
-		switch {
-		case err != nil:
-			*u = update{phase: updateFailed, err: err.Error()}
-		case version == "":
-			*u = update{phase: updateCurrent}
-		default:
-			*u = update{phase: updateAvailable, version: version}
-		}
+		done(version, err)
 		v.e.Changed()
 	})
 }

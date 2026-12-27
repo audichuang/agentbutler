@@ -608,6 +608,29 @@ func TestUpdateIsCheckedDownloadedAndRestarted(t *testing.T) {
 	}
 }
 
+func TestUpdateIsOffered(t *testing.T) {
+	host := &fake{canUpdate: true, offered: "3.0.0", logDir: t.TempDir()}
+	s := open(t, "appearance", stub.Options{}, host, nil)
+	settings.Offer(s.Env, host)
+	s.shows("有新版本 3.0.0 可用")
+	s.click("下載並安裝")
+	s.shows("更新已安裝 —— 重新啟動即完成")
+	if want := []string{"check", "install"}; !slices.Equal(host.made(), want) {
+		t.Errorf("made %q", host.made())
+	}
+}
+
+func TestFailedUpdateOfferIsSilent(t *testing.T) {
+	host := &fake{canUpdate: true, updateErr: errors.New("no network"), logDir: t.TempDir()}
+	s := open(t, "application", stub.Options{}, host, nil)
+	settings.Offer(s.Env, host)
+	s.until("checked", func() bool { return len(host.made()) == 1 })
+	s.shows("點擊檢查更新")
+	if s.HasText("no network") {
+		t.Error("the failure is shown")
+	}
+}
+
 func TestUpdateFailuresSayWhyAndCanBeRetried(t *testing.T) {
 	host := &fake{canUpdate: true, updateErr: errors.New("no network")}
 	s := open(t, "application", stub.Options{}, host, nil)

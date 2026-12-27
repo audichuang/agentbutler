@@ -12,9 +12,10 @@ import (
 // exactly as written; anything else still has to match.
 var goOnlyText = []struct{ after, added string }{
 	// The root help.
-	{"\n  skill-usage  ", "  audit         Look for known warning signs in installed skills or a folder (read-only)\n"},
+	{"\n  skill-usage  ", "  audit         Look for known warning signs in installed skills or a folder (read-only)\n" +
+		"  self-update   Replace this program with the newest release\n"},
 	// "'agentbutler' requires a subcommand" lists them.
-	{"skill-usage, help]", "audit, "},
+	{"skill-usage, help]", "audit, self-update, "},
 	// And a typo close to it suggests it.
 	{"similar subcommands exist: 'transfer', 'enable', 'agents', ", "'audit', "},
 	// clap names every argument of apply-update there.

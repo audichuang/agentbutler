@@ -15,6 +15,7 @@ on:
             - "go-desktop/internal/updater/**"
             - "go-desktop/internal/platform/platform.go"
             - "go-desktop/internal/platform/login_*.go"
+            - "go-desktop/internal/platform/cli_path*.go"
             - "go-desktop/internal/store/webview*.go"
             - "go-desktop/go.mod"
             - "go-desktop/shipped/**"
