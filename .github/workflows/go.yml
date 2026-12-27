@@ -135,6 +135,23 @@ jobs:
                   AGHUB_ORACLE: ${{ runner.temp }}/oracle/aghub-cli${{ runner.os == 'Windows' && '.exe' || '' }}
               run: bash go/ci/native-keyring.sh
 
+    # The Rust CLI's own tests, run against the Go build.
+    rust-cli-tests:
+        name: Rust CLI tests
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        env:
+            CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-go@v7
+              with:
+                  go-version: ${{ env.GO_VERSION }}
+                  cache: false
+            - uses: dtolnay/rust-toolchain@stable
+            - name: crates/cli/tests at go/ci/rust.pin
+              run: bash go/ci/rust-cli-tests.sh
+
     # Peak memory of the commands users run constantly, next to Rust's.
     memory:
         name: Memory (${{ matrix.os }})
