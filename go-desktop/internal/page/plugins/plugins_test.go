@@ -480,19 +480,22 @@ func TestReinstallThatStopsHalfway(t *testing.T) {
 func twoPlugins(f fixture) {
 	f.t.Helper()
 	f.click(f.tr("multiSelect"))
+	f.click("frontend-design")
 	f.click("context7")
 	f.see("2/4")
 	f.click(f.tr("deleteSelected"))
 	f.see(f.tr("bulkUninstallPluginsConfirm", "count", 2))
+	f.see("frontend-design, context7")
 }
 
 func TestMultiSelectDone(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.click(f.tr("multiSelect"))
 	f.click("context7")
-	f.see("2/4")
+	// frontend-design is on show, but was not picked.
+	f.see("1/4")
 	f.click(f.tr("doneSelecting"))
-	f.until("the bar gone", func() bool { return !f.says("2/4") })
+	f.until("the bar gone", func() bool { return !f.says("1/4") })
 	// Nothing stays checked for the next time.
 	f.click(f.tr("multiSelect"))
 	f.Advance(time.Second)

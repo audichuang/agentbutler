@@ -137,8 +137,9 @@ func TestABrokenLockIsNotUpToDate(t *testing.T) {
 
 // A skill whose SKILL.md does not parse left the list without a word.
 func TestABrokenSkillIsNamed(t *testing.T) {
-	a := openActions(t, nil, answer("GET", "skills/health", `[{"skill":"odd-one","health":"invalid-skill"},{"skill":"fine","health":"ok"}]`))
-	a.sees(zh.T("brokenSkillsTitle", "count", 1), "odd-one")
+	a := openActions(t, nil, answer("GET", "skills/health", `[{"skill":"odd-one","health":"invalid-skill"},{"skill":"fine","health":"ok"}]`),
+		answer("GET", "skills/unread", `["~/.claude/skills/duo"]`))
+	a.sees(zh.T("brokenSkillsTitle", "count", 2), "odd-one, ~/.claude/skills/duo")
 	a.quiet()
 	a.net.Set()
 	a.press(zh.T("refreshSkills"))

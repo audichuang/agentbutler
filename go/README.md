@@ -345,7 +345,7 @@ What Rust loses:
 ### Skill packages
 
 `add skills --from x.zip` (or `.skill`), and the app's import of one, unpack it first. Rust hashes the file as if it
-were the folder, so it always fails with "Not a directory".
+were the folder, so it always fails with "Not a directory". A script the package marks executable stays so.
 
 ### What cannot be read
 
@@ -576,6 +576,8 @@ More than Rust does, all found with the desktop app:
 
 - `GET /mcps/unread?scope=` lists the configs `/agents/all/mcps` leaves out because they cannot be read, as
   `[{agent, path, error}]`. An older server answers 404.
+- `GET /skills/unread?scope=` lists the folders in the agents' own directories whose `SKILL.md` does not parse, which no
+  list has. Those of the store are in `/skills/health`.
 - `/skills/git/sync` records the branch or tag it took the skill from. Rust keeps the old one, so the next update
   brings the old content back. `source sync --ref` keeps it, as in Rust.
 - `/skills/lock/global` has the `ref` of a skill that follows one.

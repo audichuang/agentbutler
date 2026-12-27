@@ -37,6 +37,7 @@ type zipFile struct {
 	crc                  uint32
 	csize, usize, header uint64
 	aes                  bool
+	mode                 uint32 // unix permission bits, 0 from another system
 }
 
 func badZip(msg string) *Error      { return failf(ErrZip, "invalid Zip archive: %s", msg) }
@@ -257,6 +258,9 @@ func readDirectory(data []byte, info zipEnd) ([]*zipFile, *Error) {
 			data: data, name: string(field[0]),
 			flags: le.Uint16(b[8:]), method: le.Uint16(b[10:]), crc: le.Uint32(b[16:]),
 			csize: uint64(le.Uint32(b[20:])), usize: uint64(le.Uint32(b[24:])), header: uint64(le.Uint32(b[42:])),
+		}
+		if b[5] == 3 || b[5] == 19 { // made on Unix or macOS
+			f.mode = le.Uint32(b[38:]) >> 16
 		}
 		if err := f.extraFields(field[1]); err != nil {
 			return nil, err

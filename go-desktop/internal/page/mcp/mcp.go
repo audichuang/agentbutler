@@ -297,10 +297,10 @@ func (v *view) actions() {
 			icon, label, color = "CheckCircle", t.T("doneSelecting"), kit.Accent
 		}
 		b := kit.IconButton(icon, 16, 32, color, label, func() {
+			// Nothing is picked on the way in: a search would hide it, and a
+			// removal take it along.
+			v.sel.Set()
 			v.multi.Set(!on)
-			if on {
-				v.sel.Set()
-			}
 		})
 		if on {
 			b.Style(s.Background(kit.AccentSoft))

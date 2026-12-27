@@ -24,6 +24,7 @@ var table = []route{
 	{method: "DELETE", pattern: "/archives/{id}"},
 	{method: "POST", pattern: "/doctor/network"},
 	{method: "GET", pattern: "/mcps/unread"},
+	{method: "GET", pattern: "/skills/unread"},
 
 	{method: "GET", pattern: "/agents"},
 	{method: "GET", pattern: "/agents/availability"},

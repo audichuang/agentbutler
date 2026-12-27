@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -111,6 +112,37 @@ func TestTheAppHasACodeOfItsOwn(t *testing.T) {
 	}
 }
 
+// A folder in an agent's own directory that does not parse was in no list; the
+// store's are /skills/health's, linked or not.
+func TestUnreadSkillsAreNamed(t *testing.T) {
+	s, _ := testServer(t, nil)
+	home := os.Getenv("HOME")
+	for path, text := range map[string]string{
+		".claude/skills/duo":          "---\nname: duo\n---\nno description\n",
+		".claude/skills/fine":         "---\nname: fine\ndescription: d\n---\n",
+		".claude/skills/group/readme": "",
+		".aghub/stored":               "no header",
+	} {
+		dir := filepath.Join(home, filepath.FromSlash(path))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if text == "" {
+			continue
+		}
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(home, ".aghub", "stored"), filepath.Join(home, ".claude", "skills", "stored")); err != nil {
+		t.Skip(err)
+	}
+	code, out := call(s, "GET", "/skills/unread?scope=global", "")
+	if code != 200 || strings.Count(out, "skills") != 1 || !strings.Contains(out, "duo") {
+		t.Errorf("%d %s", code, out)
+	}
+}
+
 // Rust hashes the package as a folder, so every import of one failed.
 func TestImportAPackage(t *testing.T) {
 	s, _ := testServer(t, &fakeRing{})
@@ -122,7 +154,9 @@ func TestImportAPackage(t *testing.T) {
 		}
 		z := zip.NewWriter(f)
 		for file, text := range map[string]string{"SKILL.md": "---\nname: " + name + "\ndescription: d\n---\nbody\n", "scripts/a.sh": "echo\n"} {
-			w, err := z.Create(prefix + file)
+			h := &zip.FileHeader{Name: prefix + file}
+			h.SetMode(0o755)
+			w, err := z.CreateHeader(h)
 			if err == nil {
 				_, err = w.Write([]byte(text))
 			}
@@ -139,6 +173,9 @@ func TestImportAPackage(t *testing.T) {
 		got, err := os.ReadFile(filepath.Join(os.Getenv("HOME"), ".claude", "skills", name, "scripts", "a.sh"))
 		if err != nil || string(got) != "echo\n" {
 			t.Errorf("%s: %q %v", name, got, err)
+		}
+		if info, err := os.Stat(filepath.Join(os.Getenv("HOME"), ".claude", "skills", name, "scripts", "a.sh")); runtime.GOOS != "windows" && (err != nil || info.Mode()&0o100 == 0) {
+			t.Errorf("%s: the script no longer runs: %v %v", name, info, err)
 		}
 	}
 	if left, _ := filepath.Glob(filepath.Join(os.TempDir(), "aghub-package-*")); len(left) > 0 {

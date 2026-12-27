@@ -53,9 +53,7 @@ func (v *view) actions() {
 			icon, label, color = "CheckCircle", t.T("doneSelecting"), kit.Accent
 		}
 		b := kit.IconButton(icon, 16, 32, color, label, func() {
-			if on {
-				v.checked.Set()
-			}
+			v.checked.Set()
 			v.multi.Set(!on)
 		})
 		if on {
@@ -193,7 +191,7 @@ func (v *view) row(p api.CCPluginResponse, ordered []string) {
 // selected, and checking a second one turns multi-select on.
 func (v *view) click(id string, ordered []string, mods ui.Modifiers) {
 	multi := v.multi.Peek()
-	if !multi || len(v.chosen()) == 0 {
+	if !multi {
 		if active := v.activeID(); active != "" {
 			v.checked.Set(active)
 		}

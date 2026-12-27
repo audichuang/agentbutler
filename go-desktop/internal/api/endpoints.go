@@ -216,8 +216,9 @@ func (c *Client) WithheldSkills(ctx context.Context, scope, root string) ([]Skil
 	return get[[]SkillResponse](ctx, c, "skills/withheld", scoped(scope, root))
 }
 
-// BrokenSkills are the folders of the store whose SKILL.md does not parse: no
-// list has them. It is empty from a server that does not know the question.
+// BrokenSkills are the skills whose SKILL.md does not parse, by name in the store
+// and by folder in an agent's own directory: no list has them. It is empty from a
+// server that does not know the question.
 func (c *Client) BrokenSkills(ctx context.Context, scope, root string) ([]string, error) {
 	rows, err := get[[]struct {
 		Skill  string `json:"skill"`
@@ -232,7 +233,14 @@ func (c *Client) BrokenSkills(ctx context.Context, scope, root string) ([]string
 			out = append(out, r.Skill)
 		}
 	}
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	own, err := get[[]string](ctx, c, "skills/unread", scoped(scope, root))
+	if IsStatus(err, 404) {
+		err = nil
+	}
+	return append(out, own...), err
 }
 
 func (c *Client) ProjectSkillLock(ctx context.Context, path string) (ProjectSkillLockResponse, error) {

@@ -126,6 +126,11 @@ func show(e *page.Env, r *ui.Route, project logic.Project) {
 		switch {
 		case on && !was:
 			d.mode.Set("")
+			// The one on show is not picked; a click that chose several is.
+			if len(d.mcpSel.Keys())+len(d.skillSel.Keys()) < 2 {
+				d.mcpSel.Set()
+				d.skillSel.Set()
+			}
 		case !on && was:
 			d.mcpSel.Set()
 			d.skillSel.Set()
