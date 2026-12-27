@@ -61,7 +61,12 @@ if [ "$RUNNER_OS" = macOS ]; then
 	hdiutil attach -quiet -nobrowse -readonly -mountpoint disk "$assets/AgentButler_aarch64.dmg"
 	codesign --verify --deep --strict disk/AgentButler.app
 	says "$version" /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' disk/AgentButler.app/Contents/Info.plist
-	says "agentbutler $version" disk/AgentButler.app/Contents/Resources/bin/agentbutler --version
+	# The disk image is arm64 only. Intel runs its standalone archive above.
+	cli=disk/AgentButler.app/Contents/Resources/bin/agentbutler
+	lipo "$cli" -verify_arch arm64
+	if [ "$RUNNER_ARCH" = ARM64 ]; then
+		says "agentbutler $version" "$cli" --version
+	fi
 	hdiutil detach -quiet -force "$work/disk"
 fi
 
