@@ -28,6 +28,7 @@ func logNames(t *testing.T, dir string) []string {
 
 func TestLogLines(t *testing.T) {
 	a, _ := standIn(t, "linux")
+	a.logs = filepath.Join(a.logs, "not", "there") // as on a new machine
 	Prepare(store.LogConfig{MaxFileSizeMB: 1, MaxArchives: 1}, nil)
 	log.Print("from package log")
 	slog.Warn("careful", "error", "x")
