@@ -85,7 +85,7 @@ func Manager(exe string) string {
 	// The setup of the desktop app has it in bin, beside the app.
 	app := filepath.Dir(filepath.Dir(exe))
 	if runtime.GOOS == "windows" && strings.EqualFold(filepath.Base(filepath.Dir(exe)), "bin") &&
-		paths.Exists(filepath.Join(app, "aghub.exe")) && paths.Exists(filepath.Join(app, "uninstall.exe")) {
+		paths.Exists(filepath.Join(app, "AgentButler.exe")) && paths.Exists(filepath.Join(app, "uninstall.exe")) {
 		return Desktop
 	}
 	return ""

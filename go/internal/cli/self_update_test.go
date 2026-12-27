@@ -169,7 +169,7 @@ func TestSelfUpdateChangesNothing(t *testing.T) {
 		app := t.TempDir()
 		r.exe = filepath.Join(app, "bin", "agentbutler.exe")
 		mkdir(t, filepath.Dir(r.exe))
-		for _, file := range []string{r.exe, filepath.Join(app, "aghub.exe"), filepath.Join(app, "uninstall.exe")} {
+		for _, file := range []string{r.exe, filepath.Join(app, "AgentButler.exe"), filepath.Join(app, "uninstall.exe")} {
 			put(t, file, "the old program")
 		}
 		refused("comes with the desktop app")
