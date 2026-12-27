@@ -2,6 +2,7 @@
 package load
 
 import (
+	"cmp"
 	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/format"
 	"github.com/audichuang/agentbutler/go/internal/model"
@@ -59,8 +60,9 @@ func Load(d *agents.Descriptor, root string, scope model.ResourceScope, log outp
 	return r, err
 }
 
-// All reads every registered agent, in registry order. An agent that cannot be
-// read is warned about and listed empty. Under Both each resource carries its
+// All reads every registered agent, in registry order. What an agent has that
+// cannot be read is warned about and left out; the rest of it is listed, where
+// Rust lists nothing of that agent. Under Both each resource carries its
 // source and the scopes fail independently.
 func All(scope model.ResourceScope, root string, log output.Log) []AgentResources {
 	log.Debugf("loading resources for all agents in scope %s", ScopeName(scope))
@@ -73,17 +75,15 @@ func All(scope model.ResourceScope, root string, log output.Log) []AgentResource
 			log.Debugf("loaded annotated resources for agent '%s': %d skills, %d mcps, %d sub-agents",
 				d.ID, len(r.Skills), len(r.Mcps), len(r.SubAgents))
 		} else {
-			loaded, err := Load(d, root, scope, log)
-			if err != nil {
+			var err error
+			if r, err = Load(d, root, scope, log); err != nil {
 				log.Warnf("failed to load resources for agent '%s': %v", d.ID, err)
-			} else {
-				r = loaded
-				source := model.SourceGlobal
-				if scope == model.ProjectOnly {
-					source = model.SourceProject
-				}
-				annotate(r, source)
 			}
+			source := model.SourceGlobal
+			if scope == model.ProjectOnly {
+				source = model.SourceProject
+			}
+			annotate(r, source)
 		}
 		out = append(out, AgentResources{d.ID, r})
 	}
@@ -149,7 +149,6 @@ func merge(d *agents.Descriptor, root string, log output.Log, annotated bool) (R
 				return Resources{}, err
 			}
 			log.Debugf("%s scope failed to load for agent '%s': %v", layer.name, d.ID, err)
-			continue
 		}
 		if annotated {
 			annotate(r, layer.source)
@@ -187,22 +186,23 @@ func supports(d *agents.Descriptor, scope model.ResourceScope) (mcp, skill, sub 
 	return d.MCPGlobalPath != nil, d.GlobalSkills != nil, d.SubAgents != nil
 }
 
-// config reads one layer: MCP servers, then skills, then sub-agents. The first
-// failure wins.
+// config reads one layer: MCP servers, then skills, then sub-agents. It returns
+// the first failure with what could be read: a broken MCP file must not make the
+// agent's skills look uninstalled.
 func config(d *agents.Descriptor, root string, scope model.ResourceScope) (r Resources, err error) {
 	mcp, skill, sub := supports(d, scope)
 	if path := d.MCPPath(root, scope); mcp && path != "" && d.MCP != nil {
-		if r.Mcps, err = format.Load(d.MCP, path); err != nil {
-			return r, err
-		}
+		r.Mcps, err = format.Load(d.MCP, path)
 	}
 	if skill {
-		if r.Skills, err = skills.ReadDirs(d.SkillReadPaths(root, scope)); err != nil {
-			return r, err
-		}
+		var failed error
+		r.Skills, failed = skills.ReadDirs(d.SkillReadPaths(root, scope))
+		err = cmp.Or(err, failed)
 	}
 	if sub {
-		r.SubAgents, err = subagent.Load(d, root, scope)
+		var failed error
+		r.SubAgents, failed = subagent.Load(d, root, scope)
+		err = cmp.Or(err, failed)
 	}
 	return r, err
 }

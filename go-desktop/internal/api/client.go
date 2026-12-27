@@ -81,10 +81,16 @@ type HTTPError struct {
 	// NoToken: no token went with the request and the source refused it or did
 	// not know it, so it may be gone or private.
 	NoToken bool
+	worded  func(code, message string) string
 }
 
+// Error is the server's words, in the user's language where Client.Worded has
+// them.
 func (e *HTTPError) Error() string {
 	if e.Body != nil && e.Body.Error != "" {
+		if e.worded != nil {
+			return e.worded(e.Body.Code, e.Body.Error)
+		}
 		return e.Body.Error
 	}
 	status := strings.TrimSpace(fmt.Sprintf("%d %s", e.Status, http.StatusText(e.Status)))
@@ -95,9 +101,19 @@ func (e *HTTPError) Error() string {
 type TimeoutError struct {
 	Method, URL string
 	Err         error
+	worded      func(code, message string) string
 }
 
-func (e *TimeoutError) Error() string { return "Request timed out: " + e.Method + " " + e.URL }
+// CodeTimeout is what Client.Worded gets for a TimeoutError.
+const CodeTimeout = "REQUEST_TIMED_OUT"
+
+func (e *TimeoutError) Error() string {
+	text := "Request timed out: " + e.Method + " " + e.URL
+	if e.worded != nil {
+		return e.worded(CodeTimeout, text)
+	}
+	return text
+}
 func (e *TimeoutError) Unwrap() error { return e.Err }
 
 // NetworkError means no answer arrived.
@@ -280,11 +296,11 @@ func (c *Client) attempt(ctx context.Context, r request, target string, payload 
 	}
 	switch {
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
-		return nil, header, &TimeoutError{r.method, target, err}
+		return nil, header, &TimeoutError{r.method, target, err, c.Worded}
 	case err != nil:
 		return nil, header, &NetworkError{r.method, target, err}
 	case res.StatusCode < 200 || res.StatusCode > 299:
-		failed := &HTTPError{Method: r.method, URL: target, Status: res.StatusCode, Blocked: blockedOf(res.Header), NoToken: res.Header.Get(noTokenHeader) != ""}
+		failed := &HTTPError{Method: r.method, URL: target, Status: res.StatusCode, Blocked: blockedOf(res.Header), NoToken: res.Header.Get(noTokenHeader) != "", worded: c.Worded}
 		var parsed ErrorBody
 		if strings.Contains(res.Header.Get("Content-Type"), "json") && json.Unmarshal(data, &parsed) == nil {
 			failed.Body = &parsed

@@ -131,6 +131,7 @@ func init() {
 	serve("GET skills/sources", "sources", inProject("project/sources"))
 	serve("POST skills/repair", "repair", inProject("project/repair"))
 	serve("GET skills/withheld", "withheld")
+	serve("GET skills/health", "none")
 	serve("GET skills/coverage", "coverage", inProject("project/coverage"))
 	serve("GET credentials", "settings/credentials")
 	serve("GET integrations/code-editors", "settings/code-editors")

@@ -6,6 +6,7 @@ package query
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"time"
 
@@ -104,6 +105,15 @@ func RepairPreview(a *api.Client, scope, root string) Options[api.RepairResponse
 func WithheldSkills(a *api.Client, scope, root string) Options[[]api.SkillResponse] {
 	o := simple(Key{"skills", "withheld", scope, root}, 0, func(ctx context.Context) ([]api.SkillResponse, error) {
 		return a.WithheldSkills(ctx, scope, root)
+	})
+	o.Disabled = scope != "global" && root == ""
+	return o
+}
+
+// BrokenSkills are the folders whose SKILL.md does not parse.
+func BrokenSkills(a *api.Client, scope, root string) Options[[]string] {
+	o := simple(append(slices.Clone(brokenSkills), scope, root), 0, func(ctx context.Context) ([]string, error) {
+		return a.BrokenSkills(ctx, scope, root)
 	})
 	o.Disabled = scope != "global" && root == ""
 	return o

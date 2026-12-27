@@ -24,6 +24,9 @@ type Client struct {
 	// for sources, "" for none. It belongs to one server, so that no token
 	// reaches another: only a remote that takes them has it.
 	GitTokens func(sources []string) (string, error)
+	// Worded puts an error code in the user's language, or returns message. nil
+	// keeps the server's English.
+	Worded func(code, message string) string
 
 	zips       *zipState     // shared by the copies of a client
 	retryDelay time.Duration // tests shorten it

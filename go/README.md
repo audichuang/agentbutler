@@ -342,6 +342,18 @@ What Rust loses:
   Rust loses nothing. `TestSerializeKeepsTheRestOfTheFile` generates files; `AGHUB_KEEP_SEEDS=60000`
   runs more of them.
 
+### What cannot be read
+
+It is not the same as nothing being there; Rust often takes it for that.
+
+- A broken MCP file or an unreadable sub-agent folder hides no skill of its agent. In Rust the skills go too, so
+  ones in use look unused (`/skills/withheld` offers to delete them) and updates call them `uncheckable`.
+- While an agent's skill folder cannot be read, `/skills/withheld` lists nothing and `source accept-rename` refuses:
+  both delete what no agent seems to have. `repair` does not call the links into a store it cannot read dead.
+- A skill whose name ends up in the folder of another one (names keep a-z, digits, `.` and `_`, so every Chinese name
+  is `unnamed-skill`) is refused with `SKILL_FOLDER_TAKEN`. Rust links the agent to the other skill and reports
+  success. The folder names themselves are shared with other tools and stay as they are.
+
 ### Sub-agent files
 
 A command writes the file of the sub-agent it names and no other (`internal/parity/review_writes_test.go`).
@@ -570,6 +582,10 @@ More than Rust does, all found with the desktop app:
 - `/skills/lock/global` and `/skills/lock/project` name a broken lock in `unread`; Rust only answers that it is empty.
 - `/skills/git/scan` and `/skills/install` list a source with git when GitHub's API declines halfway, as with the
   anonymous quota of 60 an hour nearly used up. Rust answers `CLONE_FAILED`.
+- More codes, for the app to word: `SKILL_FOLDER_TAKEN` (409); `SHARED_FILE`, a copy between two agents that use one
+  file; `SOURCE_REFS_DIFFER`, skills of one source that follow different branches. Install rows carry the first and last
+  in `code`.
+- The stored credentials are read again before one is changed, so what another aghub process saved stays.
 
 Known differences, all on requests no client of ours sends: net/http answers
 some itself with a plain-text 400 where Rust goes on or answers otherwise (a

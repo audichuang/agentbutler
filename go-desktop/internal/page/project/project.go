@@ -3,6 +3,7 @@
 package project
 
 import (
+	"errors"
 	"net/url"
 	"slices"
 	"strings"
@@ -153,15 +154,11 @@ func (d *detail) choose(key, kind string) {
 	d.e.Router.Replace(at)
 }
 
-// reads are the three lists of the page, by what a retry and a refresh need.
-func (d *detail) reads() []interface{ Refetch() } {
-	return []interface{ Refetch() }{d.mcp.Query(), d.skills, d.sub.Query()}
-}
-
 func (d *detail) refetch() {
-	for _, q := range d.reads() {
-		q.Refetch()
-	}
+	d.e.RetryAgents()
+	d.e.Queries.SkillsRefreshed()
+	d.mcp.Refresh()
+	d.sub.Query().Refetch()
 }
 
 // failure is a read of the page that did not answer.
@@ -185,6 +182,12 @@ func (d *detail) failures() []failure {
 	out = addFailure(out, t.T("skills"), d.skills)
 	// Without the lock every skill would seem to have no recorded source.
 	out = addFailure(out, t.T("skills"), d.lock)
+	if lock := d.lock.State().Data.Unread; lock != "" {
+		out = append(out, failure{t.T("lockUnreadTitle"), errors.New(lock), d.lock.Refetch, false})
+	}
+	for _, line := range d.mcp.Unread() {
+		out = append(out, failure{t.T("mcpServers"), errors.New(line), d.mcp.Refresh, false})
+	}
 	out = addFailure(out, t.T("subAgents"), d.sub.Query())
 	if err := d.e.Agents().Err; err != nil {
 		out = append(out, failure{t.T("agents"), err, d.e.RetryAgents, true})

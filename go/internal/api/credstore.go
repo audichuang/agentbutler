@@ -247,6 +247,9 @@ func (s *credentialStore) read() (bundle, error) {
 func (s *credentialStore) update(change func(*bundle) error) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// Another aghub may have saved since: a cached bundle written back would drop
+	// its token. A failure stays, so that no dialog reopens at once.
+	maps.DeleteFunc(s.cache, func(_ string, e cachedEntry) bool { return e.err == nil })
 	b, err := s.readLocked()
 	if err != nil {
 		return err

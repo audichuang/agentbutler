@@ -122,6 +122,19 @@ func ensureLinkFree(name, master string) error {
 	return nil
 }
 
+// folderTaken refuses name when its Master folder holds an untracked skill of
+// another name: folder names keep only a-z, 0-9, dots and underscores, so every
+// name in Chinese shares one. Rust answers that name is installed already.
+func folderTaken(name, master string, tracked func() bool) error {
+	held, err := skill.Parse(master)
+	if err != nil || held.Name == name || tracked() {
+		return nil
+	}
+	return &model.Error{Code: model.CodeSkillFolderTaken, Message: "'" + name + "' would be stored in the folder '" + paths.FileName(master) +
+		"', which already holds the skill '" + held.Name + "', so nothing was changed. Folder names keep only the letters a-z, digits, " +
+		"dots and underscores: give one of the two a name that differs in those."}
+}
+
 // Adoption asks whether name may be installed from sourceRoot.
 type Adoption struct {
 	Name, SourceRoot string
@@ -172,6 +185,11 @@ func (a Adoption) check() (owner Owner, tracked, adopts bool, err error) {
 	}
 	if err := ensureLinkFree(a.Name, master); err != nil {
 		return owner, tracked, false, err
+	}
+	if !regrant {
+		if err := folderTaken(a.Name, master, func() bool { return tracked }); err != nil {
+			return owner, tracked, false, err
+		}
 	}
 	if !a.Fetched {
 		if _, err := skill.Parse(master); err != nil {

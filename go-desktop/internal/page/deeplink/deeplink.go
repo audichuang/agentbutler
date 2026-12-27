@@ -223,13 +223,17 @@ func (d *dialog) install() {
 		defer cancel()
 		if intent.Kind != "mcp-config-install" {
 			all := false
-			body := api.InstallSkillRequest{Source: intent.Source, Agents: chosen, Skills: []string{intent.Name}, Scope: scope, InstallAll: &all}
+			body := api.InstallSkillRequest{Source: logic.RepoSource(intent.Source), Agents: chosen, Skills: []string{intent.Name}, Scope: scope, InstallAll: &all}
 			if root != "" {
 				body.ProjectPath = &root
 			}
 			var send func(context.Context)
 			send = func(ctx context.Context) {
-				response, err := client.InstallSkill(x.via.Context(ctx), body)
+				var response api.InstallSkillResponse
+				forward, err := logic.ForwardForSource(client, body.Source)
+				if err == nil {
+					response, err = client.InstallSkill(x.via.Context(ctx), body, forward)
+				}
 				e.Post(func() {
 					e.WordRefusals(response.Agents)
 					if !body.AcceptFindings {

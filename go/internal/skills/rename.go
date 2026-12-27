@@ -149,6 +149,11 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 	if err != nil {
 		return "", nil, err
 	}
+	// The old name is removed from every agent's folders, so an agent missing
+	// from the scan would lose the skill.
+	if err := unreadableSkills(m.Scope); err != nil {
+		return "", nil, renameError("Cannot rename '" + r.Old + "', nothing was changed: " + err.Error())
+	}
 	if r.Fetched.SkillFile == "" {
 		return "", nil, renameError("Locked skillPath was not found in fetched source")
 	}

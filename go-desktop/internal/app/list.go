@@ -167,6 +167,9 @@ func (m *Model) statusStrip() {
 	if m.lockUnread != "" {
 		strip("ExclamationTriangle", kit.Danger, m.t.T("lockUnreadTitle"), m.t.T("lockUnreadBody")+"\n"+m.lockUnread, retry)
 	}
+	if len(m.broken) > 0 {
+		strip("ExclamationTriangle", kit.Danger, m.t.T("brokenSkillsTitle", "count", len(m.broken)), m.t.T("brokenSkillsBody")+"\n"+strings.Join(m.broken, ", "), retry)
+	}
 	if m.updateErr != nil {
 		strip("ExclamationTriangle", kit.Danger, m.t.T("skillUpdateCheckError"), page.Reason(m.updateErr), retry)
 	}

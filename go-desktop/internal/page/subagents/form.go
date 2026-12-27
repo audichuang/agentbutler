@@ -4,6 +4,7 @@ package subagents
 // the page.
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -273,10 +274,13 @@ func (v *view) editForm(key string) {
 		go func() {
 			// The form holds what the list said when it opened. Saving over what
 			// another program wrote since would undo it without a word.
-			changed, _ := each(targets, func(item api.SubAgentResponse) (bool, error) {
+			changed, errs := each(targets, func(item api.SubAgentResponse) (bool, error) {
 				now, err := v.e.API.GetSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), v.root)
+				if api.IsStatus(err, 404) {
+					return false, nil // gone, which the write refuses
+				}
 				if err != nil {
-					return false, nil // the write's to refuse
+					return false, err
 				}
 				is := func(description, instruction string) bool {
 					return strings.TrimSpace(value(now.Description)) == strings.TrimSpace(description) &&
@@ -286,6 +290,15 @@ func (v *view) editForm(key string) {
 					return value(was.Agent) == *item.Agent && is(value(was.Description), value(was.Instruction))
 				}), nil
 			})
+			// Unread is not unchanged: nothing is written then.
+			if err := cmp.Or(errs...); err != nil {
+				v.reread()
+				v.e.Post(func() {
+					v.updating.Set(false)
+					v.danger(t.T("updateSubAgentError"), err.Error())
+				})
+				return
+			}
 			if slices.Contains(changed, true) {
 				v.reread()
 				v.e.Post(func() {

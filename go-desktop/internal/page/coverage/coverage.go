@@ -4,6 +4,7 @@ package coverage
 
 import (
 	"context"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -49,13 +50,21 @@ type view struct {
 	e               *page.Env
 	scope           *ui.Signal[scope]
 	search, pending *ui.Signal[string]
+	asking          *ui.Signal[question]
 	skills          *page.Query[[]api.SkillResponse]
 	mcps            *page.Query[[]api.McpResponse] // nil in a project
 }
 
+// question is a removal that would take a copy no other agent has.
+type question struct {
+	Open  bool
+	Row   row
+	Agent string
+}
+
 // View makes the page.
 func View(e *page.Env, _ *ui.Route) {
-	v := &view{e: e, scope: ui.NewSignal(scope{Scope: "global"}), search: ui.NewSignal(""), pending: ui.NewSignal("")}
+	v := &view{e: e, scope: ui.NewSignal(scope{Scope: "global"}), search: ui.NewSignal(""), pending: ui.NewSignal(""), asking: ui.NewSignal(question{})}
 	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
 		v.header()
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Padding(kit.Space6), s.Align(s.Stretch)).Children(func() {
@@ -69,6 +78,39 @@ func View(e *page.Env, _ *ui.Route) {
 				v.body()
 			})
 		})
+	})
+	kit.DynamicOn(v.asking.Get, func(q question) {
+		if !q.Open {
+			return
+		}
+		open := ui.NewSignal(true)
+		ui.Watch(open.Get, func(is, _ bool) {
+			if !is {
+				v.asking.Set(question{})
+			}
+		})
+		name := e.Agents().Name(q.Agent)
+		kit.AlertDialog(open, kit.AlertOptions{
+			Title: e.T.T("coverageRemoveOwnTitle", "resource", q.Row.Name, "agent", name),
+			Body:  e.T.T("coverageRemoveOwnBody", "agent", name), Danger: true,
+			Cancel: e.T.T("cancel"), Confirm: e.T.T("remove"), Close: e.T.T("menu.close"),
+			OnConfirm: func() { v.asking.Set(question{}); v.write(q.Row, q.Agent) },
+		})
+	})
+}
+
+// own is whether taking r from the agent destroys text no other agent has: a
+// skill folder that is no link to the store, or a server set up differently.
+func (v *view) own(r row, agent string) bool {
+	if r.Kind == "skill" {
+		return slices.ContainsFunc(v.skills.State().Data, func(x api.SkillResponse) bool {
+			return x.Name == r.Name && deref(x.Agent) == agent && deref(x.CanonicalPath) == ""
+		})
+	}
+	list := v.mcps.State().Data
+	i := slices.IndexFunc(list, func(x api.McpResponse) bool { return x.Name == r.Name && deref(x.Agent) == agent })
+	return i >= 0 && !slices.ContainsFunc(list, func(x api.McpResponse) bool {
+		return x.Name == r.Name && deref(x.Agent) != agent && reflect.DeepEqual(x.Transport, list[i].Transport)
 	})
 }
 
@@ -466,7 +508,14 @@ func (v *view) toggle(r row, agent, label string, installed bool) {
 	// One write at a time: the next one is planned from what the list says.
 	b.Label(label).AccessSelected(func() bool { return installed }).Disabled(func() bool { return v.pending.Get() != "" })
 	b.Group()
-	b.OnClick(func() { v.click(r, agent) })
+	b.OnClick(func() {
+		// The last copy is refused anyway.
+		if installed && strings.Contains(r.Installed, ",") && v.own(r, agent) {
+			v.asking.Set(question{true, r, agent})
+			return
+		}
+		v.write(r, agent)
+	})
 	b.Children(func() {
 		kit.DynamicOn(busy, func(busy bool) {
 			if busy {
@@ -490,7 +539,7 @@ func (v *view) failed(reason string) {
 	v.danger(title)
 }
 
-func (v *view) click(r row, agent string) {
+func (v *view) write(r row, agent string) {
 	var installed []string
 	if r.Installed != "" {
 		installed = strings.Split(r.Installed, ",")
@@ -510,7 +559,7 @@ func (v *view) click(r row, agent string) {
 	yes := true
 	req := api.ReconcileRequest{
 		Source:  api.ResourceLocatorDto{Agent: plan.SourceAgent, Scope: api.InstallScopeDto(sc.Scope), Name: r.Name},
-		Confirm: &yes, // taking a cell away is the user asking to unlink it
+		Confirm: &yes, // taking a cell away is the user asking to unlink it, see own
 	}
 	if sc.Root != "" {
 		req.Source.ProjectRoot = &sc.Root

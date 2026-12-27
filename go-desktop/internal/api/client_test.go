@@ -53,7 +53,7 @@ func TestRetries(t *testing.T) {
 	if _, err := c.ListAgents(ctx); err != nil {
 		t.Fatal(err)
 	}
-	c.InstallSkill(ctx, InstallSkillRequest{})
+	c.InstallSkill(ctx, InstallSkillRequest{}, "")
 	err := c.DeleteCredential(ctx, "x")
 	if tries["GET"] != 3 || tries["POST"] != 1 || tries["DELETE"] != 3 || !IsStatus(err, 502) {
 		t.Fatal(tries, err)

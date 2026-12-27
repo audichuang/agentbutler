@@ -293,9 +293,14 @@ func EnsureRemovalsSpare(protect []Protected, removing []Target, source model.Ag
 				remedy = "Add " + other + " to --remove as well (repeat the flag; it takes no comma list), or drop " +
 					gone + " from this reconcile."
 			}
-			return model.InvalidConfig(gone + " and " + other + role + " resolve to the same place on disk (" +
+			shared := model.InvalidConfig(gone + " and " + other + role + " resolve to the same place on disk (" +
 				paths.Native(mine.Path) + "), so removing it from the first would take it from the second as well — " +
 				"not a state that can exist. " + remedy)
+			if !deleting {
+				// The remedy names flags, which the app has to word itself.
+				shared.Code = model.CodeSharedFile
+			}
+			return shared
 		}
 	}
 	return nil

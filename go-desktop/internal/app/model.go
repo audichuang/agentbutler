@@ -75,6 +75,7 @@ type Model struct {
 	source    *ui.Signal[string] // follows ?source=
 	importing bool               // the source view's own import
 	withheld  int
+	broken    []string // folders whose SKILL.md does not parse
 	repairs   []api.RepairReportDto
 	lastCheck *logic.LastSkillCheck
 	// lastCheckFile is what the scheduled CLI check writes; "" reads none.

@@ -164,6 +164,13 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 					agentRows(t.T("selectAgentsForMcp"), func() {
 						for _, a := range agents {
 							checked := checks[a.ID]
+							// A box never touched follows the server: left behind, it would
+							// remove what another program added.
+							ui.Watch(func() bool { return slices.Contains(installed(), a.ID) }, func(has, had bool) {
+								if checked.Peek() == had {
+									checked.Set(has)
+								}
+							})
 							v.agentRow(a, checked, applying.Get, func() result { return results.Get()[a.ID] }, func() string {
 								has := slices.Contains(installed(), a.ID)
 								switch {

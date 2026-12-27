@@ -28,6 +28,7 @@ type spy struct {
 	status int      // of a write; 0 forwards it to the stub
 	answer string
 	hold   chan struct{}
+	lists  map[string]string // what GET of a path answers instead of the stub
 }
 
 func (s *spy) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -46,7 +47,14 @@ func (s *spy) RoundTrip(r *http.Request) (*http.Response, error) {
 	s.mu.Lock()
 	s.sent = append(s.sent, line)
 	status, answer, hold := s.status, s.answer, s.hold
+	list, listed := s.lists[strings.TrimPrefix(r.URL.Path, "/api/v1/")]
 	s.mu.Unlock()
+	if r.Method == http.MethodGet && listed {
+		return &http.Response{
+			StatusCode: 200, Request: r, Header: http.Header{"Content-Type": {"application/json"}},
+			Body: io.NopCloser(strings.NewReader(list)),
+		}, nil
+	}
 	if r.Method == http.MethodPost {
 		if hold != nil {
 			<-hold
@@ -157,6 +165,46 @@ func TestAddAndRemove(t *testing.T) {
 	}
 	if len(p.Alerts()) != 0 {
 		t.Errorf("a write that worked raised %q", p.Alerts())
+	}
+}
+
+// One click deleted a copy that exists nowhere else.
+func TestRemovingAnOwnCopyAsks(t *testing.T) {
+	p, s := open(t, stub.Options{}, nil)
+	skill := func(agent, store string) string {
+		return `{"name":"twin","enabled":true,"source_path":"/x/SKILL.md","canonical_path":` + store + `,"description":"","author":null,"version":null,"tools":[],"source":"global","agent":"` + agent + `","shared_with":[],"already_installed":false}`
+	}
+	server := func(agent, command string) string {
+		return `{"name":"db","enabled":true,"transport":{"type":"stdio","command":"` + command + `"},"timeout":null,"source":"global","agent":"` + agent + `"}`
+	}
+	s.mu.Lock()
+	s.lists = map[string]string{
+		"agents/all/skills": "[" + skill("claude", "null") + "," + skill("codex", `"/store/SKILL.md"`) + "]",
+		"agents/all/mcps":   "[" + server("claude", "mine") + "," + server("codex", "same") + "," + server("gemini", "same") + "]",
+	}
+	s.mu.Unlock()
+	p.Env.Queries.SkillsWritten()
+	p.Env.Queries.McpsWritten()
+	for _, c := range []struct {
+		name, agent string
+		asks        bool
+	}{{"twin", "Claude Code", true}, {"twin", "Codex", false}, {"db", "Claude Code", true}, {"db", "Codex", false}} {
+		before := len(s.lines("POST"))
+		until(t, p, func() bool { return has(p, cell(c.name, c.agent, true)) })
+		click(t, p, cell(c.name, c.agent, true))
+		p.Advance(time.Second)
+		if asked := p.HasText("移除「" + c.name + "」"); asked != c.asks || asked && len(s.lines("POST")) != before {
+			t.Fatalf("%s of %s: asked %v, sent %q", c.name, c.agent, asked, s.lines("POST")[before:])
+		}
+		if c.asks {
+			click(t, p, "取消")
+			p.Advance(time.Second)
+			click(t, p, cell(c.name, c.agent, true))
+			p.Advance(time.Second)
+			click(t, p, "刪除")
+		}
+		until(t, p, func() bool { return len(s.lines("POST")) == before+1 })
+		p.Settle(t)
 	}
 }
 

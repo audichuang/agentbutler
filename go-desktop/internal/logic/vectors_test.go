@@ -174,10 +174,17 @@ var answers = map[string]any{
 	"mcp-utils.getImportedMcpTransportType": func(c McpImportConfig) any {
 		return orNil(ImportedTransportType(c))
 	},
-	"mcp-utils.toMcpImportServerConfig": ImportConfigFromTransport,
+	// React writes no type for SSE; here it does, see TestImportedURLType.
+	"mcp-utils.toMcpImportServerConfig": func(t api.TransportDto) McpImportConfig {
+		c := ImportConfigFromTransport(t)
+		if t.Type == "sse" {
+			c.Type = nil
+		}
+		return c
+	},
 	"mcp-utils.serializeMcpImportJson": func(name string, t api.TransportDto) string {
 		s, _ := McpImportJSON(name, t)
-		return s
+		return strings.Replace(s, ",\n      \"type\": \"sse\"", "", 1)
 	},
 	"utils.getMcpMergeKey":      McpMergeKey,
 	"utils.getSubAgentMergeKey": SubAgentMergeKey,

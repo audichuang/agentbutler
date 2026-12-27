@@ -319,6 +319,33 @@ func TestServerWritesGoToTheProject(t *testing.T) {
 			"DELETE /agents/claude/mcps/postgres?agents=claude%2Ccodex&confirm=true&"+inProject+"&scope=project",
 			"DELETE /agents/codex/mcps/postgres-dev?agents=codex%2Cclaude&confirm=true&"+inProject+"&scope=project")
 	})
+	// The check asked without the project, was refused, and that read as unchanged.
+	for name, c := range map[string]struct {
+		path, body string
+		status     int
+		says       string
+	}{
+		"edit changed elsewhere": {"/agents/claude/mcps/postgres?" + inProject + "&scope=project", `{"name":"postgres","enabled":true,"transport":{"type":"stdio","command":"uvx","args":[]},"agent":"claude"}`, 200, "changedElsewhere"},
+		"edit that cannot check": {"/agents/claude/mcps/postgres?", `{"error":"disk on fire"}`, 500, "disk on fire"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := open(t, "", stub.Options{})
+			h.click("postgres")
+			h.button(h.tr("editTooltip"))
+			h.into(h.tr("command"), "bunx")
+			h.down()
+			h.net.Set(stub.SubagentsRule{Method: "GET", Path: c.path, Status: c.status, Body: c.body})
+			h.press(h.tr("save"))
+			says := c.says
+			if c.status == 200 {
+				says = h.tr("changedElsewhere")
+			}
+			if !h.until(func() bool { return h.HasText(says) }) {
+				t.Errorf("not said: %q", h.Texts())
+			}
+			h.wrote()
+		})
+	}
 	t.Run("edit", func(t *testing.T) {
 		h := open(t, "", stub.Options{})
 		h.click("postgres")

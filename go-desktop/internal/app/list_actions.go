@@ -139,6 +139,7 @@ func (m *Model) refreshSkills() {
 	m.refreshing = true
 	m.changed()
 	k, queries, client := m.scope, m.env.Queries, m.api
+	m.env.RetryAgents()
 	go func() {
 		queries.SkillsRefreshed()
 		rows, err := query.FetchFresh(context.Background(), queries, query.UpdateChecks(client, k.scope, k.path, false))

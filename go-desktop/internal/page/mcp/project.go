@@ -31,6 +31,8 @@ type Project struct {
 	list  *page.Query[[]api.McpResponse]
 	stars *page.Query[[]string]
 	empty func()
+
+	unread *page.Query[[]api.UnreadConfig]
 }
 
 // NewProject is called in the body of the page. empty is drawn where the
@@ -44,11 +46,29 @@ func NewProject(e *page.Env, root string, empty func()) *Project {
 		all, err := fetch(ctx)
 		return slices.DeleteFunc(all, func(m api.McpResponse) bool { return sourceScope(m.Source) != "project" }), err
 	}
-	return &Project{e: e, root: root, list: page.Use(e, o), stars: page.Use(e, query.StarredMCPs(e.Store)), empty: empty}
+	return &Project{e: e, root: root, list: page.Use(e, o), unread: page.Use(e, query.UnreadMcps(e.API, "project", root)), stars: page.Use(e, query.StarredMCPs(e.Store)), empty: empty}
 }
 
 // Query is the page's read of the servers.
 func (p *Project) Query() *page.Query[[]api.McpResponse] { return p.list }
+
+// Refresh reads the servers again, and what is missing from them.
+func (p *Project) Refresh() {
+	p.list.Refetch()
+	p.unread.Refetch()
+}
+
+// Unread says which configs of the project could not be read, one a line.
+func (p *Project) Unread() []string {
+	a := p.e.Agents()
+	var out []string
+	for _, u := range p.unread.State().Data {
+		if a.Usable(u.Agent) {
+			out = append(out, a.Name(u.Agent)+": "+u.Path+": "+u.Error)
+		}
+	}
+	return out
+}
 
 func (p *Project) view() *view {
 	client := *p.e.API

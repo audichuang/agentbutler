@@ -87,8 +87,8 @@ func TestAnswersFollowTheRequest(t *testing.T) {
 		{"POST", "skills/git/install", `{"session_id":"session-1"}`, "release-checklist"},
 		{"POST", "skills/git/install", `{"session_id":"scan-1"}`, "docx"},
 		{"POST", "skills/apply-updates", `{"source":"https://github.com/acme/agent-skills"}`, "pdf-tools"},
-		{"POST", "skills/install", `{"source":"anthropics/skills"}`, `"success": true,`},
-		{"POST", "skills/install", `{"source":"github/anthropics/skills"}`, "could not resolve host"},
+		{"POST", "skills/install", `{"source":"anthropics/skills","skills":["pdf"]}`, `"success": true,`},
+		{"POST", "skills/install", `{"source":"anthropics/skills","skills":["pptx"]}`, "could not resolve host"},
 	} {
 		w := httptest.NewRecorder()
 		New(Options{}).ServeHTTP(w, httptest.NewRequest(c.method, "/api/v1/"+c.path, strings.NewReader(c.body)))

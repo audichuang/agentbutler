@@ -414,8 +414,9 @@ func (s screen) editAndSave() {
 	s.shows(tr("confirmInferenceProviderAgentSyncTitle"))
 }
 
-const updated = `PUT /inference/providers/openai {"latin_name":null,"display_name":"OpenAI EU","format":"openai_responses",` +
-	`"api_base_url":"https://api.openai.com/v1","api_key":null,"models":["gpt-5.2","gpt-5.2-codex","gpt-5-mini"]}`
+// Only what was edited: the rest may be newer than the form.
+const updated = `PUT /inference/providers/openai {"latin_name":null,"display_name":"OpenAI EU","format":null,` +
+	`"api_base_url":null,"api_key":null,"models":null}`
 
 func TestEditWithoutSync(t *testing.T) {
 	s := open(t, stub.Options{})
@@ -678,8 +679,8 @@ func (s screen) saveModels(models string) {
 	s.scrollTo(tr("save"))
 	s.press(tr("save"))
 	s.press(tr("saveWithoutAgentSync"))
-	s.same(s.wrote(1), `PUT /inference/providers/openai {"latin_name":null,"display_name":"OpenAI","format":"openai_responses",`+
-		`"api_base_url":"https://api.openai.com/v1","api_key":null,"models":[`+models+`]}`)
+	s.same(s.wrote(1), `PUT /inference/providers/openai {"latin_name":null,"display_name":null,"format":null,`+
+		`"api_base_url":null,"api_key":null,"models":[`+models+`]}`)
 }
 
 // editModels opens the first provider's form at its three models.

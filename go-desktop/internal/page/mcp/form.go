@@ -3,6 +3,7 @@ package mcp
 // components/create-mcp-panel.tsx, edit-mcp-panel.tsx and env-editor.tsx.
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"reflect"
@@ -414,19 +415,24 @@ func (v *view) editPanel(key string) {
 		changed := make([]bool, len(targets))
 		failed.Set("")
 		f.pending.Set(true)
+		var unchecked error
 		v.run(func(ctx context.Context) {
 			var wg sync.WaitGroup
 			// The form holds what the list said when it opened. Saving over what
 			// another program wrote since would undo it without a word.
 			for i, item := range targets {
 				wg.Go(func() {
-					now, err := v.e.API.GetMcp(ctx, item.Name, orDefault(item.Agent, "default"), sourceScope(item.Source))
-					// What cannot be read is the write's to refuse.
+					now, err := v.e.API.GetMcp(ctx, item.Name, orDefault(item.Agent, "default"), sourceScope(item.Source), v.projectRoot())
+					// Unread is not unchanged: nothing is written then. One that is
+					// gone is the write's to refuse.
+					if !api.IsStatus(err, 404) {
+						errs[i] = err
+					}
 					changed[i] = err == nil && !reflect.DeepEqual(now.Transport, item.Transport) && !reflect.DeepEqual(now.Transport, transport)
 				})
 			}
 			wg.Wait()
-			if slices.Contains(changed, true) {
+			if unchecked = cmp.Or(errs...); unchecked != nil || slices.Contains(changed, true) {
 				return
 			}
 			for i, item := range targets {
@@ -439,6 +445,10 @@ func (v *view) editPanel(key string) {
 			f.pending.Set(false)
 			if slices.Contains(changed, true) {
 				failed.Set(t.T("changedElsewhere"))
+				return
+			}
+			if unchecked != nil {
+				failed.Set(t.T("saveError", "error", v.why(unchecked)))
 				return
 			}
 			var left []api.McpResponse

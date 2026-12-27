@@ -48,6 +48,9 @@ func (m Mutation) Add(agent model.AgentType, wanted model.Skill) (Installed, err
 
 	safe := sanitize.Name(wanted.Name)
 	master := paths.Join(store, safe)
+	if err := folderTaken(wanted.Name, master, func() bool { _, ok := LockOwner(wanted.Name, m.Scope); return ok }); err != nil {
+		return none, err
+	}
 	if losesText(master, wanted) {
 		return none, &model.Error{Code: model.CodeResourceExists, Message: "A skill named '" + wanted.Name +
 			"' already exists with different content, so nothing was changed. Edit that skill, or choose another name."}

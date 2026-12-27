@@ -167,7 +167,8 @@ func (v *view) agentCard(id string, updating *ui.Signal[string]) {
 			}
 			return t.T("disableAgentTooltip", "name", first.DisplayName)
 		})
-		toggle.Disabled(func() bool { return updating.Get() == id })
+		// One at a time: each writes the whole list it read.
+		toggle.Disabled(func() bool { return updating.Get() != "" })
 		toggle.OnChange(func() {
 			// React's switch shows what is saved, not what was asked for, until
 			// the server has answered.

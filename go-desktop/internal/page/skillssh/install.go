@@ -91,7 +91,11 @@ func (in *installer) send(x *install, body api.InstallSkillRequest, pending []lo
 	e := in.e
 	failed := e.T.T("skillInstallFailed")
 	go func() {
-		response, err := e.API.InstallSkill(x.via.Context(context.Background()), body)
+		var response api.InstallSkillResponse
+		forward, err := logic.ForwardForSource(e.API, body.Source)
+		if err == nil {
+			response, err = e.API.InstallSkill(x.via.Context(context.Background()), body, forward)
+		}
 		e.Post(func() {
 			// A request that failed may still have written something.
 			e.Queries.SkillsWritten()
