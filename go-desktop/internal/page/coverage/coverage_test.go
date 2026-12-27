@@ -158,7 +158,9 @@ func TestAddAndRemove(t *testing.T) {
 	}
 	p.Settle(t)
 	click(t, p, cell("playwright", "Gemini CLI", true))
-	until(t, p, func() bool { return len(s.lines("GET agents/all/mcps")) > 0 })
+	// The files are read first, then written.
+	until(t, p, func() bool { return len(s.lines("POST mcps")) > 0 })
+	p.Settle(t)
 	want = `POST mcps/reconcile {"source":{"agent":"claude","scope":"global","project_root":null,"name":"playwright"},"added":null,"removed":["gemini"],"confirm":true}`
 	if got := s.lines("POST mcps"); !slices.Equal(got, []string{want}) {
 		t.Errorf("sent %q", got)
