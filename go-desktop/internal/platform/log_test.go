@@ -32,15 +32,15 @@ func TestLogLines(t *testing.T) {
 	log.Print("from package log")
 	slog.Warn("careful", "error", "x")
 	slog.Debug("not kept")
-	b, err := os.ReadFile(filepath.Join(a.logs, "aghub.log"))
+	b, err := os.ReadFile(filepath.Join(a.logs, "agentbutler.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
 	want := []string{
-		"INFO [aghub] aghub desktop application setup started",
-		"INFO [aghub] from package log",
-		"WARN [aghub] careful error=x",
+		"INFO [agentbutler] AgentButler desktop application setup started",
+		"INFO [agentbutler] from package log",
+		"WARN [agentbutler] careful error=x",
 	}
 	if len(lines) != len(want) {
 		t.Fatalf("lines %q", lines)
@@ -55,7 +55,7 @@ func TestLogLines(t *testing.T) {
 
 func TestLogRotation(t *testing.T) {
 	dir := t.TempDir()
-	for _, name := range []string{"aghub_2020-01-01_00-00-00.log", "aghub_2020-01-02_00-00-00.log", "aghub_2020-01-03_00-00-00.log", "other.log"} {
+	for _, name := range []string{"agentbutler_2020-01-01_00-00-00.log", "agentbutler_2020-01-02_00-00-00.log", "agentbutler_2020-01-03_00-00-00.log", "other.log"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -66,7 +66,7 @@ func TestLogRotation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer l.Close()
-	if want := []string{"aghub.log", "aghub_2020-01-02_00-00-00.log", "aghub_2020-01-03_00-00-00.log", "other.log"}; !slices.Equal(logNames(t, dir), want) {
+	if want := []string{"agentbutler.log", "agentbutler_2020-01-02_00-00-00.log", "agentbutler_2020-01-03_00-00-00.log", "other.log"}; !slices.Equal(logNames(t, dir), want) {
 		t.Errorf("at start %q, want %q", logNames(t, dir), want)
 	}
 	// The third and the fifth line would pass the limit, in the same second.
@@ -76,9 +76,9 @@ func TestLogRotation(t *testing.T) {
 		}
 	}
 	for name, want := range map[string]string{
-		"aghub.log":                       "fiv5\n",
-		"aghub_2026-01-02_03-04-05.log":   "one1\ntwo2\n",
-		"aghub_2026-01-02_03-04-05_1.log": "thr3\nfou4\n",
+		"agentbutler.log":                       "fiv5\n",
+		"agentbutler_2026-01-02_03-04-05.log":   "one1\ntwo2\n",
+		"agentbutler_2026-01-02_03-04-05_1.log": "thr3\nfou4\n",
 	} {
 		if b, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(b) != want {
 			t.Errorf("%s holds %q, %v; want %q", name, b, err, want)

@@ -24,7 +24,7 @@ func (v *view) application() {
 		kit.Button(kit.Secondary, kit.ButtonSm, "", label, func() { start(v.e) })
 	}
 	card().Children(func() {
-		setting(t.T("appName"), cmp.Or(v.h.Name(), "aghub"), nil)
+		setting(t.T("appName"), cmp.Or(v.h.Name(), "AgentButler"), nil)
 		setting(t.T("version"), cmp.Or(v.h.Version(), t.T("notAvailable")), nil)
 		v.updates()
 		v.autostart()

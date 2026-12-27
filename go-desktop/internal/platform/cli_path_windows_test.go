@@ -9,7 +9,7 @@ import (
 // Against the real registry, under a name nothing else uses.
 func TestSetUserPath(t *testing.T) {
 	old := pathValue
-	pathValue = "aghub-go-test-path"
+	pathValue = "agentbutler-go-test-path"
 	key, _, err := registry.CreateKey(registry.CURRENT_USER, "Environment", registry.ALL_ACCESS)
 	if err != nil {
 		t.Fatal(err)

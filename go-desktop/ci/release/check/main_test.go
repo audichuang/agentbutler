@@ -6,9 +6,11 @@ import (
 	"bytes"
 	"compress/gzip"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path"
@@ -19,7 +21,7 @@ import (
 	"golang.org/x/crypto/blake2b"
 )
 
-const version = "2.45.0"
+const version = "0.1.6"
 
 // newKey is a minisign key pair, as the Tauri tools make them.
 func newKey(t *testing.T) (public string, sign func(file []byte, version string) string) {
@@ -176,9 +178,9 @@ func TestCheck(t *testing.T) {
 				}
 			}
 			files[a.name] = pack(t, a.name, contents)
-			for _, k := range a.keys {
+			if a.key != "" {
 				files[a.name+".sig"] = []byte(sign(files[a.name], version))
-				platforms[k] = map[string]string{"url": good.base + a.name, "signature": string(files[a.name+".sig"])}
+				platforms[a.key] = map[string]string{"url": good.base + a.name, "signature": string(files[a.name+".sig"])}
 			}
 		}
 	}
@@ -198,14 +200,19 @@ func TestCheck(t *testing.T) {
 		return b
 	}
 	files["latest.json"] = feed(nil)
-	if len(files) != 26 {
+	var sums strings.Builder
+	for name, data := range files {
+		fmt.Fprintf(&sums, "%x  %s\n", sha256.Sum256(data), name)
+	}
+	files["SHA256SUMS"] = []byte(sums.String())
+	if len(files) != 25 {
 		t.Errorf("%d files", len(files))
 	}
 
 	const (
-		dmg    = "aghub_2.45.0_aarch64.dmg"
-		setup  = "aghub_2.45.0_x64-setup.exe"
-		bundle = "aghub_aarch64.app.tar.gz"
+		dmg    = "AgentButler_0.1.6_aarch64.dmg"
+		setup  = "AgentButler_0.1.6_x64-setup.exe"
+		bundle = "AgentButler_0.1.6_aarch64.app.tar.gz"
 		cliX64 = "agentbutler-x86_64-unknown-linux-gnu.tar.gz"
 		cliArm = "agentbutler-aarch64-unknown-linux-gnu.tar.gz"
 		apiWin = "aghub-api-aarch64-pc-windows-msvc.zip"
@@ -218,8 +225,8 @@ func TestCheck(t *testing.T) {
 	}{
 		"as it should be": {func(set) {}, nil},
 		"missing":         {func(s set) { delete(s, apiWin) }, []string{apiWin + " is missing"}},
-		"renamed": {func(s set) { s["aghub-2.45.0.dmg"] = s[dmg]; delete(s, dmg) },
-			[]string{dmg + " is missing", "aghub-2.45.0.dmg does not belong"}},
+		"renamed": {func(s set) { s["AgentButler.dmg"] = s[dmg]; delete(s, dmg) },
+			[]string{dmg + " is missing", "AgentButler.dmg does not belong"}},
 		"no feed":                       {func(s set) { delete(s, "latest.json") }, []string{"latest.json is missing"}},
 		"the feed of one system":        {func(s set) { s["latest-darwin.json"] = s["latest.json"] }, []string{"latest-darwin.json does not belong"}},
 		"a tar.gz cut short":            {cut(cliX64), []string{cliX64 + ": "}},
@@ -228,14 +235,14 @@ func TestCheck(t *testing.T) {
 		"a disk image cut short":        {cut(dmg), []string{dmg + ": is not a whole .dmg file"}},
 		"a setup cut short":             {cut(setup), []string{setup + ": "}},
 		"an empty file":                 {func(s set) { s[setup] = nil }, []string{setup + ": 0 bytes", "is not a whole .exe file"}},
-		"a web page for a package":      {func(s set) { s["aghub_2.45.0_amd64.deb"] = []byte("<html>") }, []string{"is not a whole .deb file"}},
+		"a web page for a package":      {func(s set) { s["AgentButler_0.1.6_amd64.deb"] = []byte("<html>") }, []string{"is not a whole .deb file"}},
 		"the program of another CPU":    {func(s set) { s[cliX64] = s[cliArm] }, []string{cliX64 + ": agentbutler is " + cli + " for linux/arm64, not"}},
 		"the program of another system": {func(s set) { s[cliArm] = s["agentbutler-aarch64-apple-darwin.tar.gz"] }, []string{"for darwin/arm64, not"}},
 		"an app of another CPU": {func(s set) {
 			a := byName[dmg]
 			a.goarch = "amd64"
 			s[dmg] = pack(t, dmg, set{a.path: program(a, version)})
-		}, []string{dmg + ": aghub.app/Contents/MacOS/aghub is " + app + " for darwin/amd64, not", "aghub_mac_arm.dmg: is not the same file"}},
+		}, []string{dmg + ": AgentButler.app/Contents/MacOS/AgentButler is " + app + " for darwin/amd64, not", "AgentButler_aarch64.dmg: is not the same file"}},
 		"the other program": {func(s set) { s[cliX64] = s["aghub-api-x86_64-unknown-linux-gnu.tar.gz"] }, []string{cliX64 + ": agentbutler is not in it"}},
 		"the other program under its name": {func(s set) {
 			a := byName["aghub-api-x86_64-unknown-linux-gnu.tar.gz"]
@@ -245,29 +252,34 @@ func TestCheck(t *testing.T) {
 			s[cliX64] = pack(t, cliX64, set{"agentbutler": program(byName[cliX64], version), "README": nil})
 		}, []string{cliX64 + ": more than agentbutler is in it"}},
 		"the program of another version": {func(s set) {
-			s[cliX64] = pack(t, cliX64, set{"agentbutler": program(byName[cliX64], "2.44.9")})
-		}, []string{cliX64 + `: agentbutler has no "2.45.0" in it`}},
+			s[cliX64] = pack(t, cliX64, set{"agentbutler": program(byName[cliX64], "0.1.5")})
+		}, []string{cliX64 + `: agentbutler has no "0.1.6" in it`}},
 		"a new file under the old signature": {func(s set) {
 			s[bundle] = pack(t, bundle, set{byName[bundle].path: program(byName[bundle], version), "x": nil})
 		},
 			[]string{bundle + ": the signature of the update does not match"}},
 		"signed by a stranger":      {func(s set) { s[setup+".sig"] = []byte(stranger(s[setup], version)) }, []string{setup + ": the signature of the update does not match", "the signature of windows-x86_64 is not"}},
-		"signed as another version": {func(s set) { s[setup+".sig"] = []byte(sign(s[setup], "2.44.3")) }, []string{setup + ": the update is not signed as version 2.45.0"}},
+		"signed as another version": {func(s set) { s[setup+".sig"] = []byte(sign(s[setup], "0.1.5")) }, []string{setup + ": the update is not signed as version 0.1.6"}},
 		"a feed of another version": {func(s set) {
-			s["latest.json"] = feed(func(f map[string]any, _ map[string]map[string]string) { f["version"] = "2.44.3" })
-		}, []string{`version is "2.44.3"`}},
+			s["latest.json"] = feed(func(f map[string]any, _ map[string]map[string]string) { f["version"] = "0.1.5" })
+		}, []string{`version is "0.1.5"`}},
 		"a feed without a date": {func(s set) {
 			s["latest.json"] = feed(func(f map[string]any, _ map[string]map[string]string) { f["pub_date"] = "today" })
 		}, []string{"latest.json: "}},
 		"a feed that lost a system": {func(s set) {
-			s["latest.json"] = feed(func(_ map[string]any, p map[string]map[string]string) { delete(p, "windows-x86_64-msi") })
-		}, []string{"has no windows-x86_64-msi"}},
+			s["latest.json"] = feed(func(_ map[string]any, p map[string]map[string]string) { delete(p, "windows-x86_64") })
+		}, []string{"has no windows-x86_64"}},
 		"a feed with one too many": {func(s set) {
 			s["latest.json"] = feed(func(_ map[string]any, p map[string]map[string]string) { p["darwin-x86_64"] = p["darwin-aarch64"] })
-		}, []string{"names 10 systems, 9"}},
+		}, []string{"names 3 systems, 2"}},
+		"a file without a checksum": {func(s set) { s["SHA256SUMS"] = []byte(sums.String()[strings.Index(sums.String(), "\n")+1:]) },
+			[]string{"SHA256SUMS: does not have the checksum of "}},
+		"the checksum of another file": {func(s set) {
+			s["SHA256SUMS"] = []byte(strings.Replace(sums.String(), "  "+cliX64, "  x", 1) + strings.Repeat("0", 64) + "  " + cliX64 + "\n")
+		}, []string{"SHA256SUMS: does not have the checksum of " + cliX64}},
 		"a feed that leads elsewhere": {func(s set) {
-			s["latest.json"] = feed(func(_ map[string]any, p map[string]map[string]string) { p["linux-x86_64"]["url"] = good.base + "x" })
-		}, []string{"linux-x86_64 leads to"}},
+			s["latest.json"] = feed(func(_ map[string]any, p map[string]map[string]string) { p["darwin-aarch64"]["url"] = good.base + "x" })
+		}, []string{"darwin-aarch64 leads to"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			changed := set{}

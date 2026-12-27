@@ -29,9 +29,9 @@ func archiveOf(t *testing.T, dir, name string) string {
 
 func TestReplacesTheBundle(t *testing.T) {
 	release := t.TempDir()
-	write(t, filepath.Join(release, "aghub.app/Contents/MacOS/aghub"), "new", 0o755)
-	write(t, filepath.Join(release, "aghub.app/Contents/Info.plist"), "plist", 0o644)
-	if err := os.Symlink("MacOS/aghub", filepath.Join(release, "aghub.app/Contents/link")); err != nil {
+	write(t, filepath.Join(release, "AgentButler.app/Contents/MacOS/AgentButler"), "new", 0o755)
+	write(t, filepath.Join(release, "AgentButler.app/Contents/Info.plist"), "plist", 0o644)
+	if err := os.Symlink("MacOS/AgentButler", filepath.Join(release, "AgentButler.app/Contents/link")); err != nil {
 		t.Fatal(err)
 	}
 	temp := t.TempDir()
@@ -39,17 +39,17 @@ func TestReplacesTheBundle(t *testing.T) {
 	// Under the name the user gave it.
 	folder := t.TempDir()
 	app := filepath.Join(folder, "my 'hub'.app")
-	write(t, filepath.Join(app, "Contents/MacOS/aghub"), "old", 0o755)
+	write(t, filepath.Join(app, "Contents/MacOS/AgentButler"), "old", 0o755)
 	write(t, filepath.Join(app, "Contents/Resources/binaries/aghub-api"), "sidecar", 0o755)
 
-	if err := replace(app, archiveOf(t, release, "aghub.app")); err != nil {
+	if err := replace(app, archiveOf(t, release, "AgentButler.app")); err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(filepath.Join(app, "Contents/link"))
 	if err != nil || string(b) != "new" {
 		t.Errorf("%q %v", b, err)
 	}
-	if info, err := os.Stat(filepath.Join(app, "Contents/MacOS/aghub")); err != nil || info.Mode().Perm() != 0o755 {
+	if info, err := os.Stat(filepath.Join(app, "Contents/MacOS/AgentButler")); err != nil || info.Mode().Perm() != 0o755 {
 		t.Errorf("%v %v", info, err)
 	}
 	if _, err := os.Stat(filepath.Join(app, "Contents/Resources")); !os.IsNotExist(err) {
@@ -59,7 +59,7 @@ func TestReplacesTheBundle(t *testing.T) {
 		t.Errorf("left beside the app: %v", left)
 	}
 	// The process that made the update still runs from it.
-	if old, _ := filepath.Glob(filepath.Join(temp, "aghub-update-*/*/Contents/Resources/binaries/aghub-api")); len(old) != 1 {
+	if old, _ := filepath.Glob(filepath.Join(temp, "agentbutler-update-*/*/Contents/Resources/binaries/aghub-api")); len(old) != 1 {
 		t.Errorf("the replaced bundle: %v", old)
 	}
 	CleanUp()
@@ -71,27 +71,27 @@ func TestReplacesTheBundle(t *testing.T) {
 func TestABrokenArchiveKeepsTheOldBundle(t *testing.T) {
 	outside := t.TempDir()
 	release := t.TempDir()
-	write(t, filepath.Join(release, "aghub.app/real"), "x", 0o644)
-	if err := os.Symlink(outside, filepath.Join(release, "aghub.app/Contents")); err != nil {
+	write(t, filepath.Join(release, "AgentButler.app/real"), "x", 0o644)
+	if err := os.Symlink(outside, filepath.Join(release, "AgentButler.app/Contents")); err != nil {
 		t.Fatal(err)
 	}
 	through := t.TempDir() // the same folder again, now with a file in Contents
-	write(t, filepath.Join(through, "aghub.app/Contents/planted"), "x", 0o644)
+	write(t, filepath.Join(through, "AgentButler.app/Contents/planted"), "x", 0o644)
 	escaping := filepath.Join(t.TempDir(), "update")
-	if out, err := exec.Command("/usr/bin/tar", "-czf", escaping, "-C", release, "aghub.app", "-C", through, "aghub.app/Contents/planted").CombinedOutput(); err != nil {
+	if out, err := exec.Command("/usr/bin/tar", "-czf", escaping, "-C", release, "AgentButler.app", "-C", through, "AgentButler.app/Contents/planted").CombinedOutput(); err != nil {
 		t.Fatalf("%v: %s", err, out)
 	}
-	cut := archiveOf(t, release, "aghub.app")
+	cut := archiveOf(t, release, "AgentButler.app")
 	if err := os.Truncate(cut, 60); err != nil {
 		t.Fatal(err)
 	}
 	for _, archive := range []string{escaping, cut} {
-		app := filepath.Join(t.TempDir(), "aghub.app")
-		write(t, filepath.Join(app, "Contents/MacOS/aghub"), "old", 0o755)
+		app := filepath.Join(t.TempDir(), "AgentButler.app")
+		write(t, filepath.Join(app, "Contents/MacOS/AgentButler"), "old", 0o755)
 		if err := replace(app, archive); err == nil {
 			t.Error("installed")
 		}
-		if b, err := os.ReadFile(filepath.Join(app, "Contents/MacOS/aghub")); err != nil || string(b) != "old" {
+		if b, err := os.ReadFile(filepath.Join(app, "Contents/MacOS/AgentButler")); err != nil || string(b) != "old" {
 			t.Errorf("%q %v", b, err)
 		}
 	}

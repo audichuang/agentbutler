@@ -104,7 +104,7 @@ func (m *Model) frame() {
 			// macOS draws its traffic lights here; elsewhere the system's
 			// window buttons sit at the right end.
 			if !isDarwin {
-				kit.Line("aghub", kit.TextXS, kit.LineXS, kit.Foreground.Alpha(.5)).Style(s.FontWeight(s.Medium), s.LetterSpacing(0.3))
+				kit.Line("AgentButler", kit.TextXS, kit.LineXS, kit.Foreground.Alpha(.5)).Style(s.FontWeight(s.Medium), s.LetterSpacing(0.3))
 			}
 		})
 		ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {

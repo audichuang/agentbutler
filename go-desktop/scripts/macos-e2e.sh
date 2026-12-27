@@ -8,13 +8,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if pgrep -x aghub-go-e2e >/dev/null; then
-	echo "an aghub-go-e2e is already running: quit it first" >&2
+if pgrep -x agentbutler-go-e2e >/dev/null; then
+	echo "an agentbutler-go-e2e is already running: quit it first" >&2
 	exit 2
 fi
 # cfprefsd ignores the throwaway home: the panels write their last folder into
 # the real one. Removed afterwards, unless it was there before.
-prefs="$HOME/Library/Preferences/com.akrc.aghub.go-e2e.plist"
+prefs="$HOME/Library/Preferences/com.audichuang.agentbutler.go-e2e.plist"
 had_prefs=
 [ -e "$prefs" ] && had_prefs=1
 
@@ -35,7 +35,7 @@ cleanup() {
 	"$lsregister" -u "$app" || true
 	rm -rf "$out/bundle" "$out/homes"
 	if [ -z "$had_prefs" ] && [ -e "$prefs" ]; then
-		defaults delete com.akrc.aghub.go-e2e 2>/dev/null || true
+		defaults delete com.audichuang.agentbutler.go-e2e 2>/dev/null || true
 		rm -f "$prefs"
 	fi
 	left=$("$lsregister" -dump | grep -c "$out/bundle" || true)

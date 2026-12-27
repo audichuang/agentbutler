@@ -1,7 +1,7 @@
 # The updater on a company PC: a firewall stops what does not take the proxy, which is
 # only in the Windows settings, by its address or by a script (PAC), and wants the
-# logged-in user (NTLM, Negotiate). It finds, downloads and verifies the
-# published release. ../go/ci/blockproxy checks the sign-in with Windows itself.
+# logged-in user (NTLM, Negotiate). It downloads and verifies
+# a published archive of the CLI. ../go/ci/blockproxy checks the sign-in with Windows itself.
 if (-not $env:GITHUB_ACTIONS) { throw 'for a throwaway runner only' }
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path

@@ -1,10 +1,10 @@
 {
-	"identifier": "com.akrc.aghub",
+	"identifier": "com.audichuang.agentbutler",
 	"plugins": {
 		"updater": {
-			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM2MzM0RUMwNzRDNkQ4RkIKUldUNzJNWjB3RTR6eHJXdTlCMkJ0WW8vVGtyQ0N1MmdpLzhUWHc2WnRvRWRMMG1LRDVOczhvcjMK",
+			"pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEE1Njc3QzRGQjRCMkRBRTMKUldUajJySzBUM3hucGFkcW5HQ3VUSDMyaXVuZlBrUjBKcWRNMnFmRWJGUEFLbjdWQW9DYms0L1cK",
 			"endpoints": [
-				"https://github.com/audichuang/aghub/releases/latest/download/latest.json"
+				"https://github.com/audichuang/agentbutler/releases/latest/download/latest.json"
 			]
 		}
 	}

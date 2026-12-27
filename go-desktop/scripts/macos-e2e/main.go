@@ -29,7 +29,7 @@ var (
 
 const (
 	// The bundle of scripts/macos-e2e/mygo.json, apart from every other build.
-	process = "aghub-go-e2e"
+	process = "agentbutler-go-e2e"
 )
 
 type failure string
@@ -326,9 +326,9 @@ func (t *T) kill() {
 
 // closeWelcome shuts the first run's dialog, which covers everything.
 func (t *T) closeWelcome() {
-	t.wait("Welcome to Aghub")
+	t.wait("Welcome to AgentButler")
 	t.press("Button", "Close")
-	t.gone("Welcome to Aghub")
+	t.gone("Welcome to AgentButler")
 }
 
 // page shows a page of the sidebar.

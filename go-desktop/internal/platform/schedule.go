@@ -2,7 +2,7 @@ package platform
 
 // The scheduled skill check, registered with the system under the very names,
 // arguments and time of the Tauri build (src-tauri/src/commands/skill_check.rs),
-// so an update from that build keeps one schedule. The job runs agentbutler, never
+// so a machine with both apps has one schedule. The job runs agentbutler, never
 // this app, and only ever checks.
 
 import (

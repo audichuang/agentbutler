@@ -293,7 +293,7 @@ func (v *view) export(pending *ui.Signal[bool]) {
 		if err != nil {
 			return err
 		}
-		if path, err = v.h.SavePath("aghub-logs-" + now.UTC().Format("2006-01-02") + ".zip"); err != nil || path == "" {
+		if path, err = v.h.SavePath("agentbutler-logs-" + now.UTC().Format("2006-01-02") + ".zip"); err != nil || path == "" {
 			return err
 		}
 		return exportLogs(dir, path, version, now)

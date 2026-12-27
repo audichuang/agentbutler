@@ -1,9 +1,8 @@
 name: Go desktop upgrade
 
-# The installed Tauri app updates itself to the Go build of go-desktop/, that one
-# to the next, and back, on both systems: go-desktop/FINDINGS.md. The
-# old app is built once and cached, with a key and an update server of its own;
-# no secret and no release is touched.
+# The installed app updates itself to the next version, both of this commit, on
+# both systems: go-desktop/FINDINGS.md. They trust a key made here and ask a server
+# on the runner; no secret and no release is touched.
 
 on:
     push:
@@ -17,26 +16,16 @@ on:
             - "go-desktop/internal/platform/platform.go"
             - "go-desktop/internal/platform/login_*.go"
             - "go-desktop/internal/platform/cli_path*.go"
-            - "go-desktop/internal/store/webview*.go"
+            - "go-desktop/internal/store/store.go"
             - "go-desktop/go.mod"
             - "go-desktop/shipped/**"
-            - "go/ci/rust.pin"
-            - "go/ci/rust-repo.sh"
     pull_request:
         branches: ["main"]
         paths: *paths
     workflow_dispatch:
-    # go-release.yml, with the files of its own run: they are the second version
-    # then, signed again with the key the old app of this test trusts.
-    workflow_call:
-        inputs:
-            version:
-                required: true
-                type: string
 
 concurrency:
-    # Not github.workflow, which is the caller's name in a call: it would cancel it.
-    group: go-desktop-upgrade-${{ inputs.version }}-${{ github.ref }}
+    group: go-desktop-upgrade-${{ github.ref }}
     cancel-in-progress: true
 
 permissions:
@@ -46,17 +35,14 @@ jobs:
     upgrade:
         name: ${{ matrix.os }}
         runs-on: ${{ matrix.os }}
-        timeout-minutes: 90
+        timeout-minutes: 40
         strategy:
             fail-fast: false
             matrix:
                 os: [macos-latest, windows-latest]
         env:
-            CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-            CARGO_TERM_COLOR: always
-            MACOSX_DEPLOYMENT_TARGET: "10.13"
-            # Both newer than the old app's 2.44.3.
-            FIRST: ${{ inputs.version && '2.44.4' || '2.45.0' }}
+            FIRST: 0.1.6
+            NEXT: 0.1.7
         defaults:
             run:
                 shell: bash
@@ -73,69 +59,39 @@ jobs:
                       go-desktop/go.sum
                       go/go.sum
 
-            - name: The versions to test
-              env:
-                  VERSION: ${{ inputs.version || '2.45.1' }}
-              run: echo "NEXT=${VERSION#v}" >> "$GITHUB_ENV"
-
             - name: Tests of this system
-              if: "!inputs.version"
               working-directory: go-desktop
               run: go test ./internal/updater ./internal/platform ./internal/store
 
             - name: Updater behind a proxy that wants a sign-in
-              if: runner.os == 'Windows' && !inputs.version
+              if: runner.os == 'Windows'
               working-directory: go-desktop
               shell: pwsh
               run: ./ci/upgrade/proxy.ps1
 
-            - name: The old app of an earlier run
-              id: old
-              uses: actions/cache/restore@v6
-              with:
-                  path: old
-                  key: old-app-${{ matrix.os }}-${{ hashFiles('go/ci/rust.pin', 'go-desktop/ci/upgrade/build-old.sh', 'go-desktop/ci/upgrade/inject.mjs', 'go-desktop/ci/upgrade/driver.js') }}
-            - uses: dtolnay/rust-toolchain@stable
-              if: steps.old.outputs.cache-hit != 'true'
-            - name: Build the old app
-              if: steps.old.outputs.cache-hit != 'true'
-              run: go-desktop/ci/upgrade/build-old.sh old
-            # Before the test, so that a red run keeps it too.
-            - uses: actions/cache/save@v6
-              if: steps.old.outputs.cache-hit != 'true'
-              with:
-                  path: old
-                  key: ${{ steps.old.outputs.cache-primary-key }}
-
-            - uses: actions/download-artifact@v8
-              if: inputs.version
-              with:
-                  name: release-assets
-                  path: go-desktop/releases/${{ env.NEXT }}
-            - name: Two releases of the Go app
+            - name: Two releases
               working-directory: go-desktop
               run: |
-                  TAURI_SIGNING_PRIVATE_KEY=$(cat ../old/test.key)
+                  bunx @tauri-apps/cli@2.12.4 signer generate --ci -w "$RUNNER_TEMP/test.key" >/dev/null
+                  TAURI_SIGNING_PRIVATE_KEY=$(cat "$RUNNER_TEMP/test.key")
                   export TAURI_SIGNING_PRIVATE_KEY
-                  release() { MACOSX_DEPLOYMENT_TARGET='' go run ./ci/release -version "$1" -out "releases/$1" -url "http://127.0.0.1:8421/$1" "${@:2}"; }
-                  release "$FIRST" -config ../old/config.json
-                  if [ -d "releases/$NEXT" ]; then
-                      release "$NEXT" -finish
-                      cp "releases/$NEXT/latest.json" "releases/$NEXT/latest-$(go env GOOS).json"
-                  else
-                      release "$NEXT" -config ../old/config.json
-                  fi
-                  ls -l releases/* ../old
+                  printf '{"plugins":{"updater":{"pubkey":"%s","endpoints":["http://127.0.0.1:8421/latest.json"]}}}' \
+                      "$(tr -d '\r\n' <"$RUNNER_TEMP/test.key.pub")" >"$RUNNER_TEMP/config.json"
+                  for version in "$FIRST" "$NEXT"; do
+                      go run ./ci/release -version "$version" -out "releases/$version" \
+                          -url "http://127.0.0.1:8421/$version" -config "$RUNNER_TEMP/config.json"
+                  done
+                  ls -l releases/*
 
             - name: Upgrade
               if: runner.os == 'macOS'
               working-directory: go-desktop
-              run: ci/upgrade/mac.sh ../old releases out
+              run: ci/upgrade/mac.sh releases out
             - name: Upgrade
               if: runner.os == 'Windows'
               working-directory: go-desktop
               shell: pwsh
-              run: ./ci/upgrade/windows.ps1 -Old ../old -Releases releases -Out out
+              run: ./ci/upgrade/windows.ps1 -Releases releases -Out out
 
             - uses: actions/upload-artifact@v7
               if: always()

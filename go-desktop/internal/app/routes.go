@@ -72,7 +72,7 @@ func (m *Model) pageName(path string) string {
 	case logic.IsSidebarHrefActive(path, page.ProjectRoute):
 		return m.t.T("projects")
 	}
-	return "aghub"
+	return "AgentButler"
 }
 
 // toDefaultPage goes to the first page of the sidebar, once it is read.

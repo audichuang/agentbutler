@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# smoke.sh <assets> <version> [cli]: the files of a release that this system runs,
-# started from the release's own archives; with "cli", of a release of the CLI alone. For a throwaway runner: on Linux it installs
-# the packages. What updates an installed app is in go-desktop-upgrade.yml.
+# smoke.sh <assets> <version>: the files of a release that this system runs,
+# started from the release's own archives. For a throwaway runner: on Linux it
+# installs the packages. What updates an installed app is in go-desktop-upgrade.yml.
 set -euo pipefail
 [ -n "${GITHUB_ACTIONS:-}" ] || { echo "for a throwaway runner only" >&2; exit 2; }
 assets=$(cd "$1" && pwd) version=${2#v}
@@ -37,9 +37,7 @@ until_ok() { # <seconds> <command...>
 	done
 }
 
-programs='agentbutler aghub-api'
-[ "${3:-}" != cli ] || programs=agentbutler
-for name in $programs; do
+for name in agentbutler aghub-api; do
 	if [ $pack = zip ]; then
 		"$SYSTEMROOT/System32/tar.exe" -xf "$assets/$name-$triple.zip"
 	else
@@ -48,7 +46,6 @@ for name in $programs; do
 	says "$name $version" "./$name$ext" --version
 done
 "./agentbutler$ext" --help >/dev/null
-[ "${3:-}" != cli ] || exit 0
 
 "./aghub-api$ext" --port 0 >api.log 2>&1 &
 api=$!
@@ -61,16 +58,16 @@ echo "ok   aghub-api answers"
 
 if [ "$RUNNER_OS" = macOS ]; then
 	mkdir disk
-	hdiutil attach -quiet -nobrowse -readonly -mountpoint disk "$assets/aghub_mac_arm.dmg"
-	codesign --verify --deep --strict disk/aghub.app
-	says "$version" /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' disk/aghub.app/Contents/Info.plist
+	hdiutil attach -quiet -nobrowse -readonly -mountpoint disk "$assets/AgentButler_aarch64.dmg"
+	codesign --verify --deep --strict disk/AgentButler.app
+	says "$version" /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' disk/AgentButler.app/Contents/Info.plist
 	hdiutil detach -quiet -force "$work/disk"
 fi
 
 [ "$RUNNER_OS-$RUNNER_ARCH" = Linux-X64 ] || exit 0
 
 # starts <what> <command...>: its window comes up, on a screen of its own.
-window() { xwininfo -root -tree | grep -E '"aghub".* [0-9]{3,}x[0-9]{3,}\+'; }
+window() { xwininfo -root -tree | grep -E '"AgentButler".* [0-9]{3,}x[0-9]{3,}\+'; }
 starts() {
 	local what=$1
 	shift
@@ -84,19 +81,9 @@ starts() {
 		exit $code' _ "$@" || { cat app.log; echo "$what did not start" >&2; exit 1; }
 	echo "ok   $what starts"
 }
-# The way of a 2.44.3: its updater runs dpkg -i on what it fetched.
-curl -fsSL -o old.deb https://github.com/audichuang/aghub/releases/download/v2.44.3/aghub_2.44.3_amd64.deb
-"$apt" ./old.deb xvfb x11-utils dbus-x11 >apt.log 2>&1 || { tail -20 apt.log; exit 1; }
-says 2.44.3 dpkg-query -W -f '${Version}' aghub
-if sudo dpkg -i "$assets/aghub_${version}_amd64.deb" >dpkg.log 2>&1; then
-	echo "ok   dpkg takes it over the old one"
-else
-	# Where GTK 4 is missing it refuses and leaves the old one as it was.
-	grep -q 'pre-depend' dpkg.log || { cat dpkg.log; exit 1; }
-	says 2.44.3 dpkg-query -W -f '${Version}' aghub
-	"$apt" "$assets/aghub_${version}_amd64.deb" >apt.log 2>&1 || { tail -20 apt.log; exit 1; }
-fi
-says "$version" dpkg-query -W -f '${Version}' aghub
-starts "the .deb" /usr/bin/aghub
-install -m 755 "$assets/aghub-linux.AppImage" aghub.AppImage
-starts "the AppImage" ./aghub.AppImage
+"$apt" "$assets/AgentButler_${version}_amd64.deb" xvfb x11-utils dbus-x11 >apt.log 2>&1 || { tail -20 apt.log; exit 1; }
+# A prerelease is 0.2.0~rc.1 to Debian.
+says "$(sed 's/-/~/' <<<"$version")" dpkg-query -W -f '${Version}' agentbutler
+starts "the .deb" /usr/bin/agentbutler-desktop
+install -m 755 "$assets/AgentButler_${version}_amd64.AppImage" app.AppImage
+starts "the AppImage" ./app.AppImage

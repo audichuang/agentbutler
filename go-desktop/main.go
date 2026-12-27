@@ -1,4 +1,4 @@
-// Command go-desktop is the native window of aghub, a prototype over MyGo.
+// Command go-desktop is the native window of AgentButler, over MyGo.
 package main
 
 import (
@@ -107,7 +107,7 @@ func main() {
 		var model *app.Model
 		var content func()
 		opts := mygo.WindowOptions{
-			Title: "aghub",
+			Title: "AgentButler",
 			Width: 1200, Height: 800,
 			MinWidth: 1024, MinHeight: 600,
 			// As Tauri sizes it: without this Windows' borders come out of

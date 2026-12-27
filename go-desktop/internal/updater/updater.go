@@ -1,6 +1,6 @@
-// Package updater updates the app in place from the feed the Tauri build reads:
-// the same latest.json, signatures and artifacts, so one release serves both.
-// MyGo's own updater has a manifest and a signature format of its own.
+// Package updater updates the app in place from the latest.json, signatures and
+// artifacts of its releases, in the formats of Tauri's updater, whose tool signs
+// them (ci/release). MyGo's own updater is not used.
 package updater
 
 import (
@@ -20,8 +20,7 @@ import (
 	"golang.org/x/crypto/blake2b"
 )
 
-// Set by ci/release from plugins.updater of the Tauri configuration, the only
-// place that names them. A build without them does not update itself.
+// Set by ci/release from shipped/updater.json, the only place that names them. A build without them does not update itself.
 var publicKey, endpoint string
 
 // Enabled reports that this build can update itself.
@@ -88,7 +87,7 @@ func check(ctx context.Context, endpoint, current string, keys []string) (*Updat
 // percent is -1 while the size is unknown. On Windows the app must quit
 // afterwards: the installer started here waits for that and starts the new one.
 func (u *Update) Install(ctx context.Context, progress func(percent int)) error {
-	dir, err := os.MkdirTemp("", "aghub-"+u.Version+"-updater-")
+	dir, err := os.MkdirTemp("", "agentbutler-"+u.Version+"-updater-")
 	if err != nil {
 		return err
 	}
@@ -106,7 +105,7 @@ func (u *Update) Install(ctx context.Context, progress func(percent int)) error 
 // ever in memory.
 func (u *Update) download(ctx context.Context, dir, publicKey string, progress func(int)) (string, error) {
 	// Windows runs it, and shows this name while it does.
-	path := filepath.Join(dir, "aghub-"+u.Version+"-installer.exe")
+	path := filepath.Join(dir, "agentbutler-"+u.Version+"-installer.exe")
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
 	if err != nil {
 		return "", err

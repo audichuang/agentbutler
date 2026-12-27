@@ -1,4 +1,4 @@
-# Starts aghub.exe against the stub API on a Windows runner's desktop, captures
+# Starts agentbutler-desktop.exe against the stub API on a Windows runner's desktop, captures
 # the screen, types into the search field and works the window buttons, the tray,
 # the aghub:// scheme and start at login. It writes to the user's registry, so it
 # is for a throwaway runner. Images and logs go to -Out; the exit code is 1 when
@@ -76,11 +76,11 @@ function HanDifference([string]$a, [string]$b) {
 # The windows the script reads show the stub's data, not the runner's.
 $stubApi = '-api', 'http://127.0.0.1:8899/api/v1'
 # Where the app keeps the window's size and position.
-$stateFile = Join-Path $env:APPDATA 'aghub-go-dev\window-state.json'
-$logFile = Join-Path $env:APPDATA 'aghub-go-dev\logs\aghub.log'
+$stateFile = Join-Path $env:APPDATA 'agentbutler-go-dev\window-state.json'
+$logFile = Join-Path $env:APPDATA 'agentbutler-go-dev\logs\agentbutler.log'
 
 # A first run opens the welcome dialog, which covers the pages checked here.
-$store = Join-Path $env:APPDATA 'com.akrc.aghub\store.json'
+$store = Join-Path $env:APPDATA 'com.audichuang.agentbutler\store.json'
 function SeedStore([string]$more) {
     New-Item -ItemType Directory -Force (Split-Path $store) | Out-Null
     Set-Content $store "{`"version`":7,`"onboardingProgress`":{`"hasSeenWelcome`":true}$more}"
@@ -125,7 +125,7 @@ function TaskbarNames {
         ForEach-Object { $_.Current.Name } | Where-Object { $_ }
 }
 # Windows names a window's button after its title and the number of windows.
-function TaskbarButton { TaskbarNames | Where-Object { $_ -match '^aghub\b.*window' } }
+function TaskbarButton { TaskbarNames | Where-Object { $_ -match '^agentbutler\b.*window' } }
 # A second start hands over to the first one and exits.
 function StartAgain([string]$what) {
     $second = Start-Process $exe -PassThru
@@ -198,7 +198,7 @@ function TrayAndLinks {
         # The log says only what kind of link came, not what it names.
         $got = Until { Select-String -Quiet -SimpleMatch 'deep link: skill-market-install' (Join-Path $Out 'tray.stderr.log') }
         Check $got 'the link reaches the running app'
-        $got = Select-String -Quiet 'INFO \[aghub\] deep link: skill-market-install' $logFile
+        $got = Select-String -Quiet 'INFO \[agentbutler\] deep link: skill-market-install' $logFile
         Check $got "the link is in $logFile"
 
         # A link the app cannot use is answered by a toast.
@@ -227,11 +227,11 @@ function TrayAndLinks {
     finally { StopApp @{ p = $p; run = 'tray' } }
 
     # A link with the app not running: the shell starts the registered command.
-    Check (-not (Get-Process aghub -ErrorAction SilentlyContinue)) 'no aghub is running before the cold start'
+    Check (-not (Get-Process agentbutler-desktop -ErrorAction SilentlyContinue)) 'no app is running before the cold start'
     $linksBefore = LinkLines
     Start-Process 'aghub://import?type=skill&source=owner/repo&name=cold-skill'
-    $null = Until { Get-Process aghub -ErrorAction SilentlyContinue }
-    $p = Get-Process aghub -ErrorAction SilentlyContinue | Select-Object -First 1
+    $null = Until { Get-Process agentbutler-desktop -ErrorAction SilentlyContinue }
+    $p = Get-Process agentbutler-desktop -ErrorAction SilentlyContinue | Select-Object -First 1
     Check ($null -ne $p) 'a link starts the app'
     if (-not $p) { return }
     $null = $p.Handle
@@ -273,7 +273,7 @@ function StartAtLogin {
     $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
     $on = Start-Process $exe -ArgumentList '-autostart', 'on' -PassThru -Wait
     Check ($on.ExitCode -eq 0) "-autostart on exit code $($on.ExitCode)"
-    $command = (Get-Item $runKey).GetValue('aghub-go-dev')
+    $command = (Get-Item $runKey).GetValue('agentbutler-go-dev')
     Check ($command -eq "`"$exe`" --minimized") "Run entry: $command"
     $p = Launch 'login' @('--minimized')
     try {
@@ -288,7 +288,7 @@ function StartAtLogin {
     }
     finally { StopApp @{ p = $p; run = 'login' } }
     $off = Start-Process $exe -ArgumentList '-autostart', 'off' -PassThru -Wait
-    Check ($off.ExitCode -eq 0 -and $null -eq (Get-Item $runKey).GetValue('aghub-go-dev')) '-autostart off removes the Run entry'
+    Check ($off.ExitCode -eq 0 -and $null -eq (Get-Item $runKey).GetValue('agentbutler-go-dev')) '-autostart off removes the Run entry'
 }
 
 # The Tauri build's preferences file, with the system in light mode.
@@ -329,7 +329,7 @@ function EmbeddedServer {
     finally { StopApp @{ p = $p; run = 'embedded' } }
 }
 
-function Run([string]$run, [string[]]$arguments, [string]$close, [int]$dpi, [switch]$type, [switch]$maximize, [string]$name = 'aghub.exe') {
+function Run([string]$run, [string[]]$arguments, [string]$close, [int]$dpi, [switch]$type, [switch]$maximize, [string]$name = 'agentbutler-desktop.exe') {
     # Every picture starts from the default size and position.
     Remove-Item $stateFile -ErrorAction SilentlyContinue
     $start = @{
@@ -420,7 +420,7 @@ try {
     # No -lang: what the system's languages give.
     Run '100-default-lang' @() 'WM_CLOSE' 96 -type
     # The same exe built without platform.TagChinese: the comparison must see it.
-    Run '100-untagged' @() 'WM_CLOSE' 96 -type -name 'aghub-untagged.exe'
+    Run '100-untagged' @() 'WM_CLOSE' 96 -type -name 'agentbutler-desktop-untagged.exe'
     $off = HanDifference '100-default-lang' '100-light'
     Check ($off -eq 0) "untagged Chinese in the exe is drawn as in a zh-Hant window: $off pixels off"
     $off = HanDifference '100-untagged' '100-light'
@@ -445,7 +445,7 @@ try {
 }
 finally {
     Remove-Item 'HKCU:\Software\Classes\aghub' -Recurse -ErrorAction SilentlyContinue
-    Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'aghub-go-dev', 'aghub' -ErrorAction SilentlyContinue
+    Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'agentbutler-go-dev' -ErrorAction SilentlyContinue
     [void](SetScale 100)
     Stop-Process -Id $stub.Id -Force
 }

@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 )
 
-// CleanUp removes the installers of earlier updates, the Tauri build's among
-// them: neither can delete one that is running.
+// CleanUp removes the installers of earlier updates: the app cannot delete one
+// that is running.
 func CleanUp() {
-	dirs, _ := filepath.Glob(filepath.Join(os.TempDir(), "aghub-*-updater-*"))
+	dirs, _ := filepath.Glob(filepath.Join(os.TempDir(), "agentbutler-*-updater-*"))
 	for _, dir := range dirs {
 		_ = os.RemoveAll(dir) // the one that has just started this app is gone next time
 	}
