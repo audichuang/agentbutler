@@ -9,27 +9,27 @@ artifact `go-desktop-windows`（留 14 天）：`smoke.txt`（逐項 ok／FAIL�
 
 ## 真的 exe 上驗過（`windows-smoke.ps1`）
 
-| 項目       | 看到的                                                                                             |
-| ---------- | -------------------------------------------------------------------------------------------------- |
-| 關閉       | 自繪關閉鈕與 `WM_CLOSE`：視窗隱藏、程序仍在                                                        |
-| 最小化     | 自繪鈕與 `SC_MINIMIZE`：視窗隱藏；UI Automation 讀工作列，`aghub - 1 running window` 消失          |
-| 第二個實例 | 結束碼 0，原視窗回來且在最前面                                                                     |
-| `aghub://` | 寫在 `HKCU\Software\Classes`；開連結送到執行中的 app；沒在跑時由 shell 啟動，連結寫進記錄檔        |
-| 無效連結   | 開回視窗並跳 toast                                                                                 |
-| 開機啟動   | `-autostart on/off` 改 Run 值；Tauri 版的 `aghub` 項目移除（別處安裝的保留、工作管理員關掉的不開） |
-| 啟動參數   | `--minimized` 啟動時只在系統匣                                                                     |
-| 視窗還原   | 最小化進系統匣後退出，下次回到同一位置大小；最大化經系統匣與重啟都保持                             |
-| 系統匣退出 | 程序結束、結束碼 0                                                                                 |
-| 主題與語言 | 沿用 Tauri 版 `store.json` 的深色與繁中                                                            |
-| 畫面       | 100% 頁面 1200x800；150% 首次開窗 1805x999，在 1920x1008 工作區內；搜尋框打 `doc`、`技能` 有過濾   |
-| 中文字型   | 不帶 `-lang` 與 `-lang zh-Hant` 的搜尋框打 `直骨，。`，截圖 0 像素差                               |
+| 項目       | 看到的                                                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| 關閉       | 自繪關閉鈕與 `WM_CLOSE`：視窗隱藏、程序仍在                                                      |
+| 最小化     | 自繪鈕與 `SC_MINIMIZE`：視窗隱藏；UI Automation 讀工作列，`AgentButler - 1 running window` 消失  |
+| 第二個實例 | 結束碼 0，原視窗回來且在最前面                                                                   |
+| `aghub://` | 寫在 `HKCU\Software\Classes`；開連結送到執行中的 app；沒在跑時由 shell 啟動，連結寫進記錄檔      |
+| 無效連結   | 開回視窗並跳 toast                                                                               |
+| 開機啟動   | `-autostart on/off` 改 Run 值                                                                    |
+| 啟動參數   | `--minimized` 啟動時只在系統匣                                                                   |
+| 視窗還原   | 最小化進系統匣後退出，下次回到同一位置大小；最大化經系統匣與重啟都保持                           |
+| 系統匣退出 | 程序結束、結束碼 0                                                                               |
+| 主題與語言 | `store.json` 裡的深色與繁中                                                                      |
+| 畫面       | 100% 頁面 1200x800；150% 首次開窗 1805x999，在 1920x1008 工作區內；搜尋框打 `doc`、`技能` 有過濾 |
+| 中文字型   | 不帶 `-lang` 與 `-lang zh-Hant` 的搜尋框打 `直骨，。`，截圖 0 像素差                             |
 
 視窗約 0.2 秒出現，工作集約 60-90 MB（每輪 runner 略有不同）。
 
 ## 字型
 
 - 沒指定語言的中文，不處理時是日文字型（`ja-JP`，Yu Gothic UI）；經 `platform.TagChinese` 後畫得和 `zh-Hant` 一樣。
-- workflow 另編一個拿掉 `TagChinese` 的 `aghub-untagged.exe`，同一張截圖差 308 像素，證明真 exe 的字型檢查會失敗。
+- workflow 另編一個拿掉 `TagChinese` 的 `agentbutler-desktop-untagged.exe`，同一張截圖差 308 像素，證明真 exe 的字型檢查會失敗。
 - `zh-Hant` 是 Microsoft JhengHei、`zh-Hans` 是 Microsoft YaHei（逐字比對 0 像素差）。這項與 `TagChinese` 後等於
   `zh-Hant` 都由 `ci/probe` 檢查，不符 CI 就失敗。
 
@@ -50,5 +50,4 @@ artifact `go-desktop-windows`（留 14 天）：`smoke.txt`（逐項 ok／FAIL�
 - 繁中系統（沒有語言包）：系統匣選單只看過英文，介面語言只用 `-lang` 與存下的語言驗過。
 - 真 GPU 的繪製與幀率、HiDPI 實機、多螢幕不同縮放（150% 是用未公開的系統參數切虛擬螢幕）。
 - Windows 11 客戶端外觀（圓角、貼齊版面配置）、拖曳標題列、Win+D、登出與關機、螢幕閱讀器。
-- 從真的 Tauri 安裝版原地升級（開機啟動項目是腳本自己寫的），以及以系統管理員身分寫進 HKLM 的項目（沒處理）。
 - 真的視窗接內建伺服器做寫入操作（寫入流程只在無頭的 `internal/e2e` 驗）。

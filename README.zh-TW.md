@@ -7,9 +7,19 @@
 ## 目前狀態
 
 - CLI（指令名稱 `agentbutler`）：0.1.4。
-- 桌面版：還沒發布。要桌面版請用 [aghub 2.x](https://github.com/audichuang/aghub/releases)。
+- 桌面版（AgentButler）：0.1.6 起提供，版本和 CLI 相同。
 
-## 下載與執行
+## 桌面版
+
+0.1.6 起提供。下面的連結永遠是最新版，其他檔案在 [release 頁](https://github.com/audichuang/agentbutler/releases)。
+
+- macOS 13 以上、Apple 晶片：[AgentButler_aarch64.dmg](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_aarch64.dmg)
+- Windows（x64）：[AgentButler_x64-setup.exe](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_x64-setup.exe)。只裝給目前的使用者、不需要系統管理員，並附上 `agentbutler` 指令。
+- Linux（x64），要有 GTK 4.14 以上（例如 Ubuntu 24.04）：release 頁的 `.deb`、`.rpm` 或 `.AppImage`。套件裝好後用 `agentbutler-desktop` 啟動。
+
+macOS 與 Windows 版在「設定 → 應用程式」自己更新；Linux 版與 Windows 免安裝 zip 要自己下載新版。
+
+## 命令列
 
 除了 Homebrew，下面的指令固定下載 0.1.4。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
 需要系統的 `git`（連不到時會改用網頁下載 ZIP）。
@@ -65,6 +75,8 @@ mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 想打 `agb` 就自己做一個。Windows（cmd 與 PowerShell 都能用，不需要 profile），照上面步驟裝完後在同一個視窗執行：`Set-Content -Encoding ascii "$dir\agb.cmd" '@"%~dp0agentbutler.exe" %*'`。macOS／Linux：`ln -s agentbutler ~/.local/bin/agb`，此時 `--help` 的用法行會顯示 `agb`。
 
 ## 和 aghub 2.x 並存
+
+桌面版有自己的名稱、安裝位置與設定，aghub 的桌面版可以留著。兩者都會開 `aghub://` 連結：Windows 與 Linux 由最後啟動的那個接，macOS 由系統決定。
 
 指令是 `agentbutler`，和 aghub 2.x 的 `aghub-cli` 不同名，兩個可以同時安裝，用哪一個操作的都是同一份資料，不需要搬：`~/.aghub`、各 agent 的設定與技能目錄、lock 檔、app data 目錄 `aghub`、系統 keyring 項目。寫著 `aghub-cli` 的指令稿照舊跑 2.x（macOS／Linux 用 `brew install audichuang/tap/aghub-cli`，或從 [audichuang/aghub 的 releases](https://github.com/audichuang/aghub/releases) 下載）。`agentbutler` 跟 2.x 行為不同的地方見 [go/README.md](go/README.md)。2.x 改 agent 清單時會丟掉 `"hints": false` 設定。
 
