@@ -136,20 +136,19 @@ func upToDate(local, remote string) bool {
 	return ok1 && ok2 && cmp.Or(cmp.Compare(r[0], l[0]), cmp.Compare(r[1], l[1]), cmp.Compare(r[2], l[2])) >= 0
 }
 
-const defaultGitURL = "https://github.com/audichuang/aghub.git"
-
 // releases is where the archives of aghub-api are, for the tests to move.
-var releases = "https://github.com/audichuang/aghub/releases/download"
+var releases = "https://github.com/audichuang/agentbutler/releases/download"
 
 // triples names the release's archive of aghub-api for a platform. go/ci/pack.sh
-// makes them; the releases of the Rust build have the one of linux/amd64 only.
+// makes them.
 var triples = map[string]string{
-	"darwin/arm64": "aarch64-apple-darwin", "linux/amd64": "x86_64-unknown-linux-gnu", "linux/arm64": "aarch64-unknown-linux-gnu",
+	"darwin/arm64": "aarch64-apple-darwin", "darwin/amd64": "x86_64-apple-darwin",
+	"linux/amd64": "x86_64-unknown-linux-gnu", "linux/arm64": "aarch64-unknown-linux-gnu",
 }
 
 // install puts this app's version of aghub-api on the machine: the binary at
-// hand where it runs there, else the release's, else, as for an Intel Mac, a
-// build of the Rust one with cargo.
+// hand where it runs there, else the release's, else, where
+// $AGHUB_REMOTE_INSTALL_GIT_URL names a Rust repository, a build with cargo.
 // What is there stays until the new one has run.
 func (m *Manager) install(ctx context.Context, c Connection, platform string) *Error {
 	binary := cmp.Or(m.o.Binary, strings.TrimSpace(os.Getenv("AGHUB_REMOTE_API_BINARY")))
@@ -174,6 +173,11 @@ else echo 'curl or wget not found' >&2; exit 127; fi
 tar -xzf "$tmp/archive" -C "$tmp" aghub-api`, `cp -- "$tmp/aghub-api" "$stage"`), nil)
 		return e
 	}
+	url := strings.TrimSpace(os.Getenv("AGHUB_REMOTE_INSTALL_GIT_URL"))
+	if url == "" {
+		return failed("deployFailed", fmt.Sprintf("there is no ready-made aghub-api for this machine (%s). Install one of version %s on it by hand, "+
+			"and give its path in the connection if it is not on PATH.", cmp.Or(platform, "unknown system"), m.o.Version))
+	}
 	// cargo writes to its own folder only, where the look afterwards would not
 	// find it.
 	if c.RemoteAghubPath != "" {
@@ -181,7 +185,7 @@ tar -xzf "$tmp/archive" -C "$tmp" aghub-api`, `cp -- "$tmp/aghub-api" "$stage"`)
 			"and cargo install only writes to ~/.cargo/bin/aghub-api. Clear the custom path, or install aghub-api at '%[1]s' on the VM manually.", c.RemoteAghubPath))
 	}
 	slog.Info("remote: building aghub-api with cargo", "connection", c.ID, "version", m.o.Version)
-	_, e := c.run(ctx, "remote install", cargoInstall(m.o.Version), nil)
+	_, e := c.run(ctx, "remote install", cargoInstall(url, m.o.Version), nil)
 	return e
 }
 
@@ -206,10 +210,9 @@ stage=`
 // cargoInstall builds on the machine. The checkout has no tags to take a version
 // from, and one without a version is never compatible: it is stamped with the
 // tag's, or with this app's when a branch is built.
-func cargoInstall(version string) string {
+func cargoInstall(url, version string) string {
 	env := func(name string) string { return strings.TrimSpace(os.Getenv("AGHUB_REMOTE_INSTALL_GIT_" + name)) }
-	url, branch := cmp.Or(env("URL"), defaultGitURL), env("BRANCH")
-	tag := cmp.Or(env("TAG"), "v"+version)
+	branch, tag := env("BRANCH"), cmp.Or(env("TAG"), "v"+version)
 	ref := "--branch=" + quote(branch)
 	if branch == "" {
 		ref, version = "--tag="+quote(tag), strings.TrimPrefix(tag, "v")

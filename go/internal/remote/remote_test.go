@@ -265,6 +265,7 @@ func TestVersions(t *testing.T) {
 		{"1.1.9", "1.1.1", true, false},
 		{"1.1.1", "1.2.0", false, true},
 		{"1.1.1", "2.0.0", false, true},
+		{"0.1.6", "2.44.3", false, true}, // aghub 2.x's, offered to be replaced
 		{"1.10.0", "1.9.9", false, false},
 		{"2.7.2-3-gabc1234", "2.7.2", true, true},
 		{"2.7.2-3-gabc1234-dev", "2.7.9", true, true},

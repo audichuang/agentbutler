@@ -437,7 +437,9 @@ func TestCannotConnect(t *testing.T) {
 	})
 	t.Run("aghub-api missing", func(t *testing.T) {
 		v := newVM(t)
-		write(t, filepath.Join(v.bin, "uname"), "#!/bin/sh\necho Darwin x86_64\n", 0o700)
+		write(t, filepath.Join(v.bin, "uname"), "#!/bin/sh\necho Linux riscv64\n", 0o700)
+		expect(t, v, Options{}, "deployFailed", "no ready-made aghub-api for this machine", "2.44.3 on it by hand")
+		t.Setenv("AGHUB_REMOTE_INSTALL_GIT_URL", "https://git.example/aghub.git")
 		expect(t, v, Options{}, "deployFailed", "cargo not found")
 		v.RemoteAghubPath = "/nowhere/aghub-api"
 		expect(t, v, Options{}, "deployFailed", "custom path '/nowhere/aghub-api'")
@@ -580,6 +582,21 @@ if [ "$(wc -c <"$stage")" -ne 99 ]; then echo 'the upload was cut short' >&2; ex
 		v.clean(t, filepath.Dir(v.local()))
 	})
 
+	// The version numbers of this app start below those of aghub 2.x.
+	t.Run("aghub 2.44.3's there", func(t *testing.T) {
+		v := newVM(t)
+		v.api(t, v.local(), "2.44.3", "")
+		m := newManager(t, Options{Version: "0.1.6", Binary: v.api(t, filepath.Join(v.dir, "new"), "0.1.6", "")})
+		_, err := m.Connect(t.Context(), v.Connection)
+		if k, said := kind(err); k != "incompatible" || !strings.Contains(said, "2.44.3") || versionAt(v.local()) != "2.44.3" {
+			t.Errorf("%s; there is %s", said, versionAt(v.local()))
+		}
+		if _, err := m.ForceRedeploy(t.Context(), v.Connection); err != nil || versionAt(v.local()) != "0.1.6" {
+			t.Error(err, versionAt(v.local()))
+		}
+		m.Disconnect(v.ID)
+	})
+
 	t.Run("redeploy over a newer one", func(t *testing.T) {
 		v := newVM(t)
 		v.api(t, v.local(), "2.45.0", "")
@@ -591,7 +608,7 @@ if [ "$(wc -c <"$stage")" -ne 99 ]; then echo 'the upload was cut short' >&2; ex
 	})
 
 	for uname, triple := range map[string]string{
-		"Linux x86_64": "x86_64-unknown-linux-gnu", "Linux aarch64": "aarch64-unknown-linux-gnu", "Darwin arm64": "aarch64-apple-darwin",
+		"Linux x86_64": "x86_64-unknown-linux-gnu", "Linux aarch64": "aarch64-unknown-linux-gnu", "Darwin arm64": "aarch64-apple-darwin", "Darwin x86_64": "x86_64-apple-darwin",
 	} {
 		t.Run("the release's, "+uname, func(t *testing.T) {
 			v := newVM(t)
@@ -636,8 +653,8 @@ if [ "$(wc -c <"$stage")" -ne 99 ]; then echo 'the upload was cut short' >&2; ex
 		env  map[string]string
 		want string
 	}{
-		"this version":  {nil, "2.44.3 install --git=https://github.com/audichuang/aghub.git --tag=v2.44.3"},
-		"a tag":         {map[string]string{"TAG": "v2.44.1"}, "2.44.1 install --git=https://github.com/audichuang/aghub.git --tag=v2.44.1"},
+		"this version":  {map[string]string{"URL": "/a b"}, "2.44.3 install --git=/a b --tag=v2.44.3"},
+		"a tag":         {map[string]string{"TAG": "v2.44.1", "URL": "/a b"}, "2.44.1 install --git=/a b --tag=v2.44.1"},
 		"a branch wins": {map[string]string{"TAG": "v9.9.9", "BRANCH": "it's", "URL": "/a b"}, "2.44.3 install --git=/a b --branch=it's"},
 	} {
 		t.Run("cargo, "+name, func(t *testing.T) {
@@ -645,7 +662,7 @@ if [ "$(wc -c <"$stage")" -ne 99 ]; then echo 'the upload was cut short' >&2; ex
 			for key, value := range c.env {
 				t.Setenv("AGHUB_REMOTE_INSTALL_GIT_"+key, value)
 			}
-			write(t, filepath.Join(v.bin, "uname"), "#!/bin/sh\necho Darwin x86_64\n", 0o700)
+			write(t, filepath.Join(v.bin, "uname"), "#!/bin/sh\necho Linux riscv64\n", 0o700)
 			built := v.api(t, filepath.Join(v.dir, "built"), "2.44.3", "")
 			write(t, filepath.Join(v.home, ".cargo/bin/cargo"), fmt.Sprintf(`#!/bin/sh
 echo "$AGHUB_RELEASE_VERSION $*" >"$HOME/asked"
