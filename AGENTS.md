@@ -27,8 +27,24 @@ of AI coding agents. It reads and writes the files the Rust build
   temporary `HOME`, `XDG_*` and `AGHUB_DATA_DIR`. The native keyring tests run
   in CI only (`go/ci/native-keyring.sh`). The Windows parity suite uses the
   real profile and runs on disposable runners only.
+- The same for a program run by hand, in a review or an acceptance check:
+  `env -i` with `PATH` and those variables. With only `HOME` changed, an
+  inherited `CODEX_HOME` once put a link into the real Codex folder. No variable
+  hides the system keyring, so run nothing that stores a credential. On Windows
+  `HOME` moves nothing: Go tests go through `go/internal/testhome`, those of
+  `go-desktop/` through `go/server/servertest`.
 - A new test must fail on a real regression. A skip is listed with its reason
   in `go/ci/parity-skips.txt`, or CI fails.
+- To turn a test green, do not set a variable users do not have, widen a
+  comparison or turn an assertion into a note; where it cannot be avoided, list
+  each in the pull request. A test of a fault first proves the fault happened.
+- Before a user's file is deleted or replaced, what cannot be read, hashed or
+  proven to be ours counts as edited and stays. Check the very list that is
+  deleted, and let a preview call the check the write uses.
+- A command that a message tells people to run has a test that runs it as
+  printed, from the state that prints it, until what they wanted works.
+- After a change to proxies, blocked git or downloads, report apart what the
+  simulation passed and what no real machine has run.
 - Compare paths with `Same`, `Within` or `ResolveExisting` of
   `go/internal/paths`. Replace a user's file with `go/internal/atomicfile`,
   holding the mutation lock from before the read until after the write.
