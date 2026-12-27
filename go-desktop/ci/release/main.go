@@ -226,7 +226,7 @@ func build(root, work, version, key, endpoint string) error {
 	}
 	// For the setup, as go/ci/build.sh makes it.
 	cmd = exec.Command("go", "build", "-trimpath", "-overlay", overlay, "-ldflags",
-		"-s -w -X github.com/audichuang/agentbutler/go/internal/cli.Version="+version, "-o", filepath.Join(work, "agentbutler.exe"), "./cmd/agentbutler")
+		"-s -w -X github.com/audichuang/agentbutler/go/internal/cli.Version="+version, "-o", filepath.Join(work, "windows-amd64", "agentbutler.exe"), "./cmd/agentbutler")
 	cmd.Dir = filepath.Join(root, "go")
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	return run(cmd)
