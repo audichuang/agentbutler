@@ -123,7 +123,7 @@ Not in the Rust build. After a command, at most one line on stderr names the nex
 a skill only one agent has. Only at a terminal, never with `--json` or while `CI` is set; stdout, files
 and exit codes stay as they are. There is no `--quiet` flag. Switch them off with `AGHUB_NO_HINTS=1` in
 the environment (that also stops the look for a new release, which is made at most once a day, within
-1.5 seconds, and comes before the other hints; `<app data>/cli-update-check.json` has its time), or for good with `"hints": false` in `<app data>/agents.json`. This build keeps that key
+5 seconds, and comes before the other hints; `<app data>/cli-update-check.json` has its time), or for good with `"hints": false` in `<app data>/agents.json`. This build keeps that key
 when it changes the agents; the Rust build drops it. Every new hint goes into `hintLines`, where a test runs its
 command lines through the parser.
 

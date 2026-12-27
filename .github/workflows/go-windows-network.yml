@@ -12,6 +12,7 @@ on:
             - "go/internal/update/**"
             - "go/internal/plugins/**"
             - "go/internal/netcheck/**"
+            - "go/internal/selfupdate/**"
             - "go/internal/cli/doctor*.go"
             - "go/internal/cli/plugin*.go"
             - "go/internal/cli/source*.go"

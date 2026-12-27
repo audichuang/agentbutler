@@ -178,6 +178,17 @@ func TestSelfUpdateChangesNothing(t *testing.T) {
 	refused("build from source")
 }
 
+func TestTheNullDeviceIsNoTerminal(t *testing.T) {
+	null, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer null.Close()
+	if isTerminal(null) {
+		t.Error("a script that drops stderr is asked for updates")
+	}
+}
+
 // A network without an answer costs nobody the command, nor an error.
 func TestNoHintWithoutAnAnswer(t *testing.T) {
 	r := published(t)
