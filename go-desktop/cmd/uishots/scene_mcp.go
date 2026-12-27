@@ -105,6 +105,7 @@ func init() {
 		scene{name: "mcp-outside", at: "/mcp", act: typed(t.T("searchServers"), "context")},
 		scene{name: "mcp-nomatch", at: "/mcp", act: typed(t.T("searchServers"), "zzzz")},
 		scene{name: "mcp-empty", at: "/mcp", stub: stub.Options{Empty: true}},
+		scene{name: "mcp-unread", at: "/mcp", stub: stub.Options{Upstream: mcpUnread()}},
 		scene{name: "mcp-loading", at: "/mcp", stub: stub.Options{Delay: time.Hour}, loading: true},
 		scene{name: "mcp-error", at: "/mcp", stub: stub.Options{Fail: true}},
 		scene{name: "mcp-menu", at: "/mcp", act: press(t.T("addMcpServer"))},
@@ -124,6 +125,24 @@ func init() {
 		scene{name: "mcp-bulk-delete", at: "/mcp", act: then(multi, press(t.T("deleteSelected")))},
 		scene{name: "mcp-bulk-agents", at: "/mcp", act: then(multi, press(t.T("manageAgents")))},
 	)
+}
+
+// mcpUnread answers the recordings, with one config that cannot be read.
+func mcpUnread() *url.URL {
+	reads := stub.New(stub.Options{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/mcps/unread" {
+			w.Header().Set("Content-Type", "application/json")
+			io.WriteString(w, `[{"agent":"codex","path":"/Users/demo/.codex/config.toml","error":"TOML parse error at line 8, column 20: invalid value"}]`)
+			return
+		}
+		reads.ServeHTTP(w, r)
+	}))
+	u, err := url.Parse(server.URL)
+	if err != nil {
+		panic(err)
+	}
+	return u
 }
 
 // mcpWrites answers the reads of the recordings, and a write with fixture or,

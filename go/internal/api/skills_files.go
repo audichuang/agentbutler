@@ -152,6 +152,7 @@ func globalSkillLock(*request) (any, error) {
 		SourceType      string  `json:"sourceType"`
 		SourceURL       string  `json:"sourceUrl"`
 		SkillPath       *string `json:"skillPath,omitempty"`
+		Ref             *string `json:"ref,omitempty"` // Go only
 		SkillFolderHash string  `json:"skillFolderHash"`
 		ContentHash     *string `json:"contentHash,omitempty"`
 		InstalledAt     string  `json:"installedAt"`
@@ -167,7 +168,7 @@ func globalSkillLock(*request) (any, error) {
 	for _, name := range slices.Sorted(maps.Keys(file.Skills)) {
 		e := file.Skills[name]
 		out.Skills = append(out.Skills, entry{name, git.StripSourceCredentials(e.Source), e.SourceType,
-			git.StripSourceCredentials(e.SourceURL), e.SkillPath, e.SkillFolderHash, e.ContentHash,
+			git.StripSourceCredentials(e.SourceURL), e.SkillPath, e.Ref, e.SkillFolderHash, e.ContentHash,
 			e.InstalledAt, e.UpdatedAt, e.PluginName})
 	}
 	return out, nil

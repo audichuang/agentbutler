@@ -27,14 +27,14 @@ func TestCreatePanel(t *testing.T) {
 	fill(t, p, "內容", "# Steps")
 	fill(t, p, "相依工具", "Read, ,Bash ")
 	click(t, p, "Codex", "建立")
-	wait(t, p, "both answers", func() bool { return p.HasText("a skill of that name exists") })
+	wait(t, p, "both answers", func() bool { return p.HasText("已經有同名但內容不同的項目") })
 
 	first := rec.sent("POST", "agents/claude/skills")
 	if len(first) != 1 || first[0].query != "scope=global" {
 		t.Fatalf("claude got %+v", first)
 	}
 	same(t, body(first[0]), `{"name":"release-notes","description":"寫發版說明","author":null,"version":null,"content":"# Steps","tools":["Read","Bash"]}`)
-	shows(t, p, "Codex: a skill of that name exists")
+	shows(t, p, "Codex: 已經有同名但內容不同的項目")
 	if done != 0 {
 		t.Fatal("a partial failure left the panel")
 	}

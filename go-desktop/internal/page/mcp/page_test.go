@@ -302,6 +302,30 @@ func TestStates(t *testing.T) {
 	stale.has("filesystem", "status code 500", stale.tr("retry"))
 }
 
+// Servers of a config that cannot be read are missing from the list, which has
+// to say so, until a refresh finds the file mended.
+func TestUnreadConfigIsNamed(t *testing.T) {
+	broken := true
+	b := &backend{read: func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/mcps/unread") {
+			return 0, "", false
+		}
+		if !broken {
+			return 200, "[]", true
+		}
+		return 200, `[{"agent":"codex","path":"/Users/demo/.codex/config.toml","error":"TOML parse error at line 8, column 20"}]`, true
+	}}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	title := h.tr("unreadMcpTitle", "agent", "Codex")
+	h.until("the notice", func() bool { return h.HasText(title) })
+	h.has("filesystem", "/Users/demo/.codex/config.toml", "line 8, column 20")
+	b.mu.Lock()
+	broken = false
+	b.mu.Unlock()
+	h.click(h.tr("refreshServers"))
+	h.until("the notice to go", func() bool { return !h.HasText(title) })
+}
+
 func TestStarAndCopy(t *testing.T) {
 	var prefs *store.Store
 	h := open(t, "/mcp", &backend{}, stub.Options{}, func(p *store.Store) error { prefs = p; return nil })

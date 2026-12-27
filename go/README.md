@@ -553,6 +553,16 @@ yes is to whatever the source holds by then. A scan session stays after a refusa
 
 `/skills/check-updates` and `/skills/sources/diff` mark an edited skill with `"edited": true`.
 
+More than Rust does, all found with the desktop app:
+
+- `GET /mcps/unread?scope=` lists the configs `/agents/all/mcps` leaves out because they cannot be read, as
+  `[{agent, path, error}]`. An older server answers 404.
+- `/skills/git/sync` records the branch or tag it took the skill from. Rust keeps the old one, so the next update
+  brings the old content back. `source sync --ref` keeps it, as in Rust.
+- `/skills/lock/global` has the `ref` of a skill that follows one.
+- A keyring that cannot be read stops only the sources that need a token: a public one is checked, compared,
+  updated and installed from. Rust refuses them all.
+
 Known differences, all on requests no client of ours sends: net/http answers
 some itself with a plain-text 400 where Rust goes on or answers otherwise (a
 stray `%` or a control character in the target; a missing, repeated or

@@ -72,6 +72,9 @@ func (c *Client) SkillsRefreshed() {
 	c.Refetch(skillLists)
 	c.Invalidate(sources, true)
 	c.Invalidate(repairs, true)
+	// Files edited by hand keep their path.
+	c.Invalidate(contents, true)
+	c.Invalidate(trees, true)
 }
 
 // SourcesChanged follows binding or unbinding a source.

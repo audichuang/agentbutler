@@ -7,15 +7,19 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/batch"
+	"github.com/audichuang/agentbutler/go/internal/format"
 	"github.com/audichuang/agentbutler/go/internal/jsonc"
 	"github.com/audichuang/agentbutler/go/internal/load"
 	"github.com/audichuang/agentbutler/go/internal/manage"
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 func init() {
 	handle("GET /agents/all/mcps", allMCPs)
+	handle("GET /mcps/unread", unreadMCPs)
 	handle("GET /agents/{agent}/mcps", listMCPs)
 	handle("POST /agents/{agent}/mcps", createMCP)
 	handle("GET /agents/{agent}/mcps/{name}", getMCP)
@@ -224,6 +228,39 @@ func allMCPs(r *request) (any, error) {
 			v := viewMCP(s)
 			v.Agent = a.Agent
 			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+type unreadConfig struct {
+	Agent model.AgentType `json:"agent"`
+	Path  string          `json:"path"`
+	Error string          `json:"error"`
+}
+
+// unreadMCPs are the configs the list leaves out because they cannot be read,
+// which would else look like agents without servers (Go only).
+func unreadMCPs(r *request) (any, error) {
+	s, err := r.scope()
+	if err != nil {
+		return nil, err
+	}
+	kinds := []model.ResourceScope{s.kind()}
+	if s.kind() == model.Both {
+		kinds = []model.ResourceScope{model.ProjectOnly, model.GlobalOnly}
+	}
+	out := []unreadConfig{}
+	for _, d := range agents.All {
+		for _, kind := range kinds {
+			path := d.MCPPath(s.root, kind)
+			if path == "" || d.MCP == nil {
+				continue
+			}
+			if _, err := format.Load(d.MCP, path); err != nil {
+				_, body := errorReply(err)
+				out = append(out, unreadConfig{d.ID, paths.Native(path), body.Error})
+			}
 		}
 	}
 	return out, nil

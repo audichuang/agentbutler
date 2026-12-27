@@ -907,6 +907,7 @@ type SkillLockEntryResponse struct {
 	InstalledAt     string  `json:"installedAt"`
 	UpdatedAt       string  `json:"updatedAt"`
 	PluginName      *string `json:"pluginName"`
+	Ref             string  `json:"ref,omitzero"`
 }
 
 type SkillResponse struct {

@@ -27,6 +27,7 @@ type view struct {
 	e      *page.Env
 	route  *ui.Route
 	mcps   *page.Query[[]api.McpResponse]
+	unread *page.Query[[]api.UnreadConfig]
 	stars  *page.Query[[]string]
 	search *ui.Signal[string]
 	sel    *page.Selection
@@ -38,9 +39,10 @@ type view struct {
 func View(e *page.Env, r *ui.Route) {
 	v := &view{
 		e: e, route: r, search: ui.NewSignal(""), sel: page.NewSelection(), multi: ui.NewSignal(false),
-		panel: ui.NewSignal(panel{}),
-		mcps:  page.Use(e, query.McpList(e.API, "global", "")),
-		stars: page.Use(e, query.StarredMCPs(e.Store)),
+		panel:  ui.NewSignal(panel{}),
+		mcps:   page.Use(e, query.McpList(e.API, "global", "")),
+		unread: page.Use(e, query.UnreadMcps(e.API, "global", "")),
+		stars:  page.Use(e, query.StarredMCPs(e.Store)),
 	}
 	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 		kit.DynamicOn(v.stage, func(stage string) {
@@ -204,6 +206,7 @@ func (v *view) body() {
 		).Children(func() {
 			page.SearchHeader(v.search, v.e.T.T("searchServers"), v.actions)
 			v.staleNotice()
+			v.unreadNotice()
 			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(v.list) })
 			count := func() int {
 				if !v.multi.Get() {
@@ -254,6 +257,37 @@ func (v *view) staleNotice() {
 	})
 }
 
+// unreadNotice names the configs whose servers the list lacks.
+func (v *view) unreadNotice() {
+	kit.DynamicOn(func() string {
+		a := v.e.Agents()
+		var lines []string
+		for _, u := range v.unread.State().Data {
+			if a.Usable(u.Agent) {
+				lines = append(lines, v.e.T.T("unreadMcpTitle", "agent", a.Name(u.Agent))+"\x00"+
+					v.e.T.T("unreadMcpBody", "path", u.Path, "error", u.Error))
+			}
+		}
+		return strings.Join(lines, "\x01")
+	}, func(all string) {
+		if all == "" {
+			return
+		}
+		ui.Column().Style(s.PaddingX(kit.Space2), s.PaddingBottom(kit.Space2), s.Gap(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+			for _, one := range strings.Split(all, "\x01") {
+				title, body, _ := strings.Cut(one, "\x00")
+				kit.Notice(kit.NoticeOptions{Status: kit.StatusDanger, Title: title, Description: body})
+			}
+		})
+	})
+}
+
+// refresh reads the list again, and what is missing from it.
+func (v *view) refresh() {
+	v.mcps.Refetch()
+	v.unread.Refetch()
+}
+
 func (v *view) actions() {
 	t := v.e.T
 	kit.DynamicOn(v.multi.Get, func(on bool) {
@@ -278,7 +312,7 @@ func (v *view) actions() {
 		{Label: t.T("importFromJson"), OnClick: func() { v.open("import") }},
 	})
 	kit.DynamicOn(func() bool { return v.mcps.State().Fetching }, func(busy bool) {
-		b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("refreshServers"), v.mcps.Refetch)
+		b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("refreshServers"), v.refresh)
 		if busy {
 			kit.Spin(b, time.Second)
 		}

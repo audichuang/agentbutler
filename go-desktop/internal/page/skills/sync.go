@@ -19,8 +19,9 @@ import (
 )
 
 // Sync replaces the copies of g's skill with what sourceURL holds now.
-// skillPath is where the lock says it lives in the repository, "" if unsaid.
-func (d *Dialogs) Sync(g page.SkillGroup, sourceURL, skillPath, projectPath string) {
+// skillPath is where the lock says it lives in the repository, and ref the branch
+// or tag it follows, "" if unsaid.
+func (d *Dialogs) Sync(g page.SkillGroup, sourceURL, skillPath, ref, projectPath string) {
 	e, t := d.e, d.e.T
 	name, scope := g.Items[0].Name, sourceOf(g.Items[0])
 	var paths []string
@@ -80,6 +81,12 @@ func (d *Dialogs) Sync(g page.SkillGroup, sourceURL, skillPath, projectPath stri
 						failure.Set(err.Error())
 						found.Set(nil)
 						return
+					}
+					// A tag is not among the branches.
+					for _, name := range []string{ref, res.CurrentBranch} {
+						if name != "" && !slices.Contains(res.Branches, name) {
+							res.Branches = append([]string{name}, res.Branches...)
+						}
 					}
 					branch.Set(res.CurrentBranch)
 					found.Set(&res)
@@ -222,7 +229,7 @@ func (d *Dialogs) Sync(g page.SkillGroup, sourceURL, skillPath, projectPath stri
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(syncing.Get)
 			kit.DynamicOn(idle, func(start bool) {
 				if start {
-					kit.Button(kit.Primary, kit.ButtonMd, "", t.T("scanRepo"), func() { scan("") }).
+					kit.Button(kit.Primary, kit.ButtonMd, "", t.T("scanRepo"), func() { scan(ref) }).
 						Disabled(func() bool { return scanning.Get() || private.Get() && credential.Get() == "" })
 					return
 				}

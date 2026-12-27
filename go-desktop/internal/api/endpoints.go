@@ -371,6 +371,22 @@ func (c *Client) CreateMcpBatch(ctx context.Context, scope string, body BatchCre
 	return fetch[AgentBatchResponse](ctx, c, request{method: "POST", path: "mcps/batch", query: scoped(scope, root), body: body})
 }
 
+// UnreadConfig is an MCP config the server list leaves out (Go only).
+type UnreadConfig struct {
+	Agent string `json:"agent"`
+	Path  string `json:"path"`
+	Error string `json:"error"`
+}
+
+// UnreadMcps is empty from a server that does not know the question.
+func (c *Client) UnreadMcps(ctx context.Context, scope, root string) ([]UnreadConfig, error) {
+	out, err := get[[]UnreadConfig](ctx, c, "mcps/unread", scoped(scope, root))
+	if IsStatus(err, 404) {
+		return nil, nil
+	}
+	return out, err
+}
+
 func (c *Client) UpdateMcp(ctx context.Context, name, agent, scope string, body UpdateMcpRequest, root string) (McpResponse, error) {
 	return fetch[McpResponse](ctx, c, request{method: "PUT", path: mcpPath(agent, name), query: scoped(scope, root), body: body})
 }

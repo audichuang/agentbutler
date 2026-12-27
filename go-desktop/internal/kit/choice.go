@@ -53,7 +53,8 @@ func checkMark(radius float32, o CheckOptions, state func() ui.CheckState) ui.El
 	box := ui.Box().Style(
 		s.Width(Space4), s.Height(Space4), s.Radius(radius), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 	)
-	off := s.Of(s.Background(Surface), s.Shadow(SurfaceShadow))
+	// Its shadow alone does not show on a dark card.
+	off := s.Of(s.Background(Surface), s.Shadow(SurfaceShadow), s.BorderWidth(1), s.BorderColor(nativeCheckBorder))
 	if o.Secondary {
 		off = s.Of(s.Background(Default))
 	}
@@ -61,7 +62,7 @@ func checkMark(radius float32, o CheckOptions, state func() ui.CheckState) ui.El
 		if state() == ui.CheckOff {
 			return off
 		}
-		return s.Background(Accent)
+		return s.Of(s.Background(Accent), s.BorderWidth(0))
 	}))
 	box.Children(func() {
 		ui.DynamicOn(state, func(st ui.CheckState) {
