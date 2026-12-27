@@ -12,7 +12,36 @@ import (
 
 // Every git run in this package sees a throwaway HOME and no real config, so no
 // test can reach the developer's credential helpers.
-func TestMain(m *testing.M) { testhome.Main(m, throwawayGit) }
+func TestMain(m *testing.M) {
+	if log := os.Getenv(spyLog); log != "" {
+		os.Exit(spiedGit(log))
+	}
+	testhome.Main(m, throwawayGit)
+}
+
+// spyLog makes this test binary the git of spyGit.
+const spyLog = "AGHUB_TEST_SPY_LOG"
+
+// spiedGit notes its arguments and runs the real git, on Windows too, where a
+// script cannot stand in for git.exe.
+func spiedGit(log string) int {
+	f, err := os.OpenFile(log, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err == nil {
+		_, err = f.WriteString(strings.Join(os.Args[1:], " ") + "\n")
+		f.Close()
+	}
+	if err != nil {
+		panic(err)
+	}
+	os.Unsetenv(spyLog)
+	os.Setenv("PATH", os.Getenv("REAL_PATH"))
+	cmd := exec.Command("git", os.Args[1:]...)
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if err := cmd.Run(); cmd.ProcessState == nil {
+		panic(err)
+	}
+	return cmd.ProcessState.ExitCode()
+}
 
 func throwawayGit(home string) {
 	empty := filepath.Join(home, "gitconfig")
