@@ -582,7 +582,7 @@ More than Rust does, all found with the desktop app:
 - `/skills/lock/global` and `/skills/lock/project` name a broken lock in `unread`; Rust only answers that it is empty.
 - `/skills/git/scan` and `/skills/install` list a source with git when GitHub's API declines halfway, as with the
   anonymous quota of 60 an hour nearly used up. Rust answers `CLONE_FAILED`.
-- More codes, for the app to word: `SKILL_FOLDER_TAKEN` (409); `SHARED_FILE`, a copy between two agents that use one
+- More codes, for the app to word (the CLI keeps those of Rust, but has the first too): `SKILL_FOLDER_TAKEN` (409); `SHARED_FILE`, a copy between two agents that use one
   file; `SOURCE_REFS_DIFFER`, skills of one source that follow different branches. Install rows carry the first and last
   in `code`.
 - The stored credentials are read again before one is changed, so what another aghub process saved stays.
