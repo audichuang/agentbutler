@@ -131,8 +131,8 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 			applying.Set(false)
 			switch {
 			case err != nil:
-				results.Set(failedResults(touched, reason(err)))
-				v.toast(kit.StatusDanger, reason(err), "")
+				results.Set(failedResults(touched, v.why(err)))
+				v.toast(kit.StatusDanger, v.why(err), "")
 			case res.FailedCount > 0:
 				results.Set(outcomes(res.Results))
 				v.toast(kit.StatusDanger, t.T("agentChangesFailed", "success", res.SuccessCount, "failed", res.FailedCount), "")
@@ -250,8 +250,8 @@ func (v *view) newTransfer(group func() page.McpGroup) dialog {
 			applying.Set(false)
 			switch {
 			case err != nil:
-				results.Set(failedResults(agents, reason(err)))
-				v.toast(kit.StatusDanger, reason(err), "")
+				results.Set(failedResults(agents, v.why(err)))
+				v.toast(kit.StatusDanger, v.why(err), "")
 			case res.FailedCount > 0:
 				results.Set(outcomes(res.Results))
 				v.toast(kit.StatusDanger, t.T("agentChangesFailed", "success", res.SuccessCount, "failed", res.FailedCount), "")

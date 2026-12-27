@@ -117,6 +117,19 @@ func TestRefreshSaysWhatItFound(t *testing.T) {
 	a.sees(zh.T("skillUpdateCheckError"), "offline")
 }
 
+// A broken lock reads as an empty one: nothing was checked, so nothing is up to date.
+func TestABrokenLockIsNotUpToDate(t *testing.T) {
+	a := openActions(t, nil, answer("GET", "skills/check-updates", `{"results":[]}`),
+		answer("GET", "skills/lock/global", `{"version":3,"skills":[],"unread":"/Users/demo/.agents/.skill-lock.json\nnot valid JSON"}`))
+	a.sees(zh.T("lockUnreadTitle"), "/Users/demo/.agents/.skill-lock.json")
+	a.quiet()
+	a.press(zh.T("refreshSkills"))
+	a.sees(zh.T("skillUpdateCheckError"))
+	if a.HasText(zh.T("skillCheckCompleteAllGood")) {
+		t.Error("called up to date")
+	}
+}
+
 func TestBulkDelete(t *testing.T) {
 	a := openActions(t, nil)
 	a.quiet()

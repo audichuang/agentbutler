@@ -145,6 +145,15 @@ func skillTree(r *request) (any, error) {
 	return skillNode(path, path, nil, roots)
 }
 
+// unreadLock names a lock that reads as empty because it is broken, or every
+// skill would look like one without a source, and up to date.
+func unreadLock(path string, err error) string {
+	if cause := errors.Unwrap(err); cause != nil {
+		err = cause
+	}
+	return paths.Native(path) + "\n" + err.Error()
+}
+
 func globalSkillLock(*request) (any, error) {
 	type entry struct {
 		Name            string  `json:"name"`
@@ -164,7 +173,11 @@ func globalSkillLock(*request) (any, error) {
 		Version  uint32    `json:"version"`
 		Skills   []entry   `json:"skills"`
 		Selected *[]string `json:"lastSelectedAgents,omitempty"`
-	}{file.Version, []entry{}, file.LastSelectedAgents}
+		Unread   string    `json:"unread,omitempty"` // Go only
+	}{file.Version, []entry{}, file.LastSelectedAgents, ""}
+	if _, err := lock.ReadGlobalChecked(); err != nil {
+		out.Unread = unreadLock(lock.GlobalPath(), err)
+	}
 	for _, name := range slices.Sorted(maps.Keys(file.Skills)) {
 		e := file.Skills[name]
 		out.Skills = append(out.Skills, entry{name, git.StripSourceCredentials(e.Source), e.SourceType,
@@ -192,7 +205,11 @@ func projectSkillLock(r *request) (any, error) {
 	out := struct {
 		Version uint32  `json:"version"`
 		Skills  []entry `json:"skills"`
-	}{file.Version, []entry{}}
+		Unread  string  `json:"unread,omitempty"` // Go only
+	}{file.Version, []entry{}, ""}
+	if _, err := lock.ReadLocalChecked(cmp.Or(root, ".")); err != nil {
+		out.Unread = unreadLock(lock.LocalPath(cmp.Or(root, ".")), err)
+	}
 	for _, name := range slices.Sorted(maps.Keys(file.Skills)) {
 		e := file.Skills[name]
 		out.Skills = append(out.Skills, entry{name, git.StripSourceCredentials(e.Source), e.SourceType, e.ComputedHash})

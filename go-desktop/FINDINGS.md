@@ -147,6 +147,9 @@ SSH 遠端連線用 `go/remote`（系統的 `ssh`；與 Rust 版的差異寫在 
 | 技能            | 自動檢查不開對話框：頁面橫幅列出連不到的來源，按了才逐個匯入 ZIP（只有 CLI 的 `--archive`）                                  | `app.TestUnreachedSourcesAreABannerNotAQuestion`                                              |
 | 技能            | 沒帶 token 掃不到時說來源不存在或是私有的（一律叫人檢查 token）                                                              | `skillimport.TestScanHintWithoutAToken`                                                       |
 | 技能            | 「從來源同步」先掃描記錄的分支或標籤，換了就一起改記錄（一律掃預設分支，記錄不變，下次更新又換回舊版）                       | `app.TestSyncFollowsTheRecordedRef`、`go/internal/api` 的 `TestSyncRecordsTheBranch`          |
+| 技能            | 從畫面上選的分支安裝，同來源的其他技能跟別的分支時也一樣（拒絕，錯誤只在清單最上面）                                         | `go/internal/api` 的 `TestInstallFromTheBranchShown`                                          |
+| 技能            | lock 檔壞掉時指出檔案，不說「都是最新」（當成空的）                                                                          | `app.TestABrokenLockIsNotUpToDate`                                                            |
+| MCP、子代理     | 編輯時內容被其他程式改過就不儲存並說明（用打開時的舊內容蓋掉）                                                               | `mcp`、`subagents` 的 `TestEditChangedElsewhere`                                              |
 | MCP             | 從 JSON 匯入會匯入每一個伺服器（只匯入第一個，不說略過了其他的）                                                             | `mcp.TestImportSeveral`                                                                       |
 | 技能            | 來源要憑證或無法檢查時用圖示加提示，來源名稱看得到（文字按鈕擠掉名稱）                                                       |                                                                                               |
 | MCP             | 設定檔讀不了時指出哪個代理、哪個檔案、哪一行（伺服器直接從清單消失）                                                         | `mcp.TestUnreadConfigIsNamed`                                                                 |

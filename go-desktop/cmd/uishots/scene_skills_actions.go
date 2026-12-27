@@ -168,6 +168,7 @@ func init() {
 	add("panel-seam", nil, nil, first(t.T("addSkill")), press(t.T("createCustomSkill")))
 	add("credential-badge", nil, with(needsCredential))
 	add("uncheckable", nil, with(rule("GET", "skills/check-updates", `{"results":[{"name":"pdf","scope":"global","status":"uncheckable","reason":"network"},{"name":"docx","scope":"global","status":"uncheckable","reason":"network"},{"name":"skill-creator","scope":"global","status":"uncheckable","reason":"network"}]}`)))
+	add("lock-unread", nil, with(rule("GET", "skills/check-updates", `{"results":[]}`), rule("GET", "skills/lock/global", `{"version":3,"skills":[],"unread":"/Users/demo/.agents/.skill-lock.json\nnot valid JSON"}`)))
 	add("source-credential", nil, with(rule("GET", "skills/check-updates", `{"results":[{"name":"pdf","scope":"global","status":"uncheckable","reason":"auth"},{"name":"docx","scope":"global","status":"uncheckable","reason":"auth"},{"name":"skill-creator","scope":"global","status":"uncheckable","reason":"auth"}]}`)))
 	add("credential", nil, with(needsCredential, bindings, answer("GET", "/credentials", "credentials")), first(t.T("skillNeedsCredential")))
 	add("credential-invalid", nil, with(needsCredential, bindings, rule("GET", "/credentials", "[]")), first(t.T("skillNeedsCredential")), press(t.T("createCredentialAndBind")), press(t.T("create")))

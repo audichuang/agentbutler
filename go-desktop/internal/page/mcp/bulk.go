@@ -73,7 +73,7 @@ func (v *view) bulkDelete() (show, dialog func()) {
 			for i, err := range errs {
 				if err != nil {
 					r := plan.Requests[i]
-					failures = append(failures, logic.BulkFailedItem{Name: r.Name, Agent: r.Agent, Error: reason(err)})
+					failures = append(failures, logic.BulkFailedItem{Name: r.Name, Agent: r.Agent, Error: v.why(err)})
 				}
 			}
 			for _, key := range plan.SkippedGroupKeys {
@@ -146,7 +146,7 @@ func (v *view) bulkAgents() (show, dialog func()) {
 				why := ""
 				switch {
 				case err != nil:
-					why = reason(err)
+					why = v.why(err)
 				case res.FailedCount > 0:
 					if e := firstError(res.Results); e != nil {
 						why = e.Error()

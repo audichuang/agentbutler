@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,8 +13,8 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
-// taggedSource serves https://fixture.invalid/o/r.git from a folder: the skill
-// "one" at the tag v1, and with other text on main.
+// taggedSource serves https://fixture.invalid/o/r.git from a folder: the skills
+// "one" and "two" at the tag v1, and with other text on main.
 func taggedSource(t *testing.T) {
 	t.Helper()
 	repo := t.TempDir()
@@ -32,12 +33,14 @@ func taggedSource(t *testing.T) {
 	}
 	commit := func(body string) {
 		t.Helper()
-		dir := filepath.Join(repo, "skills", "one")
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: one\ndescription: d\n---\n"+body+"\n"), 0o644); err != nil {
-			t.Fatal(err)
+		for _, name := range []string{"one", "two"} {
+			dir := filepath.Join(repo, "skills", name)
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: "+name+"\ndescription: d\n---\n"+body+"\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
 		}
 		git("add", "-A")
 		git("commit", "-qm", body)
@@ -96,6 +99,29 @@ func TestSyncRecordsTheBranch(t *testing.T) {
 	}
 }
 
+// The branch on screen is the one installed from, also when another skill of the
+// source follows a different one.
+func TestInstallFromTheBranchShown(t *testing.T) {
+	s, _ := testServer(t, &fakeRing{entries: map[string]string{}})
+	taggedSource(t)
+	install := func(session, name, more string) (int, string) {
+		return call(s, "POST", "/skills/git/install",
+			`{"session_id":"`+session+`","skill_paths":["skills/`+name+`"],"agents":["claude"],"scope":"global"`+more+`}`)
+	}
+	if code, out := install(scan(t, s, "v1"), "one", ""); code != 200 {
+		t.Fatalf("install: %d %s", code, out)
+	}
+	if code, out := install(scan(t, s, ""), "two", ""); code != 400 || !strings.Contains(out, "already installed in this scope from 'v1'") {
+		t.Errorf("no branch named: %d %s", code, out)
+	}
+	if code, out := install(scan(t, s, ""), "two", `,"branch":"main"`); code != 200 || !strings.Contains(out, `"success":true`) {
+		t.Errorf("from main: %d %s", code, out)
+	}
+	if code, out := install(scan(t, s, ""), "two", `,"branch":"other"`); code != 400 {
+		t.Errorf("a branch that was not scanned: %d %s", code, out)
+	}
+}
+
 // A public source needs no token, so a keyring that cannot be read does not keep
 // it from being checked and updated.
 func TestUpdatesWithoutAKeyring(t *testing.T) {
@@ -115,6 +141,29 @@ func TestUpdatesWithoutAKeyring(t *testing.T) {
 	}
 	if code, out := call(s, "POST", "/skills/apply-update", `{"name":"one","scope":"global","confirm":true}`); code != 200 || !strings.Contains(out, `"success":true`) {
 		t.Errorf("apply: %d %s", code, out)
+	}
+}
+
+// A broken lock reads as an empty one, which this tells from one that is empty.
+func TestABrokenLockIsNamed(t *testing.T) {
+	s, _ := testServer(t, nil)
+	project := t.TempDir()
+	for route, path := range map[string]string{
+		"/skills/lock/global": lock.GlobalPath(),
+		"/skills/lock/project?project_path=" + url.QueryEscape(project): lock.LocalPath(project),
+	} {
+		if code, out := call(s, "GET", route, ""); code != 200 || strings.Contains(out, "unread") {
+			t.Errorf("%s without a lock: %d %s", route, code, out)
+		}
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(`{"version":3,"skills":{`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if code, out := call(s, "GET", route, ""); code != 200 || !strings.Contains(out, `"unread":"`) || !strings.Contains(out, filepath.Base(path)) {
+			t.Errorf("%s: %d %s", route, code, out)
+		}
 	}
 }
 

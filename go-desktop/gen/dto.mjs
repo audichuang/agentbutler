@@ -37,7 +37,8 @@ const goOnly = {
 	ApplySkillUpdateRequest: consent,
 	ApplySkillUpdateResponse: refusal,
 	ApplySkillUpdatesRequest: consent,
-	GitInstallRequest: { accept_findings: "bool", ...judged },
+	GitInstallRequest: { accept_findings: "bool", ...judged, branch: "string" },
+	GlobalSkillLockResponse: { unread: "string" },
 	GitInstallResultEntry: { code: "string", ...refusal },
 	GitSyncRequest: {
 		overwrite_edits: "bool",
@@ -46,6 +47,7 @@ const goOnly = {
 	},
 	ImportSkillRequest: { accept_findings: "bool", ...judged },
 	InstallSkillRequest: { accept_findings: "bool", ...judged },
+	ProjectSkillLockResponse: { unread: "string" },
 	SkillLockEntryResponse: { ref: "string" },
 	SkillUpdateResponse: { edited: "bool" },
 	SourceSkillDiff: { edited: "bool" },

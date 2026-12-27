@@ -164,6 +164,9 @@ func (m *Model) statusStrip() {
 	if err := cmp.Or(m.skillsErr, m.lockErr); err != nil {
 		strip("ExclamationTriangle", kit.Danger, m.t.T("errorBoundaryTitle"), page.Reason(err), retry)
 	}
+	if m.lockUnread != "" {
+		strip("ExclamationTriangle", kit.Danger, m.t.T("lockUnreadTitle"), m.t.T("lockUnreadBody")+"\n"+m.lockUnread, retry)
+	}
 	if m.updateErr != nil {
 		strip("ExclamationTriangle", kit.Danger, m.t.T("skillUpdateCheckError"), page.Reason(m.updateErr), retry)
 	}

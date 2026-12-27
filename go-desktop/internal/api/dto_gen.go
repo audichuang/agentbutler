@@ -599,6 +599,7 @@ type GitInstallRequest struct {
 	ProjectRoot    *string           `json:"project_root"`
 	AcceptFindings bool              `json:"accept_findings,omitzero"`
 	Judged         map[string]string `json:"judged,omitzero"`
+	Branch         string            `json:"branch,omitzero"`
 }
 
 type GitInstallResponse struct {
@@ -661,6 +662,7 @@ type GlobalSkillLockResponse struct {
 	Version            int64                    `json:"version"`
 	Skills             []SkillLockEntryResponse `json:"skills"`
 	LastSelectedAgents *[]string                `json:"lastSelectedAgents"`
+	Unread             string                   `json:"unread,omitzero"`
 }
 
 type ImportSkillRequest struct {
@@ -804,6 +806,7 @@ type ProjectLockQuery struct {
 type ProjectSkillLockResponse struct {
 	Version int64                         `json:"version"`
 	Skills  []LocalSkillLockEntryResponse `json:"skills"`
+	Unread  string                        `json:"unread,omitzero"`
 }
 
 type PruneLockRequest struct {

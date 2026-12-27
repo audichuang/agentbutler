@@ -137,11 +137,11 @@ func (m *Model) sync() {
 	if q.global != nil {
 		s := q.global.Observer.State()
 		answered, fetching, lockErr = s.HasData, s.Fetching, s.Err
-		entries = skillui.GlobalEntries(s.Data)
+		entries, m.lockUnread = skillui.GlobalEntries(s.Data), s.Data.Unread
 	} else {
 		s := q.project.Observer.State()
 		answered, fetching, lockErr = s.HasData || !m.scope.ready(), s.Fetching, s.Err
-		entries = skillui.ProjectEntries(s.Data)
+		entries, m.lockUnread = skillui.ProjectEntries(s.Data), s.Data.Unread
 	}
 	m.lock, m.haveLock, m.loadingLock, m.lockErr = entries, answered, !answered && fetching, lockErr
 
