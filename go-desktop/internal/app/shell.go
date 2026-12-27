@@ -43,8 +43,8 @@ func (m *Model) View() {
 	c := ui.Current()
 	kit.Themes(c)
 	m.env.Mount()
-	if !m.offered {
-		m.offered = true
+	if m.offer {
+		m.offer = false
 		settings.Offer(m.env, settings.Default)
 	}
 	kit.Toasts(m.t.T("menu.close"))

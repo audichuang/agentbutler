@@ -28,7 +28,8 @@ function Page([string]$step) {
     Say "     $step $answer"
     [string]$answer
 }
-function Running([string]$path = $app) { Get-Process aghub -ErrorAction SilentlyContinue | Where-Object Path -EQ $path | Select-Object -First 1 }
+# Not the one that the setup starts for a moment to change PATH.
+function Running([string]$path = $app) { Get-Process aghub -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $path -and $_.CommandLine -notlike '*-cli-path*' } | Select-Object -First 1 }
 function Version { if (Test-Path $app) { (Get-Item $app).VersionInfo.ProductVersion } }
 # The Go app, once it runs as $version and shows its window.
 function GoApp([string]$version) {

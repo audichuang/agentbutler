@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mattn/go-isatty"
+
 	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/git"
 	"github.com/audichuang/agentbutler/go/internal/load"
@@ -62,11 +64,7 @@ var isTerminal = func(w io.Writer) bool {
 		w = g.Writer
 	}
 	f, ok := w.(*os.File)
-	if !ok {
-		return false
-	}
-	info, err := f.Stat()
-	return err == nil && info.Mode()&os.ModeCharDevice != 0
+	return ok && isatty.IsTerminal(f.Fd()) // the null device is a character device too
 }
 
 func (a *app) hintsOn() bool {

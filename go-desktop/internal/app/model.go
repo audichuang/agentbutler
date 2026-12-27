@@ -29,7 +29,7 @@ type Model struct {
 	version  *ui.Signal[int]
 	offline  error // set while no aghub-api answers
 	storeErr error // the preferences file could not be brought up to date
-	offered  bool  // the app looks for newer versions of itself
+	offer    bool  // look for a newer version of the app once the window is there
 
 	// The rest is the skills page, made anew each time it shows.
 	query    *ui.Signal[string]
@@ -113,6 +113,7 @@ func New(client *api.Client, t i18n.Table, selected string, prefs ...*store.Stor
 	// Only the installed app's window reads the machine's sidecar: a test or a
 	// screenshot, which brings its own preferences, sets the path itself.
 	if len(prefs) == 0 {
+		m.offer = true
 		m.lastCheckFile = logic.LastCheckPath(runtime.GOOS, os.Getenv, os.UserHomeDir)
 	}
 	if selected != "" {

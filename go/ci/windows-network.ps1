@@ -639,6 +639,25 @@ try {
         Assert (($doctor.routes | ForEach-Object ok) -join ' ' -eq 'False False True True') ($doctor | ConvertTo-Json -Depth 5)
     }
 
+    # An older agentbutler takes the newest real release, by a proxy that wants the
+    # logged-in user, named in the settings or by a script.
+    Test-Scenario 'It updates itself from the real github.com' {
+        $own = "$work\own\agentbutler.exe"
+        New-Item -ItemType Directory -Force (Split-Path $own) | Out-Null
+        netsh advfirewall firewall add rule name=$rule dir=out action=block profile=any program=$own | Out-Null
+        Set-Policy @{ Real = $true; Block = @('api.github.com'); Git = 'refuse'; Auth = 'Negotiate' }
+        foreach ($set in @{ ProxyEnable = 1; ProxyServer = $proxy }, @{ AutoConfigURL = "$proxyURL/proxy.pac" }) {
+            Set-SystemProxy $set
+            Reset-Machine
+            go build -C (Split-Path $PSScriptRoot) -trimpath -ldflags '-X github.com/audichuang/agentbutler/go/internal/cli.Version=0.1.0' -o $own ./cmd/agentbutler
+            if ($LASTEXITCODE) { throw 'building the old version failed' }
+            $r = Invoke-Program $own @('self-update')
+            Assert ($r.Code -eq 0 -and $r.Text -match 'updated agentbutler 0\.1\.0 to (\S+)') "exit $($r.Code): $($r.Text)"
+            $new = $Matches[1]
+            Assert ((Invoke-Program $own @('--version')).Out.Trim() -eq "agentbutler $new") 'the new version is not in place'
+        }
+    }
+
     # The settings every user of the machine gets from an administrator.
     Test-Scenario 'A proxy set by group policy' {
         $policies = 'HKLM:\Software\Policies\Microsoft\Windows\CurrentVersion\Internet Settings'

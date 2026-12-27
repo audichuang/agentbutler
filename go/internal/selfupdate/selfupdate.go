@@ -271,11 +271,15 @@ func Clean(exe string) {
 	}
 }
 
-// checkEvery is how often News asks.
-const checkEvery = 24 * time.Hour
+const (
+	// checkEvery is how often News asks.
+	checkEvery = 24 * time.Hour
+	// newsWait is enough for a company's proxy: a PAC file to load, a login.
+	newsWait = 5 * time.Second
+)
 
 // News is the newer release when it is time to say so, at most once a day, else
-// "". A network that does not answer costs one command a day a second and a half.
+// "". A network that does not answer costs one command a day newsWait.
 func News(current string) string {
 	if !Released(current) {
 		return ""
@@ -299,11 +303,18 @@ func News(current string) string {
 	if cmp.Or(paths.MkdirAll(filepath.Dir(file)), atomicfile.WriteFile(file, b, 0o644)) != nil {
 		return ""
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
-	defer cancel()
-	latest, err := Latest(ctx)
-	if err != nil || !Newer(latest, current) {
-		return ""
+	// Not a context alone: finding the proxy, by a PAC file say, does not heed one.
+	found := make(chan string, 1)
+	go func() {
+		latest, _ := Latest(context.Background())
+		found <- latest
+	}()
+	select {
+	case latest := <-found:
+		if Newer(latest, current) {
+			return latest
+		}
+	case <-time.After(newsWait):
 	}
-	return latest
+	return ""
 }
