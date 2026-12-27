@@ -134,8 +134,8 @@ func TestUnreadSkillsAreNamed(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.Symlink(filepath.Join(home, ".aghub", "stored"), filepath.Join(home, ".claude", "skills", "stored")); err != nil {
-		t.Skip(err)
+	if err := os.Symlink(filepath.Join(home, ".aghub", "stored"), filepath.Join(home, ".claude", "skills", "stored")); err != nil && runtime.GOOS != "windows" {
+		t.Fatal(err) // Windows may refuse a link; the rest holds without it
 	}
 	code, out := call(s, "GET", "/skills/unread?scope=global", "")
 	if code != 200 || strings.Count(out, "skills") != 1 || !strings.Contains(out, "duo") {
