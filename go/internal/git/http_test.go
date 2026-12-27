@@ -53,20 +53,26 @@ func gitServer(t *testing.T, token string) (url, origin string, authed *atomic.I
 	return srv.URL + "/r.git", origin, authed
 }
 
-// spyGit puts a logging git first on PATH and returns the log of every argv.
-// The stub is a shell script, so on Windows the log is empty.
+// spyGit puts this test binary before git on PATH; the result reads the
+// arguments of every git run since, and fails the test when there was none.
 func spyGit(t *testing.T) func() string {
 	t.Helper()
+	dir, name := t.TempDir(), "git"
 	if runtime.GOOS == "windows" {
-		return func() string { return "" }
+		name = "git.exe"
 	}
-	dir := t.TempDir()
 	log := filepath.Join(dir, "argv.log")
-	writeT(t, dir+"/git", "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '"+log+"'\nPATH=\"$REAL_PATH\" exec git \"$@\"\n")
-	check(t, os.Chmod(dir+"/git", 0o755))
+	check(t, os.WriteFile(filepath.Join(dir, name), must(os.ReadFile(must(os.Executable()))), 0o755))
+	t.Setenv(spyLog, log)
 	t.Setenv("REAL_PATH", os.Getenv("PATH"))
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	return func() string { return string(must(os.ReadFile(log))) }
+	return func() string {
+		argv := string(must(os.ReadFile(log)))
+		if !strings.Contains(argv, "ls-remote") {
+			t.Errorf("git was not spied on: %q", argv)
+		}
+		return argv
+	}
 }
 
 func TestAuthenticatedRemoteNeverPutsTheTokenInArgvOrConfig(t *testing.T) {
