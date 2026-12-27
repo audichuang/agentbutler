@@ -319,11 +319,13 @@ What differs from Rust:
 - A connection edited to lead elsewhere is made anew, not served by the old tunnel.
 - The new binary goes over ssh's own input, not scp. It is run before it replaces the old one.
 - An install comes from `$AGHUB_REMOTE_API_BINARY` for machines like this one, else from the release:
-  `aghub-api-<triple>.tar.gz` for macOS arm64 and Linux amd64 and arm64, where Rust unpacks the `.deb` for
-  Linux amd64 and has cargo build for the others. An app without a version stamped in asks for 2.44.3, which has
-  the archive of Linux amd64 only. Any other machine (an Intel Mac) still needs `cargo install` of the Rust
-  server from the release's tag (`$AGHUB_REMOTE_INSTALL_GIT_URL`, `_TAG`, `_BRANCH`), both still of
-  audichuang/aghub. Rust also takes the git remote and branch of the folder the app was started in.
+  `aghub-api-<triple>.tar.gz` of this repository, of the app's version, for macOS and Linux on arm64 and amd64,
+  where Rust unpacks the `.deb` for Linux amd64 and has cargo build for the others. Any other machine gets an error
+  that says to install it by hand. `$AGHUB_REMOTE_INSTALL_GIT_URL` (with `_TAG`, `_BRANCH`) has cargo build a Rust
+  repository there instead; Rust also takes the git remote and branch of the folder the app was started in.
+- The app's versions start at 0.1.6, below those of aghub 2.x. A machine with the 2.44.3 of an aghub desktop is
+  incompatible (another major.minor) and counts as newer, so connecting does not replace it unasked: the app shows
+  both versions and offers to redeploy, which puts its own there. An aghub desktop then says the same of ours.
 - `Include` in an included ssh configuration starts at `~/.ssh`, as ssh has it.
 
 `vm_test.go` runs a real sshd, unprivileged, with its own port, keys and home, and the user's ssh with

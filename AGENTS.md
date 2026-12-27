@@ -20,8 +20,10 @@ of AI coding agents. It reads and writes the files the Rust build
   both can be installed. Keep the data they share and what other programs know:
   `~/.aghub`, the `aghub` app data directory, `AGHUB_*` variables, keyring
   service names, lock file contents.
-- The updater's public key and feed address (`go-desktop/shipped/`) are never
-  changed: installed apps would refuse the next update.
+- The desktop app is AgentButler, apart from aghub's in name, identifier, folders,
+  version and updates. From 0.1.6 on the updater's public key and feed address
+  (`go-desktop/shipped/`) are never changed: installed apps would refuse the next
+  update.
 - Tests write only into temp directories. Never touch the real home, `~/.aghub`,
   an agent's folders or the system keyring: give a program under test a
   temporary `HOME`, `XDG_*` and `AGHUB_DATA_DIR`. The native keyring tests run
@@ -72,7 +74,8 @@ go/ci/lint.sh` is CI's lint job.
 - On audichuang/agentbutler (`gh … -R audichuang/agentbutler`). A change is a
   branch and a pull request to `main` (`Closes #N`), merged when CI is green and
   the user has approved.
-- A tag `v*` releases the CLI (`release-cli.yml`): only on a commit of `main`,
-  and only when the user asks. Then set the version and the four checksums in
+- A tag `v*` releases the CLI and the desktop app with one version
+  (`release-cli.yml`, [how](go-desktop/ci/release/README.md)): only on a commit of
+  `main`, and only when the user asks. Then set the version and the four checksums in
   `Formula/agentbutler.rb` of audichuang/homebrew-tap: no workflow does it.
 - `scripts/sync-aghub.sh` merges later work on the Go code of audichuang/aghub.
