@@ -342,6 +342,11 @@ What Rust loses:
   Rust loses nothing. `TestSerializeKeepsTheRestOfTheFile` generates files; `AGHUB_KEEP_SEEDS=60000`
   runs more of them.
 
+### Skill packages
+
+`add skills --from x.zip` (or `.skill`), and the app's import of one, unpack it first. Rust hashes the file as if it
+were the folder, so it always fails with "Not a directory".
+
 ### What cannot be read
 
 It is not the same as nothing being there; Rust often takes it for that.

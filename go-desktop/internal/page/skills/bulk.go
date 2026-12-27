@@ -108,6 +108,12 @@ func (d *Dialogs) BulkDelete(groups []page.SkillGroup, projectPath string, done 
 						d.readFailed(holders.State().Err, func() { holders.Refetch() })
 					default:
 						kit.Text(t.T("bulkDeleteSkillConfirm", "count", len(targets)), kit.TextSm, kit.LineSm, kit.Muted)
+						// Some may be hidden by the search.
+						names := make([]string, len(targets))
+						for i, g := range targets {
+							names[i] = g.Key
+						}
+						kit.Text(strings.Join(names, ", "), kit.TextSm, kit.LineSm, kit.Foreground).Style(s.MarginTop(kit.Space2))
 						d.bulkUnmanaged(targets, holders.State().Data, include, pending.Get)
 					}
 				})

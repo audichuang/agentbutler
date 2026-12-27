@@ -92,6 +92,17 @@ func (m Mutation) installLocal(from string, targets []model.AgentType, installNa
 	}
 	safe := sanitize.Name(name)
 	sourceRoot := skillSourceRoot(expanded)
+	if parsed.Source.Kind == skill.SourceSkillFile {
+		// Rust hashes the package as if it were the folder, and always fails.
+		temp, err := os.MkdirTemp("", "aghub-package-")
+		if err != nil {
+			return none, ioFailure(err)
+		}
+		defer paths.RemoveDirAll(temp)
+		if sourceRoot, err = skill.UnpackSkill(expanded, temp); err != nil {
+			return none, model.InvalidConfig("Failed to unpack skill: " + err.Error())
+		}
+	}
 
 	held, err := m.guard("install local skill")
 	if err != nil {

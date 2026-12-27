@@ -162,6 +162,7 @@ func TestBulkDeleteLeavesUnmanagedUnlessTicked(t *testing.T) {
 		a := openActions(t, nil, answer("GET", "/holders", unmanagedHolder))
 		a.quiet()
 		a.press(zh.T("multiSelect"))
+		a.press("pdf")
 		a.button(zh.T("deleteSelected"))
 		a.sees(zh.T("bulkDeleteUnmanagedHint"))
 		agents := `"agents":["claude"]`
@@ -178,6 +179,7 @@ func TestBulkDeleteHoldersFail(t *testing.T) {
 	a := openActions(t, nil, refuse("GET", "/holders", "no holders"))
 	a.quiet()
 	a.press(zh.T("multiSelect"))
+	a.press("pdf")
 	a.button(zh.T("deleteSelected"))
 	a.sees("no holders")
 	a.wroteNothing("without knowing the holders")

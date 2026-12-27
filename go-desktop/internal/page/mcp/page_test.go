@@ -540,6 +540,24 @@ func TestEditChangedElsewhere(t *testing.T) {
 	wantSent(t, b.sent())
 }
 
+// The sidebar's link leaves the address without a server: the row marked must be
+// the one the right side then shows, not the last one clicked.
+func TestTheMarkedRowIsTheOneShown(t *testing.T) {
+	h := open(t, "/mcp", &backend{}, stub.Options{}, nil)
+	h.click("playwright")
+	h.Env.Go("/mcp")
+	h.Advance(time.Second)
+	var marked []string
+	for _, a := range h.AccessAll() {
+		if a.Selected || a.Checked {
+			marked = append(marked, a.Name)
+		}
+	}
+	if len(marked) != 1 || !strings.Contains(marked[0], "github") {
+		t.Errorf("marked %q", marked)
+	}
+}
+
 func TestImport(t *testing.T) {
 	b := &backend{}
 	h := open(t, "/mcp", b, stub.Options{}, nil)
