@@ -129,24 +129,39 @@ func sharedSource(s *sandbox) {
 	projectLock(s, b)
 }
 
-// Intentional difference: with no keyring Rust calls the source unreachable
-// ("network"); it was never asked, so this names the keyring.
+// Intentional difference: with no keyring Rust calls every source unreachable
+// ("network"). A public one needs no token, so only one asking for credentials
+// is, and this names the keyring.
 func TestAPISourceDiffKeyringReason(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		t.Skip("only there is a keychain certainly out of reach")
 	}
 	oracle, version := apiOracle(t)
 	up := newUpstream(t)
+	private := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("WWW-Authenticate", `Basic realm="git"`)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer private.Close()
+	const verdict = `{"name":"alpha","scope":"global","status":"`
 	base := tempBase(t)
-	for _, side := range [][3]string{{oracle, "", "network"}, {goBin, version, "keychainUnavailable"}} {
-		s := apiSandbox(t, base, "k"+side[1])
-		gitSandbox(s, map[string]string{"https://fixture.invalid/": up.url})
-		everyVerdict(s)
-		url, _ := startAPI(t, s, side[0], side[1])
-		got := ask(t, s, url, get("/skills/sources/diff?source=o/two"))
-		want := `{"source":"o/two","needsCredential":false,"uncheckableReason":"` + side[2] + `","skills":[]}`
-		if got.status != 200 || strings.TrimSpace(got.body) != want {
-			t.Errorf("%s: %d %s, want %s", side[0], got.status, got.body, want)
+	for _, side := range []struct{ bin, version, check, public, private string }{
+		{oracle, "", verdict + `uncheckable","reason":"network"}`, `"uncheckableReason":"network"`, `"uncheckableReason":"network"`},
+		{goBin, version, verdict + `upToDate"`, `"name":"alpha"`, `"uncheckableReason":"keychainUnavailable"`},
+	} {
+		s := apiSandbox(t, base, "k"+side.version)
+		gitSandbox(s, map[string]string{"https://fixture.invalid/": up.url, "https://private.invalid/": private.URL + "/"})
+		lockGlobal(s, entry("alpha", "r"))
+		installGlobal(s, "alpha", skillMD("alpha", "v1"))
+		url, _ := startAPI(t, s, side.bin, side.version)
+		for path, want := range map[string]string{
+			"/skills/check-updates": side.check,
+			"/skills/sources/diff?source=https://fixture.invalid/o/r.git": side.public,
+			"/skills/sources/diff?source=https://private.invalid/o/r.git": side.private,
+		} {
+			if got := ask(t, s, url, get(path)); got.status != 200 || !strings.Contains(got.body, want) {
+				t.Errorf("%s %s: %d %s, want %s", side.bin, path, got.status, got.body, want)
+			}
 		}
 		s.wipe()
 	}
@@ -251,7 +266,6 @@ func TestAPISources(t *testing.T) {
 			read("/skills/check-updates?scope=all&project_root={PROJ}"),
 		}},
 		{"check broken lock", brokenLock, []apiCall{read("/skills/check-updates")}},
-		{"check without a token", current, []apiCall{get("/skills/check-updates")}},
 		{"apply", everyVerdict, []apiCall{
 			post("/skills/apply-update", `{"name":"beta","scope":"global"}`),
 			post("/skills/apply-update", `{"name":"beta","scope":"bogus","confirm":true}`),

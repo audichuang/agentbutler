@@ -439,7 +439,7 @@ func (d *detail) source(g page.SkillGroup) {
 				}
 				if link != "" {
 					kit.IconButton("ArrowPath", 16, 32, kit.Muted, t.T("syncFromSource"), func() {
-						d.o.Dialogs.Sync(g, link, entry.SkillPath, d.o.ProjectPath)
+						d.o.Dialogs.Sync(g, link, entry.SkillPath, entry.Ref, d.o.ProjectPath)
 					})
 					c := ui.Current()
 					kit.IconButton("Link", 16, 32, kit.Muted, t.T("openInBrowser"), func() { d.openURL(c, link) })

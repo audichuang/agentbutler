@@ -1382,5 +1382,12 @@
 	"auditRule.vendored-code": "It ships third-party code inside the skill, which SKILL.md does not show.",
 	"connIncompatibleVersions": "{{name}} is running aghub-api {{remote}}, but this desktop needs {{version}}.",
 	"connNoApiForPlatform": "There is no aghub-api to install on this kind of machine. Install it on the VM manually.",
-	"connRedeployBody": "This overwrites the remote aghub-api (including your own fork) with the version this desktop needs, then restarts and reconnects. Continue?"
+	"connRedeployBody": "This overwrites the remote aghub-api (including your own fork) with the version this desktop needs, then restarts and reconnects. Continue?",
+	"unreadMcpTitle": "Could not read the config of {{agent}}",
+	"unreadMcpBody": "Its servers are missing from the list; the file was not changed. Fix it, then refresh.\n{{path}}\n{{error}}",
+	"subAgentNameRequired": "Enter a sub-agent name.",
+	"subAgentDescriptionRequired": "Enter a sub-agent description.",
+	"scanFailedCheckSource": "Check the address for typos. For a private source, also check that the token is valid and SSO is authorized.",
+	"resourceExists": "Something with this name but other content already exists, so nothing was changed. Choose another name, or edit the existing one.",
+	"keychainUnavailable": "The keychain of this computer cannot be read, so no saved token could be used. The source does not exist or needs a sign-in."
 }

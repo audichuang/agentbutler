@@ -174,7 +174,7 @@ func CreatePanel(e *page.Env, o CreateOptions) {
 					ui.Row().Style(
 						// CSS keeps a sticky row inside the scroller's padding; MyGo
 						// measures from its edge.
-						s.Position(s.Sticky), s.Bottom(kit.Space6), s.ZIndex(1), s.Background(kit.Surface), s.PaddingY(kit.Space3), s.Gap(kit.Space2), s.Justify(s.End),
+						s.Position(s.Sticky), s.Bottom(0), s.ZIndex(1), s.Background(kit.Surface), s.PaddingY(kit.Space3), s.Gap(kit.Space2), s.Justify(s.End),
 					).Children(func() {
 						f.footer(agents, t.T("create"), t.T("creating"), o.OnDone, submit)
 					})

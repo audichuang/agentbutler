@@ -565,7 +565,7 @@ func (f *form) fields() {
 				f.modelsError)
 		})
 		ui.Row().Style(
-			s.Position(s.Sticky), s.Bottom(kit.Space6), s.Gap(kit.Space2), s.Justify(s.End), s.PaddingY(kit.Space3), s.Background(kit.Surface),
+			s.Position(s.Sticky), s.Bottom(0), s.Gap(kit.Space2), s.Justify(s.End), s.PaddingY(kit.Space3), s.Background(kit.Surface),
 		).Children(func() {
 			kit.Button(kit.Tertiary, kit.ButtonMd, "", t.T("cancel"), f.cancel).Disabled(f.saving.Get)
 			label := t.T("save")

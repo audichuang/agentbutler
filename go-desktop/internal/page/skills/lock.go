@@ -10,6 +10,7 @@ import (
 type LockEntry struct {
 	Name, Source, SourceType, SourceURL, Hash string
 	SkillPath                                 string // within the repository; global only
+	Ref                                       string // the branch or tag followed; global only
 }
 
 // GlobalEntries are the records of the global lock.
@@ -20,7 +21,7 @@ func GlobalEntries(lock api.GlobalSkillLockResponse) []LockEntry {
 		if x.ContentHash != nil && *x.ContentHash != "" {
 			hash = *x.ContentHash
 		}
-		out = append(out, LockEntry{x.Name, x.Source, x.SourceType, x.SourceURL, hash, deref(x.SkillPath)})
+		out = append(out, LockEntry{x.Name, x.Source, x.SourceType, x.SourceURL, hash, deref(x.SkillPath), x.Ref})
 	}
 	return out
 }

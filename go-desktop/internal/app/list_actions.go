@@ -177,7 +177,7 @@ func (m *Model) checkToast(rows []api.SkillUpdateResponse, err error) kit.ToastO
 	case updates > 0:
 		return kit.ToastOptions{Status: kit.StatusAccent, Title: m.t.T("skillCheckCompleteWithUpdates", "count", updates), Description: strings.Join(lines, "\n")}
 	case unchecked > 0:
-		return kit.ToastOptions{Status: kit.StatusWarning, Title: m.t.T("skillCheckCompleteSomeUncheckable", "count", unchecked), Description: strings.Join(lines, "\n"), Persist: true}
+		return kit.ToastOptions{Status: kit.StatusWarning, Title: m.t.T("skillCheckCompleteSomeUncheckable", "count", unchecked), Description: strings.Join(lines, "\n")}
 	}
 	return kit.ToastOptions{Status: kit.StatusSuccess, Title: m.t.T("skillCheckCompleteAllGood")}
 }

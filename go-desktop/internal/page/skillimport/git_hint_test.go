@@ -23,7 +23,7 @@ import (
 // one, the source is gone or private.
 func TestScanHintWithoutAToken(t *testing.T) {
 	table := i18n.Load("zh-Hant")
-	for noToken, want := range map[string]string{"1": "scanSourceGoneOrPrivate", "": "scanFailedHint"} {
+	for noToken, want := range map[string]string{"1": "scanSourceGoneOrPrivate", "": "scanFailedCheckSource"} {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			if r.URL.Path != "/api/v1/skills/git/scan" {

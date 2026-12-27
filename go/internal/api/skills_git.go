@@ -428,8 +428,15 @@ func syncScanned(r *request) (any, error) {
 		if !tree.HasSkill(skillPath) {
 			return nil, missing
 		}
-		if _, ok := lock.Read(lock.For(scope.ProjectRoot))[name]; !ok {
+		locked, ok := lock.Read(lock.For(scope.ProjectRoot))[name]
+		if !ok {
 			return nil, fail(http.StatusNotFound, codeEntryNotFound, "Skill '"+name+"' is not present in the lock")
+		}
+		// The lock follows the branch synced from, or the next update would bring
+		// the old one back.
+		ref := s.branch
+		if ref == nil && locked.Ref != nil && s.current != "" {
+			ref = &s.current
 		}
 		m, scan := r.writer(scope)
 		m = consent(m, body, "overwrite_edits", "accept_findings")
@@ -439,7 +446,7 @@ func syncScanned(r *request) (any, error) {
 			}
 			return s.token
 		}, nil)
-		_, hash, err := deps.ResyncFetched(m, tree, name, s.url, skillPath, expected, scan)
+		_, hash, err := deps.ResyncFetched(m, tree, name, s.url, skillPath, ref, expected, scan)
 		var resync *skills.ResyncError
 		switch {
 		case errors.Is(err, update.ErrInvalidSkillPath):
@@ -485,9 +492,6 @@ func installFromSource(r *request) (any, error) {
 	}
 	source := str(body, "source")
 	auth := r.sourceAuth()
-	if r.archive == "" && auth.blocked(source) {
-		return nil, errKeychain
-	}
 	token := auth.token(source)
 	scope, err := writeScope(str(body, "scope"), strPtr(body, "project_path"))
 	if err != nil {
@@ -512,11 +516,14 @@ func installFromSource(r *request) (any, error) {
 	}
 	plan, err := deps.FetchCatalogInstall(source, scope, strList(body, "skills"), all != nil && *all)
 	var missing *skill.SkillsNotFoundError
+	var fetch *update.FetchError
 	switch {
 	case errors.As(err, &missing):
 		return nil, fail(http.StatusNotFound, "SKILLS_NOT_FOUND", missing.Error())
 	case errors.Is(err, skill.ErrNoSkillsFound):
 		return nil, fail(http.StatusNotFound, "SKILLS_NOT_FOUND", "No skills found in source repository")
+	case r.archive == "" && errors.As(err, &fetch) && fetch.Auth && auth.blocked(source):
+		return nil, errKeychain
 	case err != nil:
 		return nil, late(deadline, "Skills installation", r.repoFailure(err))
 	}

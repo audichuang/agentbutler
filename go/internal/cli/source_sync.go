@@ -351,7 +351,7 @@ func applySyncUpdate(deps update.Deps, m skills.Mutation, plan *update.Plan, d u
 	if before, ok := plan.Before[d.Name]; ok {
 		expected = &before
 	}
-	swapped, _, err := deps.ResyncFetched(m, plan.Tree, d.Name, plan.Source, d.SkillPath, expected, scan)
+	swapped, _, err := deps.ResyncFetched(m, plan.Tree, d.Name, plan.Source, d.SkillPath, nil, expected, scan)
 	if err == nil {
 		row.Applied = len(swapped) > 0
 		return

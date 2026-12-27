@@ -55,8 +55,8 @@ func (v *view) show(f fields, namePlaceholder string, buttons func()) {
 	kit.Fieldset("", func() {
 		// The key is the server form's ("Enter a server name."): the app has no
 		// other for a missing name.
-		kit.Field(t.T("subAgentName"), required(f.name, t.T("validationNameRequired")), input(f.name, namePlaceholder))
-		kit.Field(t.T("subAgentDescription"), required(f.description, t.T("validationDescriptionRequired")),
+		kit.Field(t.T("subAgentName"), required(f.name, t.T("subAgentNameRequired")), input(f.name, namePlaceholder))
+		kit.Field(t.T("subAgentDescription"), required(f.description, t.T("subAgentDescriptionRequired")),
 			input(f.description, t.T("subAgentDescriptionPlaceholder")))
 	}, nil)
 	ui.Column().Style(s.Align(s.Stretch)).Children(func() {

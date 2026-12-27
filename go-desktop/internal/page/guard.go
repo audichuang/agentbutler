@@ -226,11 +226,17 @@ func (e *Env) Resolve(name, code string, findings []api.Finding, judged map[stri
 	return true
 }
 
-// Why is the line of a failed result: the server's words, unless the failure is
-// a refusal, whose words name CLI flags.
+// Why is the line of a failed result: the server's words, which are English,
+// unless the failure is a refusal, whose words name CLI flags, or a common one.
 func (e *Env) Why(code, message string) string {
 	if refusal := logic.RefusalKey(code); refusal != "" {
 		return e.T.T(refusal) //keys: guardKeptLine guardBlockedLine guardUncheckedLine guardChangedLine
+	}
+	switch code {
+	case "RESOURCE_EXISTS":
+		return e.T.T("resourceExists")
+	case "KEYCHAIN_UNAVAILABLE":
+		return e.T.T("keychainUnavailable")
 	}
 	return message
 }

@@ -194,7 +194,7 @@ func TestResyncFetchedBySkillPathSpelling(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer tree.Remove()
-		swapped, _, err := gitDeps(t, nil).ResyncFetched(mutation(scope), tree, "sync-me", fixtureURL, path, &before, scanner(scope, nil))
+		swapped, _, err := gitDeps(t, nil).ResyncFetched(mutation(scope), tree, "sync-me", fixtureURL, path, nil, &before, scanner(scope, nil))
 		if err != nil || len(swapped) != 1 {
 			t.Fatal(path, swapped, err)
 		}

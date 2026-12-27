@@ -248,6 +248,7 @@ func init() {
 		skillimportScene("git-select", none, nil, git, scanned...),
 		// The rest of the second card: the collision warning, the agents and the buttons.
 		skillimportScene("git-select-bottom", none, nil, git, append(scanned, skillimportScroll)...),
+		skillimportScene("git-select-none", none, nil, git, append(scanned, skillimportClick("取消全選"))...),
 		skillimportScene("git-preview", none, nil, git, append(scanned, skillimportPick(ui.RoleButton, "描述"))...),
 		skillimportScene("git-installing", none, held("POST", "skills/git/install"), git, append(scanned, skillimportScroll, skillimportClick("安裝已選"))...),
 		skillimportScene("git-results", none, nil, git, append(scanned, skillimportScroll, skillimportClick("安裝已選"))...),

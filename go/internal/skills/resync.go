@@ -273,10 +273,13 @@ func refuseConflictingCopy(name string, scope model.WriteScope, holders []Holder
 // updateLockHash re-stamps the entry after its content was replaced, installed
 // being the hash of what was written when it is not that of the source. A nil
 // refCommit clears the recorded one, which no longer describes the content.
-func updateLockHash(name string, scope model.WriteScope, hash, installed string, refCommit *string) error {
+func updateLockHash(name string, scope model.WriteScope, hash, installed string, refCommit, ref *string) error {
 	found, err := lock.Update(lock.For(scope.ProjectRoot), name, func(e *lock.Entry) {
 		e.ApplyHash(hash, lock.Now())
 		e.RefCommit = refCommit
+		if ref != nil {
+			e.Ref = ref
+		}
 		e.Extra = withInstalledHash(e.Extra, hash, installed)
 	})
 	label := scope.Kind().Label()
@@ -293,6 +296,8 @@ func updateLockHash(name string, scope model.WriteScope, hash, installed string,
 type Resync struct {
 	Name, SourceDir string
 	RefCommit       *string
+	// Ref, when not nil, is the ref the content is from and later updates follow.
+	Ref *string
 	// Unchanged refuses, under the mutation lock, an entry that moved since the
 	// read that chose what was fetched.
 	Unchanged func() error
@@ -393,7 +398,7 @@ func (m Mutation) Resync(r Resync) (swapped []string, hash string, err error) {
 			return nil, "", swapFailed(undo(s.target + ": " + model.IOMessage(err)))
 		}
 	}
-	if err := updateLockHash(r.Name, m.Scope, hash, installed, r.RefCommit); err != nil {
+	if err := updateLockHash(r.Name, m.Scope, hash, installed, r.RefCommit, r.Ref); err != nil {
 		return nil, "", resyncError("SKILL_LOCK_ERROR", undo(err.Error()))
 	}
 	for _, s := range swaps {

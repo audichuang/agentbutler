@@ -429,7 +429,7 @@ func TestSkills(t *testing.T) {
 
 	// The name is taken by other content: the form keeps what was typed.
 	create("# Something else")
-	w.sees("already exists")
+	w.sees(tr.T("resourceExists"))
 	for label, want := range map[string]string{
 		tr.T("skillName"): "release-notes", tr.T("description"): "Writes the release notes.", tr.T("content"): "# Something else",
 	} {
