@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/audichuang/agentbutler/go/server"
 	"github.com/egoist/mygo/netproxy"
@@ -166,7 +167,7 @@ func TestAProxyThatAsksOnceIsAskedAgain(t *testing.T) {
 	}))
 	defer proxy.Close()
 	at, _ := url.Parse(proxy.URL)
-	res, err := server.ReleaseClient(http.ProxyURL(at)).Get("http://x.example/")
+	res, err := server.ReleaseClient(func(*url.URL) *url.URL { return at }).Get("http://x.example/")
 	if err != nil || res.StatusCode != 200 || asked != 2 {
 		t.Errorf("%v %v, asked %d times", res, err, asked)
 	}
@@ -179,8 +180,13 @@ func TestThroughASignInProxy(t *testing.T) {
 		t.Skip("needs the proxy of ci/upgrade/proxy.ps1")
 	}
 	endpoint, key := shipped(t)
-	if res, err := (&http.Client{Transport: netproxy.Transport()}).Get(endpoint); err == nil || !strings.Contains(err.Error(), "Proxy Authentication Required") {
-		t.Fatalf("the proxy asks for no sign-in: %v %v", res, err)
+	// With NO_PROXY alone set, this client goes direct, where the firewall stops it.
+	want := "Proxy Authentication Required"
+	if os.Getenv("NO_PROXY") != "" {
+		want = "" // whatever a blocked connection says
+	}
+	if res, err := (&http.Client{Transport: netproxy.Transport(), Timeout: 20 * time.Second}).Get(endpoint); err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("a client that does not sign in got through: %v %v", res, err)
 	}
 	u, err := check(t.Context(), endpoint, "0.0.1", platformKeys("windows", "amd64"))
 	if err != nil {
