@@ -6,6 +6,8 @@ import (
 	"flag"
 	"log"
 	"log/slog"
+	"os"
+	"os/exec"
 	"runtime"
 
 	mygo "github.com/egoist/mygo"
@@ -30,17 +32,32 @@ import (
 var tour func(*mygo.Window, func() *app.Model)
 
 func main() {
+	if platform.TestBuildInRealHome() {
+		log.Fatal("this is the test build: it starts with a temporary HOME only")
+	}
 	other := flag.String("api", "", "base URL of another aghub-api, for development; default the one inside the app")
 	noKeyring := flag.Bool("no-keyring", false, "never open the system keyring, for development")
 	lang := flag.String("lang", "", "interface language: en, zh-Hant or zh-Hans; default the system's")
 	minimized := flag.Bool("minimized", false, "start in the tray (Windows), as the login item asks")
 	autostart := flag.String("autostart", "", "turn start at login \"on\" or \"off\" and exit (Windows)")
 	cliPath := flag.String("cli-path", "", "put the agentbutler installed with the app on the user's PATH, \"on\" or \"off\", and exit (Windows)")
+	if len(os.Args) > 1 && os.Args[1] == "--cli" {
+		cli := platform.BundledCLI()
+		if cli == "" {
+			log.Fatal("the bundled CLI is missing")
+		}
+		cmd := exec.Command(cli, os.Args[2:]...)
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		if err := cmd.Run(); err != nil {
+			if exit, ok := err.(*exec.ExitError); ok {
+				os.Exit(exit.ExitCode())
+			}
+			log.Fatal(err)
+		}
+		return
+	}
 	flag.Parse()
 
-	if platform.TestBuildInRealHome() {
-		log.Fatal("this is the test build: it starts with a temporary HOME only")
-	}
 	if *cliPath != "" {
 		if err := platform.SetCLIPath(*cliPath); err != nil {
 			log.Fatal(err)
@@ -84,6 +101,8 @@ func main() {
 	if *other == "" {
 		if err := platform.FixPath(); err != nil {
 			slog.Warn("PATH of the login shell not read", "error", err)
+		} else if err := platform.LinkCLI(); err != nil {
+			slog.Warn("could not link the bundled CLI", "error", err)
 		}
 		connect = func() (string, error) {
 			var o server.Options

@@ -104,6 +104,7 @@ press Button "$(word downloadAndInstall)"
 check "it asks for the restart" until_ok 60 shows "$(word restartNow)"
 shot installed
 same "installed" "$(version)" "$next"
+same "updated CLI" "$("$app/Contents/Resources/bin/agentbutler" --version)" "agentbutler $next"
 press Button "$(word restartNow)"
 check "it starts again" until_ok 40 another "$before"
 sleep 4

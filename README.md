@@ -8,6 +8,10 @@ One place to manage the skills, MCP servers and plugins of all your AI coding ag
 
 These links always lead to the newest one; every other file is on the [release page](https://github.com/audichuang/agentbutler/releases).
 
+Every desktop download includes the same version of the CLI. Update them together. For the CLI alone, use the [command line downloads](#command-line).
+
+On macOS (/Applications or ~/Applications) and Linux (.deb or .rpm), open the installed app once. If your login shell has no `agentbutler`, the app links its copy at `~/.local/bin/agentbutler` without replacing existing files. Add `~/.local/bin` to PATH if needed. With an AppImage, pass `--cli` before the CLI arguments. In the portable Windows zip, run `bin\agentbutler.exe`.
+
 - macOS 13 or later on Apple silicon: [AgentButler_aarch64.dmg](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_aarch64.dmg), or `brew install --cask audichuang/tap/agentbutler-app`
 - Windows (x64): [AgentButler_x64-setup.exe](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_x64-setup.exe). It installs for you alone, needs no administrator, and brings the `agentbutler` command.
 - Linux (x64) with GTK 4.14 or later, such as Ubuntu 24.04: the `.deb`, `.rpm` or `.AppImage` of the release page. The packages start it as `agentbutler-desktop`.

@@ -16,3 +16,11 @@ func TestNewer(t *testing.T) {
 		}
 	}
 }
+
+func TestPortableDesktopCLI(t *testing.T) {
+	defer func() { bundled = "" }()
+	bundled = "yes"
+	if got := Manager("agentbutler"); got != Desktop {
+		t.Fatalf("portable copy managed by %q", got)
+	}
+}

@@ -192,6 +192,31 @@ func build(root, work, version, key, endpoint string) error {
 	if err != nil {
 		return err
 	}
+	// Keep the config at the same depth for its relative paths. MyGo packs
+	// resources before signing the bundle and creating the disk image.
+	project, err := os.MkdirTemp(filepath.Join(desktop, "ci"), ".release-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(project)
+	config, err := os.ReadFile(filepath.Join(desktop, "ci/release/mygo.json"))
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(project, "mygo.json"), config, 0o644); err != nil {
+		return err
+	}
+	cli := filepath.Join(project, "resources", "bin", "agentbutler")
+	if runtime.GOOS == "windows" {
+		cli = filepath.Join(work, "cli", "agentbutler.exe")
+	}
+	const flags = "-s -w -X github.com/audichuang/agentbutler/go/internal/selfupdate.bundled=yes -X github.com/audichuang/agentbutler/go/internal/cli.Version="
+	buildCLI := exec.Command("go", "build", "-trimpath", "-overlay", overlay, "-ldflags", flags+version, "-o", cli, "./cmd/agentbutler")
+	buildCLI.Dir = filepath.Join(root, "go")
+	buildCLI.Env = append(os.Environ(), "CGO_ENABLED=0", "GOARCH="+strings.Split(platform, "/")[1])
+	if err := run(buildCLI); err != nil {
+		return err
+	}
 	args := []string{"run", "github.com/egoist/mygo/cmd/mygo@" + mygo, "build", "-platform", platform, "-version", version, "-o", work}
 	if identity := os.Getenv("APPLE_SIGNING_IDENTITY"); identity != "" {
 		args = append(args, "-sign", identity)
@@ -201,20 +226,11 @@ func build(root, work, version, key, endpoint string) error {
 	}
 	// MyGo's own Windows installer is not used: it does not take the updater's
 	// arguments, nor bring the CLI. Building it fetches NSIS, though.
-	cmd := exec.Command("go", append(args, "ci/release")...)
+	cmd := exec.Command("go", append(args, project)...)
 	cmd.Dir = desktop
 	const module = "github.com/audichuang/agentbutler/go-desktop/internal/"
 	cmd.Env = append(os.Environ(), "CGO_ENABLED=0", "GOFLAGS=-overlay="+overlay,
 		"MYGO_LDFLAGS=-X "+module+"platform.name="+name+" -X "+module+"platform.remoteVersion="+version+" -X "+module+"updater.publicKey="+key+" -X "+module+"updater.endpoint="+endpoint)
-	if err := run(cmd); err != nil || runtime.GOOS != "windows" {
-		return err
-	}
-	// For the setup, as go/ci/build.sh makes it. In a folder of its own: beside the
-	// app it would replace AgentButler.exe, whose name differs in case only.
-	cmd = exec.Command("go", "build", "-trimpath", "-overlay", overlay, "-ldflags",
-		"-s -w -X github.com/audichuang/agentbutler/go/internal/cli.Version="+version, "-o", filepath.Join(work, "cli", "agentbutler.exe"), "./cmd/agentbutler")
-	cmd.Dir = filepath.Join(root, "go")
-	cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 	return run(cmd)
 }
 
@@ -253,7 +269,8 @@ func packMac(work, out, version string) error {
 func packWindows(root, work, out, version string) error {
 	exe := filepath.Join(work, name+".exe")
 	stem := filepath.Join(out, name+"_"+version+"_x64")
-	if err := portable(exe, stem+"-portable.zip"); err != nil {
+	cli := filepath.Join(work, "..", "cli", "agentbutler.exe")
+	if err := portable(exe, cli, stem+"-portable.zip"); err != nil {
 		return err
 	}
 	nsis, err := makensis()
@@ -267,24 +284,10 @@ func packWindows(root, work, out, version string) error {
 	numbers, _, _ := strings.Cut(version, "-")
 	return run(exec.Command(nsis, "-V2", "-WX", "-INPUTCHARSET", "UTF8",
 		"-DVERSION="+version, "-DFILEVERSION="+numbers+".0", "-DPUBLISHER="+publisher, "-DIDENTIFIER="+identifier,
-		"-DEXE="+exe, "-DCLI="+filepath.Join(work, "..", "cli", "agentbutler.exe"), "-DICON="+filepath.Join(root, shipped, "icon.ico"), "-DOUT="+stem+"-setup.exe", script))
+		"-DEXE="+exe, "-DCLI="+cli, "-DICON="+filepath.Join(root, shipped, "icon.ico"), "-DOUT="+stem+"-setup.exe", script))
 }
 
-func portable(exe, file string) error {
-	in, err := os.Open(exe)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	info, err := in.Stat()
-	if err != nil {
-		return err
-	}
-	header, err := zip.FileInfoHeader(info)
-	if err != nil {
-		return err
-	}
-	header.Method = zip.Deflate
+func portable(exe, cli, file string) error {
 	f, err := os.Create(file)
 	if err != nil {
 		return err
@@ -292,11 +295,28 @@ func portable(exe, file string) error {
 	defer f.Close()
 	z := zip.NewWriter(f)
 	z.RegisterCompressor(zip.Deflate, func(w io.Writer) (io.WriteCloser, error) { return flate.NewWriter(w, flate.BestCompression) })
-	w, err := z.CreateHeader(header)
-	if err == nil {
-		_, err = io.Copy(w, in)
+	add := func(path, name string) error {
+		in, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer in.Close()
+		info, err := in.Stat()
+		if err != nil {
+			return err
+		}
+		header, err := zip.FileInfoHeader(info)
+		if err != nil {
+			return err
+		}
+		header.Name, header.Method = name, zip.Deflate
+		w, err := z.CreateHeader(header)
+		if err == nil {
+			_, err = io.Copy(w, in)
+		}
+		return err
 	}
-	return errors.Join(err, z.Close(), f.Close())
+	return errors.Join(add(exe, "AgentButler.exe"), add(cli, "bin/agentbutler.exe"), z.Close(), f.Close())
 }
 
 // makensis is the installed one, else what MyGo fetched.
