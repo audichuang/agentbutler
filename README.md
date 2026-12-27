@@ -7,9 +7,19 @@ One place to manage the skills, MCP servers and plugins of all your AI coding ag
 ## State
 
 - CLI (the command is `agentbutler`): 0.1.4.
-- Desktop app: not released yet. For a desktop app use [aghub 2.x](https://github.com/audichuang/aghub/releases).
+- Desktop app (AgentButler): from 0.1.6 on, with the same version as the CLI.
 
-## Download and run
+## Desktop app
+
+From 0.1.6 on. These links always lead to the newest one; every other file is on the [release page](https://github.com/audichuang/agentbutler/releases).
+
+- macOS 13 or later on Apple silicon: [AgentButler_aarch64.dmg](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_aarch64.dmg)
+- Windows (x64): [AgentButler_x64-setup.exe](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_x64-setup.exe). It installs for you alone, needs no administrator, and brings the `agentbutler` command.
+- Linux (x64) with GTK 4.14 or later, such as Ubuntu 24.04: the `.deb`, `.rpm` or `.AppImage` of the release page. The packages start it as `agentbutler-desktop`.
+
+On macOS and Windows it updates itself (Settings → Application). On Linux, and with the portable Windows zip, download the new one.
+
+## Command line
 
 Apart from Homebrew, the commands below fetch 0.1.4. Each archive holds one program; `SHA256SUMS` on the [release page](https://github.com/audichuang/agentbutler/releases) lists them.
 It needs the system's `git` (where git cannot connect, it downloads a ZIP over the web instead).
@@ -65,6 +75,8 @@ mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 To type `agb` instead, make it yourself. Windows (works in cmd and PowerShell, needs no profile), after the steps above in the same window: `Set-Content -Encoding ascii "$dir\agb.cmd" '@"%~dp0agentbutler.exe" %*'`. macOS and Linux: `ln -s agentbutler ~/.local/bin/agb`; the usage lines of `--help` then say `agb`.
 
 ## Next to aghub 2.x
+
+The desktop app has a name, a folder and settings of its own, so aghub's can stay installed. Both open `aghub://` links: on Windows and Linux the one started last gets them, on macOS the system picks.
 
 The command is `agentbutler`, a different name from aghub 2.x's `aghub-cli`, so both can be installed and you can use either one on the same data. There is nothing to move: they read and write the same files (`~/.aghub`, each agent's config and skill folders, the lock files, the `aghub` app data directory, the keyring items). Scripts that say `aghub-cli` keep running 2.x (`brew install audichuang/tap/aghub-cli` on macOS and Linux, or the [releases of audichuang/aghub](https://github.com/audichuang/aghub/releases)). Where `agentbutler` behaves differently from 2.x is listed in [go/README.md](go/README.md). 2.x drops the `"hints": false` setting when it changes the managed agents.
 

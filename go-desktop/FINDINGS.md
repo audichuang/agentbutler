@@ -55,8 +55,8 @@ React 基準圖用 verify-desktop-ui 腳本在 headless Chromium 拍（不是 WK
 最小化進系統匣；單一實例；`aghub://`（Windows／Linux 每次啟動登錄）；Windows 開機啟動到系統匣；視窗大小位置還原；
 淺深色跟隨系統（MyGo 內建）。
 
-開發版的識別是 `aghub-go-dev`（資料夾、單一實例、Run 登錄值），`ci/release` 打包時換成正式版的。**scheme 仍是 `aghub`**：在裝了 Tauri
-版的 Windows 上跑開發版會接走深層連結，下次開 Tauri 版才搶回去。Windows 的行為由 `go-desktop.yml` 用真的 exe 驗
+開發版的識別是 `agentbutler-go-dev`（資料夾、單一實例、Run 登錄值），`ci/release` 打包時換成正式版的。**scheme 一樣是 `aghub`**：在裝了正式版的
+Windows 上跑開發版會接走深層連結，下次開正式版才搶回去。Windows 的行為由 `go-desktop.yml` 用真的 exe 驗
 （`ci/windows-smoke.ps1`）。macOS 只開窗一次：系統語言的選單列、第二個實例直接結束、SIGTERM 正常退出。
 
 MyGo 沒有的，與因此和現在不同的地方：
@@ -65,20 +65,19 @@ MyGo 沒有的，與因此和現在不同的地方：
 - 系統匣沒有雙擊事件：500 毫秒內兩次左鍵單擊算雙擊，不讀使用者的雙擊速度。
 - 分不出最小化是按鈕還是 Win+D／Win+M／工作列：Windows 上全部收進系統匣（Tauri 版只有自繪的最小化鈕會）。
 - macOS 的深層連結靠 .app 的宣告，`go build` 的執行檔收不到。打包設定在 `ci/macos/mygo.json`，指令見 `go-desktop.yml`；產出的
-  `Info.plist` 有 `aghub`。開啟 .app 就會登錄 scheme；正式識別碼的版本在 CI 實際點過連結（見「從 Tauri 版更新」）。
-- 開機啟動不用 MyGo 的：它的 Run 登錄值以識別碼命名，更新、裝回舊版、解除安裝就各找到不同的項目。自己寫 Tauri 版的那一個（值名 `aghub`）；
-  指到的 exe 不在了（MSI 版更新後換了位置）就改指自己。Tauri 版以系統管理員身分執行時會寫進 HKLM，那種沒處理：照樣自動啟動，但設定顯示關閉。
+  `Info.plist` 有 `aghub`。開啟 .app 就會登錄 scheme；正式識別碼的版本在 CI 實際點過連結（見「安裝、更新與發布」）。
+- 開機啟動不用 MyGo 的：它的 Run 登錄值以識別碼命名，解除安裝程式找的是 `AgentButler`。指到的 exe 不在了（裝到別的位置）就改指自己。
 - Tauri 版沒有 window-state 外掛，不記視窗位置；原生版會記。
 
 無效的深層連結開回視窗並跳錯誤 toast（冷啟動也是）。
 
 有效的深層連結打開匯入對話框，log 只記種類（不含網址）。選單的關於／設定／探索技能／管理 MCP 會切到對應頁。開機啟動的開關在設定頁。
 
-主題與語言：啟動時呼叫 `store.Migrate`，把 Tauri 版存在 webview 的值搬進 `store.json` 再套用。**會寫入已安裝版的 `store.json`**（多兩個
-欄位，Tauri 版不理會），只搬一次；開發時要用暫存的 `HOME`（Windows 是 `APPDATA`、`LOCALAPPDATA`）執行。
+主題與語言存在 `store.json`（識別碼 `com.audichuang.agentbutler` 的資料夾），啟動時套用。**開發版讀寫的是已安裝版的那一份**：開發時要用暫存的
+`HOME`（Windows 是 `APPDATA`、`LOCALAPPDATA`）執行。
 
 檔案日誌（`internal/platform/log.go`）：行格式、`logConfig` 上限與輪替同 tauri-plugin-log，寫進 MyGo 的 log 目錄，Windows 是
-`%APPDATA%\aghub-go-dev\logs`（Tauri 版在 `%LOCALAPPDATA%`）。目標欄一律是 `aghub`。讀取、匯出、清除日誌在設定的日誌分頁。
+`%APPDATA%\agentbutler-go-dev\logs`（正式版在 `%LOCALAPPDATA%\com.audichuang.agentbutler\logs`）。目標欄一律是 `agentbutler`。讀取、匯出、清除日誌在設定的日誌分頁。
 
 英文版 Windows 上沒標語言的中文：使用者的語言清單沒有中日韓時用繁中字形（自行選的預設）。
 
@@ -116,10 +115,10 @@ SSH 遠端連線用 `go/remote`（系統的 `ssh`；與 Rust 版的差異寫在 
 ## 定期 skill 檢查（`internal/platform/schedule.go`，對照 `commands/skill_check.rs`）
 
 名稱、參數、時間與 Tauri 版相同（launchd `com.aghub.skillcheck`、工作排程器 `aghub-skillcheck`、systemd `aghub-skillcheck.timer`，每天
-09:00 跑 `agentbutler check skills --online -g --json --write-result <data root>/skill-check-last.json`），所以從 Tauri 版更新只有一份排程。
-排程只靠上述名稱辨認，不看它跑哪個程式：Tauri 版註冊、跑 `aghub-cli` 的工作就是同一個 App 的排程，照樣顯示開啟，只有使用者切開關或改路徑時才改寫或移除。
+09:00 跑 `agentbutler check skills --online -g --json --write-result <data root>/skill-check-last.json`），所以和 aghub 並存時只有一份排程。
+排程只靠上述名稱辨認，不看它跑哪個程式：aghub 註冊、跑 `aghub-cli` 的工作照樣顯示開啟，只有使用者切開關或改路徑時才改寫或移除。
 命令列工具本身從不註冊或移除排程。
-開發版（`aghub-go-dev`）用的也是這些名稱：在裝了正式版的機器上切開關，改的是同一個排程。
+開發版（`agentbutler-go-dev`）用的也是這些名稱：在裝了正式版的機器上切開關，改的是同一個排程。
 
 Windows 的安裝程式附 `agentbutler`（見「附帶的 CLI」）；macOS、Linux 與免安裝版要另外安裝（Tauri 版都沒有）。找不到時設定頁說明去哪下載。
 
@@ -428,7 +427,7 @@ MyGo 的坑（改元件前看）：
 
 ## macOS 桌面實跑（`scripts/macos-e2e.sh`）
 
-只放真視窗才看得到的事；頁面行為在 `internal/e2e`。打包成自己的 bundle id `com.akrc.aghub.go-e2e`（不宣告 URL scheme，跑完
+只放真視窗才看得到的事；頁面行為在 `internal/e2e`。打包成自己的 bundle id `com.audichuang.agentbutler.go-e2e`（不宣告 URL scheme，跑完
 `lsregister -u` 並刪掉），內建伺服器、`-no-keyring`、每個情境一個暫存 HOME。需要登入中的桌面、輔助使用與螢幕錄製權限、
 `swiftc`、已啟用的注音輸入法。執行中會搶前景並送按鍵；別的 app 一到最前面就整個停止（`STOP`），這條沒有實際觸發過。
 
@@ -444,73 +443,48 @@ MyGo 的坑（改元件前看）：
 每次匯入都回 `does not parse`。現在先複製到 store 裡的 `.aghub-stage-*` 再 rename；中斷只留下不列出的暫存資料夾（不自動清）。
 修完只重跑 `kill-during-write`（通過）。`crates/core` 照讀碼仍直接寫進 Master，沒實跑也沒改。
 
-## 從 Tauri 版更新（`internal/updater`、`ci/release`、`ci/upgrade`）
+## 安裝、更新與發布（`internal/updater`、`ci/release`、`ci/upgrade`）
 
-`go-desktop-upgrade.yml` 在 macOS arm64 與 Windows x64 實跑：用 `crates/desktop` 建 2.44.3（另加測試金鑰與本機更新網址），照使用者的方式安裝、設定主題
-語言收藏標籤專案，按「檢查更新」換成 Go 版 2.45.0，再由 Go 版更新到 2.45.1，最後裝回舊版。Windows 另跑從 MSI 更新與解除安裝。
+`go-desktop-upgrade.yml` 在 macOS arm64 與 Windows x64 實跑：同一個 commit 打包成 0.1.6 與 0.1.7（測試金鑰、本機更新網址），裝好 0.1.6 後按「檢查更新」換成 0.1.7。
+簽章被改過會拒絕、較舊的版本不提供、主題語言收藏標籤專案都在；Windows 另看安裝項目、捷徑、PATH 上的 CLI 版本、開機啟動與解除安裝。
 
-### Tauri 更新器（plugin-updater 2.14.1）要求什麼
+### 更新器
 
-- `latest.json`：先找 `darwin-aarch64-app`／`windows-x86_64-nsis`／`windows-x86_64-msi`，再找不帶後綴的。現在的 `windows-x86_64` 是 MSI；Go 版沒有
-  MSI，三個 Windows 鍵都指到 setup.exe（更新器看檔頭 `MZ` 決定怎麼跑，不看鍵名）。
-- 簽章是 minisign 預雜湊（`ED`）文字檔再 base64；trusted comment 裡的 `version:` 要等於公告的版本。所以簽章時一定要帶 `--app-version`。
-- macOS：`.app.tar.gz`，最上層一個資料夾（名稱不拘），整包換掉現在的 .app。沒有權限就跳管理員密碼。
-- Windows：以 `/P /UPDATE /R /ARGS …` 執行安裝程式，自己立刻結束。`installer.nsi` 沿用 Tauri NSIS 的位置（`%LOCALAPPDATA%\aghub`）、
-  `HKCU\Software\akrc\aghub`、解除安裝鍵 `aghub`、捷徑與 AppUserModelID，所以只留一份、雙向都能覆蓋。MyGo 自己的安裝程式用別的位置，不能用。
-- MSI 裝的（Program Files，所有使用者）：Go 的安裝程式先移除它（會跳 UAC，和現在每次更新一樣），再裝到使用者自己的資料夾。同一台的其他使用者要各自安裝。
+`latest.json`、簽章與檔案用 Tauri 更新器的格式（簽章就是用它的 CLI 做的）；MyGo 的更新器有自己的清單與簽章格式，沒有用。公鑰與網址由 `ci/release` 從
+`shipped/updater.json` 讀出來編進去，只有一個來源；`go build` 的開發版沒有，按鈕停用。
 
-### Go 版的更新器
-
-MyGo 的更新器有自己的清單與簽章格式，不能共用同一份 `latest.json`，所以另寫。公鑰與網址由 `ci/release` 從 `tauri.conf.json` 讀出來編進去，只有一個來源；
-`go build` 的開發版沒有，按鈕停用。和 Tauri 版不同：
-
-- 簽章沒有 `version:` 就拒絕（Tauri 版接受）；下載寫進暫存檔，不整包放記憶體。
-- 免安裝版不提供更新：安裝程式會多裝一份。
-- macOS 更新後，換下來的 .app 留到下次啟動才刪。立刻刪（Tauri 版的做法）會讓系統查不到執行中的 App 是誰，到重開前 VoiceOver 等輔助使用程式讀不到視窗。
+- 簽章是 minisign 預雜湊（`ED`）文字檔再 base64；trusted comment 裡的 `version:` 要等於公告的版本，沒有就拒絕，所以簽章時一定要帶 `--app-version`。
+- 下載寫進暫存檔，不整包放記憶體。
+- 免安裝版不提供更新：安裝程式會多裝一份。Linux 沒有 App 內更新，`latest.json` 也沒有 Linux 的鍵。
+- macOS：`.app.tar.gz` 最上層一個資料夾，整包換掉現在的 .app；沒有權限就跳管理員密碼。換下來的 .app 留到下次啟動才刪：立刻刪會讓系統查不到執行中的 App 是誰，
+  到重開前 VoiceOver 等輔助使用程式讀不到視窗。
+- Windows：以 `/P /UPDATE /R /ARGS …` 執行安裝程式，自己立刻結束。
 - proxy 位址先看環境變數，沒指定 https 的 proxy 就由 MyGo 的 `netproxy` 讀系統設定與 PAC（只設 `NO_PROXY` 時 MyGo 自己的 `Proxy` 會直連），下載走 `../go/server` 的 `DownloadRelease`，和 CLI 的 `self-update` 同一套：
   只用 HTTP/1.1、斷線續傳、`github.com` 不通改經 `api.github.com`（見 `go/README.md`）；407 重試一次；Windows 上要
-  NTLM／Kerberos 登入的 proxy 用登入中的使用者登入（Tauri 版過不了）。`ci/upgrade/proxy.ps1` 在 CI 經這種 proxy 下載並驗證真的發布檔。
+  NTLM／Kerberos 登入的 proxy 用登入中的使用者登入。`ci/upgrade/proxy.ps1` 在 CI 經這種 proxy 下載本 repo 已發布的 CLI 壓縮檔，
+  核對 `SHA256SUMS`，再用測試金鑰簽章走一次更新器的下載與驗證。它不驗桌面版自己的發布檔。
 
-### 附帶的 CLI（只有 Windows 安裝程式）
+### Windows 安裝程式
 
-安裝程式把同版本的 `agentbutler.exe` 放進 `$INSTDIR\bin`，由 `aghub.exe -cli-path on` 加到使用者 PATH 最前面，解除安裝時拿掉。
-放獨立資料夾，PATH 才不會連 `aghub.exe` 一起帶進去；由 Go 改而不是 NSIS，因為 NSIS 的字串上限會截斷長的 PATH。執行中的 CLI（例如排程檢查）
-先改名再放新的，不強制結束。這一份的 `self-update` 會請使用者改在 App 更新。
+`ci/release/installer.nsi` 裝到 `%LOCALAPPDATA%\AgentButler`，登錄 `HKCU\Software\audichuang\AgentButler` 與解除安裝鍵 `AgentButler`。MyGo 自己的安裝程式不認得更新器的參數，也不帶 CLI。
 
-### 發布
+安裝程式把同版本的 `agentbutler.exe` 放進 `$INSTDIR\bin`，由 `AgentButler.exe -cli-path on` 加到使用者 PATH 最前面，解除安裝時拿掉。
+一定要放獨立資料夾：Windows 檔名不分大小寫，`agentbutler.exe` 和 `AgentButler.exe` 放一起會互相覆蓋（`ci/release` 的工作資料夾也一樣），PATH 也不該帶到 App。
+由 Go 改 PATH 而不是 NSIS，因為 NSIS 的字串上限會截斷長的 PATH。執行中的 CLI（例如排程檢查）先改名再放新的，不強制結束。這一份的 `self-update` 會請使用者改在 App 更新；
+`go/internal/selfupdate` 靠上層資料夾的 `AgentButler.exe` 與 `uninstall.exe` 認出它，改檔名要一起改。
 
-`go run ./ci/release -version "$TAG" -out dist`，說明在檔頭。沒有金鑰就不簽、不產生 `latest-<系統>.json`。Go 1.27.3 要真的裝在機器上
-（`setup-go`）：`go build -overlay` 不接受 GOTOOLCHAIN 下載在 module cache 裡的。
+### 和 aghub 桌面版並存
 
-整組檔案（含 CLI、API、Linux 與合併的 `latest.json`）由 `go-release.yml` 產生並驗證，見 `ci/release/README.md`。不算排隊約 11 分鐘；
-2.44.3 的舊 App 不在快取裡時（`crates/**` 或 `Cargo.lock` 改過，或快取被清掉）要先編，Windows 那格會到 25 分鐘以上。
+識別碼、資料夾、登錄機碼、單一實例與開機啟動都是自己的，兩個可以同時裝、同時開。共用的部分：
 
-| 檔案           | v2.44.3 | Go 版   |
-| -------------- | ------- | ------- |
-| `.dmg`         | 31.0 MB | 10.5 MB |
-| `.app.tar.gz`  | 31.0 MB | 13.8 MB |
-| `setup.exe`    | 19.6 MB | 11.1 MB |
-| `.msi`         | 29.1 MB | 沒有    |
-| `portable.zip` | 沒有    | 15.1 MB |
+- **`aghub://` 會搶**：兩個 App 都在每次啟動時登錄（Windows、Linux），最後啟動或安裝的那個接；macOS 兩個 .app 都宣告，由系統決定。解除安裝 AgentButler 時，連結還指著它才移除，
+  aghub 要再開一次才會登錄回去。
+- **遠端機器上的 `aghub-api` 只有一份**：版本不相容，兩個桌面版連同一台會各自說不符並提供重新部署，按了就換成自己的。要兩邊都用，就在其中一邊的連線填另外的 `aghub-api` 路徑。
+- 定期 skill 檢查是同一份排程（同名），資料、keyring 項目也是同一份。
 
-### 上線前要決定或處理
+### 沒驗過的
 
-切換步驟、每種安裝方式的人會怎樣，在 `ci/release/README.md`。
-
-- **macOS 12 以下**：Go 1.27 最低 macOS 13，Tauri 版是 10.13，`latest.json` 沒有最低系統版本的欄位，那些機器會更新成打不開的 App。選項：接受並公告；或先發一版
-  Tauri 橋接版，在舊系統上不再檢查更新，隔一段時間才公告 Go 版。
-- **Linux**：能建能開（GTK 4.14 以上），`.deb`、`.rpm`、AppImage 都有，`latest.json` 的 Linux 鍵留著讓 2.44.3 換過來。缺兩件：Go 版的更新器不支援 Linux，
-  換過去之後要手動更新；AppImage 在沒有 GTK 4.14 的系統上換完就打不開（`.deb`、`.rpm` 則是拒絕安裝、舊版留著）。
-- **Linux 的記錄檔路徑錯了**：`platform.go` 用 `LOCALAPPDATA`，在 Linux 是空的，所以寫到目前資料夾底下的 `com.akrc.aghub/logs`，那裡沒有這個資料夾就只印到
-  stdout。Tauri 版是 `~/.local/share/com.akrc.aghub/logs`。沒修。
-- `.deb` 的 GTK 要寫成 `Pre-Depends`：只寫 `Depends` 時，2.44.3 的更新器跑 `dpkg -i` 會先換掉檔案才發現缺 GTK，留下打不開的 App。MyGo 沒有這個欄位，
-  `mygo.json` 借 `depends` 帶一個換行塞進去；升級 MyGo 時用 `dpkg-deb -I` 確認還在。
-- `scripts/verify-release.sh` 要求 MSI 存在，換版時要改。
-- **正式簽章與公證沒跑過**（票裡不能用密鑰）。步驟寫在 `ci/release/apple.sh`；憑證進鑰匙圈到 `codesign` 那段在 CI 用自簽憑證試過，公證那段沒有。要用同一個 Developer ID（team `37HFR5V2JJ`）與識別碼 `com.akrc.aghub`：鑰匙圈項目的存取權綁簽章身分，相同就照舊讀得到
-  provider 金鑰；臨時簽章每次更新都會變，會跳出要求允許的視窗。這是推論，CI 的 macOS 沒有碰鑰匙圈。
-- Go 版不再附 `aghub-api` 執行檔，伺服器在 App 裡。dmg 用 MyGo 的版面，不是 Tauri 版的背景圖。
-
-### 裝回舊版
-
-兩個系統都能啟動，主題、語言、收藏、標籤、專案都在（Windows 連 provider 金鑰）。舊版讀自己 webview 裡的主題與語言，所以是**更新前**的值，在 Go 版改的不會帶回去；
-其餘在共用的 `store.json`。之後再更新到 Go 版，用的是 `store.json` 裡已搬過的主題與語言。
+- **正式簽章與公證沒跑過**：步驟在 `ci/release/apple.sh`；憑證進鑰匙圈到 `codesign` 那段在 CI 用自簽憑證試過，公證那段沒有。鑰匙圈項目的存取權綁簽章身分：
+  臨時簽章每次更新都會變，會跳出要求允許的視窗；用同一個 Developer ID 應該不會。這是推論，CI 的 macOS 沒有碰鑰匙圈。
+- 系統需求：macOS 13（Go 1.27 的下限）、Linux 要 GTK 4.14（`.deb`、`.rpm` 會拒絕安裝，AppImage 則是打不開）。`latest.json` 沒有最低系統版本的欄位，日後提高下限時舊系統會更新成打不開的 App。
+- Go 1.27 要真的裝在機器上（`setup-go`）：`go build -overlay` 不接受 GOTOOLCHAIN 下載在 module cache 裡的。
