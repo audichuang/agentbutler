@@ -405,7 +405,7 @@ func (m *Model) tagRow() {
 		b := ui.ButtonBase().Style(
 			s.Padding(kit.Space0_5, kit.Space2), s.Radius(100), s.BorderWidth(1), s.BorderColor(kit.Separator),
 			s.Background(fill), s.Cursor(s.CursorPointer),
-		).Label(label).Selected(func() bool { return on })
+		).Label(label).AccessSelected(func() bool { return on })
 		if !on {
 			b.Style(s.Hover(s.Background(kit.SurfaceSecondary)))
 		}

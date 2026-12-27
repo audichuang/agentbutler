@@ -117,6 +117,7 @@ func init() {
 		scene{name: "mcp-import", at: "/mcp", act: add("importFromJson")},
 		scene{name: "mcp-import-invalid", at: "/mcp", act: then(add("importFromJson"), typed(t.T("jsonConfig"), "{oops"), press(t.T("parseAndImport")))},
 		scene{name: "mcp-import-confirm", at: "/mcp", act: then(add("importFromJson"), paste, press(t.T("parseAndImport")))},
+		scene{name: "mcp-import-several", at: "/mcp", act: then(add("importFromJson"), typed(t.T("jsonConfig"), `{"mcpServers":{"zeta":{"url":"https://z.test/mcp","type":"http"},"alpha":{"command":"npx"}}}`), press(t.T("parseAndImport")))},
 		scene{name: "mcp-delete", at: "/mcp", act: press(t.T("deleteTooltip"))},
 		scene{name: "mcp-manage", at: "/mcp", act: press(t.T("addToAgent"))},
 		scene{name: "mcp-manage-partial", at: "/mcp", stub: stub.Options{Upstream: mcpWrites("reconcile-partial")}, act: then(press(t.T("addToAgent")), tag("Codex"), press(t.T("applyChanges")))},

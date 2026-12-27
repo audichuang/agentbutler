@@ -235,6 +235,8 @@ func (e *Env) Why(code, message string) string {
 	switch code {
 	case "RESOURCE_EXISTS":
 		return e.T.T("resourceExists")
+	case "CLONE_FAILED":
+		return e.T.T("cloneFailed")
 	case "KEYCHAIN_UNAVAILABLE":
 		return e.T.T("keychainUnavailable")
 	}
