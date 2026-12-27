@@ -1,7 +1,6 @@
 package parity
 
 import (
-	"archive/zip"
 	"fmt"
 	"io/fs"
 	"os"
@@ -221,23 +220,6 @@ func source(s *sandbox) {
 			s.t.Fatal(err)
 		}
 		s.symlink(filepath.Join(dir, "SKILL.md"), filepath.Join(dir, "linked.md"))
-	}
-}
-
-func zipped(s *sandbox) {
-	file, err := os.Create(filepath.Join(s.Root, "src", "pk.skill"))
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	defer file.Close()
-	z := zip.NewWriter(file)
-	w, err := z.Create("pk/SKILL.md")
-	if err != nil {
-		s.t.Fatal(err)
-	}
-	w.Write([]byte(manifest("pk")))
-	if err := z.Close(); err != nil {
-		s.t.Fatal(err)
 	}
 }
 
