@@ -34,6 +34,8 @@ Expand-Archive -Force $zip $dir
 [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ";$dir", 'User')
 ```
 
+之後更新執行 `agentbutler self-update`（0.1.5 起；macOS、Linux 也能用，Homebrew 裝的用 `brew upgrade`）。在終端機使用時，有新版會提示，一天最多一次。
+
 ### macOS
 
 ```sh

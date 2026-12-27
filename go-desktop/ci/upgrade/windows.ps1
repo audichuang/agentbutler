@@ -82,7 +82,12 @@ function OneCopy([string]$version) {
 }
 function GoFiles {
     $files = @(Get-ChildItem $dir -Recurse -File -Name | Sort-Object)
-    Check (($files -join ' ') -eq 'aghub.exe uninstall.exe') "its files: $($files -join ' ')"
+    Check (($files -join ' ') -eq 'aghub.exe bin\agentbutler.exe uninstall.exe') "its files: $($files -join ' ')"
+    # As a terminal opened from now on finds it.
+    $paths = @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -eq "$dir\bin" })
+    Check ($paths.Count -eq 1) 'its command is on PATH, once'
+    $says = & "$dir\bin\agentbutler.exe" --version
+    Check ($says -eq "agentbutler $(Version)") "and is of the same version: $says"
 }
 function DataKept {
     $s = Get-Content -Raw $prefs | ConvertFrom-Json
@@ -210,6 +215,7 @@ Scenario 'uninstalling the Go app' {
     Check (@(Entries).Count -eq 0) 'no entry in the installed apps'
     Check (@(Shortcuts).Count -eq 0) 'no shortcut'
     Check ($null -eq (RunEntry)) 'no start at login'
+    Check (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains "$dir\bin") 'nothing on PATH'
     Check (-not (Test-Path 'HKCU:\Software\Classes\aghub')) 'no aghub://'
     Check (Test-Path $prefs) 'the settings stay, as the box to delete them was not ticked'
 }

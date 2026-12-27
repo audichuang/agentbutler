@@ -116,6 +116,13 @@ Var DeleteDataBox
   !undef ID
 !macroend
 
+; CLIPath has the app change the user's PATH, and tells the programs that run:
+; a terminal opened from now on finds agentbutler, or no longer looks for it.
+!macro CLIPath state
+  ExecWait '"$INSTDIR\${PRODUCT}.exe" -cli-path ${state}'
+  SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=2000
+!macroend
+
 ; The Tauri setup gives its shortcuts this ID, which pins and notifications keep.
 !macro Shortcut file
   CreateShortcut "${file}" "$INSTDIR\${PRODUCT}.exe"
@@ -253,6 +260,15 @@ Section Install
   File "/oname=${PRODUCT}.exe" "${EXE}"
   copied:
   SetOverwrite on
+  ; The command line program, in a folder of its own for PATH. One that runs, as
+  ; the scheduled check, is not replaced but renamed.
+  SetOutPath "$INSTDIR\bin"
+  Delete "$INSTDIR\bin\agentbutler.exe.old"
+  Rename "$INSTDIR\bin\agentbutler.exe" "$INSTDIR\bin\agentbutler.exe.old"
+  File "/oname=agentbutler.exe" "${CLI}"
+  Delete "$INSTDIR\bin\agentbutler.exe.old"
+  SetOutPath $INSTDIR
+  !insertmacro CLIPath on
   ; The server of the Tauri build, which is inside the app now.
   Delete "$INSTDIR\binaries\aghub-api.exe"
   RMDir "$INSTDIR\binaries"
@@ -333,6 +349,10 @@ FunctionEnd
 
 Section Uninstall
   !insertmacro CloseApp "$INSTDIR\${PRODUCT}.exe"
+  !insertmacro CLIPath off
+  Delete "$INSTDIR\bin\agentbutler.exe"
+  Delete "$INSTDIR\bin\agentbutler.exe.old"
+  RMDir "$INSTDIR\bin"
   Delete "$INSTDIR\${PRODUCT}.exe"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"

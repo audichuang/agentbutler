@@ -101,6 +101,10 @@ func ResolveCLI(explicit string) (string, error) {
 	if explicit == "" {
 		path, err := exec.LookPath("agentbutler")
 		if err != nil {
+			// The setup starts the app with the PATH from before it added its own.
+			if dir, err := cliDir(); err == nil && isFile(filepath.Join(dir, "agentbutler.exe")) {
+				return filepath.Join(dir, "agentbutler.exe"), nil
+			}
 			return "", errors.New("agentbutler not on PATH; install the CLI or set an explicit path")
 		}
 		return path, nil

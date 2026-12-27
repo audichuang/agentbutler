@@ -161,12 +161,21 @@ func TestCheck(t *testing.T) {
 	platforms := map[string]map[string]string{}
 	byName := map[string]asset{}
 	for _, a := range assets(version) {
+		if files[a.name] != nil {
+			continue // packed with its other program
+		}
 		byName[a.name] = a
 		switch {
 		case a.copyOf != "":
 			files[a.name] = files[a.copyOf]
 		case a.program != "":
-			files[a.name] = pack(t, a.name, map[string][]byte{a.path: program(a, version)})
+			contents := map[string][]byte{}
+			for _, b := range assets(version) {
+				if b.name == a.name {
+					contents[b.path] = program(b, version)
+				}
+			}
+			files[a.name] = pack(t, a.name, contents)
 			for _, k := range a.keys {
 				files[a.name+".sig"] = []byte(sign(files[a.name], version))
 				platforms[k] = map[string]string{"url": good.base + a.name, "signature": string(files[a.name+".sig"])}

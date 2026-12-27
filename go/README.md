@@ -104,13 +104,26 @@ Change a rule only after measuring it on real skills (mattpocock/skills, anthrop
 vercel-labs/agent-skills, mvanhorn/last30days-skill): a block on an honest skill teaches people to
 ignore it. Test fixtures put risky strings together at run time, for Windows antivirus.
 
+## self-update
+
+Exists in the Go build only. `agentbutler self-update` replaces the program with the newest release:
+it reads the tag that `releases/latest` redirects to (no API request, so no rate limit), checks the
+archive against `SHA256SUMS`, starts the new program once and renames it into place. `--check` only
+looks. `SHA256SUMS` comes from the same place as the archive: it finds a broken download, not a
+release someone else published. A copy of Homebrew or of the desktop app's setup is left alone and
+the command says who updates it. Windows cannot replace a program that runs, so the old one is
+renamed to `.old-<pid>` and removed by the next update.
+
+`--json`: `{"current", "latest", "update_available", "managed_by": ""|"homebrew"|"desktop", "updated"}`.
+
 ## Hints
 
 Not in the Rust build. After a command, at most one line on stderr names the next useful command
 (`internal/cli/hints.go`): updates found, a broken link, a blocked network, copies left after a delete,
 a skill only one agent has. Only at a terminal, never with `--json` or while `CI` is set; stdout, files
 and exit codes stay as they are. There is no `--quiet` flag. Switch them off with `AGHUB_NO_HINTS=1` in
-the environment, or for good with `"hints": false` in `<app data>/agents.json`. This build keeps that key
+the environment (that also stops the look for a new release, which is made at most once a day, within
+1.5 seconds, and comes before the other hints; `<app data>/cli-update-check.json` has its time), or for good with `"hints": false` in `<app data>/agents.json`. This build keeps that key
 when it changes the agents; the Rust build drops it. Every new hint goes into `hintLines`, where a test runs its
 command lines through the parser.
 
