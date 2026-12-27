@@ -34,22 +34,23 @@ if [ "$(uname -s)" = Linux ] && [ -z "${AGHUB_THROWAWAY_KEYRING:-}" ]; then
 fi
 
 bash go/ci/rust-repo.sh
-root=$PWD
-rust=$root/rust
 work=$(cd "$(mktemp -d)" && pwd -P)
-trap 'git -C "$rust" checkout -q -- crates/cli/tests; rm -rf "$work"' EXIT
-mkdir "$work/home" "$work/tmp"
+trap 'rm -rf "$work"' EXIT
+rust=$work/rust
+mkdir "$work/home" "$work/tmp" "$rust"
+git -C rust archive HEAD | tar -x -C "$rust"
 
 # Use our command and skill directory in the fixtures and assertions. Keep
 # Cargo's binary lookup and the shared .aghub-mutation.lock name intact.
-find "$rust/crates/cli/tests" -name '*.rs' -exec perl -pi -e 's/\baghub-cli\b/agentbutler/g unless /cargo_bin/; s/\.aghub(?![\w-])/.agentbutler/g' {} +
+# Two batch deletion tests build their master in a shared core fixture.
+find "$rust/crates/cli/tests" "$rust/crates/core/src/testing.rs" -name '*.rs' -exec perl -pi -e 's/\baghub-cli\b/agentbutler/g unless /cargo_bin/; s/\.aghub(?![\w-])/.agentbutler/g' {} +
 
 # The tag gives the Go build the environment hooks of a Rust debug build.
 (cd go && CGO_ENABLED=0 go build -trimpath -tags testhooks -o "$work/agentbutler" ./cmd/agentbutler)
 (cd "$rust" && nice -n 15 cargo test --quiet --no-run --locked -j "${JOBS:-6}" -p aghub-cli --tests --message-format json) >"$work/build.json"
 # One program per file in rust/crates/cli/tests; the unit tests in src are Rust internals.
 programs=$(grep '"kind":\["test"\]' "$work/build.json" | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p')
-files=$(find rust/crates/cli/tests -maxdepth 1 -name '*.rs' | wc -l)
+files=$(find "$rust/crates/cli/tests" -maxdepth 1 -name '*.rs' | wc -l)
 if [ "$(wc -w <<<"$programs")" -ne "$files" ]; then
     echo "expected $((files)) test programs, cargo built: $programs"
     exit 1

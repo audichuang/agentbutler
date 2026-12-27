@@ -407,9 +407,9 @@ Updating one still rewrites that file's own frontmatter: its YAML or TOML commen
     bash ci/rust-repo.sh    # once, and after ci/rust.pin changes
     AGHUB_ORACLE=/opt/homebrew/bin/aghub-cli go test ./...
 
-The program is `agentbutler`, the oracle `aghub-cli`: that one name, as a whole word, is rewritten in the
-oracle's output (`ownName` in `people_test.go`) and, by `ci/rust-cli-tests.sh`, in what the Rust tests
-expect. A message of ours that kept the old name fails.
+Alongside the store path, `ownName` in `people_test.go` rewrites the command name `aghub-cli` to
+`agentbutler` in the oracle's output. `ci/rust-cli-tests.sh` applies both changes to a temporary
+copy of the Rust fixtures and assertions. A message of ours that kept the old name fails.
 Without `AGHUB_ORACLE` the parity tests skip locally and fail when `CI` is set.
 The Go side is the test binary re-run as the CLI, so source edits invalidate
 go test's cache; a replaced oracle does not (use `-count=1`).
