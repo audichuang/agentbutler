@@ -69,14 +69,17 @@ The parity tests skip without `AGHUB_ORACLE` (a released `aghub-cli` 2.x) and,
 for the HTTP cases, `AGHUB_API_ORACLE`. `GOVULNCHECK_VERSION=v1.11.0 bash
 go/ci/lint.sh` is CI's lint job.
 
+Two jobs of CI are slow, not stuck: `Chinese / ime` takes 50 to 70 minutes, `Standard
+user, 1/3` about 30.
+
 ## Issues, pull requests, releases
 
 - On audichuang/agentbutler (`gh … -R audichuang/agentbutler`). A change is a
-  branch and a pull request to `main` (`Closes #N`), merged when CI is green and
-  the user has approved.
+  branch and a pull request to `main` (`Closes #N`), merged when CI is green.
+- A bug fix is merged and released as the next patch version without asking. A new
+  or removed feature and a changed file format need the user's approval first.
 - A tag `v*` releases the CLI and the desktop app with one version
   (`release-cli.yml`, [how](go-desktop/ci/release/README.md)): only on a commit of
-  `main`, and only when the user asks. Then set the version and the four checksums in
-  `Formula/agentbutler.rb` and those of `Casks/agentbutler-app.rb` in
-  audichuang/homebrew-tap: no workflow does it.
+  `main`. When it is out, run `scripts/update-tap.sh <version>` for Homebrew: no
+  workflow does it.
 - `scripts/sync-aghub.sh` merges later work on the Go code of audichuang/aghub.

@@ -38,6 +38,9 @@ func main() {
 	cliPath := flag.String("cli-path", "", "put the agentbutler installed with the app on the user's PATH, \"on\" or \"off\", and exit (Windows)")
 	flag.Parse()
 
+	if platform.TestBuildInRealHome() {
+		log.Fatal("this is the test build: it starts with a temporary HOME only")
+	}
 	if *cliPath != "" {
 		if err := platform.SetCLIPath(*cliPath); err != nil {
 			log.Fatal(err)

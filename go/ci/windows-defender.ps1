@@ -2,11 +2,6 @@
 # switch real-time protection off and exclude C:\ and D:\. Fails unless a test
 # virus file is then blocked.
 $ErrorActionPreference = 'Stop'
-$p = Get-MpPreference
-foreach ($name in 'ExclusionPath', 'ExclusionProcess', 'ExclusionExtension') {
-    $drop = @($p.$name | Where-Object { $_ })
-    if ($drop) { $remove = @{ $name = $drop }; Remove-MpPreference @remove }
-}
 $on = @{
     DisableRealtimeMonitoring = $false; DisableBehaviorMonitoring = $false; DisableIOAVProtection = $false
     DisableScriptScanning = $false; DisableArchiveScanning = $false
@@ -17,6 +12,17 @@ $eicar = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-' + 'ANTIVIRUS-TEST-FILE!$H
 # The service takes from seconds to minutes to start, and may drop a setting it
 # gets before that. A new file each time: the verdict on an old one is cached.
 foreach ($try in 1..60) {
+    try {
+        $p = Get-MpPreference
+        foreach ($name in 'ExclusionPath', 'ExclusionProcess', 'ExclusionExtension') {
+            $drop = @($p.$name | Where-Object { $_ })
+            if ($drop) { $remove = @{ $name = $drop }; Remove-MpPreference @remove }
+        }
+    } catch {
+        "Defender does not answer yet: $_"
+        Start-Sleep 5
+        continue
+    }
     Set-MpPreference @on -ErrorAction Continue
     $file = Join-Path $env:RUNNER_TEMP "defender-probe-$try.txt"
     try {
