@@ -8,9 +8,7 @@
 #
 # keychain takes APPLE_CERTIFICATE (base64 of a .p12) and APPLE_CERTIFICATE_PASSWORD,
 # notary APPLE_API_KEY_P8, APPLE_API_KEY and APPLE_API_ISSUER: the secrets of
-# release.yml. Both tell ci/release through the job's environment.
-# scripts/ci-macos-sign.sh is not used because it hands the certificate's
-# password to "security" in its arguments.
+# release-cli.yml. Both tell ci/release through the job's environment.
 set -euo pipefail
 [ -n "${GITHUB_ACTIONS:-}" ] || { echo "for a throwaway runner only" >&2; exit 2; }
 IDENTITY="Developer ID Application: Yung Chun Chuang (37HFR5V2JJ)"
@@ -67,8 +65,8 @@ sign() {
 	local file name zip=$work/programs.zip
 	for file; do
 		name=$(basename "$file")
-		# As the Rust releases name themselves, for what the system remembers of them.
-		codesign --force --options runtime --timestamp --identifier "${name:0:9}" -s "$IDENTITY" "$file"
+		# The same in every version, for what the system remembers of them.
+		codesign --force --options runtime --timestamp --identifier "${name%-darwin-*}" -s "$IDENTITY" "$file"
 		signed "$file"
 		zip -qj "$zip" "$file"
 	done

@@ -83,7 +83,7 @@ func (h settingsHost) SetSchedule(bool, string) (settings.Schedule, error) {
 	return h.schedule, nil
 }
 
-func (settingsHost) Name() string              { return "aghub" }
+func (settingsHost) Name() string              { return "AgentButler" }
 func (settingsHost) Version() string           { return "2.44.3" }
 func (settingsHost) ApplyTheme(string)         {}
 func (settingsHost) ApplyLanguage(string)      {}
@@ -189,7 +189,7 @@ func init() {
 			log.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(full, "aghub.log"), []byte(settingsLog), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(full, "agentbutler.log"), []byte(settingsLog), 0o644); err != nil {
 		log.Fatal(err)
 	}
 	host := settingsHost{logDir: full, schedule: settings.Schedule{CLIPath: "/usr/local/bin/agentbutler"}}
@@ -325,7 +325,7 @@ func init() {
 		if err := os.Chmod(part, 0o755); err != nil {
 			return err
 		}
-		for _, name := range []string{"aghub.log", "aghub_2026-11-30_00-00-00.log"} {
+		for _, name := range []string{"agentbutler.log", "agentbutler_2026-11-30_00-00-00.log"} {
 			if err := os.WriteFile(filepath.Join(part, name), []byte(settingsLog), 0o644); err != nil {
 				return err
 			}

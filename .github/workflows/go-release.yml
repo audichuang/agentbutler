@@ -1,9 +1,9 @@
-name: Go release (dry run)
+name: Go release files
 
-# From a commit to every file a release of the Go build needs, checked and
-# started, as the artifact "release-assets". It publishes nothing and may not:
-# release.yml is still what users get. go-desktop/ci/release/README.md says what
-# changes at the switch.
+# From a commit to every file of a release, checked and started, as the artifact
+# "release-assets". It publishes nothing: release-cli.yml calls it for a tag and
+# does. A pull request signs with a key made for the run and sees no secret.
+# go-desktop/ci/release/README.md has the whole way.
 
 on:
     # The version of a pull request is the example below.
@@ -19,7 +19,7 @@ on:
     workflow_dispatch:
         inputs:
             version:
-                description: "Version of the files (e.g., 2.45.0)"
+                description: "Version of the files (e.g., 0.1.6)"
                 required: true
                 type: string
             real_signing:
@@ -27,9 +27,19 @@ on:
                 required: false
                 type: boolean
                 default: false
+    workflow_call:
+        inputs:
+            version:
+                description: "Without a leading v"
+                required: true
+                type: string
+            real_signing:
+                required: true
+                type: boolean
 
 concurrency:
-    group: ${{ github.workflow }}-${{ github.ref }}
+    # Not github.workflow, which is the caller's name in a call.
+    group: go-release-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -37,9 +47,9 @@ permissions:
 
 env:
     # The one place the version comes from: go/ci/build.sh and ci/release stamp it.
-    VERSION: ${{ inputs.version || '2.45.0' }}
-    # Only a person can ask for the real keys; a pull request never gets them.
-    REAL: ${{ github.event_name == 'workflow_dispatch' && inputs.real_signing }}
+    VERSION: ${{ inputs.version || '0.1.6' }}
+    # Only a person or a tag can ask for the real keys; a pull request has no inputs.
+    REAL: ${{ inputs.real_signing == true }}
     GO_VERSION: 1.27.5
 
 defaults:
@@ -47,16 +57,39 @@ defaults:
         shell: bash
 
 jobs:
+    # Without them the macOS app would come out unsigned, or no app could update.
+    secrets:
+        name: Real keys are set
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - if: env.REAL == 'true'
+              env:
+                  APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+                  APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+                  APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+                  APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+              run: |
+                  missing=()
+                  for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY APPLE_API_ISSUER TAURI_SIGNING_PRIVATE_KEY; do
+                      [ -n "${!name}" ] || missing+=("$name")
+                  done
+                  [ ${#missing[@]} -eq 0 ] ||
+                      { echo "::error::Nothing is built: these repository secrets are not set: ${missing[*]}"; exit 1; }
+
     # A desktop package can only be made on its own system; the CLI and the API
     # come from one that is there anyway. macOS makes its own, to sign them.
     build:
         name: Build (${{ matrix.os }})
+        needs: secrets
         runs-on: ${{ matrix.os }}
-        timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && inputs.real_signing && 90 || 15 }}
+        timeout-minutes: ${{ inputs.real_signing == true && 90 || 15 }}
         strategy:
             matrix:
                 include:
-                    - { os: macos-latest, programs: darwin/arm64 }
+                    - { os: macos-latest, programs: darwin/arm64 darwin/amd64 }
                     - { os: windows-latest }
                     - {
                           os: ubuntu-latest,
@@ -101,9 +134,9 @@ jobs:
               run: |
                   go run ./ci/release -version "$VERSION" -out ../dist
                   if [ "$REAL" = true ] && [ "$RUNNER_OS" = macOS ]; then
-                      ci/release/apple.sh verify ../dist/aghub.app ../dist/*.dmg
+                      ci/release/apple.sh verify ../dist/AgentButler.app ../dist/*.dmg
                   fi
-                  rm -rf ../dist/aghub.app # it is in the .app.tar.gz
+                  rm -rf ../dist/AgentButler.app # it is in the .app.tar.gz
                   ls -l ../dist
             - uses: actions/upload-artifact@v7
               with:
@@ -117,8 +150,6 @@ jobs:
         needs: build
         runs-on: ubuntu-latest
         timeout-minutes: 10
-        outputs:
-            version: ${{ env.VERSION }}
         steps:
             - uses: actions/checkout@v6
             - uses: oven-sh/setup-bun@v2
@@ -145,6 +176,11 @@ jobs:
                   fi
                   [ -n "$TAURI_SIGNING_PRIVATE_KEY" ] || { echo "TAURI_SIGNING_PRIVATE_KEY is not set" >&2; exit 1; }
                   go run ./ci/release -finish -version "$VERSION" -out ../dist
+            - name: Checksums
+              working-directory: dist
+              run: |
+                  sha256sum -- * >"$RUNNER_TEMP/SHA256SUMS"
+                  mv "$RUNNER_TEMP/SHA256SUMS" .
             # The runner's own 7-Zip does not open an AppImage.
             - name: Check the set
               working-directory: go-desktop
@@ -173,6 +209,7 @@ jobs:
             matrix:
                 os:
                     - macos-latest
+                    - macos-15-intel
                     - ubuntu-latest
                     - ubuntu-24.04-arm
                     - windows-latest
@@ -185,10 +222,3 @@ jobs:
                   name: release-assets
                   path: dist
             - run: go-desktop/ci/release/smoke.sh dist "$VERSION"
-
-    upgrade:
-        name: From 2.44.3 to them
-        needs: assets
-        uses: ./.github/workflows/go-desktop-upgrade.yml
-        with:
-            version: ${{ needs.assets.outputs.version }}

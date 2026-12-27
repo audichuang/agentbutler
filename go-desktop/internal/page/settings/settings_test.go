@@ -117,7 +117,7 @@ func (f *fake) SetSchedule(on bool, cli string) (settings.Schedule, error) {
 	return f.schedule, nil
 }
 
-func (f *fake) Name() string                    { return "aghub" }
+func (f *fake) Name() string                    { return "AgentButler" }
 func (f *fake) Version() string                 { return "9.9.9" }
 func (f *fake) ApplyTheme(theme string)         { f.theme = theme }
 func (f *fake) ApplyLanguage(tag string)        { f.language = tag }
@@ -788,17 +788,17 @@ func TestEditorsThatCannotBeReadSayWhy(t *testing.T) {
 	s.shows("讀不到已安裝的編輯器。", "personal")
 }
 
-const logText = "2026-12-01T10:00:00.5+08:00 INFO [aghub] started\n" +
-	"2026-12-01T10:00:02+08:00 ERROR [aghub] the sync broke\n" +
+const logText = "2026-12-01T10:00:00.5+08:00 INFO [agentbutler] started\n" +
+	"2026-12-01T10:00:02+08:00 ERROR [agentbutler] the sync broke\n" +
 	"not a log line at all\n"
 
 func logs(t *testing.T) *fake {
 	t.Helper()
 	dir := t.TempDir()
 	for name, text := range map[string]string{
-		"aghub.log":                     logText,
-		"aghub_2026-11-30_00-00-00.log": "2026-11-30T09:00:00Z WARN [aghub] old warning\n",
-		"store.json":                    "{}",
+		"agentbutler.log":                     logText,
+		"agentbutler_2026-11-30_00-00-00.log": "2026-11-30T09:00:00Z WARN [agentbutler] old warning\n",
+		"store.json":                          "{}",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
 			t.Fatal(err)
@@ -845,7 +845,7 @@ func TestLogsExport(t *testing.T) {
 		names = append(names, f.Name)
 	}
 	slices.Sort(names)
-	if want := []string{"logs/aghub.log", "logs/aghub_2026-11-30_00-00-00.log", "manifest.json"}; !slices.Equal(names, want) {
+	if want := []string{"logs/agentbutler.log", "logs/agentbutler_2026-11-30_00-00-00.log", "manifest.json"}; !slices.Equal(names, want) {
 		t.Errorf("zip holds %q", names)
 	}
 	if !slices.Equal(host.revealed, []string{host.save}) {
@@ -870,10 +870,10 @@ func TestLogsClear(t *testing.T) {
 	s.shows("將刪除所有日誌檔案。此操作無法復原。")
 	s.named(ui.RoleButton, "清除日誌")
 	s.shows("已清除 2 個日誌檔案", "沒有找到日誌條目", "1 個檔案")
-	if b, err := os.ReadFile(filepath.Join(host.logDir, "aghub.log")); err != nil || len(b) != 0 {
-		t.Errorf("aghub.log: %q %v", b, err)
+	if b, err := os.ReadFile(filepath.Join(host.logDir, "agentbutler.log")); err != nil || len(b) != 0 {
+		t.Errorf("agentbutler.log: %q %v", b, err)
 	}
-	if _, err := os.Stat(filepath.Join(host.logDir, "aghub_2026-11-30_00-00-00.log")); !errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(filepath.Join(host.logDir, "agentbutler_2026-11-30_00-00-00.log")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the archive is left: %v", err)
 	}
 }
@@ -883,7 +883,7 @@ func TestLogsClearedOnlyPartlySaySo(t *testing.T) {
 		t.Skip("needs a folder that refuses a removal")
 	}
 	host := logs(t)
-	// aghub.log, the first, is still emptied; the archive cannot be removed.
+	// agentbutler.log, the first, is still emptied; the archive cannot be removed.
 	if err := os.Chmod(host.logDir, 0o555); err != nil {
 		t.Fatal(err)
 	}
@@ -1070,15 +1070,15 @@ func TestCredentialColumns(t *testing.T) {
 func TestAutostart(t *testing.T) {
 	host := &fake{windows: true, logDir: t.TempDir()}
 	s := open(t, "application", stub.Options{}, host, nil)
-	s.click("Windows 開機時啟動 aghub")
+	s.click("Windows 開機時啟動 AgentButler")
 	if !host.autostart {
 		t.Fatal("not asked for")
 	}
 	s.shows("已啟用開機自動啟動")
 	host.autostartError = errors.New("registry says no")
-	s.click("Windows 開機時啟動 aghub")
+	s.click("Windows 開機時啟動 AgentButler")
 	s.shows("更新開機自動啟動失敗", "registry says no")
-	if !s.Checked("Windows 開機時啟動 aghub") {
+	if !s.Checked("Windows 開機時啟動 AgentButler") {
 		t.Error("the switch shows what did not happen")
 	}
 }

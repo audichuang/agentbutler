@@ -118,7 +118,7 @@ func TestSecondInstanceExits(t *testing.T) {
 	if len(a.schemes) != 0 {
 		t.Errorf("a second instance registered %q", a.schemes)
 	}
-	if _, err := os.Stat(filepath.Join(a.logs, "aghub.log")); err == nil {
+	if _, err := os.Stat(filepath.Join(a.logs, "agentbutler.log")); err == nil {
 		t.Error("a second instance opened the first one's log")
 	}
 }
@@ -188,7 +188,7 @@ func TestMacBundleDeclaresTheScheme(t *testing.T) {
 	if !slices.Equal(c.URLSchemes, []string{scheme}) {
 		t.Errorf("the bundle declares %q", c.URLSchemes)
 	}
-	if c.Name != name || c.Identifier == "com.akrc.aghub" {
+	if c.Name != name || c.Identifier == "com.audichuang.agentbutler" {
 		t.Errorf("%s (%s) is not apart from the installed app", c.Name, c.Identifier)
 	}
 }
@@ -233,8 +233,8 @@ func TestAutostartTakesOnAndOffOnWindows(t *testing.T) {
 	}
 }
 
-// The released app and the Tauri build keep their files in one place.
-func TestReleasedAppUsesTheTauriDirectories(t *testing.T) {
+// The released app keeps its files under its identifier, apart from the development build.
+func TestReleasedAppUsesItsIdentifier(t *testing.T) {
 	old := name
 	t.Cleanup(func() { name = old })
 	home := t.TempDir()
@@ -246,12 +246,12 @@ func TestReleasedAppUsesTheTauriDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 	for system, logs := range map[string]string{
-		"windows": filepath.Join(home, "com.akrc.aghub", "logs"),
-		"darwin":  filepath.Join(filepath.Dir(prefs), "../../Logs/com.akrc.aghub"),
+		"windows": filepath.Join(home, "com.audichuang.agentbutler", "logs"),
+		"darwin":  filepath.Join(filepath.Dir(prefs), "../../Logs/com.audichuang.agentbutler"),
 		"linux":   filepath.Join(filepath.Dir(prefs), "logs"),
 	} {
 		a, _ := standIn(t, system)
-		name = "aghub-go-dev"
+		name = "agentbutler-go-dev"
 		if identify(); len(a.paths) != 0 {
 			t.Errorf("the development build shares %v", a.paths)
 		}
@@ -268,11 +268,11 @@ func TestTray(t *testing.T) {
 	a.languages = []string{"zh-TW", "en-US"}
 	w := newWindow(t)
 	Attach(w, i18n.Load("en"), nil)
-	if len(tray.options) != 1 || tray.options[0].ToolTip != "aghub" || len(tray.options[0].Icon) == 0 {
+	if len(tray.options) != 1 || tray.options[0].ToolTip != "AgentButler" || len(tray.options[0].Icon) == 0 {
 		t.Fatalf("tray %+v", tray.options)
 	}
 	items := tray.options[0].Menu.Items()
-	if len(items) != 3 || items[0].Label != "顯示 aghub" || items[2].Label != "退出 aghub" {
+	if len(items) != 3 || items[0].Label != "顯示 AgentButler" || items[2].Label != "退出 AgentButler" {
 		t.Fatalf("menu of %d items", len(items))
 	}
 	w.Hide()
@@ -365,7 +365,7 @@ func TestMacMenu(t *testing.T) {
 			}
 		}
 	}
-	if want := []string{"aghub", "Agent", "Edit", "Control"}; !slices.Equal(labels, want) {
+	if want := []string{"AgentButler", "Agent", "Edit", "Control"}; !slices.Equal(labels, want) {
 		t.Errorf("menus %q, want %q", labels, want)
 	}
 	for _, item := range chosen {
@@ -380,8 +380,8 @@ func TestMacMenu(t *testing.T) {
 // As lib.rs localized_tray_text.
 func TestTrayText(t *testing.T) {
 	for locale, want := range map[string]string{
-		"zh-Hant-TW": "顯示 aghub", "zh_TW": "顯示 aghub", "zh-HK": "顯示 aghub",
-		"zh-CN": "显示 aghub", "zh-Hans-TW": "显示 aghub", "en-US": "Show aghub", "": "Show aghub",
+		"zh-Hant-TW": "顯示 AgentButler", "zh_TW": "顯示 AgentButler", "zh-HK": "顯示 AgentButler",
+		"zh-CN": "显示 AgentButler", "zh-Hans-TW": "显示 AgentButler", "en-US": "Show AgentButler", "": "Show AgentButler",
 	} {
 		if show, _ := trayText(locale); show != want {
 			t.Errorf("trayText(%q) = %q, want %q", locale, show, want)

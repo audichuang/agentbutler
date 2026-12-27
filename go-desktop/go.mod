@@ -5,7 +5,6 @@ go 1.27.3
 require (
 	github.com/audichuang/agentbutler/go v0.0.0
 	github.com/egoist/mygo v1.0.0-beta.15
-	github.com/syndtr/goleveldb v1.0.0
 	golang.org/x/crypto v0.57.0
 	golang.org/x/sys v0.51.0
 	golang.org/x/text v0.43.0
@@ -17,7 +16,6 @@ require (
 	github.com/ebitengine/purego v0.11.3 // indirect
 	github.com/go-text/typesetting v0.3.5 // indirect
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
-	github.com/golang/snappy v0.0.0-20180518054509-2e65f85255db // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect

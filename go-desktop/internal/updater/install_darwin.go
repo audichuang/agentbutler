@@ -31,7 +31,7 @@ func CleanUp() {
 	}
 }
 
-const staging = "aghub-update-"
+const staging = "agentbutler-update-"
 
 // bundle is the .app this runs from.
 func bundle() (string, error) {

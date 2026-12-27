@@ -57,13 +57,13 @@ func same(t *testing.T, got any, want string) {
 	}
 }
 
-func TestPathIsTheTauriStore(t *testing.T) {
+func TestPathIsUnderTheIdentifier(t *testing.T) {
 	home := func() (string, error) { return filepath.FromSlash("/h"), nil }
 	env := map[string]string{"APPDATA": "/r", "XDG_DATA_HOME": "relative"}
 	for goos, want := range map[string]string{
-		"darwin":  "/h/Library/Application Support/com.akrc.aghub/store.json",
-		"linux":   "/h/.local/share/com.akrc.aghub/store.json",
-		"windows": "/r/com.akrc.aghub/store.json",
+		"darwin":  "/h/Library/Application Support/com.audichuang.agentbutler/store.json",
+		"linux":   "/h/.local/share/com.audichuang.agentbutler/store.json",
+		"windows": "/r/com.audichuang.agentbutler/store.json",
 	} {
 		got, err := pathFor(goos, func(k string) string { return env[k] }, home)
 		if err != nil || got != filepath.FromSlash(want) {

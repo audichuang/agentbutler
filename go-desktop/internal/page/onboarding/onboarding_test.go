@@ -106,7 +106,7 @@ func (h *harness) progress(t *testing.T) logic.OnboardingProgress {
 	return p
 }
 
-const welcomeTitle = "歡迎使用 Aghub"
+const welcomeTitle = "歡迎使用 AgentButler"
 
 func TestWelcomeOnceAndDismissed(t *testing.T) {
 	h := open(t, false)

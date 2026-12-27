@@ -122,7 +122,7 @@ func TestTokenLink(t *testing.T) {
 	click(t, p, "私有倉庫？")
 	press(t, p, ui.RolePopUpButton, "憑證")
 	click(t, p, "新增 Token…", "在 GitHub 生成 →")
-	if urls := p.OpenedURLs(); len(urls) != 1 || urls[0] != "https://github.com/settings/tokens/new?scopes=repo,read:org&description=aghub" {
+	if urls := p.OpenedURLs(); len(urls) != 1 || urls[0] != "https://github.com/settings/tokens/new?scopes=repo,read:org&description=AgentButler" {
 		t.Errorf("opened %q", urls)
 	}
 }

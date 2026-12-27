@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	currentLog = "aghub.log"
+	currentLog = "agentbutler.log"
 	logLimit   = 5000
 )
 

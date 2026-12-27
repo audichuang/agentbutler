@@ -20,15 +20,17 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
+// scheme is what existing links use. aghub 2.x takes it too: the last one started,
+// or installed, has it.
 const scheme = "aghub"
 
 // name keeps this build's data, login item and single instance apart from the
 // installed app's. ci/release links in released, the installed app itself.
-var name = "aghub-go-dev"
+var name = "agentbutler-go-dev"
 
-const released = "aghub"
+const released = "AgentButler"
 
-// The tray shows the Tauri build's window icon (icons/32x32.png).
+// The tray shows the window icon, 32x32.
 //
 //go:embed tray.png
 var trayIcon []byte
@@ -75,7 +77,7 @@ func Prepare(logs store.LogConfig, link func(intent *logic.DeepLinkIntent, errKe
 	if logging, err = startLog(logs); err != nil {
 		slog.Warn("no log file", "error", err)
 	}
-	slog.Info("aghub desktop application setup started")
+	slog.Info("AgentButler desktop application setup started")
 	connectOverSSH()
 	app.OnSecondInstance(func([]string, string) { restore() })
 	app.OnOpenURL(func(raw string) {
@@ -100,9 +102,9 @@ func Prepare(logs store.LogConfig, link func(intent *logic.DeepLinkIntent, errKe
 	return true
 }
 
-// identify names the app to the system and has it keep its files where the
-// Tauri build does: MyGo would name the directories after the app, and "aghub"
-// is the server's data root.
+// identify names the app to the system and has it keep its files beside
+// store.json, under the bundle identifier: MyGo would name the directories after
+// the app.
 func identify() {
 	app.SetName(name)
 	if name != released {
@@ -221,7 +223,7 @@ func addTray() {
 	show, quit := trayText(locale)
 	tray, err := newTray(mygo.TrayOptions{
 		Icon:    trayIcon,
-		ToolTip: "aghub",
+		ToolTip: released,
 		// Windows opens it on a right click only.
 		Menu: mygo.NewMenu([]*mygo.MenuItem{
 			{Label: show, Click: func(*mygo.MenuItem, *mygo.Window) { restore() }},
@@ -240,13 +242,13 @@ func trayText(locale string) (show, quit string) {
 	locale = strings.ToLower(strings.ReplaceAll(locale, "_", "-"))
 	for _, prefix := range []string{"zh-hant", "zh-tw", "zh-hk", "zh-mo"} {
 		if strings.HasPrefix(locale, prefix) {
-			return "顯示 aghub", "退出 aghub"
+			return "顯示 AgentButler", "退出 AgentButler"
 		}
 	}
 	if strings.HasPrefix(locale, "zh") {
-		return "显示 aghub", "退出 aghub"
+		return "显示 AgentButler", "退出 AgentButler"
 	}
-	return "Show aghub", "Quit aghub"
+	return "Show AgentButler", "Quit AgentButler"
 }
 
 // doubleClick calls fn for two clicks close together. MyGo tells of a tray's

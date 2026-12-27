@@ -18,7 +18,7 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
-const githubTokenURL = "https://github.com/settings/tokens/new?scopes=repo,read:org&description=aghub"
+const githubTokenURL = "https://github.com/settings/tokens/new?scopes=repo,read:org&description=AgentButler"
 
 // BindCredential picks the credential that reads source.
 func (d *Dialogs) BindCredential(source string) {

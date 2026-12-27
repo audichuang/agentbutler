@@ -15,7 +15,7 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
-const githubTokenURL = "https://github.com/settings/tokens/new?scopes=repo,read:org&description=aghub"
+const githubTokenURL = "https://github.com/settings/tokens/new?scopes=repo,read:org&description=AgentButler"
 
 // openURL opens address in the browser and tells a failure, which React drops.
 func openURL(e *page.Env, address, failed string) {

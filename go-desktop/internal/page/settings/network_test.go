@@ -77,7 +77,7 @@ func TestNetworkCheckShowsTheReportAndCopiesTheShareableOne(t *testing.T) {
 	// A code is worded in the app's language; one it does not know stays the
 	// server's English.
 	for _, want := range []string{"NTLM", "git (HTTPS)", "fatal: blocked", "ZIP 下載",
-		"aghub 會自動使用 ZIP 下載。", "Proxy 要求登入（NTLM）", "A newer line."} {
+		"AgentButler 會自動使用 ZIP 下載。", "Proxy 要求登入（NTLM）", "A newer line."} {
 		if !strings.Contains(all, want) {
 			t.Errorf("no %q in %s", want, all)
 		}

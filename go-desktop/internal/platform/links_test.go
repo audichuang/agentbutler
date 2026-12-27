@@ -21,7 +21,7 @@ func TestABadLinkIsAnswered(t *testing.T) {
 	tt := ui.NewTester(func() { links.Ready(ui.Current(), i18n.Load("zh-Hant")) }, 600, 300)
 	defer tt.Close()
 	tt.Advance(time.Second)
-	const missing, unsupported = "此技能連結缺少必要欄位。", "aghub 目前不支援此深層連結。"
+	const missing, unsupported = "此技能連結缺少必要欄位。", "AgentButler 目前不支援此深層連結。"
 	if !tt.HasExactText(missing) {
 		t.Errorf("the first link shows %q", tt.Texts())
 	}

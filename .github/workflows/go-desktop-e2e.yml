@@ -52,8 +52,8 @@ jobs:
                   printf '{"Replace":{"%s":"%s"}}' "$(pwd -W)/zz_ci_crash.go" "$(cygpath -m "$RUNNER_TEMP/crash.go")" > "$RUNNER_TEMP/overlay.json"
                   for arch in amd64 arm64; do
                       export GOARCH=$arch
-                      go build -ldflags "-H=windowsgui" -o "bin/$arch/aghub.exe" .
-                      go build -overlay "$RUNNER_TEMP/overlay.json" -ldflags "-H=windowsgui" -o "bin/$arch/aghub-crash.exe" .
+                      go build -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop.exe" .
+                      go build -overlay "$RUNNER_TEMP/overlay.json" -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop-crash.exe" .
                       go build -o "bin/$arch/probe.exe" ./ci/probe
                       go build -ldflags "-H=windowsgui" -o "bin/$arch/arm64rect.exe" ./ci/upstream/arm64rect
                       (cd ../go && go build -o "../go-desktop/bin/$arch/agentbutler.exe" ./cmd/agentbutler)
