@@ -32,7 +32,7 @@
 		"agent": "claude"
 	},
 	{
-		"name": "postgres-dev",
+		"name": "postgres",
 		"enabled": true,
 		"transport": {
 			"type": "stdio",

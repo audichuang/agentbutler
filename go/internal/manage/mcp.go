@@ -155,8 +155,8 @@ func (m *Manager) UpdateMCP(name string, change func(*model.McpServer) error) (m
 			return nil, m.unsupported("update without losing fields", "MCP server")
 		}
 		if renamed {
-			// A serializer merges native fields by entry name, so a new name
-			// would drop what McpServer does not hold.
+			// A serializer merges native fields by entry name: the name has to
+			// change in place, or what McpServer does not hold is dropped.
 			content, err := paths.ReadFile(m.MCPPath())
 			if err != nil {
 				return nil, model.IOError(err)
@@ -165,7 +165,9 @@ func (m *Manager) UpdateMCP(name string, change func(*model.McpServer) error) (m
 			if err != nil {
 				return nil, err
 			}
-			if extra {
+			next := slices.Clone(servers)
+			next[i] = updated
+			if extra && !format.KeepsNative(m.D.MCP, next, string(content)) {
 				return nil, model.InvalidConfig("MCP server '" + name + "' has unmanaged native fields that cannot be preserved by renaming it")
 			}
 		}

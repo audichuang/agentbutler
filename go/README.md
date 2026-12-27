@@ -576,6 +576,12 @@ More than Rust does, all found with the desktop app:
 
 - `GET /mcps/unread?scope=` lists the configs `/agents/all/mcps` leaves out because they cannot be read, as
   `[{agent, path, error}]`. An older server answers 404.
+- `GET /mcps/native?scope=` and `GET /sub-agents/native?scope=` list what has settings the other lists do not show, so
+  the app can ask before it takes one from an agent.
+- Renaming a server keeps the fields aghub does not model (Codex's `startup_timeout_sec`): the entry is renamed in
+  place. Rust refuses, and in several agents it stopped halfway.
+- A sub-agent that two files name is neither deleted nor copied: the error names both files. Rust takes the first,
+  whichever was meant.
 - `GET /skills/unread?scope=` lists the folders in the agents' own directories whose `SKILL.md` does not parse, which no
   list has. Those of the store are in `/skills/health`.
 - `/skills/git/sync` records the branch or tag it took the skill from. Rust keeps the old one, so the next update

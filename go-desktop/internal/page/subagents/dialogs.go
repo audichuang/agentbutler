@@ -6,6 +6,7 @@ package subagents
 import (
 	"context"
 	"slices"
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -85,7 +86,8 @@ func missing(from, in []string) []string {
 
 func (v *view) manageDialog(key string) dialog {
 	t := v.e.T
-	open := ui.NewSignal(false)
+	open, asking := ui.NewSignal(false), ui.NewSignal(false)
+	var losing string // the agents whose file has more than the app shows
 	type state struct {
 		selected *ui.Signal[[]string]
 		states   states
@@ -142,6 +144,43 @@ func (v *view) manageDialog(key string) dialog {
 			})
 		}()
 	}
+	press := func(st state) {
+		g, ok := v.data.Peek().group(key)
+		if !ok || st.applying.Peek() {
+			return
+		}
+		remove := missing(installed(g), st.selected.Peek())
+		if why := v.twins(g.items); why != "" {
+			v.danger(why, "")
+			return
+		}
+		if len(remove) == 0 {
+			apply(st)
+			return
+		}
+		st.applying.Set(true)
+		go func() {
+			native, err := v.e.API.NativeSubAgents(context.Background(), scopeOf(g.primary()), v.root)
+			v.e.Post(func() {
+				st.applying.Set(false)
+				if err != nil {
+					v.danger(err.Error(), "")
+					return
+				}
+				var names []string
+				for _, id := range remove {
+					if slices.Contains(native, api.Native{Agent: id, Name: g.primary().Name}) {
+						names = append(names, v.e.Agents().Name(id))
+					}
+				}
+				if losing = strings.Join(names, ", "); losing != "" {
+					asking.Set(true)
+					return
+				}
+				apply(st)
+			})
+		}()
+	}
 	show := func() {
 		g, ok := v.data.Peek().group(key)
 		if !ok {
@@ -191,10 +230,22 @@ func (v *view) manageDialog(key string) dialog {
 				if busy {
 					label = t.T("applying")
 				}
-				kit.Button(kit.Primary, kit.ButtonMd, "", label, func() { apply(st) }).Disabled(func() bool {
+				kit.Button(kit.Primary, kit.ButtonMd, "", label, func() { press(st) }).Disabled(func() bool {
 					add, remove := changes(st)
 					return st.applying.Get() || len(add)+len(remove) == 0
 				})
+			})
+		})
+		kit.DynamicOn(asking.Get, func(on bool) {
+			g, ok := v.data.Peek().group(key)
+			if !on || !ok {
+				return
+			}
+			kit.AlertDialog(asking, kit.AlertOptions{
+				Title: t.T("coverageRemoveOwnTitle", "resource", g.primary().Name, "agent", losing),
+				Body:  t.T("coverageRemoveOwnBody", "agent", losing), Danger: true,
+				Cancel: t.T("cancel"), Confirm: t.T("remove"), Close: t.T("menu.close"),
+				OnConfirm: func() { asking.Set(false); apply(st) },
 			})
 		})
 	}

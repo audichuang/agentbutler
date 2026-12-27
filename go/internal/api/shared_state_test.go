@@ -112,6 +112,83 @@ func TestTheAppHasACodeOfItsOwn(t *testing.T) {
 	}
 }
 
+// A copied file whose name was not changed: the first was written or deleted,
+// whichever was meant.
+func TestTwoFilesOfOneSubAgent(t *testing.T) {
+	s, _ := testServer(t, nil)
+	dir := filepath.Join(os.Getenv("HOME"), ".claude", "agents")
+	files := map[string]string{
+		"one.md":  "---\nname: twin\ndescription: d\n---\nONE\n",
+		"two.md":  "---\nname: twin\ndescription: d\n---\nTWO\n",
+		"solo.md": "---\nname: solo\ndescription: d\nmodel: opus\n---\nS\n",
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range [][3]string{
+		{"DELETE", "/agents/claude/sub-agents/twin?scope=global&confirm=true", ""},
+		{"POST", "/sub-agents/transfer", `{"source":{"agent":"claude","scope":"global","name":"twin"},"destinations":[{"agent":"codex","scope":"global"}]}`},
+	} {
+		if code, out := call(s, c[0], c[1], c[2]); code < 400 || !strings.Contains(out, "one.md") || !strings.Contains(out, "two.md") {
+			t.Errorf("%s %s: %d %s", c[0], c[1], code, out)
+		}
+	}
+	for name, text := range files {
+		if got, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(got) != text {
+			t.Errorf("%s: %q %v", name, got, err)
+		}
+	}
+	if _, out := call(s, "GET", "/sub-agents/native?scope=global", ""); !strings.Contains(out, "solo") || strings.Contains(out, "twin") {
+		t.Errorf("native: %s", out)
+	}
+	if code, out := call(s, "DELETE", "/agents/claude/sub-agents/solo?scope=global&confirm=true", ""); code != 200 {
+		t.Errorf("%d %s", code, out)
+	}
+}
+
+// Fields the app does not know made a rename fail, and half of it stay.
+func TestRenameKeepsNativeFields(t *testing.T) {
+	s, _ := testServer(t, nil)
+	home := os.Getenv("HOME")
+	toml := filepath.Join(home, ".codex", "config.toml")
+	claude := filepath.Join(home, ".claude.json")
+	for path, text := range map[string]string{
+		toml: "# top\n[mcp_servers.half]\ncommand = \"npx\" # why\nargs = [\"x\"]\nstartup_timeout_sec = 30\n\n" +
+			"[mcp_servers.half.tools.search]\napproval_mode = \"approve\"\n\n[mcp_servers.other]\ncommand = \"o\"\n",
+		claude: `{"mcpServers":{"half":{"command":"npx","args":["x"],"trust":true},"plain":{"command":"p"}}}`,
+	} {
+		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte(text), 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, out := call(s, "GET", "/mcps/native?scope=global", ""); strings.Count(out, `"half"`) != 2 || strings.Contains(out, "plain") || strings.Contains(out, "other") {
+		t.Errorf("native: %s", out)
+	}
+	for _, agent := range []string{"codex", "claude"} {
+		if code, out := call(s, "PUT", "/agents/"+agent+"/mcps/half?scope=global", `{"name":"whole","transport":{"type":"stdio","command":"uvx","args":["x"]}}`); code != 200 {
+			t.Fatal(agent, code, out)
+		}
+	}
+	got, _ := os.ReadFile(toml)
+	for _, want := range []string{"# top", "[mcp_servers.whole]", "# why", "startup_timeout_sec = 30", "[mcp_servers.whole.tools.search]", `"uvx"`, "[mcp_servers.other]"} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("no %s in\n%s", want, got)
+		}
+	}
+	if strings.Contains(string(got), "half") {
+		t.Errorf("the old name stays:\n%s", got)
+	}
+	got, _ = os.ReadFile(claude)
+	if text := string(got); !strings.Contains(text, "whole") || !strings.Contains(text, "trust") || strings.Contains(text, "half") {
+		t.Errorf("claude: %s", text)
+	}
+}
+
 // A folder in an agent's own directory that does not parse was in no list; the
 // store's are /skills/health's, linked or not.
 func TestUnreadSkillsAreNamed(t *testing.T) {

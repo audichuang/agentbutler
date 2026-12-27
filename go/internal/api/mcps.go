@@ -20,6 +20,7 @@ import (
 func init() {
 	handle("GET /agents/all/mcps", allMCPs)
 	handle("GET /mcps/unread", unreadMCPs)
+	handle("GET /mcps/native", nativeMCPs)
 	handle("GET /agents/{agent}/mcps", listMCPs)
 	handle("POST /agents/{agent}/mcps", createMCP)
 	handle("GET /agents/{agent}/mcps/{name}", getMCP)
@@ -260,6 +261,49 @@ func unreadMCPs(r *request) (any, error) {
 			if _, err := format.Load(d.MCP, path); err != nil {
 				_, body := errorReply(err)
 				out = append(out, unreadConfig{d.ID, paths.Native(path), body.Error})
+			}
+		}
+	}
+	return out, nil
+}
+
+// nativeServer is a server, or a sub-agent, that has more than its list shows.
+type nativeServer struct {
+	Agent model.AgentType `json:"agent"`
+	Name  string          `json:"name"`
+}
+
+// nativeMCPs are the servers whose entry has fields no list shows, as Codex's
+// startup_timeout_sec: taking one from its agent loses them (Go only).
+func nativeMCPs(r *request) (any, error) {
+	s, err := r.scope()
+	if err != nil {
+		return nil, err
+	}
+	kinds := []model.ResourceScope{s.kind()}
+	if s.kind() == model.Both {
+		kinds = []model.ResourceScope{model.ProjectOnly, model.GlobalOnly}
+	}
+	out := []nativeServer{}
+	for _, d := range agents.All {
+		for _, kind := range kinds {
+			path := d.MCPPath(s.root, kind)
+			if path == "" || d.MCP == nil {
+				continue
+			}
+			content, err := format.ReadFile(path)
+			if err != nil {
+				continue // /mcps/unread names it
+			}
+			servers, err := format.Parse(d.MCP, content)
+			if err != nil {
+				continue
+			}
+			for _, server := range servers {
+				// One that cannot be compared counts as having some.
+				if extra, err := format.UnmanagedSourceFields(d.MCP, server, content); err != nil || extra {
+					out = append(out, nativeServer{d.ID, server.Name})
+				}
 			}
 		}
 	}

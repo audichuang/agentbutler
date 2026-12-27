@@ -1247,6 +1247,7 @@
 	"skillRepairOutcome_done_reconciled": "reconciled",
 	"skillRepairOutcome_done_refused": "needs your attention",
 	"skillRepairOutcome_done_tidied": "detached stale link",
+	"subAgentTwins": "Two files are named \"{{name}}\": {{files}}. Change the name at the top of one of them, or delete the one you do not need.",
 	"brokenSkillsTitle": "{{count}} skill(s) cannot be read",
 	"brokenSkillsBody": "The SKILL.md of these is broken, so they are missing from the list below. Fix the file, then refresh.",
 	"coverageRemoveOwnTitle": "Remove \"{{resource}}\" from {{agent}}?",

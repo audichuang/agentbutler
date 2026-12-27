@@ -317,7 +317,7 @@ func TestServerWritesGoToTheProject(t *testing.T) {
 		h.button(h.tr("deleteMcpServer"))
 		h.wrote(
 			"DELETE /agents/claude/mcps/postgres?agents=claude%2Ccodex&confirm=true&"+inProject+"&scope=project",
-			"DELETE /agents/codex/mcps/postgres-dev?agents=codex%2Cclaude&confirm=true&"+inProject+"&scope=project")
+			"DELETE /agents/codex/mcps/postgres?agents=codex%2Cclaude&confirm=true&"+inProject+"&scope=project")
 	})
 	// The check asked without the project, was refused, and that read as unchanged.
 	for name, c := range map[string]struct {
@@ -354,7 +354,7 @@ func TestServerWritesGoToTheProject(t *testing.T) {
 		h.down()
 		h.button(h.tr("save"))
 		body := `{"name":null,"transport":{"type":"stdio","command":"bunx","args":["-y","@modelcontextprotocol/server-postgres","postgres://localhost/demo"],"env":null,"timeout":null},"enabled":null,"timeout":null}`
-		h.wrote("PUT /agents/claude/mcps/postgres"+target+" "+body, "PUT /agents/codex/mcps/postgres-dev"+target+" "+body)
+		h.wrote("PUT /agents/claude/mcps/postgres"+target+" "+body, "PUT /agents/codex/mcps/postgres"+target+" "+body)
 		// What it runs changed, so the page asks for the saved server.
 		if got := h.Env.Router.Query("resource"); !strings.Contains(got, "bunx") {
 			t.Errorf("?resource= %q", got)
@@ -392,9 +392,9 @@ func TestServerWritesGoToTheProject(t *testing.T) {
 		h.button(h.tr("transfer"))
 		h.click(h.tr("selectScopePlaceholder"))
 		h.click("other-app")
-		h.click("Codex")
+		h.click("OpenCode")
 		h.button(h.tr("transfer"))
-		h.wrote(`POST /mcps/transfer {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"postgres"},"destinations":[{"agent":"codex","scope":"project","project_root":"/Users/demo/other-app"}]}`)
+		h.wrote(`POST /mcps/transfer {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"postgres"},"destinations":[{"agent":"opencode","scope":"project","project_root":"/Users/demo/other-app"}]}`)
 	})
 }
 

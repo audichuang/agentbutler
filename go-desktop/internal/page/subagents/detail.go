@@ -153,6 +153,11 @@ func (v *view) delete(key string, done func()) {
 		return
 	}
 	items := slices.DeleteFunc(slices.Clone(g.items), func(item api.SubAgentResponse) bool { return item.Agent == nil })
+	if why := v.twins(items); why != "" {
+		done()
+		v.danger(why, "")
+		return
+	}
 	v.deleting.Set(true)
 	go func() {
 		_, errs := each(items, func(item api.SubAgentResponse) (struct{}, error) {

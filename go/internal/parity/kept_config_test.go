@@ -239,22 +239,31 @@ func TestAPICommentedConfigs(t *testing.T) {
 	var calls []apiCall
 	for _, id := range []string{"codex", "grok", "mistral", "hermes", "claude", "opencode", "openclaw"} {
 		at := "/agents/" + id + "/mcps"
+		web, webName := `{"name":"web2","transport":{"type":"streamable_http","url":"http://i"}}`, "/web2"
+		if id == "mistral" || id == "claude" { // Rust refuses this name too
+			web, webName = `{"transport":{"type":"streamable_http","url":"http://i"}}`, "/web"
+		}
 		calls = append(calls,
 			send("POST "+at, `{"name":"new","transport":{"type":"stdio","command":"run","args":["x"],"env":{"K":"v"}}}`),
 			send("PUT "+at+"/old", `{"transport":{"type":"stdio","command":"other","args":["b"]}}`),
-			send("PUT "+at+"/web", `{"name":"web2","transport":{"type":"streamable_http","url":"http://i"}}`),
+			send("PUT "+at+"/web", web),
 			send("POST "+at+"/old/disable", ""), send("POST "+at+"/old/enable", ""),
-			get(at+"/web2"), send("DELETE "+at+"/new?confirm=true", ""),
-			send("PUT "+at+"/old", `{"name":"old 2"}`), send("PUT "+at+"/old%202", `{"name":"old"}`), send("DELETE "+at+"/old?confirm=true", ""),
+			get(at+webName), send("DELETE "+at+"/new?confirm=true", ""),
 		)
+		if id == "claude" { // the others' has a field that makes Rust refuse the name
+			calls = append(calls, send("PUT "+at+"/old", `{"name":"old 2"}`), send("PUT "+at+"/old%202", `{"name":"old"}`))
+		}
+		calls = append(calls, send("DELETE "+at+"/old?confirm=true", ""))
 	}
 	for _, id := range []string{"codex", "claude"} {
 		at := "/agents/" + id + "/mcps"
 		const project = "?scope=project&project_root={PROJ}"
 		calls = append(calls,
 			send("POST "+at+project, `{"name":"new","transport":{"type":"stdio","command":"run"}}`),
-			send("PUT "+at+"/old"+project, `{"name":"old2"}`), send("PUT "+at+"/web"+project, `{"name":"web2"}`),
-			send("DELETE "+at+"/old2"+project+"&confirm=true", ""), get(at+"/web2"+project))
+			send("PUT "+at+"/old"+project, `{"name":"old2"}`), send("DELETE "+at+"/old2"+project+"&confirm=true", ""))
+		if id == "codex" {
+			calls = append(calls, send("PUT "+at+"/web"+project, `{"name":"web2"}`), get(at+"/web2"+project))
+		}
 	}
 	runAPICase(t, apiCase{name: "commented configs", seed: seededFiles(seeds), calls: calls})
 }

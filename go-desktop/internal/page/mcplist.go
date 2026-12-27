@@ -4,6 +4,7 @@ package page
 
 import (
 	"slices"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -20,21 +21,46 @@ type McpGroup struct {
 	Items []api.McpResponse
 }
 
-// GroupMcps drops the servers of agents that are not usable and merges the rest
-// by what they run, in order of first appearance.
+// McpKey names one row whatever else runs the same: what it runs, its name and
+// the order of its arguments, which the merge key leaves out.
+func McpKey(name string, t api.TransportDto) string {
+	return logic.McpMergeKey(t) + "\x00" + name + "\x00" + strings.Join(t.Args, "\x00")
+}
+
+// Is reports whether key names the group.
+func (g McpGroup) Is(key string) bool {
+	return g.Key == key || len(g.Items) > 0 && McpKey(g.Items[0].Name, g.Items[0].Transport) == key
+}
+
+// GroupMcps drops the servers of agents that are not usable and merges those of
+// one name that run the same, in order of first appearance. The first of several
+// names has the merge key alone, as the stars of the React build have it.
 func GroupMcps(mcps []api.McpResponse, usable func(string) bool) []McpGroup {
 	var out []McpGroup
+	// The keys do not depend on who is usable: a list of everyone's servers has
+	// to mean the same row by them.
+	keys, merged := map[string]string{}, map[string]bool{}
+	for _, m := range mcps {
+		full, key := McpKey(m.Name, m.Transport), logic.McpMergeKey(m.Transport)
+		if keys[full] != "" {
+			continue
+		}
+		if keys[full] = key; merged[key] {
+			keys[full] = full
+		}
+		merged[key] = true
+	}
 	at := map[string]int{}
 	for _, m := range mcps {
 		if agent := text(m.Agent); agent != "" && !usable(agent) {
 			continue
 		}
-		key := logic.McpMergeKey(m.Transport)
-		i, ok := at[key]
+		full := McpKey(m.Name, m.Transport)
+		i, ok := at[full]
 		if !ok {
 			i = len(out)
-			at[key] = i
-			out = append(out, McpGroup{Key: key})
+			at[full] = i
+			out = append(out, McpGroup{Key: keys[full]})
 		}
 		out[i].Items = append(out[i].Items, m)
 	}

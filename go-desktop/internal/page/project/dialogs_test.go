@@ -32,7 +32,7 @@ const serverDelete = "/mcps/postgres?agents=claude%2Ccodex&confirm=true&" + inPr
 
 var serverDeletes = []string{
 	"DELETE /agents/claude" + serverDelete,
-	"DELETE /agents/codex/mcps/postgres-dev?agents=codex%2Cclaude&confirm=true&" + inProject + "&scope=project",
+	"DELETE /agents/codex/mcps/postgres?agents=codex%2Cclaude&confirm=true&" + inProject + "&scope=project",
 }
 
 func skillDelete(agents string) string {
@@ -98,7 +98,7 @@ func TestBulkDeletePartly(t *testing.T) {
 	h := open(t, "", stub.Options{}, stub.SubagentsRule{Method: "DELETE", Path: "agents/codex/", Status: 403, Body: `{"error":"read only"}`})
 	checkTwo(h)
 	h.button(h.tr("deleteSelected"))
-	h.shows(h.tr("bulkDeleteFailedItems", "count", 1, "items", "postgres-dev (codex): read only"),
+	h.shows(h.tr("bulkDeleteFailedItems", "count", 1, "items", "postgres (codex): read only"),
 		h.tr("bulkDeleteConfirmTitle"), "2/4")
 }
 
