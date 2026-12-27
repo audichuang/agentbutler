@@ -146,5 +146,6 @@
 	"subAgentDescriptionRequired": "Enter a sub-agent description.",
 	"scanFailedCheckSource": "Check the address for typos. For a private source, also check that the token is valid and SSO is authorized.",
 	"resourceExists": "Something with this name but other content already exists, so nothing was changed. Choose another name, or edit the existing one.",
-	"keychainUnavailable": "The keychain of this computer cannot be read, so no saved token could be used. The source does not exist or needs a sign-in."
+	"keychainUnavailable": "The keychain of this computer cannot be read, so no saved token could be used. The source does not exist or needs a sign-in.",
+	"cloneFailed": "The content of this source could not be read."
 }

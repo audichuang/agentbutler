@@ -541,8 +541,7 @@ func TestImport(t *testing.T) {
 	h.into(h.tr("jsonConfig"), `{"mcpServers":{"a":{"command":"a","timeout":1.5}}}`)
 	h.click(h.tr("parseAndImport"))
 	h.has(h.tr("parseError"))
-	// The first server of the text, not of the alphabet.
-	h.into(h.tr("jsonConfig"), `{"mcpServers":{"zeta":{"url":"https://z.test/mcp","type":"http","timeout":5},"alpha":{"command":"a"}}}`)
+	h.into(h.tr("jsonConfig"), `{"mcpServers":{"zeta":{"url":"https://z.test/mcp","type":"http","timeout":5}}}`)
 	h.click(h.tr("parseAndImport"))
 	h.has(h.tr("confirmImport"), "zeta", "streamable_http", "https://z.test/mcp")
 	h.tag("Codex")
@@ -563,6 +562,35 @@ func TestImport(t *testing.T) {
 	h.click(h.tr("confirm"))
 	h.until("the panel to close", func() bool { return !h.HasText(h.tr("parseAndImport")) })
 	wantSent(t, b.sent(), "POST agents/codex/mcps?scope=global "+body)
+}
+
+// Every server of the text is imported, in its order; trying again sends only what
+// was refused.
+func TestImportSeveral(t *testing.T) {
+	b := &backend{}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("addMcpServer"))
+	h.click(h.tr("importFromJson"))
+	h.into(h.tr("jsonConfig"), `{"mcpServers":{"zeta":{"url":"https://z.test/mcp","type":"http"},"alpha":{"command":"a"}}}`)
+	h.click(h.tr("parseAndImport"))
+	h.has("zeta (streamable_http): https://z.test/mcp", "alpha (stdio): a")
+	b.script(func(call string) (int, string) {
+		if strings.Contains(call, `"name":"alpha"`) {
+			return 409, `{"error":"already exists","code":"RESOURCE_EXISTS"}`
+		}
+		return 200, `{}`
+	})
+	h.click(h.tr("confirm"))
+	h.shows("alpha: already exists")
+	if sent := b.sent(); len(sent) != 2 || !strings.Contains(sent[0], `"name":"zeta"`) || !strings.Contains(sent[1], `"name":"alpha"`) {
+		t.Errorf("sent %q", sent)
+	}
+	b.script(nil)
+	h.click(h.tr("confirm"))
+	h.until("the panel to close", func() bool { return !h.HasText(h.tr("parseAndImport")) })
+	if sent := b.sent(); len(sent) != 1 || !strings.Contains(sent[0], `"name":"alpha"`) {
+		t.Errorf("sent again %q", sent)
+	}
 }
 
 func TestDelete(t *testing.T) {
