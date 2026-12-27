@@ -65,7 +65,7 @@ func TestABrokenMcpFileHidesNoSkill(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(filepath.Join(home, ".aghub", "used", "SKILL.md"), "---\nname: used\ndescription: d\n---\n")
+	write(filepath.Join(home, ".agentbutler", "used", "SKILL.md"), "---\nname: used\ndescription: d\n---\n")
 	write(filepath.Join(home, ".codex", "skills", "used", "SKILL.md"), "---\nname: used\ndescription: d\n---\n")
 	write(filepath.Join(home, ".codex", "config.toml"), "a = [")
 	if code, body := call(s, "GET", "/agents/codex/mcps?scope=global", ""); code == 200 {
@@ -197,7 +197,7 @@ func TestUnreadSkillsAreNamed(t *testing.T) {
 		".claude/skills/duo":          "---\nname: duo\n---\nno description\n",
 		".claude/skills/fine":         "---\nname: fine\ndescription: d\n---\n",
 		".claude/skills/group/readme": "",
-		".aghub/stored":               "no header",
+		".agentbutler/stored":         "no header",
 	} {
 		dir := filepath.Join(home, filepath.FromSlash(path))
 		if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -210,7 +210,7 @@ func TestUnreadSkillsAreNamed(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.Symlink(filepath.Join(home, ".aghub", "stored"), filepath.Join(home, ".claude", "skills", "stored")); err != nil && runtime.GOOS != "windows" {
+	if err := os.Symlink(filepath.Join(home, ".agentbutler", "stored"), filepath.Join(home, ".claude", "skills", "stored")); err != nil && runtime.GOOS != "windows" {
 		t.Fatal(err) // Windows may refuse a link; the rest holds without it
 	}
 	code, out := call(s, "GET", "/skills/unread?scope=global", "")

@@ -21,9 +21,10 @@ func fixedDefect(t *testing.T, seed func(*sandbox), check func(s *sandbox, bin s
 	t.Cleanup(func() { testhome.Unrestrict(base) })
 	one := func(name, bin string) string {
 		s := newSandbox(t, base, name)
+		s.oracle = bin == oracleBin
 		defer s.wipe()
 		// Not the whole home: on Windows that is the real profile.
-		defer testhome.Unrestrict(filepath.Join(s.Home, ".aghub"))
+		defer testhome.Unrestrict(filepath.Join(s.Home, s.store()))
 		if runtime.GOOS != "windows" && !strings.HasPrefix(s.Home, base) {
 			t.Fatal("HOME is not temporary: ", s.Home)
 		}
@@ -72,9 +73,9 @@ func TestRecoverUpdateKilledBeforeTheLock(t *testing.T) {
 						s.Dir = s.Project
 						projectLock(s, e)
 					}
-					s.write(s.at(dir+"/.aghub/beta/SKILL.md"), now)
-					s.write(s.at(dir+"/.aghub/beta/ref.txt"), "reference\n")
-					dirLink(s, s.at(dir+"/.aghub/beta"), s.at(dir+"/.claude/skills/beta"))
+					s.write(s.at(dir+"/.agentbutler/beta/SKILL.md"), now)
+					s.write(s.at(dir+"/.agentbutler/beta/ref.txt"), "reference\n")
+					dirLink(s, s.at(dir+"/.agentbutler/beta"), s.at(dir+"/.claude/skills/beta"))
 				}
 				fixedDefect(t, seed, func(s *sandbox, bin string) string {
 					stale := hashOf(t, old)
@@ -106,12 +107,12 @@ func killedSwap(t *testing.T, dead int, dir string) func(*sandbox) {
 			projectLock(s, e)
 			put("proj/.agents/.aghub-mutation.lock", "")(s)
 		}
-		put(dir+"/.aghub/beta/SKILL.md", skillMD("beta", "v1"))(s)
-		link(dir+"/.aghub/beta", dir+"/.claude/skills/beta")(s)
-		put(fmt.Sprintf("%s/.aghub/.aghub-stage-%d-0/skill/SKILL.md", dir, dead), skillMD("beta", "v2"))(s)
-		backup := s.at(fmt.Sprintf("%s/.aghub/.aghub-backup-%d-1", dir, dead))
+		put(dir+"/.agentbutler/beta/SKILL.md", skillMD("beta", "v1"))(s)
+		link(dir+"/.agentbutler/beta", dir+"/.claude/skills/beta")(s)
+		put(fmt.Sprintf("%s/.agentbutler/.aghub-stage-%d-0/skill/SKILL.md", dir, dead), skillMD("beta", "v2"))(s)
+		backup := s.at(fmt.Sprintf("%s/.agentbutler/.aghub-backup-%d-1", dir, dead))
 		s.mkdir(backup)
-		if err := os.Rename(s.at(dir+"/.aghub/beta"), filepath.Join(backup, "beta")); err != nil {
+		if err := os.Rename(s.at(dir+"/.agentbutler/beta"), filepath.Join(backup, "beta")); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -122,7 +123,7 @@ func clean(s *sandbox, dir, want string) string {
 	if got := s.text(dir + "/.claude/skills/beta/SKILL.md"); got != want {
 		return fmt.Sprintf("the agent reads %q", got)
 	}
-	entries, _ := os.ReadDir(s.at(dir + "/.aghub"))
+	entries, _ := os.ReadDir(s.at(dir + "/.agentbutler"))
 	for _, e := range entries {
 		if strings.HasPrefix(e.Name(), ".") {
 			return "still there: " + e.Name()
@@ -167,8 +168,8 @@ func TestSweepWithNothingToDo(t *testing.T) {
 	seed := func(s *sandbox) {
 		gitSandbox(s, rewrite)
 		killedSwap(t, dead, "home")(s)
-		put("home/.aghub/beta/SKILL.md", now)(s)
-		put("home/.aghub/beta/ref.txt", "reference\n")(s)
+		put("home/.agentbutler/beta/SKILL.md", now)(s)
+		put("home/.agentbutler/beta/ref.txt", "reference\n")(s)
 	}
 	for _, args := range []string{
 		"apply-update skills --outdated -g --yes",
@@ -178,7 +179,7 @@ func TestSweepWithNothingToDo(t *testing.T) {
 			fixedDefect(t, seed, func(s *sandbox, bin string) string {
 				// The first run may still record the hash; the second has nothing to do.
 				s.exec(bin, line(args)...)
-				killed := fmt.Sprintf("home/.aghub/.aghub-stage-%d-7/skill/SKILL.md", dead)
+				killed := fmt.Sprintf("home/.agentbutler/.aghub-stage-%d-7/skill/SKILL.md", dead)
 				put(killed, now)(s)
 				if r := s.exec(bin, line(args)...); r.code != 0 || !strings.Contains(r.stdout, "Nothing to") {
 					return fmt.Sprintf("%+v", r)
@@ -191,26 +192,26 @@ func TestSweepWithNothingToDo(t *testing.T) {
 
 func TestDeleteAMasterThatStays(t *testing.T) {
 	const lockFile = "state/skills/.skill-lock.json"
-	inside := put("home/.aghub/a/sub/f", "x")
-	stuck := map[string]func(*sandbox){"inside": all(inside, skillReadOnly("home/.aghub/a/sub", 0o555))}
-	free := map[string]string{"inside": "home/.aghub/a/sub"}
+	inside := put("home/.agentbutler/a/sub/f", "x")
+	stuck := map[string]func(*sandbox){"inside": all(inside, skillReadOnly("home/.agentbutler/a/sub", 0o555))}
+	free := map[string]string{"inside": "home/.agentbutler/a/sub"}
 	if runtime.GOOS == "windows" { // which deletes no file that another program has open
-		stuck["open"], free["open"] = inside, "home/.aghub/a/SKILL.md"
-		stuck["half open"], free["half open"] = inside, "home/.aghub/a/sub/f"
+		stuck["open"], free["open"] = inside, "home/.agentbutler/a/SKILL.md"
+		stuck["half open"], free["half open"] = inside, "home/.agentbutler/a/sub/f"
 	} else { // Windows deletes a folder by its own right, not its parent's
-		stuck["store"], free["store"] = skillReadOnly("home/.aghub", 0o555), "home/.aghub"
+		stuck["store"], free["store"] = skillReadOnly("home/.agentbutler", 0o555), "home/.agentbutler"
 	}
 	// Linux needs root for the like of it, chattr +i.
 	flags := func(s *sandbox, flag string) {
-		if out, err := exec.Command("chflags", flag, s.at("home/.aghub/a/sub/f")).CombinedOutput(); err != nil {
+		if out, err := exec.Command("chflags", flag, s.at("home/.agentbutler/a/sub/f")).CombinedOutput(); err != nil {
 			t.Fatalf("%v: %s", err, out)
 		}
 	}
 	if runtime.GOOS == "darwin" {
 		stuck["locked"], free["locked"] = all(inside, func(s *sandbox) {
 			flags(s, "uchg")
-			t.Cleanup(func() { exec.Command("chflags", "nouchg", s.at("home/.aghub/a/sub/f")).Run() })
-		}), "home/.aghub/a/sub/f"
+			t.Cleanup(func() { exec.Command("chflags", "nouchg", s.at("home/.agentbutler/a/sub/f")).Run() })
+		}), "home/.agentbutler/a/sub/f"
 	}
 	for where, restrict := range stuck {
 		for _, args := range []string{"delete skills a --yes --json", "delete skills a --yes", "delete skills a --all-agents --yes --json"} {
@@ -220,7 +221,7 @@ func TestDeleteAMasterThatStays(t *testing.T) {
 					release := func() { testhome.Unrestrict(s.at(free[where])) }
 					if where == "locked" {
 						release = func() { flags(s, "nouchg") }
-						defer func() { exec.Command("chflags", "-R", "nouchg", s.at("home/.aghub")).Run() }() // before the wipe
+						defer func() { exec.Command("chflags", "-R", "nouchg", s.at("home/.agentbutler")).Run() }() // before the wipe
 					}
 					if held {
 						handle, err := holdFile(s.at(free[where]), false)
@@ -232,15 +233,15 @@ func TestDeleteAMasterThatStays(t *testing.T) {
 					}
 					for try := 1; try <= 2; try++ {
 						r := s.exec(bin, line(args)...)
-						if out := s.printed(r.stdout + r.stderr); r.code != 1 || !strings.Contains(out, ".aghub") {
+						if out := s.printed(r.stdout + r.stderr); r.code != 1 || !strings.Contains(out, ".agentbutler") {
 							return fmt.Sprintf("delete %d does not say what stays: %+v", try, r)
 						}
-						if !s.has("home/.aghub/a/SKILL.md") || !s.has("home/.claude/skills/a") || !strings.Contains(s.text(lockFile), `"a"`) {
+						if !s.has("home/.agentbutler/a/SKILL.md") || !s.has("home/.claude/skills/a") || !strings.Contains(s.text(lockFile), `"a"`) {
 							return fmt.Sprintf("delete %d took a part away", try)
 						}
 					}
 					release()
-					if r := s.exec(bin, line(args)...); r.code != 0 || s.has("home/.aghub/a") || s.has("home/.claude/skills/a") || strings.Contains(s.text(lockFile), `"a"`) {
+					if r := s.exec(bin, line(args)...); r.code != 0 || s.has("home/.agentbutler/a") || s.has("home/.claude/skills/a") || strings.Contains(s.text(lockFile), `"a"`) {
 						return fmt.Sprintf("the last delete does not finish: %+v", r)
 					}
 					return ""
@@ -253,12 +254,12 @@ func TestDeleteAMasterThatStays(t *testing.T) {
 // What Rust's own half delete left: no link, but the Master and its entry.
 func TestDeleteAMasterNobodyReads(t *testing.T) {
 	const lockFile = "state/skills/.skill-lock.json"
-	fixedDefect(t, all(put("home/.aghub/a/SKILL.md", manifest("a")), lockFor("a", "o/r", "github", "https://github.com/o/r")), func(s *sandbox, bin string) string {
+	fixedDefect(t, all(put("home/.agentbutler/a/SKILL.md", manifest("a")), lockFor("a", "o/r", "github", "https://github.com/o/r")), func(s *sandbox, bin string) string {
 		r := s.exec(bin, line("delete skills a --yes")...)
 		if r.code != 1 || !strings.Contains(r.stderr, "--all-agents") {
 			return fmt.Sprintf("it does not say what stays: %+v", r)
 		}
-		if r := s.exec(bin, line("delete skills a --all-agents --yes")...); r.code != 0 || s.has("home/.aghub/a") || strings.Contains(s.text(lockFile), `"a"`) {
+		if r := s.exec(bin, line("delete skills a --all-agents --yes")...); r.code != 0 || s.has("home/.agentbutler/a") || strings.Contains(s.text(lockFile), `"a"`) {
 			return fmt.Sprintf("the named command does not finish: %+v", r)
 		}
 		return ""
@@ -276,7 +277,7 @@ func fullDiskAdd(t *testing.T) {
 			if r.code != 1 || strings.Contains(out, "already exists") || !strings.Contains(out, "File too large") {
 				return fmt.Sprintf("%q: %+v", more, r)
 			}
-			if left, _ := os.ReadDir(s.at("home/.aghub")); len(left) != 0 {
+			if left, _ := os.ReadDir(s.at("home/.agentbutler")); len(left) != 0 {
 				return fmt.Sprintf("%q left %v", more, left)
 			}
 		}
@@ -318,23 +319,23 @@ func TestSweepAfterKilledRuns(t *testing.T) {
 	dead, live := deadPID, os.Getpid()
 	at := func(format string, pid int) string { return fmt.Sprintf(format, pid) }
 	ours := []string{
-		at("home/.aghub/.aghub-stage-%d-3/SKILL.md", dead),
+		at("home/.agentbutler/.aghub-stage-%d-3/SKILL.md", dead),
 		at("home/.claude/skills/.aghub-stage-%d-0/x", dead),
-		at("home/.aghub/.tmp-aghub-%d-12345", dead),
+		at("home/.agentbutler/.tmp-aghub-%d-12345", dead),
 		at("home/.claude/.tmp-aghub-%d-77", dead),
 		at("state/skills/.lock-aghub-%d-123", dead),
 		at("app/.tmp-aghub-%d-9", dead),
 	}
 	others := []string{
-		at("home/.aghub/.aghub-stage-%d-3/SKILL.md", live),
-		at("home/.aghub/.tmp-aghub-%d-5", live),
-		at("home/.aghub/.aghub-stage-%d-3-mine/x", dead),
-		at("home/.aghub/.aghub-stage-%d/x", dead),
-		at("home/.aghub/my.aghub-stage-%d-3/x", dead),
-		at("home/.aghub/.tmp-aghub-%d-a.b", dead),
-		at("home/.aghub/.tmp-aghub-%d-4/a-folder", dead),
-		"home/.aghub/.tmpA1b2C3",
-		"home/.aghub/.aghub-stage-x-3/x",
+		at("home/.agentbutler/.aghub-stage-%d-3/SKILL.md", live),
+		at("home/.agentbutler/.tmp-aghub-%d-5", live),
+		at("home/.agentbutler/.aghub-stage-%d-3-mine/x", dead),
+		at("home/.agentbutler/.aghub-stage-%d/x", dead),
+		at("home/.agentbutler/my.aghub-stage-%d-3/x", dead),
+		at("home/.agentbutler/.tmp-aghub-%d-a.b", dead),
+		at("home/.agentbutler/.tmp-aghub-%d-4/a-folder", dead),
+		"home/.agentbutler/.tmpA1b2C3",
+		"home/.agentbutler/.aghub-stage-x-3/x",
 		"home/.claude/agents/notes.aghub-tomb",
 	}
 	seed := func(s *sandbox) {
@@ -342,12 +343,12 @@ func TestSweepAfterKilledRuns(t *testing.T) {
 			put(rel, "x")(s)
 		}
 		// Only copies: a skill that an update, and one that a delete had moved.
-		put(at("home/.aghub/.aghub-backup-%d-1/moved/SKILL.md", dead), manifest("moved"))(s)
-		put(at("home/.aghub/.aghub-backup-%d-2/target/SKILL.md", dead), manifest("rusty"))(s)
-		put(at("home/.aghub/.aghub-backup-%d-4/target/notes.txt", dead), "not a skill")(s)
+		put(at("home/.agentbutler/.aghub-backup-%d-1/moved/SKILL.md", dead), manifest("moved"))(s)
+		put(at("home/.agentbutler/.aghub-backup-%d-2/target/SKILL.md", dead), manifest("rusty"))(s)
+		put(at("home/.agentbutler/.aghub-backup-%d-4/target/notes.txt", dead), "not a skill")(s)
 		// The new copy is in place, so the old one goes.
-		put(at("home/.aghub/.aghub-backup-%d-5/done/SKILL.md", dead), manifest("done", "author: old"))(s)
-		put("home/.aghub/done/SKILL.md", manifest("done"))(s)
+		put(at("home/.agentbutler/.aghub-backup-%d-5/done/SKILL.md", dead), manifest("done", "author: old"))(s)
+		put("home/.agentbutler/done/SKILL.md", manifest("done"))(s)
 		put("home/.claude/agents/parked.md.aghub-tomb", manifest("parked"))(s)
 	}
 	fixedDefect(t, seed, func(s *sandbox, bin string) string {
@@ -365,16 +366,16 @@ func TestSweepAfterKilledRuns(t *testing.T) {
 			}
 		}
 		for rel, want := range map[string]string{
-			"home/.aghub/moved/SKILL.md": manifest("moved"), "home/.aghub/rusty/SKILL.md": manifest("rusty"),
-			"home/.aghub/done/SKILL.md": manifest("done"), "home/.claude/agents/parked.md": manifest("parked"),
-			at("home/.aghub/.aghub-backup-%d-4/target/notes.txt", dead): "not a skill",
+			"home/.agentbutler/moved/SKILL.md": manifest("moved"), "home/.agentbutler/rusty/SKILL.md": manifest("rusty"),
+			"home/.agentbutler/done/SKILL.md": manifest("done"), "home/.claude/agents/parked.md": manifest("parked"),
+			at("home/.agentbutler/.aghub-backup-%d-4/target/notes.txt", dead): "not a skill",
 		} {
 			if s.text(rel) != want {
 				return rel + ": " + s.text(rel)
 			}
 		}
 		for _, n := range []int{1, 2, 5} {
-			if s.has(at("home/.aghub/.aghub-backup-%d-", dead) + fmt.Sprint(n)) {
+			if s.has(at("home/.agentbutler/.aghub-backup-%d-", dead) + fmt.Sprint(n)) {
 				return fmt.Sprint("backup ", n, " is still there")
 			}
 		}
@@ -386,7 +387,7 @@ func TestSweepAfterKilledRuns(t *testing.T) {
 func TestReadingSweepsNothing(t *testing.T) {
 	s := newSandbox(t, tempBase(t), "g")
 	defer s.wipe()
-	left := fmt.Sprintf("home/.aghub/.aghub-stage-%d-3/x", deadPID)
+	left := fmt.Sprintf("home/.agentbutler/.aghub-stage-%d-3/x", deadPID)
 	put(left, "x")(s)
 	if r := s.exec(goBin, "get", "skills"); r.code != 0 || !s.has(left) {
 		t.Errorf("%+v", r)
@@ -417,9 +418,9 @@ func TestEmptyFolderInTheSlot(t *testing.T) {
 
 func TestCreateOverAnExistingName(t *testing.T) {
 	kept := manifest("kept", "author: me")
-	fixedDefect(t, put("home/.aghub/kept/SKILL.md", kept), func(s *sandbox, bin string) string {
+	fixedDefect(t, put("home/.agentbutler/kept/SKILL.md", kept), func(s *sandbox, bin string) string {
 		r := s.exec(bin, line("add skills --name kept -d other --json")...)
-		if s.text("home/.aghub/kept/SKILL.md") != kept {
+		if s.text("home/.agentbutler/kept/SKILL.md") != kept {
 			return "the old skill was overwritten"
 		}
 		if r.code != 1 || !strings.Contains(r.stdout+r.stderr, "RESOURCE_EXISTS") {

@@ -10,6 +10,7 @@ import (
 func seededFiles(seed map[string]string) func(*sandbox) {
 	return func(s *sandbox) {
 		for path, content := range seed {
+			path = s.fixturePath(path)
 			if rest, ok := strings.CutPrefix(path, "@"); ok {
 				s.write(filepath.Join(s.Project, rest), content)
 				continue

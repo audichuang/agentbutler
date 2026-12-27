@@ -71,7 +71,7 @@ func TestAdd(t *testing.T) {
 	if err != nil || added.AlreadyInstalled {
 		t.Fatal(added, err)
 	}
-	md := filepath.Join(root, ".aghub", "demo", "SKILL.md")
+	md := filepath.Join(root, ".agentbutler", "demo", "SKILL.md")
 	want := "---\ndescription: 'a: colon and a line'\nname: demo\nversion: '1.0'\n---\n\n# demo\n\n"
 	if got := read(t, md); got != want {
 		t.Errorf("master = %q", got)
@@ -91,6 +91,20 @@ func TestAdd(t *testing.T) {
 	}
 }
 
+func TestAddLeavesOldStoreAlone(t *testing.T) {
+	m, root := project(t)
+	old := filepath.Join(root, ".aghub", "demo", "SKILL.md")
+	put(t, old, "previous version")
+	if _, err := m.Add(model.Claude, model.Skill{Name: "demo"}); err != nil {
+		t.Fatal(err)
+	}
+	master := filepath.Join(root, ".agentbutler", "demo", "SKILL.md")
+	slot := filepath.Join(root, ".claude", "skills", "demo", "SKILL.md")
+	if read(t, old) != "previous version" || read(t, master) != read(t, slot) {
+		t.Fatal("new install touched or linked the old store")
+	}
+}
+
 func TestAddNeverClobbers(t *testing.T) {
 	m, root := project(t)
 	foreign := filepath.Join(root, ".claude", "skills", "taken", "notes.txt")
@@ -102,7 +116,7 @@ func TestAddNeverClobbers(t *testing.T) {
 		t.Error("the foreign folder changed")
 	}
 
-	master := filepath.Join(root, ".aghub", "kept", "SKILL.md")
+	master := filepath.Join(root, ".agentbutler", "kept", "SKILL.md")
 	put(t, master, "---\nname: kept\ndescription: old\n---\nOld content.\n")
 	if _, err := m.Add(model.Claude, model.Skill{Name: "kept", Description: ptr("new")}); code(err) != string(model.CodeResourceExists) {
 		t.Fatal(err)
@@ -162,7 +176,7 @@ func TestInstallLocalRollsBackAfterTheCopy(t *testing.T) {
 	source := filepath.Join(t.TempDir(), "pk")
 	put(t, filepath.Join(source, "SKILL.md"), "---\nname: pk\ndescription: d\n---\nbody\n")
 	// The store and the slot exist, so only the lock needs a new file in root.
-	for _, dir := range []string{".aghub", ".claude/skills", ".agents"} {
+	for _, dir := range []string{".agentbutler", ".claude/skills", ".agents"} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -184,7 +198,7 @@ func TestInstallLocalRollsBackAfterTheCopy(t *testing.T) {
 	if code(err) != string(model.CodeSkillLock) {
 		t.Fatal(err)
 	}
-	if exists(filepath.Join(root, ".aghub", "pk")) || exists(filepath.Join(root, ".claude", "skills", "pk")) {
+	if exists(filepath.Join(root, ".agentbutler", "pk")) || exists(filepath.Join(root, ".claude", "skills", "pk")) {
 		t.Error("the install was not rolled back")
 	}
 	if read(t, lockFile) != "{\"version\":1,\"skills\":{}}\n" || !exists(filepath.Join(source, "SKILL.md")) {
@@ -200,7 +214,7 @@ func TestRollbackKeepsAFoundMaster(t *testing.T) {
 	}
 	dir := filepath.Join(root, ".claude", "skills")
 	skills.Rollback("demo", m.Scope, []string{dir}, false)
-	if exists(filepath.Join(dir, "demo")) || !exists(filepath.Join(root, ".aghub", "demo", "SKILL.md")) {
+	if exists(filepath.Join(dir, "demo")) || !exists(filepath.Join(root, ".agentbutler", "demo", "SKILL.md")) {
 		t.Error("want the link gone and the master kept")
 	}
 }

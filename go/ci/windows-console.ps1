@@ -3,7 +3,7 @@
 # and shells. It writes into the REAL user profile: disposable runners only.
 $ErrorActionPreference = 'Stop'
 if ($env:AGHUB_PARITY_REAL_HOME -ne '1') { throw 'needs AGHUB_PARITY_REAL_HOME=1, on a disposable runner only' }
-foreach ($existing in '.claude', '.aghub', '.claude.json') {
+foreach ($existing in '.claude', '.aghub', '.agentbutler', '.claude.json') {
     if (Test-Path "$env:USERPROFILE\$existing") { throw "$existing already exists in $env:USERPROFILE" }
 }
 $work = Join-Path $env:RUNNER_TEMP "console 主控台 $PID"
@@ -16,11 +16,13 @@ if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
 # Holds the one rewriting of what the oracle prints (internal/parity/people_test.go).
 go test -C (Split-Path $PSScriptRoot) -c -o "$work\parity.exe" ./internal/parity
 if ($LASTEXITCODE -ne 0) { throw 'go test -c failed' }
-foreach ($skill in @($env:USERPROFILE, '中文技能'), @("$work\project", '專案技能')) {
+$skills = @($env:USERPROFILE, '中文技能'), @("$work\project", '專案技能')
+foreach ($skill in $skills) {
     $root, $name = $skill
-    New-Item -ItemType Directory -Force "$root\.aghub\$name", "$root\.claude\skills" | Out-Null
-    [IO.File]::WriteAllText("$root\.aghub\$name\SKILL.md", "---`nname: $name`ndescription: 繁體中文說明 $name 😀 ｱｲ é`n---`n內容`n")
-    New-Item -ItemType Junction -Path "$root\.claude\skills\$name" -Target "$root\.aghub\$name" | Out-Null
+    foreach ($store in '.aghub', '.agentbutler') {
+        New-Item -ItemType Directory -Force "$root\$store\$name", "$root\.claude\skills" | Out-Null
+        [IO.File]::WriteAllText("$root\$store\$name\SKILL.md", "---`nname: $name`ndescription: 繁體中文說明 $name 😀 ｱｲ é`n---`n內容`n")
+    }
 }
 
 # ASCII scripts: everything non-ASCII arrives through the environment. This one
@@ -51,6 +53,14 @@ exit $code
 
 $env:CLI_WORK = $work
 function Show([string]$build) {
+    $store = if ($build -eq 'o') { '.aghub' } else { '.agentbutler' }
+    foreach ($skill in $skills) {
+        $root, $name = $skill
+        $link = "$root\.claude\skills\$name"
+        if ($script:linked) { [IO.Directory]::Delete($link) }
+        New-Item -ItemType Junction -Path $link -Target "$root\$store\$name" | Out-Null
+    }
+    $script:linked = $true
     $env:CLI_BIN = "$work\$build\agentbutler.exe"
     $env:CLI_OUT = "$work\$build.out"
     Remove-Item $env:CLI_OUT -ErrorAction SilentlyContinue

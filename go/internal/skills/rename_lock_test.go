@@ -63,7 +63,7 @@ func TestRenameCarriesTheLockEntry(t *testing.T) {
 		}
 	}
 	named(t, m, "Other Name")
-	if !exists(filepath.Join(root, ".aghub", "other-name", "SKILL.md")) || read(t, path) == "" {
+	if !exists(filepath.Join(root, ".agentbutler", "other-name", "SKILL.md")) || read(t, path) == "" {
 		t.Fatal("the master did not move")
 	}
 }
@@ -98,7 +98,7 @@ func TestRenameInAProjectReachedThroughALink(t *testing.T) {
 // A private copy is not what the entry of the same name is about.
 func TestRenameOfACopyLeavesTheLockEntry(t *testing.T) {
 	m, root := project(t)
-	put(t, filepath.Join(root, ".aghub", "demo", "SKILL.md"), "---\nname: demo\ndescription: d\n---\n")
+	put(t, filepath.Join(root, ".agentbutler", "demo", "SKILL.md"), "---\nname: demo\ndescription: d\n---\n")
 	put(t, filepath.Join(root, ".claude", "skills", "demo", "SKILL.md"), "---\nname: demo\ndescription: own\n---\n")
 	path := lockWith(t, root, "demo")
 	before := read(t, path)
@@ -121,16 +121,16 @@ func TestRenameLockWhenTheWriteFails(t *testing.T) {
 	}
 	path := lockWith(t, root, "demo")
 	current := named(t, m, "demo")
-	marker := filepath.Join(root, ".aghub", "demo", "SKILL.md")
+	marker := filepath.Join(root, ".agentbutler", "demo", "SKILL.md")
 	if err := os.Chmod(marker, 0o444); err != nil {
 		t.Fatal(err)
 	}
 	// Windows cannot delete a read-only file when the test cleans up.
-	t.Cleanup(func() { _ = os.Chmod(filepath.Join(root, ".aghub", "mine", "SKILL.md"), 0o644) })
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(root, ".agentbutler", "mine", "SKILL.md"), 0o644) })
 	if _, err := m.Update(model.Claude, current, skills.Patch{Name: ptr("mine")}, noRoots); err == nil {
 		t.Fatal("the write of a read-only SKILL.md succeeded")
 	}
-	if !exists(filepath.Join(root, ".aghub", "mine", "SKILL.md")) {
+	if !exists(filepath.Join(root, ".agentbutler", "mine", "SKILL.md")) {
 		t.Fatal("the failure came before the folder moved")
 	}
 	if !locked(m, "demo") || locked(m, "mine") || strings.Contains(read(t, path), "upstreamName") {
@@ -163,7 +163,7 @@ func TestRenameLockOnFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := lockWith(t, root, "demo")
-	put(t, filepath.Join(root, ".aghub", "taken", "other"), "in the way")
+	put(t, filepath.Join(root, ".agentbutler", "taken", "other"), "in the way")
 	if _, err := m.Update(model.Claude, named(t, m, "demo"), skills.Patch{Name: ptr("taken")}, noRoots); code(err) != string(model.CodeResourceExists) {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestRenameLockOnFailure(t *testing.T) {
 	if !locked(m, "demo") || !locked(m, "ghost") {
 		t.Fatal(read(t, path))
 	}
-	if _, err := os.Lstat(filepath.Join(root, ".aghub", "ghost")); err != nil {
+	if _, err := os.Lstat(filepath.Join(root, ".agentbutler", "ghost")); err != nil {
 		t.Fatal(err)
 	}
 }

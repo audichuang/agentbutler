@@ -270,12 +270,13 @@ func (g *fakeGithub) reset(repo, commit string) {
 // content, the links, and the lock without its timestamps.
 func installedTree(s *sandbox) string {
 	var b strings.Builder
-	for _, dir := range []string{".aghub", ".agents", filepath.Join(".claude", "skills")} {
+	for _, dir := range []string{".aghub", ".agentbutler", ".agents", filepath.Join(".claude", "skills")} {
 		filepath.WalkDir(filepath.Join(s.Home, dir), func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return nil
 			}
 			rel, _ := filepath.Rel(s.Home, path)
+			rel = s.normalize(rel)
 			info, err := os.Lstat(path)
 			switch {
 			case err != nil:

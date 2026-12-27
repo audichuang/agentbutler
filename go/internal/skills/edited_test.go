@@ -130,7 +130,7 @@ func TestResyncKeepsWhatTheUserEdited(t *testing.T) {
 		}},
 		{name: "renamed and then edited", now: "mine", do: func(t *testing.T, m skills.Mutation, root, _ string) {
 			rename(t, m, "my-skill", "mine")
-			editFile(t, filepath.Join(root, ".aghub", "mine", "SKILL.md"), more)
+			editFile(t, filepath.Join(root, ".agentbutler", "mine", "SKILL.md"), more)
 		}, edited: true},
 		{name: "edited and then renamed", now: "mine", do: func(t *testing.T, m skills.Mutation, _, dir string) {
 			editFile(t, filepath.Join(dir, "SKILL.md"), more)
@@ -155,13 +155,13 @@ func TestResyncKeepsWhatTheUserEdited(t *testing.T) {
 			if _, err := m.InstallFetched(wanted(upstreamAt(t, "v1", c.v1)), []model.AgentType{model.Claude}); err != nil {
 				t.Fatal(err)
 			}
-			dir := filepath.Join(root, ".aghub", "my-skill")
+			dir := filepath.Join(root, ".agentbutler", "my-skill")
 			if c.do != nil {
 				c.do(t, m, root, dir)
 			}
 			name := "my-skill"
 			if c.now != "" {
-				name, dir = c.now, filepath.Join(root, ".aghub", c.now)
+				name, dir = c.now, filepath.Join(root, ".agentbutler", c.now)
 			}
 			next := upstreamAt(t, "v2", c.v2)
 			marker, lockFile := filepath.Join(dir, "SKILL.md"), filepath.Join(root, "skills-lock.json")
@@ -215,7 +215,7 @@ func TestAStaleMarkIsVoid(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	editFile(t, filepath.Join(root, ".aghub", "my-skill", "SKILL.md"), more)
+	editFile(t, filepath.Join(root, ".agentbutler", "my-skill", "SKILL.md"), more)
 	if _, _, err := resync(m, "my-skill", upstreamAt(t, "v3", nil)); resyncCode(err) != skills.CodeLocallyEdited {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestContentWithWarningSigns(t *testing.T) {
 	}
 	none := func() {
 		t.Helper()
-		for _, rel := range []string{".aghub/my-skill", ".claude/skills/my-skill", "skills-lock.json"} {
+		for _, rel := range []string{".agentbutler/my-skill", ".claude/skills/my-skill", "skills-lock.json"} {
 			if exists(filepath.Join(root, rel)) {
 				t.Fatal(rel, " was written")
 			}
@@ -263,7 +263,7 @@ func TestContentWithWarningSigns(t *testing.T) {
 	before := read(t, filepath.Join(root, "skills-lock.json"))
 	_, _, err = resync(m, "my-skill", upstreamAt(t, "v2", bad))
 	refused(err)
-	if !strings.Contains(read(t, filepath.Join(root, ".aghub", "my-skill", "SKILL.md")), "v1") || read(t, filepath.Join(root, "skills-lock.json")) != before {
+	if !strings.Contains(read(t, filepath.Join(root, ".agentbutler", "my-skill", "SKILL.md")), "v1") || read(t, filepath.Join(root, "skills-lock.json")) != before {
 		t.Fatal("something was written")
 	}
 	m.AcceptFindings = true
@@ -325,7 +325,7 @@ func TestRenameKeepsAnEditedCopyNobodyLists(t *testing.T) {
 	}
 	var refused *skills.RenameError
 	if err := rename(false); !errors.As(err, &refused) || refused.Code != skills.CodeLocallyEdited || !exists(filepath.Join(hidden, "my-notes.md")) ||
-		!exists(source) || exists(filepath.Join(root, ".aghub", "new-skill")) {
+		!exists(source) || exists(filepath.Join(root, ".agentbutler", "new-skill")) {
 		t.Fatal(err)
 	}
 	if err := rename(true); err != nil || exists(hidden) || exists(listed) {

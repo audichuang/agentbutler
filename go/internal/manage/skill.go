@@ -398,7 +398,7 @@ func (p *skillPlan) unproven(m skills.Mutation, target model.AgentType) string {
 	case errSource == nil && errTarget == nil && want == got:
 		return ""
 	case errSource == nil && errTarget == nil:
-		return "the target already holds a same-named skill (an existing .aghub master) whose content differs from the source, " +
+		return "the target already holds a same-named skill (an existing .agentbutler master) whose content differs from the source, " +
 			"and aghub preserves an existing master rather than overwriting it — so the copy did not carry the source content " +
 			"over. Reconcile the master first, or drop the --remove."
 	case errors.Is(errSource, skill.ErrUncovered) || errors.Is(errTarget, skill.ErrUncovered):

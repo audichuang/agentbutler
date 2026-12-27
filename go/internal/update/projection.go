@@ -129,7 +129,7 @@ func storedMaster(name string, scope model.ResourceScope, root string) (string, 
 	if base == "" {
 		return "", false
 	}
-	master := paths.Join(paths.Join(base, ".aghub"), sanitize.Name(name))
+	master := paths.Join(paths.Join(base, paths.SkillStore), sanitize.Name(name))
 	if info, err := os.Lstat(master); err != nil || !info.IsDir() {
 		return "", false
 	}

@@ -24,14 +24,14 @@ func MasterStoreDir(scope model.WriteScope) string {
 			return ""
 		}
 	}
-	return paths.Join(base, ".aghub")
+	return paths.Join(base, paths.SkillStore)
 }
 
-var errLinkedStore = errors.New("project Master store (.aghub) is a link")
+var errLinkedStore = errors.New("project Master store (.agentbutler) is a link")
 
 // ensureStoreParent creates the store that holds master without following a
-// redirected project one: a cloned repo can point <root>/.aghub anywhere. The
-// global ~/.aghub is the user's own and may be a link.
+// redirected project one: a cloned repo can point <root>/.agentbutler anywhere. The
+// global ~/.agentbutler is the user's own and may be a link.
 func ensureStoreParent(master string) error {
 	parent := paths.Parent(master)
 	global := MasterStoreDir(model.WriteScope{})

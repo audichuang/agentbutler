@@ -1,8 +1,7 @@
 # AgentButler
 
 The Go build of aghub: manages the skills, MCP servers, sub-agents and plugins
-of AI coding agents. It reads and writes the files the Rust build
-(audichuang/aghub) does, so users go from one to the other and back.
+of AI coding agents. Skill masters live under `.agentbutler` in the home or project root.
 
 - `go/`: `agentbutler`, the API server and their packages; layout and how it
   differs from Rust in [go/README.md](go/README.md).
@@ -18,13 +17,13 @@ of AI coding agents. It reads and writes the files the Rust build
   `go/ci/rust.pin`; never edit them there.
 - The command is `agentbutler`, with no alias for the `aghub-cli` of aghub 2.x:
   both can be installed. Keep the data they share and what other programs know:
-  `~/.aghub`, the `aghub` app data directory, `AGHUB_*` variables, keyring
+  the `aghub` app data directory, `AGHUB_*` variables, keyring
   service names, lock file contents.
 - The desktop app is AgentButler, apart from aghub's in name, identifier, folders,
   version and updates. From 0.1.6 on the updater's public key and feed address
   (`go-desktop/shipped/`) are never changed: installed apps would refuse the next
   update.
-- Tests write only into temp directories. Never touch the real home, `~/.aghub`,
+- Tests write only into temp directories. Never touch the real home, `~/.agentbutler`, `~/.aghub`,
   an agent's folders or the system keyring: give a program under test a
   temporary `HOME`, `XDG_*` and `AGHUB_DATA_DIR`. The native keyring tests run
   in CI only (`go/ci/native-keyring.sh`). The Windows parity suite uses the

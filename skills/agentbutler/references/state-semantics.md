@@ -22,7 +22,7 @@ different fields — always read the field name. `missing` in `master` is "no
 Master directory"; `missing` in `linkAudit.agents[].state` is "no Referrer AND
 no Master to point at".
 
-Lock rows map to `.aghub/<sanitized lock key>`. An untracked store row is named
+Lock rows map to `.agentbutler/<sanitized lock key>`. An untracked store row is named
 by its frontmatter `name` when valid, else by its directory name (health
 `invalid-skill` or `master-is-symlink`).
 
@@ -211,7 +211,7 @@ branch.
   still exit 0) when there is none. It stays lock-only: never deletes skill
   files or edits agent config, and previews unless `--yes`. An entry is dropped
   only when no top-level folder of its (sanitized) name in the scope's agent
-  skill dirs or `.aghub` holds `SKILL.md` or `skill.md` (links followed); a skill
+  skill dirs or `.agentbutler` holds `SKILL.md` or `skill.md` (links followed); a skill
   folder it cannot read keeps its entry, and a skills dir it cannot list aborts
   the whole prune with the lock unchanged.
 - A skill whose files sit under an installed Claude Code plugin is the

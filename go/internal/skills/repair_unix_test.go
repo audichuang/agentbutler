@@ -128,7 +128,7 @@ func (w repairWorld) file(rel string) {
 
 const (
 	sharedDemo  = ".agents/skills/demo"
-	masterDemo  = ".aghub/demo"
+	masterDemo  = ".agentbutler/demo"
 	claudeDemo  = ".claude/skills/demo"
 	clineDemo   = ".cline/skills/demo"
 	compatDemo  = ".clinerules/skills/demo"
@@ -145,7 +145,7 @@ func TestRepairNameThatExistsNowhereIsRefused(t *testing.T) {
 			t.Errorf("dry=%t: %+v", dry, r.Outcome)
 		}
 	}
-	w.gone(".aghub/no-such-skill")
+	w.gone(".agentbutler/no-such-skill")
 	w.gone(".claude/skills/no-such-skill")
 	if r := w.repair("locked-gone", true, true); r.Outcome.Kind != Conformant {
 		t.Errorf("locked name with nothing on disk: %+v", r.Outcome)
@@ -175,14 +175,14 @@ func TestRepairMigrationGivesEachReaderItsOwnReferrer(t *testing.T) {
 	w.gone(windsurfDem)
 	w.gone(compatDemo)
 	quarantine := *report.Quarantined
-	if !strings.HasPrefix(quarantine, w.at(".aghub/.quarantine/demo")+"/") || !paths.Exists(filepath.Join(quarantine, "SKILL.md")) {
+	if !strings.HasPrefix(quarantine, w.at(".agentbutler/.quarantine/demo")+"/") || !paths.Exists(filepath.Join(quarantine, "SKILL.md")) {
 		t.Errorf("the original must be kept under the store: %s", quarantine)
 	}
 }
 
 func TestRepairRelinksASkillStrandedInACompatDir(t *testing.T) {
 	w := newRepairWorld(t)
-	w.skill(".aghub", "demo", "stranded")
+	w.skill(".agentbutler", "demo", "stranded")
 	w.link(masterDemo, compatDemo)
 	w.execute(w.plan("demo", true, readersOf(roster(w.scope()), "demo")...), false)
 	w.linksTo(clineDemo, masterDemo)
@@ -192,7 +192,7 @@ func TestRepairRelinksASkillStrandedInACompatDir(t *testing.T) {
 
 func TestRepairPrivateReferrersAreReportedAndTheSharedSlotStays(t *testing.T) {
 	w := newRepairWorld(t)
-	w.skill(".aghub", "demo", "shared")
+	w.skill(".agentbutler", "demo", "shared")
 	w.link(masterDemo, sharedDemo)
 	preview := w.repair("demo", true, true)
 	if preview.Outcome.Kind != Relinked || !slices.Contains(preview.Referrers, w.at(codexDemo)) {
@@ -210,7 +210,7 @@ func TestRepairPrivateReferrersAreReportedAndTheSharedSlotStays(t *testing.T) {
 
 func TestRepairDisabledAgentsAreLeftAlone(t *testing.T) {
 	w := newRepairWorld(t)
-	w.skill(".aghub", "demo", "shared")
+	w.skill(".agentbutler", "demo", "shared")
 	w.link(masterDemo, clineDemo)
 	w.link(masterDemo, compatDemo)
 	w.link("nowhere", claudeDemo)
@@ -240,7 +240,7 @@ func TestRepairDisabledAgentsAreLeftAlone(t *testing.T) {
 func TestRepairDetachRechecksTheDisk(t *testing.T) {
 	setup := func(t *testing.T) (repairWorld, repairPlan) {
 		w := newRepairWorld(t)
-		w.skill(".aghub", "demo", "shared")
+		w.skill(".agentbutler", "demo", "shared")
 		w.link(masterDemo, clineDemo)
 		w.link(masterDemo, compatDemo)
 		plan := w.plan("demo", true)
@@ -270,14 +270,14 @@ func TestRepairDetachRechecksTheDisk(t *testing.T) {
 
 func TestRepairQuarantineStaysInsideItsDirectory(t *testing.T) {
 	w := newRepairWorld(t)
-	w.write(".aghub/escape/SKILL.md", "---\nname: ../../escape\ndescription: same\n---\n")
+	w.write(".agentbutler/escape/SKILL.md", "---\nname: ../../escape\ndescription: same\n---\n")
 	w.write(".agents/skills/escape/SKILL.md", "---\nname: ../../escape\ndescription: same\n---\n")
 	r := w.repair("../../escape", true, false)
-	if r.Quarantined == nil || filepath.Dir(*r.Quarantined) != w.at(".aghub/.quarantine/escape") {
+	if r.Quarantined == nil || filepath.Dir(*r.Quarantined) != w.at(".agentbutler/.quarantine/escape") {
 		t.Fatalf("%+v", r)
 	}
 	w.gone("escape")
-	w.linksTo(".agents/skills/escape", ".aghub/escape")
+	w.linksTo(".agents/skills/escape", ".agentbutler/escape")
 }
 
 func TestRepairCompatSweepNeverTakesWhatItMustNot(t *testing.T) {
@@ -308,7 +308,7 @@ func TestRepairCompatSweepNeverTakesWhatItMustNot(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			w := newRepairWorld(t)
-			w.skill(".aghub", "demo", "shared")
+			w.skill(".agentbutler", "demo", "shared")
 			c.setup(w)
 			for _, row := range w.plan("demo", true).rows {
 				if row.action == actUnlink && paths.Same(entryIdentity(row.path), entryIdentity(w.at(c.kept))) {
@@ -357,7 +357,7 @@ func TestRepairUnreadableDirectories(t *testing.T) {
 	}
 	t.Run("compat dir refuses with nothing covered", func(t *testing.T) {
 		w := newRepairWorld(t)
-		w.skill(".aghub", "demo", "master")
+		w.skill(".agentbutler", "demo", "master")
 		w.link(masterDemo, compatDemo)
 		deny(w, ".clinerules/skills")
 		plan := w.plan("demo", true)
@@ -369,7 +369,7 @@ func TestRepairUnreadableDirectories(t *testing.T) {
 	})
 	t.Run("same-named dir never seeds a grant", func(t *testing.T) {
 		w := newRepairWorld(t)
-		w.skill(".aghub", "demo", "master")
+		w.skill(".agentbutler", "demo", "master")
 		w.skill(".agent/skills/demo", "arxiv", "grouped")
 		deny(w, ".agent/skills/demo")
 		plan := w.plan("demo", true, readersOf(roster(w.scope()), "demo")...)
@@ -422,8 +422,8 @@ func TestRepairBatchKeepsGoingAndFailedCopyLeavesNoMaster(t *testing.T) {
 	if want := []string{"alpha migrated", "beta failed", "gamma migrated"}; !slices.Equal(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
-	w.linksTo(".agents/skills/alpha", ".aghub/alpha")
-	w.gone(".aghub/beta")
+	w.linksTo(".agents/skills/alpha", ".agentbutler/alpha")
+	w.gone(".agentbutler/beta")
 
 	w.check(os.Chmod(beta, 0o755))
 	reports, err = w.mutation().Repair(nil, false)
@@ -434,14 +434,14 @@ func TestRepairBatchKeepsGoingAndFailedCopyLeavesNoMaster(t *testing.T) {
 	if reports, err = w.mutation().Repair(nil, false); err != nil || len(reports) != 0 {
 		t.Fatalf("a healthy batch says nothing: %v %+v", err, reports)
 	}
-	if kept, _ := os.ReadDir(w.at(".aghub/.quarantine/alpha")); len(kept) != 1 {
+	if kept, _ := os.ReadDir(w.at(".agentbutler/.quarantine/alpha")); len(kept) != 1 {
 		t.Errorf("a no-op re-run quarantined again: %v", kept)
 	}
 }
 
 func TestRepairReportsADetachAloneAsTidied(t *testing.T) {
 	w := newRepairWorld(t)
-	w.skill(".aghub", "demo", "shared")
+	w.skill(".agentbutler", "demo", "shared")
 	w.link(masterDemo, clineDemo)
 	w.link(masterDemo, compatDemo)
 	r := w.execute(w.plan("demo", true), false)
@@ -455,7 +455,7 @@ func TestRepairReportsADetachAloneAsTidied(t *testing.T) {
 
 func TestRepairLeavesACategoryDirectoryAlone(t *testing.T) {
 	w := newRepairWorld(t)
-	w.skill(".aghub", "demo", "managed")
+	w.skill(".agentbutler", "demo", "managed")
 	w.link(masterDemo, claudeDemo)
 	w.write(".grok/skills/demo/DESCRIPTION.md", "grouped skills\n")
 	w.skill(".grok/skills/demo", "arxiv", "d")
@@ -472,7 +472,7 @@ func TestRepairLeavesACategoryDirectoryAlone(t *testing.T) {
 
 func TestRepairRefusesADivergedForkWithoutWriting(t *testing.T) {
 	w := newRepairWorld(t)
-	w.skill(".aghub", "demo", "master content")
+	w.skill(".agentbutler", "demo", "master content")
 	w.skill(".agents/skills", "demo", "npx wrote something else")
 	before, err := os.ReadFile(w.at(sharedDemo + "/SKILL.md"))
 	w.check(err)
@@ -484,18 +484,18 @@ func TestRepairRefusesADivergedForkWithoutWriting(t *testing.T) {
 	if after, _ := os.ReadFile(w.at(sharedDemo + "/SKILL.md")); string(after) != string(before) || r.Quarantined != nil {
 		t.Errorf("a refused run wrote: %q, quarantined %v", after, r.Quarantined)
 	}
-	w.gone(".aghub/.quarantine")
+	w.gone(".agentbutler/.quarantine")
 }
 
 func TestRepairReconcilesAnIdenticalForkAsPreviewed(t *testing.T) {
 	w := newRepairWorld(t)
-	w.skill(".aghub", "demo", "same")
+	w.skill(".agentbutler", "demo", "same")
 	w.skill(".agents/skills", "demo", "same")
 	preview := w.execute(w.plan("demo", true), true)
 	if preview.Outcome.Kind != Reconciled || !preview.DryRun || isLink(w.at(sharedDemo)) {
 		t.Fatalf("%+v", preview)
 	}
-	w.gone(".aghub/.quarantine")
+	w.gone(".agentbutler/.quarantine")
 	r := w.execute(w.plan("demo", true), false)
 	if r.Outcome.Kind != Reconciled || r.Quarantined == nil || !paths.Exists(filepath.Join(*r.Quarantined, "SKILL.md")) {
 		t.Fatalf("%+v", r)
@@ -533,7 +533,7 @@ func TestRepairGlobalIgnoresTheProjectLock(t *testing.T) {
 // slot; repair must repoint it at the Master, not leave a chain.
 func TestRepairStaleLinkIsRepointedAtTheMaster(t *testing.T) {
 	w := newRepairWorld(t)
-	w.skill(".aghub", "demo", "m")
+	w.skill(".agentbutler", "demo", "m")
 	w.skill(".agents/skills", "demo", "m")
 	w.link(sharedDemo, claudeDemo)
 	w.execute(w.plan("demo", true), false)

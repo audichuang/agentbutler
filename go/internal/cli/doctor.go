@@ -183,6 +183,6 @@ func doctorNotes(c *Context, rows []skills.Row) {
 	if unusableMasters > 0 {
 		note("%d skill(s) whose master is not a real directory — the store holds a link (or a file) where "+
 			"the skill's own bytes must live. `agentbutler repair` refuses it, naming this layout: replace the "+
-			"entry under the `.aghub` store with a real directory yourself, then re-run.", unusableMasters)
+			"entry under the `.agentbutler` store with a real directory yourself, then re-run.", unusableMasters)
 	}
 }

@@ -33,7 +33,7 @@ func skillCases() []apiCase {
 		".claude/skills/alpha/Sub/a.txt":     "a",
 		".claude/skills/group/beta/SKILL.md": skillText("beta", "nested"),
 		".agents/skills/shared/SKILL.md":     skillText("shared", "shared slot"),
-		".aghub/stored/SKILL.md":             skillText("stored", "nobody reads it"),
+		".agentbutler/stored/SKILL.md":       skillText("stored", "nobody reads it"),
 		".claude/skills/broken/SKILL.md":     "no frontmatter\n",
 		".cursor/skills/alpha/SKILL.md":      skillText("alpha", "cursor's own"),
 		"@.claude/skills/local/SKILL.md":     skillText("local", "project one"),

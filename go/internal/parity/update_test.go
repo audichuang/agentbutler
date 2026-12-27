@@ -296,6 +296,7 @@ func compare(t *testing.T, c netCase, rewrite map[string]string) {
 	base := tempBase(t)
 	one := func(name, bin string) (result, string) {
 		s := newSandbox(t, base, name)
+		s.oracle = bin == oracleBin
 		gitSandbox(s, rewrite)
 		c.fixture(s)
 		r := s.exec(bin, line(c.args)...)
@@ -398,7 +399,7 @@ func TestUpdateOnline(t *testing.T) {
 	}
 	masterOnly := func(s *sandbox) { // stored but granted to no agent
 		lockGlobal(s, entry("beta", "r"))
-		s.write(filepath.Join(s.Home, ".aghub", "beta", "SKILL.md"), skillMD("beta", "v1"))
+		s.write(filepath.Join(s.Home, s.store(), "beta", "SKILL.md"), skillMD("beta", "v1"))
 	}
 	disabled := func(s *sandbox) {
 		masterOnly(s)
@@ -573,7 +574,7 @@ func TestUpdateOffline(t *testing.T) {
 	add(corruptProject, "corrupt project", "check skills --json", "check skills -g", "source list", "source diff o/r -p")
 	add(forms, "sidecar refused",
 		"check skills --write-result=skills-lock.json", "check skills --write-result=.skill-lock.json --json",
-		"check skills --write-result=x/.aghub-mutation.lock", "check skills --write-result=.aghub/x.json",
+		"check skills --write-result=x/.aghub-mutation.lock", "check skills --write-result=.agentbutler/x.json",
 		"check skills --write-result=.agents/skills/x.json -g", "check skills --write-result=. --json")
 	// The warning for a lock that does not parse quotes serde_json.
 	for name, content := range map[string]string{

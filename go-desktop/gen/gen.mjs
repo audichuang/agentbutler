@@ -22,12 +22,12 @@ const load = (file) => import(pathToFileURL(path.join(desktop, file)).href);
 
 mkdirSync(path.join(out, "locales"), { recursive: true });
 for (const lang of ["en", "zh-Hans", "zh-Hant"]) {
-	// The app's own name in place of the React app's; aghub-api, .aghub and
+	// The app's own name in place of the React app's; aghub-api and
 	// aghub:// keep theirs.
 	const table = JSON.parse(
-		JSON.stringify(
-			(await load(`src/lib/locales/${lang}.ts`)).default,
-		).replace(/(?<![.\w])[Aa]ghub(?!-|:\/\/|\w)/g, "AgentButler"),
+		JSON.stringify((await load(`src/lib/locales/${lang}.ts`)).default)
+			.replaceAll(".aghub", ".agentbutler")
+			.replace(/(?<![.\w])[Aa]ghub(?!-|:\/\/|\w)/g, "AgentButler"),
 	);
 	// The strings of what only the native app has.
 	const own = readFileSync(

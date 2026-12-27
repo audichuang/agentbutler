@@ -42,9 +42,9 @@ func TestInstallLocalOfAFolderThatChangesAfterTheCheck(t *testing.T) {
 				}
 			}
 			_, err := m.InstallLocal(from, []model.AgentType{"claude"}, c.as)
-			master := filepath.Join(root, ".aghub", "local")
+			master := filepath.Join(root, ".agentbutler", "local")
 			if c.as != nil {
-				master = filepath.Join(root, ".aghub", *c.as)
+				master = filepath.Join(root, ".agentbutler", *c.as)
 			}
 			if c.file == "" {
 				if err != nil || !present(master) {

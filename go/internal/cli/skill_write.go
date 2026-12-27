@@ -110,7 +110,7 @@ func addSkillFor(c *Context, cmd *cobra.Command, agent model.AgentType) (skills.
 		return none, err
 	}
 	if universal, _ := cmd.Flags().GetBool("universal"); universal {
-		fmt.Fprintln(c.Stderr, "warning: --universal is deprecated and ignored; skill installs are always symlink-only (.aghub master + per-agent link)")
+		fmt.Fprintln(c.Stderr, "warning: --universal is deprecated and ignored; skill installs are always symlink-only (.agentbutler master + per-agent link)")
 	}
 	if cmd.Flags().Changed("instruction") {
 		return none, fmt.Errorf("--instruction is only valid for sub-agents")

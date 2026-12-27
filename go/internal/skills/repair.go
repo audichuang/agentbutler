@@ -145,7 +145,7 @@ func (m Mutation) Repair(name *string, dryRun bool) ([]RepairReport, error) {
 
 func (m Mutation) repairOne(name string, inLock, dryRun bool) (RepairReport, error) {
 	if MasterStoreDir(m.Scope) == "" {
-		return RepairReport{}, model.InvalidConfig("Cannot resolve the .aghub Master store directory")
+		return RepairReport{}, model.InvalidConfig("Cannot resolve the .agentbutler Master store directory")
 	}
 	// Asked against the layout as it stands, under the same lock as the plan.
 	grantTo := readersOf(roster(m.Scope), sanitize.Name(name))
@@ -464,7 +464,7 @@ func refusalText(row plannedReferrer, name string) (reason, fix string) {
 				"`agentbutler repair %s`", at, name)
 	case refuseUnreadableMaster:
 		return "the skill store could not be read, so nothing is known about what " + at + " points at",
-			fmt.Sprintf("make the `.aghub` folder readable again, then re-run `agentbutler repair %s`; keep the link", name)
+			fmt.Sprintf("make the `.agentbutler` folder readable again, then re-run `agentbutler repair %s`; keep the link", name)
 	case refuseGitTracked:
 		return fmt.Sprintf("git tracks %s, so it is authored in place rather than installed — migrating would move it "+
 				"into the store and delete it from version control", paths.Native(strings.Join(row.tracked, ", "))),

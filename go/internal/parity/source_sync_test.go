@@ -26,15 +26,15 @@ func TestSourceSync(t *testing.T) {
 		a.hash, b.hash = hashOf(t, skillMD("alpha", "v1")), hashOf(t, skillMD("beta", "v1"))
 		lockGlobal(s, a, b)
 		for _, name := range []string{"alpha", "beta"} {
-			s.write(filepath.Join(s.Home, ".aghub", name, "SKILL.md"), skillMD(name, "v1"))
-			dirLink(s, filepath.Join(s.Home, ".aghub", name), filepath.Join(s.Home, ".claude", "skills", name))
+			s.write(filepath.Join(s.Home, s.store(), name, "SKILL.md"), skillMD(name, "v1"))
+			dirLink(s, filepath.Join(s.Home, s.store(), name), filepath.Join(s.Home, ".claude", "skills", name))
 		}
 	}
 	renamed := func(s *sandbox) {
 		lockGlobal(s, entry("older", "r"), entry("gamma", "r"), entry("alpha", "r"))
 		for _, name := range []string{"older", "gamma", "alpha"} {
-			s.write(filepath.Join(s.Home, ".aghub", name, "SKILL.md"), skillMD(name, "v1"))
-			dirLink(s, filepath.Join(s.Home, ".aghub", name), filepath.Join(s.Home, ".claude", "skills", name))
+			s.write(filepath.Join(s.Home, s.store(), name, "SKILL.md"), skillMD(name, "v1"))
+			dirLink(s, filepath.Join(s.Home, s.store(), name), filepath.Join(s.Home, ".claude", "skills", name))
 		}
 	}
 	const url = "https://fixture.invalid/o/r.git"
@@ -79,7 +79,7 @@ func TestSourceSync(t *testing.T) {
 			run(sync + " -p --install-missing --yes --json"),
 			run("source sync o/r -p --update --json"),
 		}},
-		{name: "untracked master", fixture: with(put("home/.aghub/alpha/SKILL.md", manifest("alpha"))), steps: []skillStep{
+		{name: "untracked master", fixture: with(put("home/.agentbutler/alpha/SKILL.md", manifest("alpha"))), steps: []skillStep{
 			run(sync + " -g --install-missing"),
 			run(sync + " -g --install-missing --json"),
 			run(sync + " -g --install-missing --yes --json"),
@@ -167,7 +167,7 @@ func TestSourceSync(t *testing.T) {
 		{name: "unwritable lock rename", fixture: with(renamed, skillReadOnly("state/skills", 0o500)), steps: []skillStep{
 			run("source accept-rename older newer -g --yes --json"),
 		}},
-		{name: "unwritable master", fixture: with(behind, skillReadOnly("home/.aghub", 0o500)), steps: []skillStep{
+		{name: "unwritable master", fixture: with(behind, skillReadOnly("home/.agentbutler", 0o500)), steps: []skillStep{
 			run("source sync o/r -g --update --yes --json"),
 			run("source sync o/r -g --install-missing --yes --json"),
 		}},

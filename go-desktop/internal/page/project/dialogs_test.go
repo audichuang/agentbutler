@@ -149,7 +149,7 @@ func TestMigration(t *testing.T) {
 	h.button(h.tr("skillLayoutApplyN", "count", 2))
 	// Everything selected is one request.
 	h.wrote(repair(""))
-	h.shows(h.tr("skillLayoutSummaryDone", "count", 1, "path", root+"/.aghub", "links", 2), h.tr("skillRepairOutcome_done_migrated"))
+	h.shows(h.tr("skillLayoutSummaryDone", "count", 1, "path", root+"/.agentbutler", "links", 2), h.tr("skillRepairOutcome_done_migrated"))
 }
 
 // A finished migration is announced and read again: the banner goes, the account

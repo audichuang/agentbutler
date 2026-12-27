@@ -23,8 +23,8 @@ func TestResyncRefusesALinkedStore(t *testing.T) {
 	outside := t.TempDir()
 	manifest := filepath.Join(outside, "escaped", "SKILL.md")
 	put(t, manifest, skillDoc("escaped", "old"))
-	symlink(t, outside, filepath.Join(root, ".aghub"))
-	symlink(t, filepath.Join(root, ".aghub", "escaped"), filepath.Join(root, ".claude", "skills", "escaped"))
+	symlink(t, outside, filepath.Join(root, ".agentbutler"))
+	symlink(t, filepath.Join(root, ".agentbutler", "escaped"), filepath.Join(root, ".claude", "skills", "escaped"))
 	tracked(t, root, "escaped")
 	_, _, err := resync(m, "escaped", fetched(t, "escaped", "new"))
 	if resyncCode(err) != "SKILL_TARGET_OUT_OF_TREE" || read(t, manifest) != skillDoc("escaped", "old") {
@@ -36,7 +36,7 @@ func TestResyncRefusesALinkedMaster(t *testing.T) {
 	m, root := project(t)
 	foreign := t.TempDir()
 	put(t, filepath.Join(foreign, "SKILL.md"), skillDoc("sync-me", "keep"))
-	symlink(t, foreign, filepath.Join(root, ".aghub", "sync-me"))
+	symlink(t, foreign, filepath.Join(root, ".agentbutler", "sync-me"))
 	tracked(t, root, "sync-me")
 	if _, _, err := resync(m, "sync-me", fetched(t, "sync-me", "new")); resyncCode(err) != "SKILL_UPDATE_CONFLICT" {
 		t.Fatal(err)
@@ -63,7 +63,7 @@ func TestResyncShapes(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			m, root := project(t)
-			master := filepath.Join(root, ".aghub", "sync-me")
+			master := filepath.Join(root, ".agentbutler", "sync-me")
 			if c.master {
 				put(t, filepath.Join(master, "SKILL.md"), skillDoc("sync-me", "old"))
 			}
@@ -131,7 +131,7 @@ func TestResyncRollsBack(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m, root := project(t)
-			master := filepath.Join(root, ".aghub", "sync-me")
+			master := filepath.Join(root, ".agentbutler", "sync-me")
 			copied := filepath.Join(root, ".cursor", "skills", "sync-me")
 			put(t, filepath.Join(master, "SKILL.md"), skillDoc("sync-me", "old"))
 			put(t, filepath.Join(copied, "SKILL.md"), skillDoc("sync-me", "old"))

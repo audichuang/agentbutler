@@ -182,7 +182,7 @@ func TestCarryCanBeRetriedAndRegranted(t *testing.T) {
 			e := lock.ReadLocal(s.a + "-seed").Skills["py"]
 			s.record(t, s.a, "py", e)
 			mustCarry(t, "py", s.a, s.b, model.Cursor, model.Cursor, model.Windsurf)
-			copied := filepath.Join(s.b, ".aghub", "py")
+			copied := filepath.Join(s.b, ".agentbutler", "py")
 			if gone(filepath.Join(copied, "SKILL.md")) || !gone(filepath.Join(copied, "scripts", "__pycache__")) ||
 				!isLink(filepath.Join(s.b, ".windsurf", "skills", "py")) {
 				t.Errorf("%s: wrong disk state", owner.SourceType)
@@ -200,7 +200,7 @@ func TestCarryAmbiguousOwnerToGlobalIsUntracked(t *testing.T) {
 	s := carryEnv(t)
 	s.held(t, s.a, "gl", gitlab())
 	mustCarry(t, "gl", s.a, "", model.Cursor)
-	if gone(filepath.Join(s.home, ".aghub", "gl", "SKILL.md")) || lock.GetSkill("gl") != nil {
+	if gone(filepath.Join(s.home, ".agentbutler", "gl", "SKILL.md")) || lock.GetSkill("gl") != nil {
 		t.Error("want an untracked copy")
 	}
 }
@@ -248,7 +248,7 @@ func TestCarryRefusesToSplitTheDestinationRefCohort(t *testing.T) {
 			"nothing was written. Run `source sync --ref` there to put its skills on one ref first") {
 			t.Errorf("message: %q", msg)
 		}
-		if read(lock.GlobalPath()) != before || !gone(filepath.Join(s.home, ".aghub", "owned")) || !gone(filepath.Join(s.home, ".cursor", "skills", "owned")) {
+		if read(lock.GlobalPath()) != before || !gone(filepath.Join(s.home, ".agentbutler", "owned")) || !gone(filepath.Join(s.home, ".cursor", "skills", "owned")) {
 			t.Error("something was written")
 		}
 	}
@@ -274,7 +274,7 @@ func TestCarryKeepsTheStoredHash(t *testing.T) {
 			e.SkillPath == nil || *e.SkillPath != "owned/SKILL.md" || e.RefCommit == nil || *e.RefCommit != "abc123" {
 			t.Errorf("known %v: %+v, want hash %s", known, e, want)
 		}
-		if gone(filepath.Join(s.a, ".aghub", "owned", "LOCAL-EDIT.md")) {
+		if gone(filepath.Join(s.a, ".agentbutler", "owned", "LOCAL-EDIT.md")) {
 			t.Error("the edit was not copied")
 		}
 	}
@@ -295,7 +295,7 @@ func TestCarryNeverRecordsACredential(t *testing.T) {
 		s := carryEnv(t)
 		s.held(t, "", "tok", &lock.LocalEntry{Source: tc.source, SourceType: tc.kind, SourceURL: &tc.url, Ref: str("main")})
 		mustCarry(t, "tok", "", s.a, model.Cursor)
-		if gone(filepath.Join(s.a, ".aghub", "tok", "SKILL.md")) || strings.Contains(read(filepath.Join(s.a, "skills-lock.json")), "SECRET") {
+		if gone(filepath.Join(s.a, ".agentbutler", "tok", "SKILL.md")) || strings.Contains(read(filepath.Join(s.a, "skills-lock.json")), "SECRET") {
 			t.Errorf("%s: wrong disk state", tc.url)
 		}
 		e, ok := lock.ReadLocal(s.a).Skills["tok"]
@@ -352,7 +352,7 @@ func TestCarryOntoABrokenLockWritesNothing(t *testing.T) {
 	if msg := carry(t, "owned", s.a, s.b, model.Cursor); msg == "" {
 		t.Error("want a refusal")
 	}
-	if read(broken) != "{ not json" || !gone(filepath.Join(s.b, ".aghub")) || !gone(filepath.Join(s.b, ".cursor", "skills", "owned")) {
+	if read(broken) != "{ not json" || !gone(filepath.Join(s.b, ".agentbutler")) || !gone(filepath.Join(s.b, ".cursor", "skills", "owned")) {
 		t.Error("something was written")
 	}
 }
@@ -370,11 +370,11 @@ func TestCarryRollsBackWhenTheLockWriteFails(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	_, err := m.CopyAcross(filepath.Join(s.a, ".aghub", "owned"), model.Cursor, update.CarryLock("owned", from, to))
+	_, err := m.CopyAcross(filepath.Join(s.a, ".agentbutler", "owned"), model.Cursor, update.CarryLock("owned", from, to))
 	if err == nil || gone(lockPath) {
 		t.Fatalf("the fixture did not break the lock write: %v", err)
 	}
-	if !gone(filepath.Join(s.b, ".aghub", "owned")) || !gone(filepath.Join(s.b, ".cursor", "skills", "owned")) {
+	if !gone(filepath.Join(s.b, ".agentbutler", "owned")) || !gone(filepath.Join(s.b, ".cursor", "skills", "owned")) {
 		t.Errorf("not rolled back after %v", err)
 	}
 }

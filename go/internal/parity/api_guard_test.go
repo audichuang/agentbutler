@@ -45,7 +45,7 @@ func TestAPIGuardUpdates(t *testing.T) {
 			len(bad.Findings) != 1 || bad.Findings[0].Rule != "download-exec" || strings.Contains(a.body, "s3cr3tvalue9") {
 			return fmt.Sprintf("%+v", a)
 		}
-		if s.skillText("one") != skillMD("one", "v1")+myEdit || s.has("home/.aghub/bad/install.sh") || s.text(globalLockFile) != lockFile {
+		if s.skillText("one") != skillMD("one", "v1")+myEdit || s.has("home/.agentbutler/bad/install.sh") || s.text(globalLockFile) != lockFile {
 			return "something was written"
 		}
 		batch := func(extra string) apiCall {
@@ -58,7 +58,7 @@ func TestAPIGuardUpdates(t *testing.T) {
 			return fmt.Sprintf("%+v", a)
 		}
 		if a := call(batch(`,"overwriteEdits":true,"acceptFindings":true`)); strings.Contains(a.body, `"success":false`) ||
-			s.skillText("one") != skillMD("one", "v2") || !s.has("home/.aghub/bad/install.sh") {
+			s.skillText("one") != skillMD("one", "v2") || !s.has("home/.agentbutler/bad/install.sh") {
 			return fmt.Sprintf("the fields do not accept it: %+v", a)
 		}
 		return ""
@@ -91,7 +91,7 @@ func TestAPIGuardInstalls(t *testing.T) {
 				c.code == "SKILL_AUDIT_BLOCKED" && !strings.Contains(a.body, `"rule":"download-exec"`) {
 				return fmt.Sprintf("%s: %+v", c.path, a)
 			}
-			if c.writes != "" && s.has("home/.aghub/"+c.writes) || s.skillText("one") != skillMD("one", "v1")+myEdit {
+			if c.writes != "" && s.has("home/.agentbutler/"+c.writes) || s.skillText("one") != skillMD("one", "v1")+myEdit {
 				return c.path + " wrote something"
 			}
 			if strings.Contains(c.path, "/git/install") {
@@ -101,7 +101,7 @@ func TestAPIGuardInstalls(t *testing.T) {
 				// The refused install kept its session.
 			}
 			a = call(send("POST "+c.path, c.body+`,"`+c.accept+`":true}`, tokens()))
-			if a.status != 200 && a.status != 201 || strings.Contains(a.body, `"success":false`) || c.writes != "" && !s.has("home/.aghub/"+c.writes) {
+			if a.status != 200 && a.status != 201 || strings.Contains(a.body, `"success":false`) || c.writes != "" && !s.has("home/.agentbutler/"+c.writes) {
 				return fmt.Sprintf("%s accepted: %+v", c.path, a)
 			}
 			if strings.HasPrefix(c.writes, "risky") {
@@ -119,7 +119,7 @@ func TestAPIGuardAcceptRename(t *testing.T) {
 	fixedAPIDefect(t, guarded(guardUpstream(t), []string{"one"}, "one"), func(s *sandbox, call func(apiCall) apiAnswer) string {
 		const body = `{"oldName":"one","newName":"renamed","scope":"global","confirm":true`
 		if a := call(send("POST /skills/accept-rename", body+"}", tokens())); !strings.Contains(a.body, `"code":"SKILL_LOCALLY_EDITED"`) ||
-			s.skillText("one") != skillMD("one", "v1")+myEdit || s.has("home/.aghub/renamed") {
+			s.skillText("one") != skillMD("one", "v1")+myEdit || s.has("home/.agentbutler/renamed") {
 			return fmt.Sprintf("%+v", a)
 		}
 		if a := call(send("POST /skills/accept-rename", body+`,"overwriteEdits":true}`, tokens())); !strings.Contains(a.body, `"success":true`) {
@@ -155,9 +155,9 @@ func TestAPIGuardSkillsInstalledByRust(t *testing.T) {
 				git("add", "-A")
 				git("commit", "-qm", version)
 			}
-			flag, query, store := "-g", "?scope=global", "home/.aghub/"
+			flag, query, store := "-g", "?scope=global", "home/.agentbutler/"
 			if scope == "project" {
-				flag, query, store = "-p", "?scope=project&project_root={PROJ}", "proj/.aghub/"
+				flag, query, store = "-p", "?scope=project&project_root={PROJ}", "proj/.agentbutler/"
 			}
 			seed := func(s *sandbox) {
 				work, served = t.TempDir(), t.TempDir()
@@ -169,8 +169,24 @@ func TestAPIGuardSkillsInstalledByRust(t *testing.T) {
 				}
 				commit(s, "v1")
 				git("clone", "-q", "--bare", work, filepath.Join(served, "o", "g.git"))
-				if r := s.exec(oracleBin, line(guardSync+" --install-missing -a claude --yes "+flag)...); r.code != 0 {
+				rust := *s
+				if r := rust.exec(oracleBin, line(guardSync+" --install-missing -a claude --yes "+flag)...); r.code != 0 {
 					t.Fatalf("%+v", r)
+				}
+				// Stage the same Rust installation at the tested API's store.
+				// Keep Rust's lock and all file bytes, including the missing metadata.
+				if !s.oracle {
+					from, to := rust.at(store), s.at(store)
+					if err := os.Rename(from, to); err != nil {
+						t.Fatal(err)
+					}
+					for _, name := range names {
+						link := filepath.Join(filepath.Dir(to), ".claude", "skills", name)
+						if err := os.Remove(link); err != nil {
+							t.Fatal(err)
+						}
+						dirLink(s, filepath.Join(to, name), link)
+					}
 				}
 			}
 			fixedAPIDefect(t, seed, func(s *sandbox, call func(apiCall) apiAnswer) string {

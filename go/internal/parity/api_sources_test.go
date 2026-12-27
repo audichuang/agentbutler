@@ -42,6 +42,7 @@ func apiFlow(t *testing.T, seed func(*sandbox), rewrite map[string]string, calls
 	}
 	run := func(name, bin, as string) []step {
 		s := apiSandbox(t, base, name)
+		s.oracle = as == ""
 		gitSandbox(s, rewrite)
 		seed(s)
 		if runtime.GOOS != "windows" && !strings.HasPrefix(s.Vars["HOME"], base) {

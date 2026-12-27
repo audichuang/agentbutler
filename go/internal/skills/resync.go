@@ -20,7 +20,7 @@ import (
 
 // linkedStore reports a project store that redirects elsewhere.
 func linkedStore(scope model.WriteScope) bool {
-	return scope.ProjectRoot != "" && isLink(paths.Join(scope.ProjectRoot, ".aghub"))
+	return scope.ProjectRoot != "" && isLink(paths.Join(scope.ProjectRoot, paths.SkillStore))
 }
 
 func (m Mutation) lockFor(op string) (*lock.Guard, error) {

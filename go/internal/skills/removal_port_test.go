@@ -220,7 +220,7 @@ func TestExecuteRemovalOfADirAndAMissingPath(t *testing.T) {
 // The shape check runs before the first delete.
 func TestSettleRefusesARenamedForkInTheSharedSlot(t *testing.T) {
 	r, root := projectRemover(t)
-	writeSkill(t, filepath.Join(root, ".aghub", "renamed-fork"), "renamed-fork")
+	writeSkill(t, filepath.Join(root, ".agentbutler", "renamed-fork"), "renamed-fork")
 	forked := writeSkill(t, filepath.Join(root, ".agents", "skills", "renamed-fork-dir"), "renamed-fork")
 	_, err := r.settle(removalPlan{paths: []string{forked}}, verdict{kind: verdictRemoved}, true, false, model.Claude,
 		[]string{root}, "renamed-fork")
@@ -272,7 +272,7 @@ func TestKeepReason(t *testing.T) {
 	claudeLink := filepath.Join(claude, "linked")
 	link(t, copied, claudeLink)
 	lone := writeSkill(t, filepath.Join(root, ".codex", "skills", "lone"), "lone")
-	store := writeSkill(t, filepath.Join(root, ".aghub", "mstr"), "mstr")
+	store := writeSkill(t, filepath.Join(root, ".agentbutler", "mstr"), "mstr")
 	dirs := []string{claude, filepath.Join(root, ".codex", "skills")}
 	two := []model.AgentType{model.Cursor, model.OpenCode}
 	three := []model.AgentType{model.Claude, model.Cursor, model.OpenCode}
@@ -344,14 +344,14 @@ func TestLinkReferrers(t *testing.T) {
 
 func TestUniversalMasters(t *testing.T) {
 	r, root := projectRemover(t)
-	store := writeSkill(t, filepath.Join(root, ".aghub", "foo"), "foo")
+	store := writeSkill(t, filepath.Join(root, ".agentbutler", "foo"), "foo")
 	decoy := writeSkill(t, filepath.Join(root, ".claude", "skills", "agents", "skills", "foo"), "foo")
 	shared := filepath.Join(root, ".agents", "skills")
 	if err := os.MkdirAll(shared, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if !r.universalMaster(store) || !has(allowedRoots(nil, root), paths.ResolveExisting(filepath.Join(root, ".aghub"))) {
-		t.Error("the .aghub store is shared and allow-listed")
+	if !r.universalMaster(store) || !has(allowedRoots(nil, root), paths.ResolveExisting(filepath.Join(root, ".agentbutler"))) {
+		t.Error("the .agentbutler store is shared and allow-listed")
 	}
 	for _, path := range []string{decoy, shared, filepath.Join(shared, "ghost")} {
 		if r.universalMaster(path) {

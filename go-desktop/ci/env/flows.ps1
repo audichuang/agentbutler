@@ -52,7 +52,7 @@ Scenario 'a skill: create, grant, revoke, open in the editor, delete' {
     Fill $app 'content' 'Say hello.'
     SetBox $app 'Claude Code' $true
     Press $app (T 'create')
-    Expect { (Holds '.aghub\made-by-hand\SKILL.md' 'Say hello') -and (Test-Path (P '.claude\skills\made-by-hand\SKILL.md')) } 'created in the store and granted to Claude'
+    Expect { (Holds '.agentbutler\made-by-hand\SKILL.md' 'Say hello') -and (Test-Path (P '.claude\skills\made-by-hand\SKILL.md')) } 'created in the store and granted to Claude'
     Press $app 'made-by-hand' 'ListItem'
     foreach ($want in $true, $false) {
         Press $app (T 'manageAgents')
@@ -71,7 +71,7 @@ Scenario 'a skill: create, grant, revoke, open in the editor, delete' {
     if (-not (& $started)) { Observe "a .cmd editor on the PATH does not start: $(@((Names $app.hwnd) -split [char]10 | Where-Object { $_ -match 'Failed to open' })[0])" }
     Press $app (T 'deleteSkill')
     Press $app (T 'deleteAll')
-    Expect { -not (Test-Path (P '.aghub\made-by-hand')) -and -not (Test-Path (P '.claude\skills\made-by-hand')) } 'deleted from the store and from Claude'
+    Expect { -not (Test-Path (P '.agentbutler\made-by-hand')) -and -not (Test-Path (P '.claude\skills\made-by-hand')) } 'deleted from the store and from Claude'
 }
 
 Scenario 'a git source: update, then import' {
@@ -84,18 +84,18 @@ Scenario 'a git source: update, then import' {
         FixtureGit -C $second add -A; FixtureGit -C $second commit -qm one
     }
     $app = StartApp 'git'
-    Check (Holds '.aghub\dataviz\SKILL.md' 'First\.') 'the installed skill is the old one'
+    Check (Holds '.agentbutler\dataviz\SKILL.md' 'First\.') 'the installed skill is the old one'
     Press $app (T 'refreshSkills')
     Press $app 'dataviz' 'ListItem'
     Press $app (T 'apply')
-    Expect { Holds '.aghub\dataviz\SKILL.md' 'Second\.' } 'the update is applied'
+    Expect { Holds '.agentbutler\dataviz\SKILL.md' 'Second\.' } 'the update is applied'
     Press $app (T 'addSkill')
     Press $app (T 'importFromGitRepository') 'MenuItem'
     Fill $app 'githubRepoUrl' 'https://fixture.invalid/o/s'
     Press $app (T 'scanRepo')
     $null = Find $app.hwnd (T 'installSelected') 'Button' 60
     Press $app (T 'installSelected')
-    Expect { Test-Path (P '.aghub\from-git\SKILL.md') } 'the skill of the repository is installed'
+    Expect { Test-Path (P '.agentbutler\from-git\SKILL.md') } 'the skill of the repository is installed'
 }
 
 Scenario 'an MCP server: add, edit, delete, and a file another program holds' {

@@ -38,7 +38,7 @@ func (g gitSource) harm(name string) {
 }
 
 func master(name string, file ...string) string {
-	return at(append([]string{".aghub", name}, file...)...)
+	return at(append([]string{".agentbutler", name}, file...)...)
 }
 
 // holds reports that the store's SKILL.md of name has text. An update swaps the

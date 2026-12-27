@@ -176,7 +176,7 @@ func TestExecuteRemovalContinuesAfterAFailure(t *testing.T) {
 // land before anything is removed.
 func TestSettleRefusesAForkedCopyBeforeDeleting(t *testing.T) {
 	r, root := projectRemover(t)
-	writeSkill(t, filepath.Join(root, ".aghub", "forked"), "forked")
+	writeSkill(t, filepath.Join(root, ".agentbutler", "forked"), "forked")
 	forked := filepath.Join(root, ".agents", "skills", "forked")
 	write(t, filepath.Join(forked, "SKILL.md"), "bytes only here")
 	_, err := r.settle(removalPlan{paths: []string{forked}}, verdict{kind: verdictRemoved}, true, false, model.Claude,

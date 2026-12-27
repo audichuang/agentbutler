@@ -200,7 +200,7 @@ func TestRenameRefusals(t *testing.T) {
 // and takes out only what the install created.
 func TestRenameRestoresTheReferrerAndKeepsWhatItFound(t *testing.T) {
 	m, root := scoped(t)
-	store, claude := filepath.Join(root, ".aghub"), filepath.Join(root, ".claude", "skills")
+	store, claude := filepath.Join(root, ".agentbutler"), filepath.Join(root, ".claude", "skills")
 	old := filepath.Join(store, "old-skill")
 	original := "---\nname: old-skill\ndescription: d\n---\n"
 	writeFile(t, filepath.Join(old, "SKILL.md"), original)
@@ -253,7 +253,7 @@ func TestRenameRestoresTheReferrerAndKeepsWhatItFound(t *testing.T) {
 func TestVerifyMasterRefusesOtherContent(t *testing.T) {
 	m, root := scoped(t)
 	source := filepath.Join(root, "src")
-	master := filepath.Join(root, ".aghub", "my-skill")
+	master := filepath.Join(root, ".agentbutler", "my-skill")
 	for _, dir := range []string{source, master} {
 		writeFile(t, filepath.Join(dir, "SKILL.md"), "body")
 	}

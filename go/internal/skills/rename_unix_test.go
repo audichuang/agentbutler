@@ -27,7 +27,7 @@ func TestRenameKeepsADisabledAgentsMaster(t *testing.T) {
 	t.Setenv("AGHUB_DATA_DIR", data)
 	put(t, filepath.Join(data, "agents.json"), `{"disabled":["kiro"]}`)
 	m, root := project(t)
-	master := filepath.Join(root, ".aghub", "old-skill")
+	master := filepath.Join(root, ".agentbutler", "old-skill")
 	put(t, filepath.Join(master, "SKILL.md"), skillDoc("old-skill", "original"))
 	claude := filepath.Join(root, ".claude", "skills", "old-skill")
 	kiro := filepath.Join(root, ".kiro", "skills", "old-skill")
@@ -81,7 +81,7 @@ func TestRenameRollsBackAFailedRemoval(t *testing.T) {
 			t.Error("not restored:", dir)
 		}
 	}
-	for _, left := range []string{".aghub/new-skill", ".claude/skills/new-skill", ".cursor/skills/new-skill"} {
+	for _, left := range []string{".agentbutler/new-skill", ".claude/skills/new-skill", ".cursor/skills/new-skill"} {
 		if exists(filepath.Join(root, filepath.FromSlash(left))) {
 			t.Error("left behind:", left)
 		}

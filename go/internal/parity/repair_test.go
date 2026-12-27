@@ -38,6 +38,7 @@ func checkRepair(t *testing.T, c skillWriteCase) {
 	}
 	one := func(name, bin string) (out []observed) {
 		s := newSandbox(t, base, name)
+		s.oracle = bin == oracleBin
 		defer s.wipe()
 		if c.fixture != nil {
 			c.fixture(s)
@@ -114,7 +115,7 @@ func repairCases(t *testing.T, cases []skillWriteCase) {
 func TestRepair(t *testing.T) {
 	const (
 		slot    = "proj/.agents/skills"
-		store   = "proj/.aghub"
+		store   = "proj/.agentbutler"
 		private = "proj/.claude/skills"
 		compat  = "proj/.clinerules/skills"
 		cline   = "proj/.cline/skills"
@@ -164,8 +165,8 @@ func TestRepair(t *testing.T) {
 		{name: "chain in the shared slot", fixture: project(master, link(store+"/demo", private+"/demo"), link(private+"/demo", slot+"/demo")),
 			steps: previewAndCommit("-p")},
 		{name: "global mix", fixture: all(repairGlobalLock("demo", "fork", "gone"),
-			skillIn("home/.aghub", "demo"), link("home/.aghub/demo", "home/.claude/skills/demo"), link("home/nowhere", "home/.codex/skills/demo"),
-			link("home/.claude/skills/demo", "home/.agents/skills/demo"), skillIn("home/.aghub", "fork"),
+			skillIn("home/.agentbutler", "demo"), link("home/.agentbutler/demo", "home/.claude/skills/demo"), link("home/nowhere", "home/.codex/skills/demo"),
+			link("home/.claude/skills/demo", "home/.agents/skills/demo"), skillIn("home/.agentbutler", "fork"),
 			put("home/.cursor/skills/fork/SKILL.md", manifest("fork", "x: y"))), steps: previewAndCommit("-g")},
 		{name: "foreign link", fixture: project(master, skillIn("proj/elsewhere", "demo"), link("proj/elsewhere/demo", private+"/demo")),
 			steps: previewAndCommit("-p")},
@@ -230,10 +231,10 @@ func TestRepairPartialFailure(t *testing.T) {
 		}
 	}
 	repairCases(t, []skillWriteCase{
-		{name: "quarantine occupied", fixture: legacy(put("proj/.aghub/.quarantine/beta", "x")), steps: resume("proj/.aghub/.quarantine/beta")},
+		{name: "quarantine occupied", fixture: legacy(put("proj/.agentbutler/.quarantine/beta", "x")), steps: resume("proj/.agentbutler/.quarantine/beta")},
 		{name: "private dir occupied", fixture: legacy(put("proj/.codex/skills", "x")), steps: resume("proj/.codex/skills")},
 		{name: "last private dir occupied", fixture: legacy(put("proj/.dsh/skills", "x")), steps: resume("proj/.dsh/skills")},
-		{name: "store is a file", fixture: legacy(put("proj/.aghub", "x")), steps: resume("proj/.aghub")},
+		{name: "store is a file", fixture: legacy(put("proj/.agentbutler", "x")), steps: resume("proj/.agentbutler")},
 		{name: "temp link name is a directory", fixture: legacy(put("proj/.agents/skills/.beta.aghub-migrating/x", "x")),
 			steps: resume("proj/.agents/skills/.beta.aghub-migrating")},
 		{name: "temp link left by a crash", fixture: legacy(link("proj/gone", "proj/.agents/skills/.beta.aghub-migrating")),
@@ -274,21 +275,21 @@ func TestRepairModes(t *testing.T) {
 			steps: twice("proj/.agents/skills/beta")},
 		{name: "unreadable file in a legacy skill", fixture: project(legacy, put("proj/.agents/skills/beta/z", "x"),
 			skillReadOnly("proj/.agents/skills/beta/z", 0)), steps: twice("proj/.agents/skills/beta/z")},
-		{name: "unreadable fork", fixture: project(skillIn("proj/.aghub", "alpha"), skillIn("proj/.claude/skills", "alpha"),
+		{name: "unreadable fork", fixture: project(skillIn("proj/.agentbutler", "alpha"), skillIn("proj/.claude/skills", "alpha"),
 			put("proj/.claude/skills/alpha/z", "x"), skillReadOnly("proj/.claude/skills/alpha/z", 0)),
 			steps: twice("proj/.claude/skills/alpha/z")},
 		{name: "unwritable shared slot", fixture: project(legacy, skillReadOnly("proj/.agents/skills", 0o555)),
 			steps: twice("proj/.agents/skills")},
-		{name: "unwritable quarantine", fixture: project(legacy, put("proj/.aghub/.quarantine/beta/old", "x"),
-			skillReadOnly("proj/.aghub/.quarantine/beta", 0o555)), steps: twice("proj/.aghub/.quarantine/beta")},
-		{name: "unwritable compat dir", fixture: project(skillIn("proj/.aghub", "alpha"), link("proj/.aghub/alpha", "proj/.cline/skills/alpha"),
-			link("proj/.aghub/alpha", "proj/.clinerules/skills/alpha"), skillReadOnly("proj/.clinerules/skills", 0o555)),
+		{name: "unwritable quarantine", fixture: project(legacy, put("proj/.agentbutler/.quarantine/beta/old", "x"),
+			skillReadOnly("proj/.agentbutler/.quarantine/beta", 0o555)), steps: twice("proj/.agentbutler/.quarantine/beta")},
+		{name: "unwritable compat dir", fixture: project(skillIn("proj/.agentbutler", "alpha"), link("proj/.agentbutler/alpha", "proj/.cline/skills/alpha"),
+			link("proj/.agentbutler/alpha", "proj/.clinerules/skills/alpha"), skillReadOnly("proj/.clinerules/skills", 0o555)),
 			steps: twice("proj/.clinerules/skills")},
-		{name: "unreadable compat dir", fixture: project(skillIn("proj/.aghub", "alpha"),
-			link("proj/.aghub/alpha", "proj/.clinerules/skills/alpha"), skillReadOnly("proj/.clinerules/skills", 0)),
+		{name: "unreadable compat dir", fixture: project(skillIn("proj/.agentbutler", "alpha"),
+			link("proj/.agentbutler/alpha", "proj/.clinerules/skills/alpha"), skillReadOnly("proj/.clinerules/skills", 0)),
 			steps: twice("proj/.clinerules/skills")},
-		{name: "relative chain", fixture: project(skillIn("proj/.aghub", "alpha"), func(s *sandbox) {
-			s.symlink("../../.aghub/alpha", s.at("proj/.claude/skills/alpha"))
+		{name: "relative chain", fixture: project(skillIn("proj/.agentbutler", "alpha"), func(s *sandbox) {
+			s.symlink(s.fixturePath("../../.agentbutler/alpha"), s.at("proj/.claude/skills/alpha"))
 			s.symlink("../../.claude/skills/alpha", s.at("proj/.agents/skills/alpha"))
 		}), steps: previewAndCommit("-p")},
 		{name: "git tracked source", fixture: project(legacy, func(s *sandbox) {

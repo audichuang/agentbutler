@@ -411,7 +411,7 @@ func TestSkills(t *testing.T) {
 		w.button(tr.T("create"))
 	}
 	create("# Release notes")
-	master := at(".aghub", "release-notes", "SKILL.md")
+	master := at(".agentbutler", "release-notes", "SKILL.md")
 	w.until("the skill in the store", func() bool { return exists(master) })
 	if got := w.read(master); !strings.Contains(got, "# Release notes") {
 		t.Errorf("created %q", got)
@@ -540,7 +540,7 @@ func TestImportFromGitAndUpdate(t *testing.T) {
 	w.button(tr.T("scanRepo"))
 	w.pick("Claude Code", "OpenAI Codex")
 	w.button(tr.T("installSelected"))
-	master := at(".aghub", "from-git", "SKILL.md")
+	master := at(".agentbutler", "from-git", "SKILL.md")
 	w.until("the skill installed", func() bool {
 		return exists(at(".claude", "skills", "from-git", "SKILL.md")) && exists(at(".codex", "skills", "from-git", "SKILL.md"))
 	})
@@ -711,10 +711,10 @@ func TestProject(t *testing.T) {
 	w.fill(tr.T("content"), "# Project")
 	w.pick("Claude Code")
 	w.button(tr.T("create"))
-	master := filepath.Join(project, ".aghub", "project-notes", "SKILL.md")
+	master := filepath.Join(project, ".agentbutler", "project-notes", "SKILL.md")
 	granted := filepath.Join(project, ".claude", "skills", "project-notes", "SKILL.md")
 	w.until("the project's skill", func() bool { return exists(master) && exists(granted) })
-	if exists(at(".aghub", "project-notes")) {
+	if exists(at(".agentbutler", "project-notes")) {
 		t.Error("the project's skill went to the global store")
 	}
 	w.has("skills", "claude", "project-notes", true, project)

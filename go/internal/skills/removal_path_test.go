@@ -165,7 +165,7 @@ func TestRemoveAtRemovesThenAnswersAbsent(t *testing.T) {
 func TestRemoveAtUnlinksAReferrerAndKeepsTheMaster(t *testing.T) {
 	r, root := project(t)
 	held(t, root, "foo", "claude", "cursor")
-	master := filepath.Join(root, ".aghub", "foo")
+	master := filepath.Join(root, ".agentbutler", "foo")
 	if _, err := r.RemoveAt(skillFile(slot(root, "claude", "foo")), of(model.Claude)); err != nil {
 		t.Fatal(err)
 	}
@@ -242,10 +242,10 @@ func TestRemoveAtRefusesWhatIsNotASkillOfTheAgent(t *testing.T) {
 
 	// No agent reads the Master store.
 	disableAllBut(t, model.Cursor)
-	writeSkill(t, filepath.Join(root, ".aghub", "store"), "store")
-	refusedAt(t, r, root, skillFile(filepath.Join(root, ".aghub", "store")), "is not in agent's skills directories: ",
+	writeSkill(t, filepath.Join(root, ".agentbutler", "store"), "store")
+	refusedAt(t, r, root, skillFile(filepath.Join(root, ".agentbutler", "store")), "is not in agent's skills directories: ",
 		[]model.AgentType{model.Cursor})
-	refusedAt(t, r, root, root+"/.agents/skills/../../.aghub/store/SKILL.md", "'..'", []model.AgentType{model.Cursor})
+	refusedAt(t, r, root, root+"/.agents/skills/../../.agentbutler/store/SKILL.md", "'..'", []model.AgentType{model.Cursor})
 }
 
 // Every reader of the slot asks, so only the path checks stand between the

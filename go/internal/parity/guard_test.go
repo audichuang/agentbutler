@@ -85,7 +85,7 @@ func guarded(rewrite map[string]string, names []string, edited ...string) func(*
 		gitSandbox(s, rewrite)
 		var entries []locked
 		for _, name := range names {
-			dir := "home/.aghub/" + name
+			dir := "home/.agentbutler/" + name
 			s.write(s.at(dir+"/SKILL.md"), skillMD(name, "v1"))
 			if name == "had" {
 				s.write(s.at(dir+"/install.sh"), guardPipe)
@@ -100,12 +100,14 @@ func guarded(rewrite map[string]string, names []string, edited ...string) func(*
 		}
 		lockGlobal(s, entries...)
 		for _, name := range edited {
-			s.write(s.at("home/.aghub/"+name+"/SKILL.md"), skillMD(name, "v1")+myEdit)
+			s.write(s.at("home/.agentbutler/"+name+"/SKILL.md"), skillMD(name, "v1")+myEdit)
 		}
 	}
 }
 
-func (s *sandbox) skillText(name string) string { return s.text("home/.aghub/" + name + "/SKILL.md") }
+func (s *sandbox) skillText(name string) string {
+	return s.text("home/.agentbutler/" + name + "/SKILL.md")
+}
 
 func missing(text string, words ...string) string {
 	for _, word := range words {
@@ -245,7 +247,7 @@ func TestGuardLooksBeforeInstalling(t *testing.T) {
 					return "not one JSON document, or a secret in it: " + out
 				}
 				if s.skillText(c.stopped) != old || strings.Contains(oldLock, c.stopped) != strings.Contains(s.text(globalLockFile), c.stopped) ||
-					c.stopped == "risky" && (s.has("home/.aghub/risky") || s.has("home/.claude/skills/risky")) {
+					c.stopped == "risky" && (s.has("home/.agentbutler/risky") || s.has("home/.claude/skills/risky")) {
 					return "something of it was written"
 				}
 				for _, name := range strings.Fields(c.went) {
@@ -259,7 +261,7 @@ func TestGuardLooksBeforeInstalling(t *testing.T) {
 				if r := s.exec(bin, line(c.args)...); r.code != 1 || missing(r.stdout, "install.sh:1", "--accept-findings") != "" {
 					return fmt.Sprintf("in text: %+v", r)
 				}
-				if r := s.exec(bin, line(c.args+" --accept-findings")...); r.code != 0 || !s.has("home/.aghub/"+c.stopped+"/install.sh") {
+				if r := s.exec(bin, line(c.args+" --accept-findings")...); r.code != 0 || !s.has("home/.agentbutler/"+c.stopped+"/install.sh") {
 					return fmt.Sprintf("the flag does not accept it: %+v", r)
 				}
 				if r := s.exec(bin, line(c.args)...); r.code != 0 {
@@ -280,7 +282,7 @@ func TestGuardPreviewAndSingleSkill(t *testing.T) {
 				return fmt.Sprintf("%s: %s: %+v", args, fault, r)
 			}
 		}
-		if s.text(globalLockFile) != before || s.skillText("bad") != skillMD("bad", "v1") || s.has("home/.aghub/risky") {
+		if s.text(globalLockFile) != before || s.skillText("bad") != skillMD("bad", "v1") || s.has("home/.agentbutler/risky") {
 			return "something was written"
 		}
 		return ""
@@ -305,7 +307,7 @@ func TestGuardAddFrom(t *testing.T) {
 				extra != "" && !strings.Contains(r.stdout, "SKILL_AUDIT_BLOCKED") {
 				return fmt.Sprintf("%s: %+v", fault, r)
 			}
-			if s.has("home/.aghub/risky") || s.has("home/.claude/skills/risky") || s.has(globalLockFile) {
+			if s.has("home/.agentbutler/risky") || s.has("home/.claude/skills/risky") || s.has(globalLockFile) {
 				return "something was written"
 			}
 		}
@@ -321,11 +323,11 @@ func TestGuardAcceptRename(t *testing.T) {
 	fixedDefect(t, guarded(guardUpstream(t), []string{"one"}, "one"), func(s *sandbox, bin string) string {
 		const args = "source accept-rename one renamed -g --yes"
 		r := s.exec(bin, line(args+" --json")...)
-		if fault := missing(r.stdout, "SKILL_LOCALLY_EDITED", "--overwrite-edits"); r.code != 1 || fault != "" || s.has("home/.aghub/renamed") ||
+		if fault := missing(r.stdout, "SKILL_LOCALLY_EDITED", "--overwrite-edits"); r.code != 1 || fault != "" || s.has("home/.agentbutler/renamed") ||
 			s.skillText("one") != skillMD("one", "v1")+myEdit {
 			return fmt.Sprintf("%s: %+v", fault, r)
 		}
-		if r := s.exec(bin, line(args+" --overwrite-edits")...); r.code != 0 || !s.has("home/.aghub/renamed") || s.has("home/.aghub/one") {
+		if r := s.exec(bin, line(args+" --overwrite-edits")...); r.code != 0 || !s.has("home/.agentbutler/renamed") || s.has("home/.agentbutler/one") {
 			return fmt.Sprintf("the flag does not rename it: %+v", r)
 		}
 		return ""

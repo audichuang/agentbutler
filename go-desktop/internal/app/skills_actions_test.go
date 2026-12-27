@@ -491,7 +491,7 @@ func TestWithheld(t *testing.T) {
 	a.press(zh.T("withheldSkillsReview"))
 	a.press("old-report Claude Code")
 	a.button(zh.T("withheldSkillsGrant"))
-	a.wrote("POST /agents/claude/skills/import", `"path":"/Users/demo/.aghub/old-report/SKILL.md"`)
+	a.wrote("POST /agents/claude/skills/import", `"path":"/Users/demo/.agentbutler/old-report/SKILL.md"`)
 	a.sees(zh.T("withheldSkillsGranted", "name", "old-report", "count", 1))
 	a.quiet()
 	a.press(zh.T("delete"))

@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 if ($env:CI -ne 'true' -or -not $IsWindows) { throw 'changes the firewall and the system proxy: Windows CI runners only' }
 
 $userHome = $env:USERPROFILE
-$installed = '.claude\skills', '.agents', '.aghub'
+$installed = '.claude\skills', '.agents', '.agentbutler'
 foreach ($dir in $installed) {
     if (Test-Path "$userHome\$dir") { throw "refusing: $userHome\$dir exists" }
 }

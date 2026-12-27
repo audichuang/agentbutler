@@ -15,6 +15,9 @@ import (
 	"syscall"
 )
 
+// SkillStore is the master directory under a home or project root.
+const SkillStore = ".agentbutler"
+
 // DataDirEnv overrides the app data dir.
 const DataDirEnv = "AGHUB_DATA_DIR"
 

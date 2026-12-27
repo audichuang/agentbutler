@@ -77,7 +77,9 @@ mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 
 桌面版有自己的名稱、安裝位置與設定，aghub 的桌面版可以留著。兩者都會開 `aghub://` 連結：Windows 與 Linux 由最後啟動的那個接，macOS 由系統決定。
 
-指令是 `agentbutler`，和 aghub 2.x 的 `aghub-cli` 不同名，兩個可以同時安裝，用哪一個操作的都是同一份資料，不需要搬：`~/.aghub`、各 agent 的設定與技能目錄、lock 檔、app data 目錄 `aghub`、系統 keyring 項目。寫著 `aghub-cli` 的指令稿照舊跑 2.x（macOS／Linux 用 `brew install audichuang/tap/aghub-cli`，或從 [audichuang/aghub 的 releases](https://github.com/audichuang/aghub/releases) 下載）。`agentbutler` 跟 2.x 行為不同的地方見 [go/README.md](go/README.md)。2.x 改 agent 清單時會丟掉 `"hints": false` 設定。
+AgentButler 把全域技能存放在 `~/.agentbutler/<名稱>`，專案技能存放在 `<專案根目錄>/.agentbutler/<名稱>`。**從使用 `.aghub` 的舊版升級前**，請先備份技能。新版不會自動搬移技能或修改既有連結，需要自行搬移並重新指定連結。兩版仍共用 lock 檔和各 agent 的技能目錄，請避免交替管理同一批技能。
+
+寫著 `aghub-cli` 的指令稿照舊跑 2.x（macOS／Linux 用 `brew install audichuang/tap/aghub-cli`，或從 [audichuang/aghub 的 releases](https://github.com/audichuang/aghub/releases) 下載）。`agentbutler` 跟 2.x 行為不同的地方見 [go/README.md](go/README.md)。2.x 改 agent 清單時會丟掉 `"hints": false` 設定。
 
 ## git 被擋的網路
 

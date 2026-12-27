@@ -11,8 +11,8 @@ import (
 // a name, and a dialog gives the focus back to what opened it.
 func TestKeyboardAndNames(t *testing.T) {
 	// Kept in the master store and granted, so the detail shows its symlink.
-	master := at(".aghub", "kb-skill")
-	seed(t, at(".aghub", "kb-skill", "SKILL.md"), "---\nname: kb-skill\ndescription: A.\n---\n\n# kb-skill\n")
+	master := at(".agentbutler", "kb-skill")
+	seed(t, at(".agentbutler", "kb-skill", "SKILL.md"), "---\nname: kb-skill\ndescription: A.\n---\n\n# kb-skill\n")
 	link := at(".claude", "skills", "kb-skill")
 	agent := at(".claude", "agents", "kb-agent.md")
 	seed(t, at(".claude.json"), `{"mcpServers":{"kb-server":{"type":"stdio","command":"true"}}}`)

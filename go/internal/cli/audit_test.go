@@ -54,8 +54,8 @@ func TestAudit(t *testing.T) {
 	}
 
 	// One skill behind a link from a shared folder, one plain folder.
-	auditSkill(t, filepath.Join(root, ".aghub", "clean"), "clean", "Nothing here.")
-	symlink(t, filepath.Join(root, ".aghub", "clean"), filepath.Join(root, ".agents", "skills", "clean"))
+	auditSkill(t, filepath.Join(root, ".agentbutler", "clean"), "clean", "Nothing here.")
+	symlink(t, filepath.Join(root, ".agentbutler", "clean"), filepath.Join(root, ".agents", "skills", "clean"))
 	code, out, errs := auditRun(t, "audit", "-p")
 	if code != 0 || !strings.HasPrefix(out, "1 skill(s) checked: no known warning signs.\n") || errs != "" {
 		t.Fatalf("clean: %d %q %q", code, out, errs)

@@ -13,7 +13,7 @@ import (
 func TestRemovalThatFailsLateLeavesTheSkillInPlace(t *testing.T) {
 	r, root := project(t)
 	held(t, root, "late", "claude")
-	master, link := filepath.Join(root, ".aghub", "late"), slot(root, "claude", "late")
+	master, link := filepath.Join(root, ".agentbutler", "late"), slot(root, "claude", "late")
 	write(t, filepath.Join(master, "zz", "f"), "x")
 	beforeDrop = func(stage string) { testhome.Restrict(t, filepath.Join(stage, "late", "zz"), 0o555) }
 	t.Cleanup(func() { beforeDrop = func(string) {}; testhome.Unrestrict(root) })

@@ -311,7 +311,7 @@ func (s *sandbox) command(bin string, args ...string) *exec.Cmd {
 
 func (s *sandbox) exec(bin string, args ...string) result {
 	s.t.Helper()
-	s.oracle = bin == oracleBin
+	s.oracle = bin == oracleBin || bin == "/bin/sh" && slices.Contains(args, oracleBin)
 	if s.flagged && !s.oracle && !slices.Contains(args, oracleBin) && slices.Contains(args, "--from") {
 		args = append(slices.Clone(args), "--accept-findings")
 	}
@@ -325,12 +325,28 @@ func (s *sandbox) exec(bin string, args ...string) result {
 	return result{cmd.ProcessState.ExitCode(), stdout.String(), stderr.String()}
 }
 
+// Fixtures describe AgentButler paths. Seed the Rust side at its own store
+// before either program runs, including relative link targets.
+func (s *sandbox) store() string {
+	if s.oracle {
+		return ".aghub"
+	}
+	return ".agentbutler"
+}
+
+func (s *sandbox) fixturePath(path string) string {
+	return strings.ReplaceAll(path, ".agentbutler", s.store())
+}
+
 // normalize replaces the sandbox root, plain and as JSON escapes it. A temp dir
 // inside the home (Windows without RUNNER_TEMP) is also printed as ~/….
 func (s *sandbox) normalize(out string) string {
 	replace := func(path, with string) {
 		out = strings.ReplaceAll(out, path, with)
 		out = strings.ReplaceAll(out, strings.ReplaceAll(path, `\`, `\\`), with)
+	}
+	if s.oracle {
+		out = oracleStore.ReplaceAllString(out, ".agentbutler$1")
 	}
 	replace(s.Root, "<ROOT>")
 	// git writes / on Windows. Its own marker, so that Go and the oracle
@@ -385,6 +401,7 @@ func check(t *testing.T, c parityCase) {
 	base := tempBase(t)
 	one := func(name, bin string) result {
 		s := newSandbox(t, base, name)
+		s.oracle = bin == oracleBin
 		if c.fixture != nil {
 			c.fixture(s)
 		}

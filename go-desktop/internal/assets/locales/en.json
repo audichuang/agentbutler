@@ -407,7 +407,7 @@
 	"withheldSkillsRow": "{{count}} skill(s) granted to no agent",
 	"withheldSkillsReview": "Review",
 	"withheldSkillsTitle": "Skills not granted to any agent",
-	"withheldSkillsExplain": "These skills are still stored in .aghub and keep receiving updates, but every agent was unticked, so none of them can read it. Grant each one to an agent again, or delete it for good.",
+	"withheldSkillsExplain": "These skills are still stored in .agentbutler and keep receiving updates, but every agent was unticked, so none of them can read it. Grant each one to an agent again, or delete it for good.",
 	"withheldSkillsPickAgents": "Grant to:",
 	"withheldSkillsGrant": "Grant",
 	"withheldSkillsGranted": "Granted {{name}} to {{count}} agent(s).",

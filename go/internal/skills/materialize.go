@@ -43,7 +43,7 @@ func (m Mutation) materialize(fill func(stage string) error, name string, target
 	store := MasterStoreDir(scope)
 	if store == "" {
 		for _, agent := range targets {
-			done.Results = append(done.Results, AgentResult{Agent: agent, Error: "Cannot resolve the .aghub Master store directory"})
+			done.Results = append(done.Results, AgentResult{Agent: agent, Error: "Cannot resolve the .agentbutler Master store directory"})
 		}
 		return done, nil
 	}

@@ -235,7 +235,7 @@ func main() {
 }
 
 // written are the home directories a run changes.
-var written = []string{".claude", ".aghub", ".agents"}
+var written = []string{".claude", ".aghub", ".agentbutler", ".agents"}
 
 func mb(bytes int64) float64 { return float64(bytes) / (1 << 20) }
 

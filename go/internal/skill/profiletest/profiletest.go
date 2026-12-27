@@ -26,7 +26,7 @@ func Claim(t testing.TB) {
 	fromEnv := paths.FoldersFromEnv
 	paths.FoldersFromEnv = false
 	var claimed []string
-	for _, name := range []string{".aghub", ".agents", ".claude", ".claude.json"} {
+	for _, name := range []string{".aghub", paths.SkillStore, ".agents", ".claude", ".claude.json"} {
 		path := filepath.Join(paths.Home(), name)
 		if _, err := os.Lstat(path); err == nil {
 			t.Fatalf("refusing to use the real profile: %s already exists", path)

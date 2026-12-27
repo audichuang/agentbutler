@@ -85,7 +85,7 @@ func TestReadDirsWalksGroupsAndMarksLinks(t *testing.T) {
 
 func TestClassifyShape(t *testing.T) {
 	root := tempDir(t)
-	store := filepath.Join(root, ".aghub")
+	store := filepath.Join(root, ".agentbutler")
 	master := writeSkill(t, filepath.Join(store, "foo"), "foo")
 	agent := filepath.Join(root, "agent")
 	at := func(name string) string { return filepath.Join(agent, name) }
@@ -186,7 +186,7 @@ func TestBuildRows(t *testing.T) {
 
 func TestLinkAudit(t *testing.T) {
 	root := tempDir(t)
-	store := filepath.Join(root, ".aghub")
+	store := filepath.Join(root, ".agentbutler")
 	// Antigravity writes .agents/skills and also reads .agent/skills.
 	link(t, writeSkill(t, filepath.Join(store, "foo"), "foo"), filepath.Join(root, ".agent", "skills", "foo"))
 	audit := func(name string, agent model.AgentType, tracked bool) LinkAudit {

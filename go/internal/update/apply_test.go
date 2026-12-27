@@ -125,7 +125,7 @@ func TestApplyLockedBatch(t *testing.T) {
 	tip := remote(t, manifests)
 	installed := map[string]string{
 		"one": ".claude/skills/one", "two": ".claude/skills/two",
-		"stored": ".aghub/stored", // no agent reads it
+		"stored": ".agentbutler/stored", // no agent reads it
 	}
 	for name, dir := range installed {
 		writeFile(t, filepath.Join(scope.ProjectRoot, dir, "SKILL.md"), manifestOf(name, "old"))

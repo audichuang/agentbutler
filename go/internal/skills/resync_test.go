@@ -72,7 +72,7 @@ func TestResyncSwapsAndRestampsTheLock(t *testing.T) {
 	installed := filepath.Join(root, ".claude", "skills", "sync-me")
 	put(t, filepath.Join(installed, "SKILL.md"), skillDoc("sync-me", "old"))
 	// A store entry aghub set aside is not a live Master.
-	quarantined := filepath.Join(root, ".aghub", ".quarantine", "sync-me", "stamp", "SKILL.md")
+	quarantined := filepath.Join(root, ".agentbutler", ".quarantine", "sync-me", "stamp", "SKILL.md")
 	put(t, quarantined, skillDoc("sync-me", "quarantined"))
 	tracked(t, root, "sync-me")
 	source := fetched(t, "sync-me", "new")
@@ -99,7 +99,7 @@ func TestResyncSwapsAndRestampsTheLock(t *testing.T) {
 
 func TestProjectResyncLeavesTheGlobalSkillAlone(t *testing.T) {
 	m, root := project(t)
-	global := filepath.Join(os.Getenv("HOME"), ".aghub", "sync-me", "SKILL.md")
+	global := filepath.Join(os.Getenv("HOME"), ".agentbutler", "sync-me", "SKILL.md")
 	put(t, global, skillDoc("sync-me", "global"))
 	commit := "global-old"
 	err := lock.ModifyGlobal(func(f *lock.GlobalFile) {
@@ -140,7 +140,7 @@ func TestResyncRefusals(t *testing.T) {
 			case "keep":
 				put(t, manifest, before)
 			case "master":
-				manifest, before = filepath.Join(root, ".aghub", "keep", "SKILL.md"), skillDoc("different", "old")
+				manifest, before = filepath.Join(root, ".agentbutler", "keep", "SKILL.md"), skillDoc("different", "old")
 				put(t, manifest, before)
 			}
 			tracked(t, root, "keep")

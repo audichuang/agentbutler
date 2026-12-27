@@ -46,7 +46,7 @@ func TestInspectDistinguishesEveryOccupant(t *testing.T) {
 func TestAuditAgreesWithRepair(t *testing.T) {
 	setup := func(t *testing.T) (root, store string) {
 		root = tempDir(t)
-		store = filepath.Join(root, ".aghub")
+		store = filepath.Join(root, ".agentbutler")
 		writeSkill(t, filepath.Join(store, "foo"), "foo")
 		return root, store
 	}
@@ -71,7 +71,7 @@ func TestAuditAgreesWithRepair(t *testing.T) {
 	})
 	t.Run("a_linked_master_is_a_per_agent_fault_only_where_a_slot_exists", func(t *testing.T) {
 		root := tempDir(t)
-		master := filepath.Join(root, ".aghub/foo")
+		master := filepath.Join(root, ".agentbutler/foo")
 		link(t, writeSkill(t, filepath.Join(root, "elsewhere/foo"), "foo"), master)
 		claude := filepath.Join(root, ".claude/skills")
 		if got := inspect(master, claude, "foo"); got != Missing {
@@ -89,7 +89,7 @@ func TestReportProjectCases(t *testing.T) {
 	setup := func(t *testing.T) (root, master string) {
 		root = tempDir(t)
 		write(t, filepath.Join(root, "skills-lock.json"), lockFile)
-		return root, writeSkill(t, filepath.Join(root, ".aghub/pdf-tools"), "PDF Tools")
+		return root, writeSkill(t, filepath.Join(root, ".agentbutler/pdf-tools"), "PDF Tools")
 	}
 	t.Run("report_unsanitized_name_is_healthy_and_linked", func(t *testing.T) {
 		root, master := setup(t)
