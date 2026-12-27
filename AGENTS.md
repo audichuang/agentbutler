@@ -77,5 +77,6 @@ go/ci/lint.sh` is CI's lint job.
 - A tag `v*` releases the CLI and the desktop app with one version
   (`release-cli.yml`, [how](go-desktop/ci/release/README.md)): only on a commit of
   `main`, and only when the user asks. Then set the version and the four checksums in
-  `Formula/agentbutler.rb` of audichuang/homebrew-tap: no workflow does it.
+  `Formula/agentbutler.rb` and those of `Casks/agentbutler-app.rb` in
+  audichuang/homebrew-tap: no workflow does it.
 - `scripts/sync-aghub.sh` merges later work on the Go code of audichuang/aghub.
