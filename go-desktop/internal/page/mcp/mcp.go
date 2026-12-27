@@ -88,7 +88,7 @@ func (v *view) failed() {
 	}
 	why := ""
 	if err != nil {
-		why = reason(err)
+		why = v.why(err)
 	}
 	ui.Column().Style(s.Grow(1), s.Justify(s.Center), s.Align(s.Stretch)).Children(func() {
 		kit.ErrorState(kit.ErrorLabels{

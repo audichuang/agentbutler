@@ -146,6 +146,9 @@
 	"subAgentDescriptionRequired": "请输入子代理描述。",
 	"scanFailedCheckSource": "请确认网址没有输错。私有的来源还要确认 token 有效，SSO 也已授权。",
 	"resourceExists": "已经有同名但内容不同的项目，所以没有更改。请换一个名称，或直接编辑原来的项目。",
+	"changedElsewhere": "这个项目在你编辑时被其他程序改过，所以没有保存。请取消后重新打开编辑，就会看到最新的内容。",
+	"lockUnreadTitle": "读不到技能的来源记录",
+	"lockUnreadBody": "所以看不到技能的来源，也无法检查更新。文件没有被更改，修好后按重试。",
 	"keychainUnavailable": "无法读取这台电脑的钥匙串，所以无法使用已保存的 token。这个来源不存在，或者需要登录。",
 	"cloneFailed": "无法读取这个来源的内容。"
 }

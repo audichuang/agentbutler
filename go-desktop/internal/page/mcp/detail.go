@@ -338,7 +338,7 @@ func (v *view) deleteDialog(group func() page.McpGroup) (show func()) {
 					if err := v.e.API.DeleteMcp(ctx, item.Name, agent, scope, "", agents); err != nil {
 						mu.Lock()
 						defer mu.Unlock()
-						failed = append(failed, agent+": "+reason(err))
+						failed = append(failed, agent+": "+v.why(err))
 					}
 				})
 			}

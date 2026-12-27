@@ -55,7 +55,7 @@ func TestGitImportFlow(t *testing.T) {
 	click(t, p, "安裝已選")
 	wait(t, p, "the results", func() bool { return p.HasText("再次匯入") })
 	installs := rec.sent("POST", "skills/git/install")
-	same(t, body(installs[0]), `{"session_id":"session-1","skill_paths":["skills/release-checklist"],"agents":["claude","codex","pi","acme-internal"],"scope":"global","project_root":null}`)
+	same(t, body(installs[0]), `{"session_id":"session-1","skill_paths":["skills/release-checklist"],"agents":["claude","codex","pi","acme-internal"],"scope":"global","project_root":null,"branch":"main"}`)
 	shows(t, p, "3 已安裝, 1 失敗", "codex: a skill named release-checklist already exists")
 
 	click(t, p, "再次匯入")
@@ -95,7 +95,7 @@ func TestGitImportRowClicks(t *testing.T) {
 	p.Settle(t)
 	click(t, p, "安裝已選")
 	wait(t, p, "the install", func() bool { return len(rec.sent("POST", "skills/git/install")) == 1 })
-	same(t, body(rec.sent("POST", "skills/git/install")[0]), `{"session_id":"session-1","skill_paths":["skills/release-checklist"],"agents":["claude","codex","gemini","opencode","pi","acme-internal"],"scope":"global","project_root":null}`)
+	same(t, body(rec.sent("POST", "skills/git/install")[0]), `{"session_id":"session-1","skill_paths":["skills/release-checklist"],"agents":["claude","codex","gemini","opencode","pi","acme-internal"],"scope":"global","project_root":null,"branch":"main"}`)
 }
 
 func TestGitImportFailures(t *testing.T) {

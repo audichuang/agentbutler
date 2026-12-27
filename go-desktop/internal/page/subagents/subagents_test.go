@@ -366,6 +366,20 @@ func TestEdit(t *testing.T) {
 	s.same(got, "PUT /agents/claude/sub-agents/test-writer?scope=global "+writer)
 }
 
+// What another program wrote while the form was open is not undone.
+func TestEditChangedElsewhere(t *testing.T) {
+	s := open(t, stub.Options{}, nil, stub.SubagentsRule{Method: "GET", Path: "agents/claude/sub-agents/test-writer", Status: 200,
+		Body: `{"name":"test-writer","description":"Other.","instruction":"Other.","agent":"claude"}`})
+	s.click("test-writer")
+	s.click(t9n.T("editSubAgent"))
+	s.fill(t9n.T("subAgentDescription"), "Mine.")
+	s.press(t9n.T("save"))
+	s.shows(t9n.T("changedElsewhere"))
+	if len(s.net.Writes()) != 0 {
+		t.Errorf("sent %q", s.net.Writes())
+	}
+}
+
 func TestEditCancel(t *testing.T) {
 	s := open(t, stub.Options{}, nil)
 	s.click("test-writer")

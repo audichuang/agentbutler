@@ -565,6 +565,9 @@ More than Rust does, all found with the desktop app:
 - A keyring that cannot be read stops only the sources that need a token: a public one is checked, compared,
   updated and installed from. Rust refuses them all.
 
+- `/skills/git/install` takes an optional `branch`, the scanned branch the user saw. It is then installed from also when
+  another skill of the source follows a different one, which Rust refuses.
+- `/skills/lock/global` and `/skills/lock/project` name a broken lock in `unread`; Rust only answers that it is empty.
 - `/skills/git/scan` and `/skills/install` list a source with git when GitHub's API declines halfway, as with the
   anonymous quota of 60 an hour nearly used up. Rust answers `CLONE_FAILED`.
 

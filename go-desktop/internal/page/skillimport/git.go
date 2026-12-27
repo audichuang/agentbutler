@@ -429,11 +429,6 @@ func (g *gitPanel) selectCard(coverage *page.Query[[]api.AgentSkillCoverageDto],
 			})
 		},
 	}, func() {
-		kit.DynamicOn(g.installError.Get, func(message string) {
-			if message != "" {
-				kit.Notice(kit.NoticeOptions{Status: kit.StatusDanger, Description: message})
-			}
-		})
 		kit.DynamicOn(g.scan.Get, func(res *api.GitScanResponse) {
 			if res == nil {
 				return
@@ -687,6 +682,12 @@ func (g *gitPanel) destinations(coverage *page.Query[[]api.AgentSkillCoverageDto
 			})
 		})
 	})
+	// By the button that was pressed: the list above can be many screens long.
+	kit.DynamicOn(g.installError.Get, func(message string) {
+		if message != "" {
+			kit.Notice(kit.NoticeOptions{Status: kit.StatusDanger, Description: message}).Style(s.MarginTop(kit.Space4))
+		}
+	})
 	ui.Show(func() bool { return g.step.Get() == stepSelect }, func() {
 		ui.Row().Style(s.PaddingTop(kit.Space2), s.Gap(kit.Space2), s.Justify(s.End)).Children(func() {
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("back"), g.toggleRepository)
@@ -723,7 +724,7 @@ func (g *gitPanel) install(coverage *page.Query[[]api.AgentSkillCoverageDto]) {
 	}
 	body := api.GitInstallRequest{
 		SessionID: res.SessionID, SkillPaths: slices.Clone(g.selected.Peek()), Agents: agents,
-		Scope: scopeOf(g.o.ProjectPath), ProjectRoot: projectRoot(g.o.ProjectPath),
+		Scope: scopeOf(g.o.ProjectPath), ProjectRoot: projectRoot(g.o.ProjectPath), Branch: res.CurrentBranch,
 	}
 	g.send(body, nil)
 }

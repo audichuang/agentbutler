@@ -152,9 +152,9 @@ func (v *view) importPanel() {
 					case err == nil:
 						made[[2]string{agent, server.Name}] = true
 					case len(servers) == 1:
-						refusals = append(refusals, reason(err))
+						refusals = append(refusals, v.why(err))
 					default:
-						refusals = append(refusals, server.Name+": "+reason(err))
+						refusals = append(refusals, server.Name+": "+v.why(err))
 					}
 				}
 				if len(refusals) > 0 {

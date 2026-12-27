@@ -339,7 +339,7 @@ type resultsReply struct {
 func installScanned(r *request) (any, error) {
 	body, err := r.decode(object("GitInstallRequest", field("session_id", jsonString), field("skill_paths", stringList),
 		field("agents", stringList), field("scope", jsonString), field("project_root", optString),
-		field("accept_findings", optBool), judgedField))
+		field("accept_findings", optBool), judgedField, field("branch", optString)))
 	if err != nil {
 		return nil, err
 	}
@@ -349,8 +349,13 @@ func installScanned(r *request) (any, error) {
 			return nil, err
 		}
 		paths := strList(body, "skill_paths")
+		// The branch the user saw is one they chose, though the scan did not name it.
+		branch := strPtr(body, "branch")
+		if branch == nil {
+			branch = s.branch
+		}
 		plan, cohort, err := update.PlanClaimInstall(update.ClaimInstall{URL: s.url, Scope: scope,
-			RequestedBranch: s.branch, CurrentBranch: s.current, SkillPaths: paths})
+			RequestedBranch: branch, CurrentBranch: s.current, SkillPaths: paths})
 		switch {
 		case errors.Is(err, update.ErrCohortMismatch):
 			return nil, fail(http.StatusBadRequest, codeSourceMismatch, "This source is already installed in this scope from '"+

@@ -5,6 +5,7 @@ package mcp
 import (
 	"context"
 	"maps"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -263,7 +264,12 @@ func (v *view) failures(results []api.AgentOpResultResponse) (message string, fa
 			continue
 		}
 		failed = append(failed, r.Agent)
-		reasons = append(reasons, r.Agent+": "+orDefault(r.Error, "failed"))
+		why := orDefault(r.Error, "failed")
+		// A batch answers with the server's words and no code.
+		if strings.HasPrefix(why, "Resource already exists: ") {
+			why = t.T("resourceExists")
+		}
+		reasons = append(reasons, r.Agent+": "+why)
 	}
 	if len(done) > 0 {
 		message = t.T("batchCreateSucceededOn", "agents", strings.Join(done, ", ")) + " "
@@ -335,7 +341,7 @@ func (v *view) createPanel() {
 			f.pending.Set(false)
 			switch {
 			case err != nil:
-				failed.Set(t.T("createError", "error", reason(err)))
+				failed.Set(t.T("createError", "error", v.why(err)))
 			case result.FailedCount > 0:
 				// Retrying as is must not create again where it worked.
 				message, rest := v.failures(result.Results)
@@ -405,10 +411,24 @@ func (v *view) editPanel(key string) {
 		}
 		targets := items
 		errs := make([]error, len(targets))
+		changed := make([]bool, len(targets))
 		failed.Set("")
 		f.pending.Set(true)
 		v.run(func(ctx context.Context) {
 			var wg sync.WaitGroup
+			// The form holds what the list said when it opened. Saving over what
+			// another program wrote since would undo it without a word.
+			for i, item := range targets {
+				wg.Go(func() {
+					now, err := v.e.API.GetMcp(ctx, item.Name, orDefault(item.Agent, "default"), sourceScope(item.Source))
+					// What cannot be read is the write's to refuse.
+					changed[i] = err == nil && !reflect.DeepEqual(now.Transport, item.Transport) && !reflect.DeepEqual(now.Transport, transport)
+				})
+			}
+			wg.Wait()
+			if slices.Contains(changed, true) {
+				return
+			}
 			for i, item := range targets {
 				wg.Go(func() {
 					_, errs[i] = v.e.API.UpdateMcp(ctx, item.Name, orDefault(item.Agent, "default"), sourceScope(item.Source), body, "")
@@ -417,12 +437,16 @@ func (v *view) editPanel(key string) {
 			wg.Wait()
 		}, func() {
 			f.pending.Set(false)
+			if slices.Contains(changed, true) {
+				failed.Set(t.T("changedElsewhere"))
+				return
+			}
 			var left []api.McpResponse
 			var reasons []string
 			for i, err := range errs {
 				if err != nil {
 					left = append(left, targets[i])
-					reasons = append(reasons, orDefault(targets[i].Agent, "default")+": "+reason(err))
+					reasons = append(reasons, orDefault(targets[i].Agent, "default")+": "+v.why(err))
 				}
 			}
 			items = left

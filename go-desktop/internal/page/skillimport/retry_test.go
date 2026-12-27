@@ -78,7 +78,7 @@ func TestGitImportCardClick(t *testing.T) {
 	wait(t, p, "the scan", func() bool { return p.HasText("release-checklist") })
 	click(t, p, "取消全選", "Fill PDF forms from a JSON file.", "安裝已選")
 	wait(t, p, "the install", func() bool { return len(rec.sent("POST", "skills/git/install")) == 1 })
-	same(t, body(rec.sent("POST", "skills/git/install")[0]), `{"session_id":"session-1","skill_paths":["skills/pdf-tools-extra"],"agents":["claude","codex","gemini","opencode","pi","acme-internal"],"scope":"global","project_root":null}`)
+	same(t, body(rec.sent("POST", "skills/git/install")[0]), `{"session_id":"session-1","skill_paths":["skills/pdf-tools-extra"],"agents":["claude","codex","gemini","opencode","pi","acme-internal"],"scope":"global","project_root":null,"branch":"main"}`)
 }
 
 func TestSyncDialogNewToken(t *testing.T) {

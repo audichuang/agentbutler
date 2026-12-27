@@ -376,11 +376,11 @@ func TestCreate(t *testing.T) {
 	h.tag("Codex")
 
 	b.script(func(string) (int, string) {
-		return 200, `{"success_count":1,"failed_count":1,"results":[{"agent":"claude","ok":true},{"agent":"codex","ok":false,"error":"already exists"}]}`
+		return 200, `{"success_count":1,"failed_count":1,"results":[{"agent":"claude","ok":true},{"agent":"codex","ok":false,"error":"Resource already exists: MCP server 'x'"}]}`
 	})
 	h.click(h.tr("create"))
 	h.shows(h.tr("batchCreateSucceededOn", "agents", "claude"))
-	h.has(h.tr("batchCreateFailedOn", "failures", "codex: already exists"))
+	h.has(h.tr("batchCreateFailedOn", "failures", "codex: "+h.tr("resourceExists")))
 	body := func(agents string) string {
 		return `POST mcps/batch?scope=global {"agents":` + agents + `,"mcp":{"name":"fs-two","transport":{"type":"stdio","command":"npx","args":["-y","my server"],"env":null,"timeout":45},"timeout":45}}`
 	}
@@ -509,7 +509,7 @@ func TestEdit(t *testing.T) {
 	})
 	h.down()
 	h.click(h.tr("save"))
-	h.shows(h.tr("saveError", "error", "codex: name taken"))
+	h.shows(h.tr("saveError", "error", "codex: "+h.tr("resourceExists")))
 	body := `{"name":"gh","transport":{"type":"stdio","command":"npx","args":` + gitArgs + `,"env":` + gitEnv + `,"timeout":null},"enabled":null,"timeout":null}`
 	wantSent(t, b.sent(),
 		"PUT agents/claude/mcps/github?scope=global "+body,
@@ -521,6 +521,23 @@ func TestEdit(t *testing.T) {
 	h.click(h.tr("save"))
 	h.until("the panel to close", func() bool { return !h.HasText(h.tr("editMcpServer")) })
 	wantSent(t, b.sent(), "PUT agents/codex/mcps/github-mcp?scope=global "+body)
+}
+
+// What another program wrote while the form was open is not undone.
+func TestEditChangedElsewhere(t *testing.T) {
+	b := &backend{}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("editTooltip"))
+	b.mu.Lock()
+	b.read = func(r *http.Request) (int, string, bool) {
+		return 200, `{"name":"github-mcp","enabled":true,"transport":{"type":"stdio","command":"uvx","args":[]},"agent":"codex"}`,
+			strings.HasSuffix(r.URL.Path, "/agents/codex/mcps/github-mcp")
+	}
+	b.mu.Unlock()
+	h.down()
+	h.click(h.tr("save"))
+	h.shows(h.tr("changedElsewhere"))
+	wantSent(t, b.sent())
 }
 
 func TestImport(t *testing.T) {
@@ -552,7 +569,7 @@ func TestImport(t *testing.T) {
 		return 200, `{}`
 	})
 	h.click(h.tr("confirm"))
-	h.shows(h.tr("batchCreateFailedOn", "failures", "codex: already exists"))
+	h.shows(h.tr("batchCreateFailedOn", "failures", "codex: "+h.tr("resourceExists")))
 	h.has(h.tr("batchCreateSucceededOn", "agents", "claude"))
 	body := `{"name":"zeta","transport":{"type":"streamable_http","url":"https://z.test/mcp","headers":null,"timeout":5},"timeout":5}`
 	wantSent(t, b.sent(),
@@ -581,7 +598,7 @@ func TestImportSeveral(t *testing.T) {
 		return 200, `{}`
 	})
 	h.click(h.tr("confirm"))
-	h.shows("alpha: already exists")
+	h.shows("alpha: " + h.tr("resourceExists"))
 	if sent := b.sent(); len(sent) != 2 || !strings.Contains(sent[0], `"name":"zeta"`) || !strings.Contains(sent[1], `"name":"alpha"`) {
 		t.Errorf("sent %q", sent)
 	}

@@ -163,6 +163,10 @@ func (m *Model) checkToast(rows []api.SkillUpdateResponse, err error) kit.ToastO
 			unchecked++
 		}
 	}
+	// Nothing was checked: the strip above the list names the file.
+	if m.lockUnread != "" {
+		return kit.ToastOptions{Status: kit.StatusDanger, Title: m.t.T("skillUpdateCheckError")}
+	}
 	// A bare count leaves nothing to act on: name the skills and why.
 	details := logic.UncheckableDetails(rows, 3)
 	var lines []string
@@ -294,7 +298,7 @@ func (m *Model) statusRows() {
 	}
 	// What is wrong goes before what could be better, and one of those is
 	// enough. Without any skill the empty page offers the same itself.
-	if len(facts) == 0 && m.haveLock && len(m.skills) > 0 && !m.loadingSkills {
+	if len(facts) == 0 && m.haveLock && m.lockUnread == "" && len(m.skills) > 0 && !m.loadingSkills {
 		var holders [][]string
 		for _, g := range m.groups {
 			var ids []string

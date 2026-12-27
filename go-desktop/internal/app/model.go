@@ -57,7 +57,9 @@ type Model struct {
 	// an empty answer.
 	skillsErr error
 	lockErr   error
-	updateErr error
+	// lockUnread is the broken lock file, which reads as one without entries.
+	lockUnread string
+	updateErr  error
 
 	applyingAll bool
 	refreshing  bool // the refresh button's own update check is running
