@@ -156,6 +156,8 @@ SSH 遠端連線用 `go/remote`（系統的 `ssh`；與 Rust 版的差異寫在 
 | 技能            | SKILL.md 壞掉的技能會點名（從清單消失，沒有提示）                                                                            | `app.TestABrokenSkillIsNamed`                                                                 |
 | skills.sh       | 「精選」的技能裝得起來（來源多了 `github/`，伺服器一律拒絕）                                                                 | `skillssh.TestInstall`                                                                        |
 | 覆蓋            | 移除和其他代理內容不同的那份前先確認（點一下就刪掉，再加回來的是別人的版本）                                                 | `coverage.TestRemovingAnOwnCopyAsks`                                                          |
+| 覆蓋            | 移除前重讀檔案再決定要不要問，讀不到就不移除（照畫面上的舊清單決定）                                                         | `coverage.TestRemovingReadsTheFilesAgain`                                                     |
+| MCP             | 共用同一個檔案的代理一起改名算成功（第二個找不到舊名稱，誤報失敗）                                                           | `mcp.TestRenameInASharedFile`                                                                 |
 | 多選            | 進多選時什麼都沒選，刪除前列出名稱（自動選了正在看的技能，只說幾個）                                                         | `app.TestBulkDelete`                                                                          |
 | MCP             | 反白的是右邊顯示的那一個（點側欄後仍反白上次點的，刪除卻作用在另一個）                                                       | `mcp.TestTheMarkedRowIsTheOneShown`                                                           |
 | MCP             | JSON 只寫網址時當成 HTTP，和 CLI 一樣（當成 SSE，加不進 Codex）                                                              | `logic.TestImportedURLType`                                                                   |

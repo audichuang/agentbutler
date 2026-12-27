@@ -101,17 +101,21 @@ func View(e *page.Env, _ *ui.Route) {
 
 // own is whether taking r from the agent destroys text no other agent has: a
 // skill folder that is no link to the store, or a server set up differently.
-func (v *view) own(r row, agent string) bool {
+//
+// It reads the files again: what the list showed may be another program's old
+// text, and a copy that has become the agent's own would go unasked.
+func (v *view) own(r row, agent string, sc scope) (bool, error) {
 	if r.Kind == "skill" {
-		return slices.ContainsFunc(v.skills.State().Data, func(x api.SkillResponse) bool {
+		list, err := v.e.API.ListSkills(context.Background(), sc.Scope, sc.Root, false)
+		return slices.ContainsFunc(list, func(x api.SkillResponse) bool {
 			return x.Name == r.Name && deref(x.Agent) == agent && deref(x.CanonicalPath) == ""
-		})
+		}), err
 	}
-	list := v.mcps.State().Data
+	list, err := v.e.API.ListMcps(context.Background(), "global", "")
 	i := slices.IndexFunc(list, func(x api.McpResponse) bool { return x.Name == r.Name && deref(x.Agent) == agent })
 	return i >= 0 && !slices.ContainsFunc(list, func(x api.McpResponse) bool {
 		return x.Name == r.Name && deref(x.Agent) != agent && reflect.DeepEqual(x.Transport, list[i].Transport)
-	})
+	}), err
 }
 
 func (v *view) header() {
@@ -510,11 +514,27 @@ func (v *view) toggle(r row, agent, label string, installed bool) {
 	b.Group()
 	b.OnClick(func() {
 		// The last copy is refused anyway.
-		if installed && strings.Contains(r.Installed, ",") && v.own(r, agent) {
-			v.asking.Set(question{true, r, agent})
+		if !installed || !strings.Contains(r.Installed, ",") {
+			v.write(r, agent)
 			return
 		}
-		v.write(r, agent)
+		v.pending.Set(key)
+		sc := v.scope.Peek()
+		go func() {
+			own, err := v.own(r, agent, sc)
+			v.e.Post(func() {
+				v.pending.Set("")
+				switch {
+				case v.scope.Peek() != sc: // the user moved on
+				case err != nil: // unread is not shared: nothing is removed then
+					v.failed(err.Error())
+				case own:
+					v.asking.Set(question{true, r, agent})
+				default:
+					v.write(r, agent)
+				}
+			})
+		}()
 	})
 	b.Children(func() {
 		kit.DynamicOn(busy, func(busy bool) {
