@@ -315,6 +315,12 @@ func (s *sandbox) exec(bin string, args ...string) result {
 	if s.flagged && !s.oracle && !slices.Contains(args, oracleBin) && slices.Contains(args, "--from") {
 		args = append(slices.Clone(args), "--accept-findings")
 	}
+	if s.oracle {
+		args = slices.Clone(args)
+		for i, arg := range args {
+			args[i] = s.fixturePath(arg)
+		}
+	}
 	cmd := s.command(bin, args...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

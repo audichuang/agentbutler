@@ -40,9 +40,9 @@ work=$(cd "$(mktemp -d)" && pwd -P)
 trap 'git -C "$rust" checkout -q -- crates/cli/tests; rm -rf "$work"' EXIT
 mkdir "$work/home" "$work/tmp"
 
-# Our program is agentbutler: what the tests expect of its output is renamed for this run,
-# and undone on exit. The name cargo knows the Rust program by stays.
-find "$rust/crates/cli/tests" -name '*.rs' -exec perl -pi -e 's/\baghub-cli\b/agentbutler/g unless /cargo_bin/' {} +
+# Use our command and skill directory in the fixtures and assertions. Keep
+# Cargo's binary lookup and the shared .aghub-mutation.lock name intact.
+find "$rust/crates/cli/tests" -name '*.rs' -exec perl -pi -e 's/\baghub-cli\b/agentbutler/g unless /cargo_bin/; s/\.aghub(?![\w-])/.agentbutler/g' {} +
 
 # The tag gives the Go build the environment hooks of a Rust debug build.
 (cd go && CGO_ENABLED=0 go build -trimpath -tags testhooks -o "$work/agentbutler" ./cmd/agentbutler)
