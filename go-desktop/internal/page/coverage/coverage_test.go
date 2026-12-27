@@ -192,6 +192,7 @@ func TestRemovingAnOwnCopyAsks(t *testing.T) {
 		before := len(s.lines("POST"))
 		until(t, p, func() bool { return has(p, cell(c.name, c.agent, true)) })
 		click(t, p, cell(c.name, c.agent, true))
+		until(t, p, func() bool { return p.HasText("移除「"+c.name+"」") || len(s.lines("POST")) > before })
 		p.Advance(time.Second)
 		if asked := p.HasText("移除「" + c.name + "」"); asked != c.asks || asked && len(s.lines("POST")) != before {
 			t.Fatalf("%s of %s: asked %v, sent %q", c.name, c.agent, asked, s.lines("POST")[before:])
@@ -200,11 +201,34 @@ func TestRemovingAnOwnCopyAsks(t *testing.T) {
 			click(t, p, "取消")
 			p.Advance(time.Second)
 			click(t, p, cell(c.name, c.agent, true))
+			until(t, p, func() bool { return p.HasText("移除「" + c.name + "」") })
 			p.Advance(time.Second)
 			click(t, p, "刪除")
 		}
 		until(t, p, func() bool { return len(s.lines("POST")) == before+1 })
 		p.Settle(t)
+	}
+}
+
+// The list still shows one shared server; Claude's was changed since.
+func TestRemovingReadsTheFilesAgain(t *testing.T) {
+	server := func(agent, command string) string {
+		return `{"name":"db","enabled":true,"transport":{"type":"stdio","command":"` + command + `"},"timeout":null,"source":"global","agent":"` + agent + `"}`
+	}
+	p, s := open(t, stub.Options{}, nil)
+	lists := func(claude string) {
+		s.mu.Lock()
+		s.lists = map[string]string{"agents/all/mcps": "[" + server("claude", claude) + "," + server("codex", "same") + "]"}
+		s.mu.Unlock()
+	}
+	lists("same")
+	p.Env.Queries.McpsWritten()
+	until(t, p, func() bool { return has(p, cell("db", "Claude Code", true)) })
+	lists("mine")
+	click(t, p, cell("db", "Claude Code", true))
+	until(t, p, func() bool { return p.HasText("移除「db」") })
+	if got := s.lines("POST"); len(got) != 0 {
+		t.Errorf("sent %q", got)
 	}
 }
 

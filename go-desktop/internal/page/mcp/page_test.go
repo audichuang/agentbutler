@@ -523,6 +523,43 @@ func TestEdit(t *testing.T) {
 	wantSent(t, b.sent(), "PUT agents/codex/mcps/github-mcp?scope=global "+body)
 }
 
+// Claude and Copilot share a project's .mcp.json: the first rename is both's, and
+// the second finds the old name gone. A server that really went still fails.
+func TestRenameInASharedFile(t *testing.T) {
+	for _, shared := range []bool{true, false} {
+		b := &backend{}
+		h := open(t, "/mcp", b, stub.Options{}, nil)
+		h.click(h.tr("editTooltip"))
+		h.into(h.tr("name"), "gh")
+		b.mu.Lock()
+		b.read = func(r *http.Request) (int, string, bool) {
+			if !strings.HasSuffix(r.URL.Path, "/agents/codex/mcps/gh") {
+				return 0, "", false
+			}
+			if !shared {
+				return 404, `{"error":"not found","code":"RESOURCE_NOT_FOUND"}`, true
+			}
+			return 200, `{"name":"gh","enabled":true,"transport":{"type":"stdio","command":"npx","args":[]},"agent":"codex"}`, true
+		}
+		b.mu.Unlock()
+		b.script(func(call string) (int, string) {
+			if strings.HasPrefix(call, "PUT agents/codex/") {
+				return 404, `{"error":"not found","code":"RESOURCE_NOT_FOUND"}`
+			}
+			return 200, "{}"
+		})
+		h.down()
+		h.click(h.tr("save"))
+		if shared {
+			h.until("the panel to close", func() bool { return !h.HasText(h.tr("editMcpServer")) })
+			continue
+		}
+		h.until("the failure", func() bool {
+			return slices.ContainsFunc(h.Texts(), func(s string) bool { return strings.Contains(s, "codex: ") })
+		})
+	}
+}
+
 // What another program wrote while the form was open is not undone.
 func TestEditChangedElsewhere(t *testing.T) {
 	b := &backend{}

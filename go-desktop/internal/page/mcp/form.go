@@ -441,6 +441,18 @@ func (v *view) editPanel(key string) {
 				})
 			}
 			wg.Wait()
+			// Agents that share one file, as Claude and Copilot do in a project: the
+			// first rename was the others' too.
+			if body.Name != nil && slices.Contains(errs, nil) {
+				for i, item := range targets {
+					if !api.IsStatus(errs[i], 404) {
+						continue
+					}
+					if _, err := v.e.API.GetMcp(ctx, *body.Name, orDefault(item.Agent, "default"), sourceScope(item.Source), v.projectRoot()); err == nil {
+						errs[i] = nil
+					}
+				}
+			}
 		}, func() {
 			f.pending.Set(false)
 			if slices.Contains(changed, true) {
