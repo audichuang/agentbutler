@@ -36,7 +36,7 @@ const brewUpgrade = "brew update && brew upgrade audichuang/tap/agentbutler"
 // managedBy is how a copy that does not update itself is updated.
 var managedBy = map[string]string{
 	selfupdate.Homebrew: "Homebrew installed it: " + brewUpgrade,
-	selfupdate.Desktop:  "it comes with the desktop app and is updated with it: open the app, Settings, About",
+	selfupdate.Desktop:  "it comes with the desktop app and is updated with it",
 }
 
 // executable is a variable for the tests, whose own program is not agentbutler.

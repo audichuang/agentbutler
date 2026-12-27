@@ -110,7 +110,7 @@ Exists in the Go build only. `agentbutler self-update` replaces the program with
 it reads the tag that `releases/latest` redirects to (no API request, so no rate limit), checks the
 archive against `SHA256SUMS`, starts the new program once and renames it into place. `--check` only
 looks. `SHA256SUMS` comes from the same place as the archive: it finds a broken download, not a
-release someone else published. A copy of Homebrew or of the desktop app's setup is left alone and
+release someone else published. A copy of Homebrew or bundled with any desktop download is left alone and
 the command says who updates it. Windows cannot replace a program that runs, so the old one is
 renamed to `.old-<pid>` and removed by the next update.
 

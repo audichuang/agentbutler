@@ -101,15 +101,21 @@ func assets(version string) []asset {
 	disk, setup := stem+"_aarch64.dmg", stem+"_x64-setup.exe"
 	list := []asset{
 		{name: disk, program: app, path: bundle, goos: "darwin", goarch: "arm64"},
+		{name: disk, program: cli, path: "AgentButler.app/Contents/Resources/bin/agentbutler", goos: "darwin", goarch: "arm64"},
 		{name: "AgentButler_aarch64.dmg", copyOf: disk},
 		{name: stem + "_aarch64.app.tar.gz", program: app, path: bundle, goos: "darwin", goarch: "arm64", key: "darwin-aarch64"},
+		{name: stem + "_aarch64.app.tar.gz", program: cli, path: "AgentButler.app/Contents/Resources/bin/agentbutler", goos: "darwin", goarch: "arm64"},
 		{name: setup, program: app, path: "AgentButler.exe", goos: "windows", goarch: "amd64", key: "windows-x86_64"},
 		{name: setup, program: cli, path: "bin/agentbutler.exe", goos: "windows", goarch: "amd64"},
 		{name: "AgentButler_x64-setup.exe", copyOf: setup},
-		{name: stem + "_x64-portable.zip", program: app, path: "AgentButler.exe", goos: "windows", goarch: "amd64", alone: true},
+		{name: stem + "_x64-portable.zip", program: app, path: "AgentButler.exe", goos: "windows", goarch: "amd64"},
+		{name: stem + "_x64-portable.zip", program: cli, path: "bin/agentbutler.exe", goos: "windows", goarch: "amd64"},
 		{name: stem + "_amd64.AppImage", program: app, path: "agentbutler", goos: "linux", goarch: "amd64"},
+		{name: stem + "_amd64.AppImage", program: cli, path: "bin/agentbutler", goos: "linux", goarch: "amd64"},
 		{name: stem + "_amd64.deb", program: app, path: "opt/agentbutler/agentbutler", goos: "linux", goarch: "amd64"},
+		{name: stem + "_amd64.deb", program: cli, path: "opt/agentbutler/bin/agentbutler", goos: "linux", goarch: "amd64"},
 		{name: stem + "_x86_64.rpm", program: app, path: "opt/agentbutler/agentbutler", goos: "linux", goarch: "amd64"},
+		{name: stem + "_x86_64.rpm", program: cli, path: "opt/agentbutler/bin/agentbutler", goos: "linux", goarch: "amd64"},
 	}
 	for _, a := range list {
 		if a.key != "" {
@@ -507,7 +513,10 @@ func find(dir, program string) (string, error) {
 		switch {
 		case err != nil || !d.Type().IsRegular():
 		case strings.HasSuffix(filepath.ToSlash(p), "/"+program):
-			found = p
+			// The AppImage also has bin/agentbutler below the GUI.
+			if found == "" || len(p) < len(found) {
+				found = p
+			}
 		case strings.Contains(d.Name(), ".tar") || strings.Contains(d.Name(), ".cpio"):
 			archive = p
 		}

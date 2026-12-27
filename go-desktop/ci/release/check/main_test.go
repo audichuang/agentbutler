@@ -223,6 +223,10 @@ func TestCheck(t *testing.T) {
 		change func(set)
 		want   []string // nothing: all is well
 	}{
+		"desktop without CLI": {func(s set) {
+			const deb = "AgentButler_0.1.6_amd64.deb"
+			s[deb] = pack(t, deb, set{byName[deb].path: program(byName[deb], version)})
+		}, []string{"opt/agentbutler/bin/agentbutler is not in it"}},
 		"as it should be": {func(set) {}, nil},
 		"missing":         {func(s set) { delete(s, apiWin) }, []string{apiWin + " is missing"}},
 		"renamed": {func(s set) { s["AgentButler.dmg"] = s[dmg]; delete(s, dmg) },

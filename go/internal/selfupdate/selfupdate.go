@@ -76,9 +76,15 @@ func Executable() (string, error) {
 	return paths.ResolveExisting(exe), nil
 }
 
+// The desktop build sets this even for portable copies outside an installer.
+var bundled string
+
 // Manager is who updates the copy at exe, "" when it does so itself: a file
 // replaced under Homebrew or the desktop app is put back by their next update.
 func Manager(exe string) string {
+	if bundled == "yes" {
+		return Desktop
+	}
 	if strings.Contains(filepath.ToSlash(exe), "/Cellar/"+program+"/") {
 		return Homebrew
 	}

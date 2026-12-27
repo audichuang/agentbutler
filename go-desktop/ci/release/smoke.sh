@@ -61,6 +61,7 @@ if [ "$RUNNER_OS" = macOS ]; then
 	hdiutil attach -quiet -nobrowse -readonly -mountpoint disk "$assets/AgentButler_aarch64.dmg"
 	codesign --verify --deep --strict disk/AgentButler.app
 	says "$version" /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' disk/AgentButler.app/Contents/Info.plist
+	says "agentbutler $version" disk/AgentButler.app/Contents/Resources/bin/agentbutler --version
 	hdiutil detach -quiet -force "$work/disk"
 fi
 
@@ -84,6 +85,8 @@ starts() {
 "$apt" "$assets/AgentButler_${version}_amd64.deb" xvfb x11-utils dbus-x11 >apt.log 2>&1 || { tail -20 apt.log; exit 1; }
 # A prerelease is 0.2.0~rc.1 to Debian.
 says "$(sed 's/-/~/' <<<"$version")" dpkg-query -W -f '${Version}' agentbutler
+says "agentbutler $version" /opt/agentbutler/bin/agentbutler --version
 starts "the .deb" /usr/bin/agentbutler-desktop
 install -m 755 "$assets/AgentButler_${version}_amd64.AppImage" app.AppImage
+says "agentbutler $version" ./app.AppImage --cli --version
 starts "the AppImage" ./app.AppImage

@@ -116,7 +116,9 @@ only say "no known warning signs", never that a skill is safe.
 `self-update` replaces the `agentbutler` program itself with the newest release;
 `--check` only looks. It does not touch skills: those are `apply-update`. A copy
 from Homebrew (`managed_by: "homebrew"` under `--json`) or from the desktop app
-(`"desktop"`) exits 1 without a change and names the way to update it. Update
+(`"desktop"`) refuses a separate upgrade when a newer version exists. Every desktop
+package includes its own CLI, including AppImage (`--cli`) and the Windows
+portable zip (`bin\agentbutler.exe`). Update that copy with the app. Update
 only when the user asks.
 
 ## `agents`

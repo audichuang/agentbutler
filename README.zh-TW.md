@@ -8,6 +8,10 @@
 
 下面的連結永遠是最新版，其他檔案在 [release 頁](https://github.com/audichuang/agentbutler/releases)。
 
+各平台桌面版都附同版本的 CLI，兩者一起更新。只需要 CLI 可以[單獨安裝](#命令列)。
+
+macOS（裝在 /Applications 或 ~/Applications）和 Linux（.deb 或 .rpm）第一次開啟桌面版時，如果登入 shell 找不到 `agentbutler`，App 會在 `~/.local/bin/agentbutler` 建立連結，保留原有檔案。若 PATH 沒包含 `~/.local/bin`，請將它加入。AppImage 在 CLI 參數前加 `--cli`，Windows 免安裝版則執行 `bin\agentbutler.exe`。
+
 - macOS 13 以上、Apple 晶片：[AgentButler_aarch64.dmg](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_aarch64.dmg)，或 `brew install --cask audichuang/tap/agentbutler-app`
 - Windows（x64）：[AgentButler_x64-setup.exe](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_x64-setup.exe)。只裝給目前的使用者、不需要系統管理員，並附上 `agentbutler` 指令。
 - Linux（x64），要有 GTK 4.14 以上（例如 Ubuntu 24.04）：release 頁的 `.deb`、`.rpm` 或 `.AppImage`。套件裝好後用 `agentbutler-desktop` 啟動。

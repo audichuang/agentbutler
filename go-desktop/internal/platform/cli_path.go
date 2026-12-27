@@ -3,7 +3,9 @@ package platform
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -42,4 +44,60 @@ func withDir(list, dir string, on bool) string {
 		return dir
 	}
 	return strings.Join(out, ";")
+}
+
+// BundledCLI is independent of PATH, including when a standalone copy exists.
+func BundledCLI() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	dir, name := filepath.Dir(exe), "agentbutler"
+	switch runtime.GOOS {
+	case "darwin":
+		dir = filepath.Join(dir, "..", "Resources")
+	case "windows":
+		name += ".exe"
+	}
+	cli := filepath.Join(dir, "bin", name)
+	if !isFile(cli) {
+		return ""
+	}
+	return cli
+}
+
+func temporaryMount() bool {
+	return runtime.GOOS == "linux" && os.Getenv("APPIMAGE") != ""
+}
+
+// LinkCLI exposes installed copies only. A mounted image or a development
+// build would leave a dangling command when it goes away.
+func LinkCLI() error {
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	cli := BundledCLI()
+	const mac = "Applications/AgentButler.app/Contents/Resources/bin/agentbutler"
+	if cli != "/"+mac && cli != filepath.Join(home, mac) && cli != "/opt/agentbutler/bin/agentbutler" {
+		return nil
+	}
+	return linkCLI(home, cli)
+}
+
+func linkCLI(home, cli string) error {
+	if _, err := exec.LookPath("agentbutler"); !errors.Is(err, exec.ErrNotFound) {
+		return nil
+	}
+	dir := filepath.Join(home, ".local", "bin")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	if err := os.Symlink(cli, filepath.Join(dir, "agentbutler")); !errors.Is(err, os.ErrExist) {
+		return err
+	}
+	return nil
 }
