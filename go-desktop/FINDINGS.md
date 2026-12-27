@@ -467,7 +467,8 @@ MyGo 的更新器有自己的清單與簽章格式，不能共用同一份 `late
 - 簽章沒有 `version:` 就拒絕（Tauri 版接受）；下載寫進暫存檔，不整包放記憶體。
 - 免安裝版不提供更新：安裝程式會多裝一份。
 - macOS 更新後，換下來的 .app 留到下次啟動才刪。立刻刪（Tauri 版的做法）會讓系統查不到執行中的 App 是誰，到重開前 VoiceOver 等輔助使用程式讀不到視窗。
-- proxy 位址由 MyGo 的 `netproxy` 選（環境變數、系統設定、PAC），連線走 `../go/server` 的 `ThroughProxy`，和內建伺服器同一套：407 重試一次；Windows 上要
+- proxy 位址由 MyGo 的 `netproxy` 選（環境變數、系統設定、PAC），下載走 `../go/server` 的 `DownloadRelease`，和 CLI 的 `self-update` 同一套：
+  只用 HTTP/1.1、斷線續傳、`github.com` 不通改經 `api.github.com`（見 `go/README.md`）；407 重試一次；Windows 上要
   NTLM／Kerberos 登入的 proxy 用登入中的使用者登入（Tauri 版過不了）。`ci/upgrade/proxy.ps1` 在 CI 經這種 proxy 下載並驗證真的發布檔。
 
 ### 附帶的 CLI（只有 Windows 安裝程式）

@@ -114,6 +114,12 @@ release someone else published. A copy of Homebrew or of the desktop app's setup
 the command says who updates it. Windows cannot replace a program that runs, so the old one is
 renamed to `.old-<pid>` and removed by the next update.
 
+`internal/release` downloads for this and for the desktop app's updater, by the system's proxy (below).
+It speaks HTTP/1.1 only, since some proxies cut large files sent over HTTP/2; a download cut off goes
+on where it stopped, up to three times; and where `github.com` refuses or stays silent, GitHub's API
+(`api.github.com`) is asked for the same file. Both lead to `release-assets.githubusercontent.com`: a
+network that blocks that one needs a browser.
+
 `--json`: `{"current", "latest", "update_available", "managed_by": ""|"homebrew"|"desktop", "updated"}`.
 
 ## Hints
