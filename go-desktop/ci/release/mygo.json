@@ -1,7 +1,7 @@
 {
-	"name": "aghub",
-	"identifier": "com.akrc.aghub",
-	"publisher": "akrc",
+	"name": "AgentButler",
+	"identifier": "com.audichuang.agentbutler",
+	"publisher": "audichuang",
 	"main": "../..",
 	"out": "../../dist",
 	"icon": "../../shipped/icon.png",
@@ -10,19 +10,16 @@
 	"linux": {
 		"formats": ["deb", "rpm", "appimage"],
 		"webview": false,
-		"command": "aghub",
-		"maintainer": "akrc",
+		"command": "agentbutler-desktop",
+		"maintainer": "audichuang",
 		"comment": "AI coding agent configuration management tool",
-		"categories": ["Development"],
-		"depends": {
-			"deb": ["libc6\nPre-Depends: libgtk-4-1 (>= 4.14)"]
-		}
+		"categories": ["Development"]
 	},
 	"macos": {
 		"notarize": { "keychainProfile": "aghub-release" },
 		"infoPlist": {
 			"CFBundleLocalizations": ["en", "zh-Hans", "zh-Hant"],
-			"NSLocalNetworkUsageDescription": "aghub connects to your computers over SSH to manage their AI coding agent configurations."
+			"NSLocalNetworkUsageDescription": "AgentButler connects to your computers over SSH to manage their AI coding agent configurations."
 		}
 	}
 }

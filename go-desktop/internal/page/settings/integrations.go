@@ -16,7 +16,7 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
-const githubTokenURL = "https://github.com/settings/tokens/new?scopes=repo,read:org&description=aghub"
+const githubTokenURL = "https://github.com/settings/tokens/new?scopes=repo,read:org&description=AgentButler"
 
 // editorIcons are the editors whose mark goes by another name.
 var editorIcons = map[string]string{"vs_code_insiders": "vs_code", "fleet": "rust_rover", "anti_gravity": "antigravity"}

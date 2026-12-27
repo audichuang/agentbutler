@@ -31,7 +31,7 @@ var scenarios = []scenario{
 	{name: "memory", firstRun: true, run: memory},
 }
 
-const store = "Library/Application Support/com.akrc.aghub/store.json"
+const store = "Library/Application Support/com.audichuang.agentbutler/store.json"
 
 var pages = []string{"Skills", "MCP Servers", "Coverage", "skills.sh", "Sub-agents", "Claude Code Plugins", "Inference Providers", "Settings"}
 
@@ -52,7 +52,7 @@ func minimalPath(t *T) {
 func menuShortcuts(t *T) {
 	bar := t.mustAX("menubar")
 	for _, want := range []string{
-		"Settings...  cmd=, ", "Quit aghub  cmd=Q ", "Discover Skills  cmd=D ", "Manage MCP Servers  cmd=M ",
+		"Settings...  cmd=, ", "Quit AgentButler  cmd=Q ", "Discover Skills  cmd=D ", "Manage MCP Servers  cmd=M ",
 		"Undo  cmd=Z ", "Copy  cmd=C ", "Paste  cmd=V ", "Select All  cmd=A ", "Search  cmd=F ", "Close  cmd=W ",
 	} {
 		if !strings.Contains(bar, want) {
@@ -66,7 +66,7 @@ func menuShortcuts(t *T) {
 	t.wait("Featured")
 	t.act("menu", "Agent", "Manage MCP Servers")
 	t.wait("Search servers...")
-	t.act("menu", appMenu, "About aghub")
+	t.act("menu", appMenu, "About AgentButler")
 	t.wait("App Name")
 	t.page("Skills")
 	t.key("cmd+,")
@@ -561,7 +561,7 @@ func killDuringWrite(t *T) {
 
 // memory: the welcome dialog plays a video; after it, the pages are walked.
 func memory(t *T) {
-	t.wait("Welcome to Aghub")
+	t.wait("Welcome to AgentButler")
 	time.Sleep(5 * time.Second)
 	t.notef("footprint with the welcome video: %.0f MB", t.footprint())
 	t.closeWelcome()

@@ -13,7 +13,7 @@ import (
 // major.minor one there has to have. A release stamps its own with
 // -ldflags "-X .../internal/platform.remoteVersion=X.Y.Z"; it has to be one
 // whose package is published.
-var remoteVersion = "2.44.3"
+var remoteVersion = "0.1.6"
 
 // connectOverSSH gives the pages the machines of the user, until the app quits.
 func connectOverSSH() {

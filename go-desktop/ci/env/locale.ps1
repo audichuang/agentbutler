@@ -65,7 +65,7 @@ if ($script:system) { Scenario 'tray menu' {
     $menu = [Env.Win]::FindWindow('#32768', [NullString]::Value)
     $names = if ($menu -ne [IntPtr]::Zero) { @([Env.Win]::MenuItems($menu) | Where-Object { $_ }) } else { @() }
     Say "     tray menu: $($names -join ' | ')"
-    Check ($names -contains '顯示 aghub' -and $names -contains '退出 aghub') 'the tray menu is in Traditional Chinese'
+    Check ($names -contains '顯示 AgentButler' -and $names -contains '退出 AgentButler') 'the tray menu is in Traditional Chinese'
     KeyTap 0x1B 500
 } }
 
@@ -76,7 +76,7 @@ function DialogOf([int]$process) {
 function DialogNames($dialog) { @(UiaAll $dialog | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) }
 
 # A folder with Chinese and a space in its name, typed into the dialog's field.
-$folder = 'C:\aghub-ci\aghub 匯出 資料夾'
+$folder = 'C:\agentbutler-ci\AgentButler 匯出 資料夾'
 New-Item -ItemType Directory -Force $folder | Out-Null
 
 Scenario 'save dialog of the log export' {

@@ -1,5 +1,5 @@
 # A plain Windows text box that writes what it holds to -Out: the control for
-# ime.ps1. When the input method composes here and not in aghub, aghub is at
+# ime.ps1. When the input method composes here and not in AgentButler, AgentButler is at
 # fault; when it composes in neither, the image cannot run it.
 param([Parameter(Mandatory)][string]$Out)
 Add-Type -AssemblyName System.Windows.Forms

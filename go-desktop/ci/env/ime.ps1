@@ -369,14 +369,14 @@ foreach ($ime in $imes) {
             $ok = Probe $ime { Value }
             WindowShot "$($ime.name)-probe" $app.hwnd
             StopApp $app
-            if ($ok) { Say "     composes in aghub by: $approach"; $script:found = $approach; return }
+            if ($ok) { Say "     composes in AgentButler by: $approach"; $script:found = $approach; return }
         }
         $control = $false
         foreach ($approach in $approaches.Keys) {
             if (ControlComposes $ime $approach) { $control = $true; break }
         }
-        if ($control) { Check $false "$($ime.name) composes in a plain text box but not in aghub" }
-        else { NotCovered "$($ime.name) on this image" 'the input method composes neither in aghub nor in a plain text box, by any approach (see ime.txt)' }
+        if ($control) { Check $false "$($ime.name) composes in a plain text box but not in AgentButler" }
+        else { NotCovered "$($ime.name) on this image" 'the input method composes neither in AgentButler nor in a plain text box, by any approach (see ime.txt)' }
     }
     $working = $script:found
     if (-not $working) { continue }

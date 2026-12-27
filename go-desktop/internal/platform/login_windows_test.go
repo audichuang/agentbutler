@@ -9,7 +9,7 @@ import (
 // Against the real registry, under a name nothing else uses.
 func TestLoginEntry(t *testing.T) {
 	old := name
-	name = "aghub-go-test"
+	name = "agentbutler-go-test"
 	t.Cleanup(func() {
 		if err := setLoginEntry(false); err != nil {
 			t.Error(err)
@@ -49,8 +49,8 @@ func TestLoginEntry(t *testing.T) {
 	if err := setLoginEntry(true); err != nil || !loginEntry() {
 		t.Errorf("not on again: %v", err)
 	}
-	// As the Tauri build writes it, unquoted.
-	const gone = `C:\Program Files\aghub-gone\aghub.exe --minimized`
+	// Unquoted, as other programs write such entries.
+	const gone = `C:\Program Files\agentbutler-gone\AgentButler.exe --minimized`
 	const there = `C:\Windows\notepad.exe --minimized`
 	for command, want := range map[string]string{gone: mine, there: there} {
 		run(command)

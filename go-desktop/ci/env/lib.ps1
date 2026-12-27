@@ -174,7 +174,8 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient,
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
 $Bin = (Resolve-Path $Bin).Path
-$Exe = Join-Path $Bin 'aghub.exe'
+# Not agentbutler.exe, which is the command and lies beside it.
+$Exe = Join-Path $Bin 'agentbutler-desktop.exe'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $script:Passed = 0
 $script:Failed = [Collections.Generic.List[string]]::new()
@@ -501,8 +502,8 @@ function StopApp($app) {
 # the app keeps, as a user who has closed the welcome, which -FirstRun leaves in.
 function ResetProfile([switch]$FirstRun) {
     SeedHome
-    $prefs = Join-Path $env:APPDATA 'com.akrc.aghub'
-    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $prefs, (Join-Path $env:APPDATA 'aghub-go-dev\window-state.json')
+    $prefs = Join-Path $env:APPDATA 'com.audichuang.agentbutler'
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $prefs, (Join-Path $env:APPDATA 'agentbutler-go-dev\window-state.json')
     if ($FirstRun) { return }
     New-Item -ItemType Directory -Force $prefs | Out-Null
     Set-Content (Join-Path $prefs 'store.json') '{"version":7,"onboardingProgress":{"hasSeenWelcome":true}}'

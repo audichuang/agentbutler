@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -174,33 +177,43 @@ func TestAProxyThatAsksOnceIsAskedAgain(t *testing.T) {
 }
 
 // ci/upgrade/proxy.ps1 runs this behind a proxy that wants the Windows user's
-// sign-in: the published release is found, downloaded and verified.
+// sign-in. What the updater gets through it is a published archive of the CLI,
+// known by its SHA256SUMS and signed here, so that it needs no desktop release.
 func TestThroughASignInProxy(t *testing.T) {
 	if os.Getenv("AGHUB_SIGN_IN_PROXY") == "" {
 		t.Skip("needs the proxy of ci/upgrade/proxy.ps1")
 	}
-	endpoint, key := shipped(t)
+	const from = "https://github.com/audichuang/agentbutler/releases/download/v0.1.4/"
+	const name = "agentbutler-x86_64-pc-windows-msvc.zip"
 	// With NO_PROXY alone set, this client goes direct, where the firewall stops it.
 	want := "Proxy Authentication Required"
 	if os.Getenv("NO_PROXY") != "" {
 		want = "" // whatever a blocked connection says
 	}
-	if res, err := (&http.Client{Transport: netproxy.Transport(), Timeout: 20 * time.Second}).Get(endpoint); err == nil || !strings.Contains(err.Error(), want) {
+	if res, err := (&http.Client{Transport: netproxy.Transport(), Timeout: 20 * time.Second}).Get(from + name); err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("a client that does not sign in got through: %v %v", res, err)
 	}
-	u, err := check(t.Context(), endpoint, "0.0.1", platformKeys("windows", "amd64"))
+	var sums, archive bytes.Buffer
+	if err := errors.Join(server.DownloadRelease(t.Context(), client, from+"SHA256SUMS", &sums, maxFeed, nil),
+		server.DownloadRelease(t.Context(), client, from+name, &archive, maxDownload, nil)); err != nil {
+		t.Fatal(err)
+	}
+	if line := fmt.Sprintf("%x  %s\n", sha256.Sum256(archive.Bytes()), name); !strings.Contains(sums.String(), line) {
+		t.Fatalf("SHA256SUMS does not have %q but %q", line, sums.String())
+	}
+	key, sign := newKey(t)
+	signature, err := parseSignature(sign(archive.Bytes(), "0.1.4"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	last := 0
-	path, err := u.download(t.Context(), t.TempDir(), key, func(percent int) { last = percent })
-	if err != nil || last != 100 {
+	u := &Update{Version: "0.1.4", url: from + name, signature: signature}
+	if _, err := u.download(t.Context(), t.TempDir(), key, func(percent int) { last = percent }); err != nil || last != 100 {
 		t.Fatalf("%d%%, %v", last, err)
 	}
-	t.Logf("version %s verified: %s", u.Version, filepath.Base(path))
 }
 
-// shipped is the endpoint and key of the Tauri configuration.
+// shipped is the endpoint and key of shipped/updater.json.
 func shipped(t *testing.T) (endpoint, key string) {
 	t.Helper()
 	b, err := os.ReadFile(filepath.FromSlash("../../shipped/updater.json"))
@@ -223,7 +236,10 @@ func shipped(t *testing.T) (endpoint, key string) {
 
 // The app is only updated by a build that names a key the updater can read.
 func TestReadsTheShippedKey(t *testing.T) {
-	_, key := shipped(t)
+	endpoint, key := shipped(t)
+	if endpoint != "https://github.com/audichuang/agentbutler/releases/latest/download/latest.json" {
+		t.Error("installed apps ask elsewhere:", endpoint)
+	}
 	lines, err := decodeLines(key)
 	if err != nil {
 		t.Fatal(err)

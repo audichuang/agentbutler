@@ -43,7 +43,7 @@ $env:PATH = "$editor;$env:PATH"
 
 Scenario 'a skill: create, grant, revoke, open in the editor, delete' {
     ResetProfile
-    Set-Content (Join-Path $env:APPDATA 'com.akrc.aghub\store.json') '{"version":7,"onboardingProgress":{"hasSeenWelcome":true},"integrationPreferences":{"codeEditor":"vs_code"}}'
+    Set-Content (Join-Path $env:APPDATA 'com.audichuang.agentbutler\store.json') '{"version":7,"onboardingProgress":{"hasSeenWelcome":true},"integrationPreferences":{"codeEditor":"vs_code"}}'
     $app = StartApp 'skill'
     Press $app (T 'addSkill')
     Press $app (T 'createCustomSkill') 'MenuItem'
@@ -160,11 +160,11 @@ Scenario 'a sub-agent: add, edit, delete' {
 Scenario 'settings: theme and start at login, kept over a restart' {
     ResetProfile
     $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-    function Entry { (Get-Item $run -ErrorAction SilentlyContinue)?.GetValue('aghub-go-dev') }
+    function Entry { (Get-Item $run -ErrorAction SilentlyContinue)?.GetValue('agentbutler-go-dev') }
     $app = StartApp 'settings'
     GoTo $app.hwnd 'settings'
     Press $app (T 'dark') 'RadioButton'
-    Expect { (Get-Content -Raw (Join-Path $env:APPDATA 'com.akrc.aghub\store.json')) -match '"theme"\s*:\s*"dark"' } 'the theme is stored'
+    Expect { (Get-Content -Raw (Join-Path $env:APPDATA 'com.audichuang.agentbutler\store.json')) -match '"theme"\s*:\s*"dark"' } 'the theme is stored'
     StopApp $app
     $app = StartApp 'settings-again'
     GoTo $app.hwnd 'settings'

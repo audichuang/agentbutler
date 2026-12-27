@@ -18,6 +18,7 @@ import (
 	"bytes"
 	"cmp"
 	"compress/gzip"
+	"crypto/sha256"
 	"debug/buildinfo"
 	"encoding/json"
 	"errors"
@@ -42,9 +43,9 @@ func main() {
 	log.SetFlags(0)
 	version := flag.String("version", "", "version of the release, a leading v is dropped")
 	dir := flag.String("dir", "dist", "directory with the files of the release and nothing else")
-	config := flag.String("config", "shipped/updater.json", "the Tauri configuration, whose key and feed the installed apps know")
+	config := flag.String("config", "shipped/updater.json", "the updater settings, whose key and feed the installed apps know")
 	key := flag.String("pubkey", "", "file with the public key of the signatures, when that is not the configuration's")
-	base := flag.String("url", "https://github.com/audichuang/aghub/releases/download/v{version}", "where the files will be served")
+	base := flag.String("url", "https://github.com/audichuang/agentbutler/releases/download/v{version}", "where the files will be served")
 	flag.Parse()
 
 	r := release{version: strings.TrimPrefix(*version, "v"), dir: *dir}
@@ -69,7 +70,7 @@ func main() {
 		}
 		log.Fatalf("check: %d problems in %s", len(wrong), *dir)
 	}
-	log.Printf("✓ %s: all %d files are there and right", r.version, len(assets(r.version))+1)
+	log.Printf("✓ %s: all %d files are there and right", r.version, len(assets(r.version))+2)
 }
 
 var versionPattern = regexp.MustCompile(`^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$`)
@@ -90,40 +91,35 @@ type asset struct {
 	name string
 	// The program in it, at which path, for which system.
 	program, path, goos, goarch string
-	alone                       bool     // and nothing else is in it
-	keys                        []string // of latest.json; it is signed then
+	alone                       bool   // and nothing else is in it
+	key                         string // of latest.json; it is signed then
 	copyOf                      string
 }
 
 func assets(version string) []asset {
-	setup, image := "aghub_"+version+"_x64-setup.exe", "aghub_"+version+"_amd64.AppImage"
-	disk, bundle := "aghub_"+version+"_aarch64.dmg", "aghub.app/Contents/MacOS/aghub"
+	stem, bundle := "AgentButler_"+version, "AgentButler.app/Contents/MacOS/AgentButler"
+	disk, setup := stem+"_aarch64.dmg", stem+"_x64-setup.exe"
 	list := []asset{
 		{name: disk, program: app, path: bundle, goos: "darwin", goarch: "arm64"},
-		{name: "aghub_mac_arm.dmg", copyOf: disk},
-		{name: "aghub_aarch64.app.tar.gz", program: app, path: bundle, goos: "darwin", goarch: "arm64",
-			keys: []string{"darwin-aarch64", "darwin-aarch64-app"}},
-		{name: setup, program: app, path: "aghub.exe", goos: "windows", goarch: "amd64",
-			keys: []string{"windows-x86_64", "windows-x86_64-nsis", "windows-x86_64-msi"}},
+		{name: "AgentButler_aarch64.dmg", copyOf: disk},
+		{name: stem + "_aarch64.app.tar.gz", program: app, path: bundle, goos: "darwin", goarch: "arm64", key: "darwin-aarch64"},
+		{name: setup, program: app, path: "AgentButler.exe", goos: "windows", goarch: "amd64", key: "windows-x86_64"},
 		{name: setup, program: cli, path: "bin/agentbutler.exe", goos: "windows", goarch: "amd64"},
-		{name: "aghub-windows-setup.exe", copyOf: setup},
-		{name: "aghub_" + version + "_x64-portable.zip", program: app, path: "aghub.exe", goos: "windows", goarch: "amd64", alone: true},
-		{name: image, program: app, path: "aghub", goos: "linux", goarch: "amd64",
-			keys: []string{"linux-x86_64", "linux-x86_64-appimage"}},
-		{name: "aghub-linux.AppImage", copyOf: image},
-		{name: "aghub_" + version + "_amd64.deb", program: app, path: "opt/aghub/aghub", goos: "linux", goarch: "amd64",
-			keys: []string{"linux-x86_64-deb"}},
-		{name: "aghub-" + version + "-1.x86_64.rpm", program: app, path: "opt/aghub/aghub", goos: "linux", goarch: "amd64",
-			keys: []string{"linux-x86_64-rpm"}},
+		{name: "AgentButler_x64-setup.exe", copyOf: setup},
+		{name: stem + "_x64-portable.zip", program: app, path: "AgentButler.exe", goos: "windows", goarch: "amd64", alone: true},
+		{name: stem + "_amd64.AppImage", program: app, path: "agentbutler", goos: "linux", goarch: "amd64"},
+		{name: stem + "_amd64.deb", program: app, path: "opt/agentbutler/agentbutler", goos: "linux", goarch: "amd64"},
+		{name: stem + "_x86_64.rpm", program: app, path: "opt/agentbutler/agentbutler", goos: "linux", goarch: "amd64"},
 	}
 	for _, a := range list {
-		if a.keys != nil {
+		if a.key != "" {
 			list = append(list, asset{name: a.name + ".sig"})
 		}
 	}
 	for name, program := range map[string]string{"agentbutler": cli, "aghub-api": api} {
 		for _, t := range [][3]string{
 			{"aarch64-apple-darwin.tar.gz", "darwin", "arm64"},
+			{"x86_64-apple-darwin.tar.gz", "darwin", "amd64"},
 			{"x86_64-unknown-linux-gnu.tar.gz", "linux", "amd64"},
 			{"aarch64-unknown-linux-gnu.tar.gz", "linux", "arm64"},
 			{"x86_64-pc-windows-msvc.zip", "windows", "amd64"},
@@ -179,13 +175,14 @@ func (r *release) check() (wrong []error) {
 		there[e.Name()] = e.Type().IsRegular()
 	}
 	expected := assets(r.version)
-	for _, a := range append(expected, asset{name: "latest.json"}) {
+	expected = append(expected, asset{name: "latest.json"}, asset{name: "SHA256SUMS"})
+	for _, a := range expected {
 		if !there[a.name] {
 			wrong = append(wrong, fmt.Errorf("%s is missing", a.name))
 		}
 	}
 	for _, e := range entries {
-		if e.Name() != "latest.json" && !slices.ContainsFunc(expected, func(a asset) bool { return a.name == e.Name() }) {
+		if !slices.ContainsFunc(expected, func(a asset) bool { return a.name == e.Name() }) {
 			wrong = append(wrong, fmt.Errorf("%s does not belong to the release", e.Name()))
 		}
 	}
@@ -200,6 +197,38 @@ func (r *release) check() (wrong []error) {
 	if there["latest.json"] {
 		for _, err := range r.checkFeed(expected) {
 			wrong = append(wrong, fmt.Errorf("latest.json: %w", err))
+		}
+	}
+	if there["SHA256SUMS"] {
+		for _, err := range r.checkSums(there) {
+			wrong = append(wrong, fmt.Errorf("SHA256SUMS: %w", err))
+		}
+	}
+	return wrong
+}
+
+// checkSums compares every file with SHA256SUMS, which agentbutler self-update
+// goes by.
+func (r *release) checkSums(there map[string]bool) (wrong []error) {
+	b, err := os.ReadFile(filepath.Join(r.dir, "SHA256SUMS"))
+	if err != nil {
+		return []error{err}
+	}
+	sums := map[string]string{}
+	for line := range strings.Lines(string(b)) {
+		if f := strings.Fields(line); len(f) == 2 {
+			sums[f[1]] = f[0]
+		}
+	}
+	for name := range there {
+		if name == "SHA256SUMS" {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(r.dir, name))
+		if err != nil {
+			wrong = append(wrong, err)
+		} else if sums[name] != fmt.Sprintf("%x", sha256.Sum256(data)) {
+			wrong = append(wrong, fmt.Errorf("does not have the checksum of %s", name))
 		}
 	}
 	return wrong
@@ -218,7 +247,7 @@ func (r *release) checkAsset(a asset) error {
 		}
 		return nil
 	case a.program == "":
-		return nil // a signature, checked with its file
+		return nil // checked with the files it is about
 	}
 	info, err := os.Stat(file)
 	if err != nil {
@@ -233,7 +262,7 @@ func (r *release) checkAsset(a asset) error {
 		err = r.checkProgram(a, program)
 	}
 	errs = append(errs, err)
-	if a.keys != nil {
+	if a.key != "" {
 		errs = append(errs, r.checkSignature(file))
 	}
 	return errors.Join(errs...)
@@ -288,7 +317,7 @@ func (r *release) checkFeed(expected []asset) (wrong []error) {
 	}
 	var feed struct {
 		Version   string
-		PubDate   time.Time `json:"pub_date"` // RFC 3339, or the Tauri updater refuses the feed
+		PubDate   time.Time `json:"pub_date"` // RFC 3339
 		Platforms map[string]struct{ URL, Signature string }
 	}
 	if err := json.Unmarshal(b, &feed); err != nil {
@@ -299,18 +328,19 @@ func (r *release) checkFeed(expected []asset) (wrong []error) {
 	}
 	keys := 0
 	for _, a := range expected {
+		if a.key == "" {
+			continue
+		}
+		keys++
 		signature, _ := os.ReadFile(filepath.Join(r.dir, a.name+".sig"))
-		for _, key := range a.keys {
-			keys++
-			p, ok := feed.Platforms[key]
-			switch {
-			case !ok:
-				wrong = append(wrong, fmt.Errorf("has no %s", key))
-			case p.URL != r.base+a.name:
-				wrong = append(wrong, fmt.Errorf("%s leads to %s, not %s", key, p.URL, r.base+a.name))
-			case p.Signature == "" || p.Signature != strings.TrimSpace(string(signature)):
-				wrong = append(wrong, fmt.Errorf("the signature of %s is not that of %s", key, a.name))
-			}
+		p, ok := feed.Platforms[a.key]
+		switch {
+		case !ok:
+			wrong = append(wrong, fmt.Errorf("has no %s", a.key))
+		case p.URL != r.base+a.name:
+			wrong = append(wrong, fmt.Errorf("%s leads to %s, not %s", a.key, p.URL, r.base+a.name))
+		case p.Signature == "" || p.Signature != strings.TrimSpace(string(signature)):
+			wrong = append(wrong, fmt.Errorf("the signature of %s is not that of %s", a.key, a.name))
 		}
 	}
 	if len(feed.Platforms) > keys {
@@ -425,7 +455,7 @@ func (a asset) unpack(file string) ([]byte, error) {
 	if at < 0 || at > int64(len(data)) || !bytes.HasPrefix(data[at:], []byte(m.bytes)) {
 		return nil, fmt.Errorf("is not a whole %s file", filepath.Ext(a.name))
 	}
-	dir, err := os.MkdirTemp("", "aghub-check")
+	dir, err := os.MkdirTemp("", "agentbutler-check")
 	if err != nil {
 		return nil, err
 	}
@@ -461,7 +491,7 @@ var sevenZip = func(file, dir, program string) error {
 	if err != nil {
 		return err
 	}
-	// usr/bin/aghub of the Linux packages is a link, which 7-Zip refuses to make.
+	// usr/bin/agentbutler-desktop of the Linux packages is a link, which 7-Zip refuses to make.
 	for _, args := range [][]string{{"t", file}, {"x", "-y", "-o" + dir, file, "-r", "-xr!usr", program, "*.tar", "*.tar.*", "*.cpio", "*.cpio.*"}} {
 		if out, err := exec.Command(tool, args...).CombinedOutput(); err != nil {
 			return fmt.Errorf("7-Zip: %w: %s", err, bytes.TrimSpace(out))

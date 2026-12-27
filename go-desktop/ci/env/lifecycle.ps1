@@ -5,7 +5,7 @@ param([Parameter(Mandatory)][string]$Bin, [Parameter(Mandatory)][string]$Out)
 . "$PSScriptRoot/lib.ps1"
 StartSuite 'lifecycle'
 
-$data = Join-Path $env:APPDATA 'aghub-go-dev'
+$data = Join-Path $env:APPDATA 'agentbutler-go-dev'
 function Send($hwnd, [int]$message, [int]$wp, [int]$lp = 0) {
     $result = [IntPtr]::Zero
     $sent = [Env.Win]::SendMessageTimeout($hwnd, $message, [IntPtr]$wp, [IntPtr]$lp, 2, 10000, [ref]$result)
@@ -84,11 +84,11 @@ Scenario 'a standard user with a Chinese name, from a read-only folder' {
     Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $user
     $admins = @(Get-LocalGroupMember -SID 'S-1-5-32-544' | ForEach-Object Name)
     Check (-not ($admins -match [regex]::Escape($user))) 'the user is not an administrator'
-    $folder = Join-Path $env:ProgramFiles 'aghub 唯讀'
+    $folder = Join-Path $env:ProgramFiles 'AgentButler 唯讀'
     New-Item -ItemType Directory -Force $folder | Out-Null
     Copy-Item $Exe $folder
     $listing = (Get-ChildItem -Recurse $folder | ForEach-Object { "$($_.Name) $($_.Length)" }) -join ';'
-    $path = Join-Path $folder 'aghub.exe'
+    $path = Join-Path $folder 'agentbutler-desktop.exe'
     # CreateProcessWithLogonW gives the new user access to this desktop.
     $p = Start-Process $path -ArgumentList '-lang', 'zh-Hant' -Credential ([pscredential]::new($user, $secure)) -WorkingDirectory $folder -LoadUserProfile -UseNewEnvironment -PassThru
     try {
@@ -102,9 +102,9 @@ Scenario 'a standard user with a Chinese name, from a read-only folder' {
         WindowShot 'standard-user' $hwnd
         $profileDir = (Get-CimInstance Win32_UserProfile | Where-Object { $_.LocalPath -match [regex]::Escape($user) }).LocalPath
         Say "     profile: $profileDir"
-        $log = Join-Path $profileDir 'AppData\Roaming\aghub-go-dev\logs\aghub.log'
+        $log = Join-Path $profileDir 'AppData\Roaming\agentbutler-go-dev\logs\agentbutler.log'
         Check ((Test-Path $log) -and (Select-String -Quiet -SimpleMatch 'setup started' $log)) "its log is written under the Chinese profile: $log"
-        if (Test-Path $log) { Copy-Item $log (Join-Path $Out 'standard-user-aghub.log'); Get-Content $log | Where-Object { $_ -match 'WARN|ERROR' } | ForEach-Object { Say "     log: $_" } }
+        if (Test-Path $log) { Copy-Item $log (Join-Path $Out 'standard-user-agentbutler.log'); Get-Content $log | Where-Object { $_ -match 'WARN|ERROR' } | ForEach-Object { Say "     log: $_" } }
         $after = (Get-ChildItem -Recurse $folder | ForEach-Object { "$($_.Name) $($_.Length)" }) -join ';'
         Check ($after -ceq $listing) "nothing is written beside the exe: $after"
     }
@@ -229,8 +229,8 @@ Scenario 'Explorer restarted' {
 Scenario 'a crash leaves a log and the next start is clean' {
     ResetProfile
     Remove-Item -Recurse -Force (Join-Path $data 'logs') -ErrorAction SilentlyContinue
-    # aghub-crash.exe is this build with a goroutine that panics after a while.
-    $p = Start-Process (Join-Path $Bin 'aghub-crash.exe') -ArgumentList '-lang', 'zh-Hant' -PassThru
+    # agentbutler-desktop-crash.exe is this build with a goroutine that panics after a while.
+    $p = Start-Process (Join-Path $Bin 'agentbutler-desktop-crash.exe') -ArgumentList '-lang', 'zh-Hant' -PassThru
     $null = $p.Handle
     Check ((MainWindow $p.Id) -ne [IntPtr]::Zero) 'the app is up before it crashes'
     if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'it did not crash' }

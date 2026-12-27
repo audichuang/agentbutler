@@ -1,12 +1,12 @@
 {
-	"name": "aghub-go-e2e",
-	"identifier": "com.akrc.aghub.go-e2e",
+	"name": "agentbutler-go-e2e",
+	"identifier": "com.audichuang.agentbutler.go-e2e",
 	"main": "../..",
 	"out": "../../dist",
 	"icon": "../../shipped/icon.png",
 	"macos": {
 		"infoPlist": {
-			"CFBundleDisplayName": "aghub",
+			"CFBundleDisplayName": "AgentButler",
 			"CFBundleLocalizations": ["en", "zh-Hans", "zh-Hant"]
 		}
 	}

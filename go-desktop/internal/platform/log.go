@@ -19,9 +19,9 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 )
 
-const logName = "aghub"
+const logName = "agentbutler"
 
-// startLog sends slog and package log to stderr and to aghub.log, in the line
+// startLog sends slog and package log to stderr and to agentbutler.log, in the line
 // format the log viewer parses (src-tauri/src/commands/logging.rs).
 func startLog(c store.LogConfig) (io.Closer, error) {
 	file := &logFile{maxSize: int64(c.MaxFileSizeMB) << 20, keep: int(c.MaxArchives), now: time.Now}
@@ -48,7 +48,7 @@ func (h lineHandler) Enabled(_ context.Context, l slog.Level) bool { return l >=
 
 func (h lineHandler) Handle(_ context.Context, r slog.Record) error {
 	var line strings.Builder
-	fmt.Fprintf(&line, "%s %s [aghub] %s", r.Time.Format(time.RFC3339Nano), r.Level, r.Message)
+	fmt.Fprintf(&line, "%s %s [%s] %s", r.Time.Format(time.RFC3339Nano), r.Level, logName, r.Message)
 	r.Attrs(func(a slog.Attr) bool {
 		fmt.Fprintf(&line, " %s", a)
 		return true

@@ -3,7 +3,7 @@ package platform
 import "testing"
 
 func TestWithDir(t *testing.T) {
-	const dir = `C:\Users\me\AppData\Local\aghub\bin`
+	const dir = `C:\Users\me\AppData\Local\AgentButler\bin`
 	for _, c := range []struct {
 		list string
 		on   bool
@@ -11,7 +11,7 @@ func TestWithDir(t *testing.T) {
 	}{
 		{"", true, dir},
 		{`%USERPROFILE%\go\bin;C:\x;`, true, dir + `;%USERPROFILE%\go\bin;C:\x;`},
-		{`C:\x;"c:\users\me\appdata\local\aghub\bin\"`, true, dir + `;C:\x`},
+		{`C:\x;"c:\users\me\appdata\local\agentbutler\bin\"`, true, dir + `;C:\x`},
 		{dir + `;C:\x;`, true, dir + `;C:\x;`},
 		{`C:\x;` + dir + `;C:\y`, false, `C:\x;C:\y`},
 		{dir, false, ""},

@@ -2,7 +2,7 @@ package main
 
 import "time"
 
-// Added to the build of aghub-crash.exe only, by .github/workflows/go-desktop-env.yml.
+// Added to the build of agentbutler-desktop-crash.exe only, by .github/workflows/go-desktop-env.yml.
 func init() {
 	go func() {
 		time.Sleep(10 * time.Second)

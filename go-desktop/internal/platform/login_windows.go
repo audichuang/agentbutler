@@ -13,11 +13,8 @@ const (
 	approvedKey = `Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run`
 )
 
-// The Run entry is the Tauri build's own, its value named after the product:
-// MyGo would name it after the identifier, and then an upgrade, the way back and
-// the uninstaller would each find another build's.
-// shortcut: only the user's entries. The Tauri build writes the machine's when
-// it runs elevated, and changing that needs the same rights.
+// The Run entry's value is named after the product, as the uninstaller of
+// ci/release/installer.nsi looks for it; MyGo would name it after the identifier.
 
 func loginCommand() (string, error) {
 	exe, err := os.Executable()
@@ -82,7 +79,7 @@ func setLoginEntry(on bool) error {
 }
 
 // repairLogin points the entry at this exe when the one it names is gone: the
-// update of an app installed by its MSI moves it to the user's own folder.
+// app was installed again in another folder.
 func repairLogin() error {
 	command, err := runCommand()
 	if err != nil || command == "" {

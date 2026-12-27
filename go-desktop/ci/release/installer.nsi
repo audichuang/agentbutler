@@ -1,6 +1,5 @@
-; The Windows setup, taking the place of the one Tauri's bundler made: the same
-; folder, registry keys, shortcuts and command line, so that it updates that
-; installation and that one can be put back over this. What it answers to:
+; The Windows setup, for the user alone. aghub 2.x has another folder, registry
+; keys and shortcuts, so both can be installed. What it answers to:
 ;
 ;   /P           only a progress bar        /S   nothing at all
 ;   /UPDATE      over the installed copy: shortcuts are left as they are
@@ -21,7 +20,8 @@ SetCompressor /SOLID lzma
 !include "Win\Propkey.nsh"
 !include "Win\RestartManager.nsh"
 
-!define PRODUCT "aghub"
+!define PRODUCT "AgentButler"
+!define SCHEME "aghub" ; of links, as platform.go registers it
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}"
 !define PLACEKEY "Software\${PUBLISHER}\${PRODUCT}"
 
@@ -41,7 +41,6 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 Var Passive
 Var Updating
 Var NoShortcuts
-Var FromMSI
 Var DeleteData
 Var DeleteDataBox
 
@@ -123,7 +122,7 @@ Var DeleteDataBox
   SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=2000
 !macroend
 
-; The Tauri setup gives its shortcuts this ID, which pins and notifications keep.
+; The shortcuts carry the ID of the app, by which Windows groups and pins it.
 !macro Shortcut file
   CreateShortcut "${file}" "$INSTDIR\${PRODUCT}.exe"
   !insertmacro ComHlpr_CreateInProcInstance ${CLSID_ShellLink} ${IID_IShellLink} r0 ""
@@ -209,29 +208,6 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
-; The MSI of the Tauri releases installs for all users, into Program Files. It
-; has to go, or there would be two of the app.
-Function RemoveMSI
-  StrCpy $1 0
-  next:
-    EnumRegKey $2 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall" $1
-    StrCmp $2 "" done
-    IntOp $1 $1 + 1
-    ReadRegStr $3 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\$2" "DisplayName"
-    ReadRegStr $4 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\$2" "Publisher"
-    ReadRegDWORD $5 HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\$2" "WindowsInstaller"
-    StrCmp "$3|$4|$5" "${PRODUCT}|${PUBLISHER}|1" 0 next
-    DetailPrint "Removing the previous version"
-    ; It asks for the administrator's consent, as every update of the MSI did.
-    ExecWait '"$SYSDIR\msiexec.exe" /x $2 /passive /norestart' $0
-    ${If} $0 <> 0
-    ${AndIf} $0 <> 3010 ; done, a restart removes the rest
-      Abort "Unable to uninstall the previous version (error $0)."
-    ${EndIf}
-    StrCpy $FromMSI 1
-  done:
-FunctionEnd
-
 Function StartMenuShortcut
   !insertmacro Shortcut "$SMPROGRAMS\${PRODUCT}.lnk"
 FunctionEnd
@@ -243,7 +219,6 @@ FunctionEnd
 Section Install
   SetOutPath $INSTDIR
   !insertmacro CloseApp "$INSTDIR\${PRODUCT}.exe"
-  Call RemoveMSI
 
   ; A process that just ended, or a virus scanner, can hold the exe a little
   ; longer. The second File asks the user what to do.
@@ -269,14 +244,11 @@ Section Install
   Delete "$INSTDIR\bin\agentbutler.exe.old"
   SetOutPath $INSTDIR
   !insertmacro CLIPath on
-  ; The server of the Tauri build, which is inside the app now.
-  Delete "$INSTDIR\binaries\aghub-api.exe"
-  RMDir "$INSTDIR\binaries"
 
-  WriteRegStr HKCU "Software\Classes\${PRODUCT}" "URL Protocol" ""
-  WriteRegStr HKCU "Software\Classes\${PRODUCT}" "" "URL:${IDENTIFIER} protocol"
-  WriteRegStr HKCU "Software\Classes\${PRODUCT}\DefaultIcon" "" '"$INSTDIR\${PRODUCT}.exe",0'
-  WriteRegStr HKCU "Software\Classes\${PRODUCT}\shell\open\command" "" '"$INSTDIR\${PRODUCT}.exe" "%1"'
+  WriteRegStr HKCU "Software\Classes\${SCHEME}" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\${SCHEME}" "" "URL:${IDENTIFIER} protocol"
+  WriteRegStr HKCU "Software\Classes\${SCHEME}\DefaultIcon" "" '"$INSTDIR\${PRODUCT}.exe",0'
+  WriteRegStr HKCU "Software\Classes\${SCHEME}\shell\open\command" "" '"$INSTDIR\${PRODUCT}.exe" "%1"'
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "${PLACEKEY}" "" $INSTDIR
@@ -292,10 +264,7 @@ Section Install
   ${GetSize} "$INSTDIR" "/S=0K /G=0" $0 $1 $2
   WriteRegDWORD HKCU "${UNINSTKEY}" "EstimatedSize" $0
 
-  ; An update keeps the user's choice, but the MSI took its shortcuts with it.
-  ${If} $FromMSI = 1
-    StrCpy $Updating 0
-  ${EndIf}
+  ; An update keeps the user's choice.
   ${If} $Updating <> 1
   ${AndIf} $NoShortcuts <> 1
     Call StartMenuShortcut
@@ -357,13 +326,12 @@ Section Uninstall
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
 
-  ReadRegStr $0 HKCU "Software\Classes\${PRODUCT}\shell\open\command" ""
+  ReadRegStr $0 HKCU "Software\Classes\${SCHEME}\shell\open\command" ""
   ${If} $0 == '"$INSTDIR\${PRODUCT}.exe" "%1"'
-    DeleteRegKey HKCU "Software\Classes\${PRODUCT}"
+    DeleteRegKey HKCU "Software\Classes\${SCHEME}"
   ${EndIf}
   DeleteRegKey HKCU "${UNINSTKEY}"
 
-  ; The Tauri setup runs this with /UPDATE when it is told to replace the app.
   ${If} $Updating <> 1
     !insertmacro DeleteShortcut "$SMPROGRAMS\${PRODUCT}.lnk"
     !insertmacro DeleteShortcut "$DESKTOP\${PRODUCT}.lnk"

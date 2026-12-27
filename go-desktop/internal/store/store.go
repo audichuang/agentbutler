@@ -1,6 +1,5 @@
-// Package store reads and writes the preferences file the Tauri build keeps
-// through tauri-plugin-store, so that an upgrade keeps them. The file stays
-// readable by that build: one JSON object, members neither side knows kept.
+// Package store reads and writes the app's preferences file, store.json: one JSON
+// object, whose members this build does not know are kept.
 package store
 
 import (
@@ -15,11 +14,12 @@ import (
 	"sync"
 )
 
-// The Tauri bundle identifier names the directory, not the application.
-const appIdentifier = "com.akrc.aghub"
+// The bundle identifier (ci/release/mygo.json) names the directory, not the
+// application.
+const appIdentifier = "com.audichuang.agentbutler"
 
-// DefaultPath is where the Tauri store plugin keeps store.json: BaseDirectory
-// AppData, the data directory plus the bundle identifier.
+// DefaultPath is where store.json is: the data directory plus the bundle
+// identifier.
 func DefaultPath() (string, error) {
 	return pathFor(runtime.GOOS, os.Getenv, os.UserHomeDir)
 }
@@ -55,28 +55,18 @@ func pathFor(goos string, env func(string) string, home func() (string, error)) 
 type Store struct {
 	path string
 	mu   sync.Mutex
-	// webStorage reads the Tauri webview's settings; nil for none.
-	webStorage func() map[string]string
 }
 
-// Open is the file at path alone, with no webview to take settings over from.
+// Open is the file at path.
 func Open(path string) *Store { return &Store{path: path} }
 
-// OpenDefault is the file of the installed app, beside its webview's data.
+// OpenDefault is the file of the installed app.
 func OpenDefault() (*Store, error) {
-	return openFor(runtime.GOOS, os.Getenv, os.UserHomeDir)
-}
-
-func openFor(goos string, env func(string) string, home func() (string, error)) (*Store, error) {
-	path, err := pathFor(goos, env, home)
+	path, err := DefaultPath()
 	if err != nil {
 		return nil, err
 	}
-	s := Open(path)
-	if dir, err := webStoragePath(goos, env, home); err == nil {
-		s.webStorage = func() map[string]string { return readWebStorage(goos, dir) }
-	}
-	return s, nil
+	return Open(path), nil
 }
 
 type document = map[string]json.RawMessage
