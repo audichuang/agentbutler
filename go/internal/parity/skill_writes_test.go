@@ -129,7 +129,7 @@ func checkWrite(t *testing.T, c skillWriteCase) {
 			}
 			expanded := make([]string, len(args))
 			for i, a := range args {
-				expanded[i] = s.fixturePath(strings.NewReplacer("<ROOT>", s.Root, "<HOME>", s.Home, "<PROJ>", s.Project).Replace(a))
+				expanded[i] = strings.NewReplacer("<ROOT>", s.Root, "<HOME>", s.Home, "<PROJ>", s.Project).Replace(a)
 			}
 			var r result
 			if st.full == "" {

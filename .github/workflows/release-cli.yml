@@ -75,7 +75,7 @@ jobs:
               env:
                   GH_TOKEN: ${{ github.token }}
               run: |
-                  notes="AgentButler ${GITHUB_REF_NAME#v}: the desktop app (AgentButler_*) and its command, agentbutler (agentbutler-*). They use the same skills and settings as aghub 2.x, which can stay installed beside them. SHA256SUMS lists every file."
+                  notes="AgentButler ${GITHUB_REF_NAME#v}: the desktop app (AgentButler_*) and its command, agentbutler (agentbutler-*). Global and project skills now live in .agentbutler. If upgrading from .aghub, back up your skills first. Move them and retarget agent links manually before managing skills with this version. There is no automatic migration. SHA256SUMS lists every file."
                   flags=(--latest)
                   [[ "$GITHUB_REF_NAME" != *-* ]] || flags=(--prerelease --latest=false)
                   gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag \
