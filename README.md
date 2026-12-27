@@ -4,16 +4,11 @@ English | [繁體中文](README.zh-TW.md)
 
 One place to manage the skills, MCP servers and plugins of all your AI coding agents.
 
-## State
-
-- CLI (the command is `agentbutler`): 0.1.4.
-- Desktop app (AgentButler): from 0.1.6 on, with the same version as the CLI.
-
 ## Desktop app
 
-From 0.1.6 on. These links always lead to the newest one; every other file is on the [release page](https://github.com/audichuang/agentbutler/releases).
+These links always lead to the newest one; every other file is on the [release page](https://github.com/audichuang/agentbutler/releases).
 
-- macOS 13 or later on Apple silicon: [AgentButler_aarch64.dmg](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_aarch64.dmg)
+- macOS 13 or later on Apple silicon: [AgentButler_aarch64.dmg](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_aarch64.dmg), or `brew install --cask audichuang/tap/agentbutler-app`
 - Windows (x64): [AgentButler_x64-setup.exe](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_x64-setup.exe). It installs for you alone, needs no administrator, and brings the `agentbutler` command.
 - Linux (x64) with GTK 4.14 or later, such as Ubuntu 24.04: the `.deb`, `.rpm` or `.AppImage` of the release page. The packages start it as `agentbutler-desktop`.
 
@@ -21,7 +16,7 @@ On macOS and Windows it updates itself (Settings → Application). On Linux, and
 
 ## Command line
 
-Apart from Homebrew, the commands below fetch 0.1.4. Each archive holds one program; `SHA256SUMS` on the [release page](https://github.com/audichuang/agentbutler/releases) lists them.
+The command is `agentbutler`, with the version of the desktop app. The commands below fetch the newest one. Each archive holds one program; `SHA256SUMS` on the [release page](https://github.com/audichuang/agentbutler/releases) lists them.
 It needs the system's `git` (where git cannot connect, it downloads a ZIP over the web instead).
 
 ### Homebrew (macOS and Linux)
@@ -37,7 +32,7 @@ brew install audichuang/tap/agentbutler
 $zip = "$env:TEMP\agentbutler.zip"
 $dir = "$env:LOCALAPPDATA\Programs\agentbutler"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-x86_64-pc-windows-msvc.zip
+Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/latest/download/agentbutler-x86_64-pc-windows-msvc.zip
 Expand-Archive -Force $zip $dir
 & "$dir\agentbutler.exe" --version
 # add it to your PATH (takes effect in new windows)
@@ -50,7 +45,7 @@ To update it later, run `agentbutler self-update` (from 0.1.5 on; also on macOS 
 
 ```sh
 # On an Intel Mac, aarch64 becomes x86_64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-aarch64-apple-darwin.tar.gz
+curl -fLO https://github.com/audichuang/agentbutler/releases/latest/download/agentbutler-aarch64-apple-darwin.tar.gz
 tar -xzf agentbutler-aarch64-apple-darwin.tar.gz
 mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 ~/.local/bin/agentbutler --version
@@ -62,7 +57,7 @@ If the release notes say the macOS programs are unsigned and you downloaded one 
 
 ```sh
 # On ARM64, x86_64 becomes aarch64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-x86_64-unknown-linux-gnu.tar.gz
+curl -fLO https://github.com/audichuang/agentbutler/releases/latest/download/agentbutler-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf agentbutler-x86_64-unknown-linux-gnu.tar.gz
 mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 ~/.local/bin/agentbutler --version

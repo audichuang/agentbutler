@@ -4,16 +4,11 @@
 
 一個地方管理所有 AI coding agent 的 skills、MCP server 與 plugins。
 
-## 目前狀態
-
-- CLI（指令名稱 `agentbutler`）：0.1.4。
-- 桌面版（AgentButler）：0.1.6 起提供，版本和 CLI 相同。
-
 ## 桌面版
 
-0.1.6 起提供。下面的連結永遠是最新版，其他檔案在 [release 頁](https://github.com/audichuang/agentbutler/releases)。
+下面的連結永遠是最新版，其他檔案在 [release 頁](https://github.com/audichuang/agentbutler/releases)。
 
-- macOS 13 以上、Apple 晶片：[AgentButler_aarch64.dmg](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_aarch64.dmg)
+- macOS 13 以上、Apple 晶片：[AgentButler_aarch64.dmg](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_aarch64.dmg)，或 `brew install --cask audichuang/tap/agentbutler-app`
 - Windows（x64）：[AgentButler_x64-setup.exe](https://github.com/audichuang/agentbutler/releases/latest/download/AgentButler_x64-setup.exe)。只裝給目前的使用者、不需要系統管理員，並附上 `agentbutler` 指令。
 - Linux（x64），要有 GTK 4.14 以上（例如 Ubuntu 24.04）：release 頁的 `.deb`、`.rpm` 或 `.AppImage`。套件裝好後用 `agentbutler-desktop` 啟動。
 
@@ -21,7 +16,7 @@ macOS 與 Windows 版在「設定 → 應用程式」自己更新；Linux 版與
 
 ## 命令列
 
-除了 Homebrew，下面的指令固定下載 0.1.4。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
+指令名稱是 `agentbutler`，版本和桌面版相同。下面的指令都下載最新版。每個壓縮檔裡只有一個執行檔；[release 頁](https://github.com/audichuang/agentbutler/releases)的 `SHA256SUMS` 可核對。
 需要系統的 `git`（連不到時會改用網頁下載 ZIP）。
 
 ### Homebrew（macOS 與 Linux）
@@ -37,7 +32,7 @@ brew install audichuang/tap/agentbutler
 $zip = "$env:TEMP\agentbutler.zip"
 $dir = "$env:LOCALAPPDATA\Programs\agentbutler"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-x86_64-pc-windows-msvc.zip
+Invoke-WebRequest -UseBasicParsing -OutFile $zip https://github.com/audichuang/agentbutler/releases/latest/download/agentbutler-x86_64-pc-windows-msvc.zip
 Expand-Archive -Force $zip $dir
 & "$dir\agentbutler.exe" --version
 # 加進使用者的 PATH（新開的視窗生效）
@@ -50,7 +45,7 @@ Expand-Archive -Force $zip $dir
 
 ```sh
 # Intel Mac 把 aarch64 改成 x86_64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-aarch64-apple-darwin.tar.gz
+curl -fLO https://github.com/audichuang/agentbutler/releases/latest/download/agentbutler-aarch64-apple-darwin.tar.gz
 tar -xzf agentbutler-aarch64-apple-darwin.tar.gz
 mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 ~/.local/bin/agentbutler --version
@@ -62,7 +57,7 @@ release 說明若寫 macOS 執行檔未簽章，而檔案是用瀏覽器下載�
 
 ```sh
 # ARM64 把 x86_64 改成 aarch64
-curl -fLO https://github.com/audichuang/agentbutler/releases/download/v0.1.4/agentbutler-x86_64-unknown-linux-gnu.tar.gz
+curl -fLO https://github.com/audichuang/agentbutler/releases/latest/download/agentbutler-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf agentbutler-x86_64-unknown-linux-gnu.tar.gz
 mkdir -p ~/.local/bin && mv agentbutler ~/.local/bin/
 ~/.local/bin/agentbutler --version
