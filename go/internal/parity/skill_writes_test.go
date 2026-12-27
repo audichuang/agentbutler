@@ -510,8 +510,8 @@ func TestSkillUpdates(t *testing.T) {
 		{name: "nested tags", fixture: installed(fm("name: a\ndescription: d\nk: !x [ !y 1 ]\n", "body")), steps: []skillStep{
 			run("update skills a -d x --json"),
 		}},
-		// serde_yaml reads this and cannot write it: both lose the frontmatter.
-		{name: "unwritable value empties the frontmatter", fixture: installed(fm("name: a\ndescription: d\nk: {? {a: b} : c}\n", "body")), steps: []skillStep{
+		// serde_yaml reads this and cannot write it: Rust empties the frontmatter.
+		{name: "unwritable value", refuses: "cannot be written back", outputOnly: true, fixture: installed(fm("name: a\ndescription: d\nk: {? {a: b} : c}\n", "body")), steps: []skillStep{
 			run("update skills a -d x --json"),
 		}},
 		{name: "tagged value", fixture: installed(fm("name: a\ndescription: d\nk: !x 1\n", "body")), steps: []skillStep{run("update skills a -d x --json")}},

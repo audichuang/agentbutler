@@ -20,7 +20,8 @@ func losesText(master string, wanted model.Skill) bool {
 	}
 	for _, name := range []string{"SKILL.md", "skill.md"} {
 		if old, err := paths.ReadFile(paths.Join(master, name)); err == nil {
-			return string(old) != formatSkill(wanted, nil, nil)
+			text, err := formatSkill(wanted, nil, nil)
+			return err != nil || string(old) != text
 		}
 	}
 	return false
@@ -71,10 +72,14 @@ func (m Mutation) Add(agent model.AgentType, wanted model.Skill) (Installed, err
 	}
 	existed := paths.Exists(master)
 	if existed {
-		m.Log.Warnf("canonical '%s' already exists; reusing without overwriting SKILL.md (use `aghub update` to refresh content)", paths.Native(master))
+		m.Log.Warnf("canonical '%s' already exists; reusing without overwriting SKILL.md", paths.Native(master))
 	} else {
 		if err := stageMaster(master, func(stage string) error {
-			return os.WriteFile(paths.Join(stage, "SKILL.md"), []byte(formatSkill(wanted, nil, nil)), 0o666)
+			text, err := formatSkill(wanted, nil, nil)
+			if err != nil {
+				return err
+			}
+			return os.WriteFile(paths.Join(stage, "SKILL.md"), []byte(text), 0o666)
 		}); err != nil {
 			return none, ioFailure(err)
 		}

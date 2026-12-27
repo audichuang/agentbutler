@@ -163,13 +163,13 @@ func TestRustPortManagerSkill(t *testing.T) {
 
 	t.Run("format_skill_preserves_body", func(t *testing.T) {
 		body := "\n# Original Title\n\nInstruction content.\n"
-		got := formatSkill(demo("test-skill", "A test"), &body, nil)
+		got, _ := formatSkill(demo("test-skill", "A test"), &body, nil)
 		if !strings.HasPrefix(got, "---\n") || !strings.HasSuffix(got, "---\n"+body) {
 			t.Errorf("%q", got)
 		}
 	})
 	t.Run("format_skill_generates_placeholder_without_body", func(t *testing.T) {
-		if got := formatSkill(model.Skill{Name: "test-skill"}, nil, nil); !strings.Contains(got, "# test-skill") {
+		if got, _ := formatSkill(model.Skill{Name: "test-skill"}, nil, nil); !strings.Contains(got, "# test-skill") {
 			t.Errorf("%q", got)
 		}
 	})
@@ -177,7 +177,11 @@ func TestRustPortManagerSkill(t *testing.T) {
 		parse := func(s model.Skill) skill.Skill {
 			t.Helper()
 			md := filepath.Join(t.TempDir(), "SKILL.md")
-			write(t, md, formatSkill(s, nil, nil))
+			text, err := formatSkill(s, nil, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			write(t, md, text)
 			parsed, err := skill.Parse(md)
 			if err != nil {
 				t.Fatal(err)
@@ -191,7 +195,7 @@ func TestRustPortManagerSkill(t *testing.T) {
 			t.Errorf("%+v", got)
 		}
 		version, author := "123", "true"
-		got := formatSkill(model.Skill{Name: "test", Version: &version, Author: &author}, nil, nil)
+		got, _ := formatSkill(model.Skill{Name: "test", Version: &version, Author: &author}, nil, nil)
 		if !strings.Contains(got, "version: '123'") || !strings.Contains(got, "author: 'true'") {
 			t.Errorf("%q", got)
 		}
@@ -209,6 +213,24 @@ func TestRustPortManagerSkill(t *testing.T) {
 		}
 		if got, want := read(t, md), "---\ndescription: after\nlicense: MIT\nmetadata:\n  team: platform\n  tier: 2\nname: keeper\n---\nBODY"; got != want {
 			t.Errorf("got %q\nwant %q", got, want)
+		}
+	})
+
+	// Not Rust's: it writes an empty frontmatter and reports success.
+	t.Run("update_skill_leaves_a_frontmatter_it_cannot_write", func(t *testing.T) {
+		m, root := setup(t, ".claude")
+		md := filepath.Join(root, ".claude", "skills", "odd", "SKILL.md")
+		text := "---\nname: odd\ndescription: d\nk: {? {a: b} : c}\n---\n\nBODY\n"
+		write(t, md, text)
+		current, after, renamed := one(t, m), "after", "other"
+		for _, p := range []Patch{{Description: &after}, {Name: &renamed}} {
+			_, err := m.Update(model.Claude, current, p, func() []PluginRoot { return nil })
+			if err == nil || !strings.Contains(err.Error(), "cannot be written back") {
+				t.Errorf("%v", err)
+			}
+			if got := read(t, md); got != text {
+				t.Errorf("the file changed: %q", got)
+			}
 		}
 	})
 }

@@ -90,7 +90,11 @@ func (m Mutation) Update(agent model.AgentType, current model.Skill, patch Patch
 		return none, model.InvalidConfig("Failed to parse existing skill '" + paths.Native(path) + "': " + err.Error())
 	}
 	// Read before a rename moves the file.
-	preserved := preservedFrontmatter(path)
+	content, err := formatSkill(next, body, preservedFrontmatter(path))
+	if err != nil {
+		return none, model.InvalidConfig("the frontmatter of '" + paths.Native(path) + "' cannot be written back (" + err.Error() +
+			"), so nothing was changed. Edit the file by hand")
+	}
 	// failed undoes the lock entry's move: until SKILL.md is written the skill
 	// still has its old name, wherever the files are.
 	failed := func() {}
@@ -111,7 +115,6 @@ func (m Mutation) Update(agent model.AgentType, current model.Skill, patch Patch
 			return none, err
 		}
 	}
-	content := formatSkill(next, body, preserved)
 	if parent := paths.Parent(path); parent != "" {
 		if err := paths.MkdirAll(parent); err != nil {
 			failed()
@@ -168,8 +171,9 @@ func marshalSorted(values map[string]*serdeyaml.Node) (string, error) {
 }
 
 // formatSkill is the SKILL.md of s: its frontmatter over preserved, then its own
-// body, else the existing one, else a heading.
-func formatSkill(s model.Skill, existing *string, preserved map[string]*serdeyaml.Node) string {
+// body, else the existing one, else a heading. It fails only for a value of
+// preserved that serde_yaml reads but cannot write.
+func formatSkill(s model.Skill, existing *string, preserved map[string]*serdeyaml.Node) (string, error) {
 	values := map[string]*serdeyaml.Node{}
 	maps.Copy(values, preserved)
 	description := ""
@@ -187,14 +191,15 @@ func formatSkill(s model.Skill, existing *string, preserved map[string]*serdeyam
 	if len(s.Tools) > 0 {
 		values["allowed-tools"] = serdeyaml.String(strings.Join(s.Tools, ","))
 	}
-	// serde_yaml's unwrap_or_default: a value it reads but cannot write empties
-	// the whole frontmatter. Matched, though it loses the author's keys.
-	yaml, _ := marshalSorted(values)
+	yaml, err := marshalSorted(values)
+	if err != nil {
+		return "", err
+	}
 	body := "\n# " + s.Name + "\n\n"
 	if s.Content != nil {
 		body = *s.Content
 	} else if existing != nil {
 		body = *existing
 	}
-	return "---\n" + yaml + "---\n" + body
+	return "---\n" + yaml + "---\n" + body, nil
 }
