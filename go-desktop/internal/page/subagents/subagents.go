@@ -403,6 +403,31 @@ func each[T, R any](items []T, do func(T) (R, error)) ([]R, []error) {
 	return results, errs
 }
 
+// twins says which files a write to one of items could mean, "" when each is
+// alone in its name: the server goes by the name.
+func (v *view) twins(items []api.SubAgentResponse) string {
+	value := func(p *string) string {
+		if p == nil {
+			return ""
+		}
+		return *p
+	}
+	for _, item := range items {
+		var files []string
+		for _, g := range v.data.Peek().groups {
+			for _, other := range g.items {
+				if other.Name == item.Name && value(other.Agent) == value(item.Agent) && scopeOf(other) == scopeOf(item) {
+					files = append(files, value(other.SourcePath))
+				}
+			}
+		}
+		if len(files) > 1 {
+			return v.e.T.T("subAgentTwins", "name", item.Name, "files", strings.Join(files, ", "))
+		}
+	}
+	return ""
+}
+
 // reread marks every sub-agent list stale after a write and waits for this
 // page's, so that what follows finds what was written. It is called off the UI
 // thread.

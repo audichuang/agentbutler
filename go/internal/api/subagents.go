@@ -5,10 +5,12 @@ import (
 
 	"github.com/audichuang/agentbutler/go/internal/manage"
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/subagent"
 )
 
 func init() {
 	handle("GET /agents/all/sub-agents", allSubAgents)
+	handle("GET /sub-agents/native", nativeSubAgents)
 	handle("GET /agents/{agent}/sub-agents", listSubAgents)
 	handle("POST /agents/{agent}/sub-agents", createSubAgent)
 	handle("GET /agents/{agent}/sub-agents/{name}", getSubAgent)
@@ -75,6 +77,31 @@ func allSubAgents(r *request) (any, error) {
 			v := viewSubAgent(sub)
 			v.Agent = a.Agent
 			out = append(out, v)
+		}
+	}
+	return out, nil
+}
+
+// nativeSubAgents are those whose file has settings no list shows, as Claude's
+// tools and model: taking one from its agent loses them (Go only).
+func nativeSubAgents(r *request) (any, error) {
+	s, err := r.scope()
+	if err != nil {
+		return nil, err
+	}
+	out := []nativeServer{}
+	for _, a := range r.everyAgent(s) {
+		for _, sub := range a.SubAgents {
+			extra := sub.ExtraFrontmatter != nil && len(sub.ExtraFrontmatter.Content) > 0
+			if a.Agent == model.Codex && sub.SourcePath != nil {
+				// One that cannot be compared counts as having some.
+				if extra, err = subagent.HasUnmanagedFields(*sub.SourcePath); err != nil {
+					extra = true
+				}
+			}
+			if extra {
+				out = append(out, nativeServer{a.Agent, sub.Name})
+			}
 		}
 	}
 	return out, nil

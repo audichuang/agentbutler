@@ -30,7 +30,7 @@ func keepRest(d *agents.Dialect, servers []model.McpServer, original, rewritten 
 	if !json && Settled(d, original) {
 		return rewritten
 	}
-	if text := renameFirst(d, old, servers, original); text != original {
+	if text := renameFirst(d, old, servers, original, false); text != original {
 		if Same(d, text, rewritten) {
 			return text // only the name changed
 		}
@@ -107,7 +107,8 @@ func touched(old []model.McpServer, s model.McpServer) bool {
 // renameFirst is original with the new name already in place if servers renames
 // one, so that the rest is a change like any other. It is original as it was
 // where the name cannot be changed alone: then the server is removed and added.
-func renameFirst(d *agents.Dialect, old, servers []model.McpServer, original string) string {
+// So it is, without always, in JSON that has no comment to lose.
+func renameFirst(d *agents.Dialect, old, servers []model.McpServer, original string, always bool) string {
 	missing := func(in, from []model.McpServer) int {
 		return slices.IndexFunc(from, func(s model.McpServer) bool {
 			return !slices.ContainsFunc(in, func(o model.McpServer) bool { return o.Name == s.Name })
@@ -122,7 +123,7 @@ func renameFirst(d *agents.Dialect, old, servers []model.McpServer, original str
 	var ok bool
 	switch d.Format {
 	case agents.JSONMap, agents.OpenCodeJSON, agents.OpenClawJSON:
-		text, ok = jsonc.RenameCommented(original, jsonPath(d), from, to)
+		text, ok = jsonc.Rename(original, jsonPath(d), from, to, always)
 	case agents.HermesYAML:
 		text, ok = renameYAML(original, from, to)
 	default:

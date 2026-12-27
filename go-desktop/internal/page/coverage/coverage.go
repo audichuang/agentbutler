@@ -111,6 +111,10 @@ func (v *view) own(r row, agent string, sc scope) (bool, error) {
 			return x.Name == r.Name && deref(x.Agent) == agent && deref(x.CanonicalPath) == ""
 		}), err
 	}
+	native, err := v.e.API.NativeMcps(context.Background(), "global", "")
+	if err != nil || slices.Contains(native, api.Native{Agent: agent, Name: r.Name}) {
+		return true, err
+	}
 	list, err := v.e.API.ListMcps(context.Background(), "global", "")
 	i := slices.IndexFunc(list, func(x api.McpResponse) bool { return x.Name == r.Name && deref(x.Agent) == agent })
 	return i >= 0 && !slices.ContainsFunc(list, func(x api.McpResponse) bool {

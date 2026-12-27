@@ -55,13 +55,33 @@ func ParseArgs(input string) []string {
 
 // SplitCommand moves what follows the program in command to the front of args: a
 // README gives the whole line, "npx -y pkg", and no program has that name. A path
-// may hold spaces and stays whole.
-func SplitCommand(command, args string) (string, string) {
+// may hold spaces: it ends where isFile finds one, else before the first option.
+func SplitCommand(command, args string, isFile func(string) bool) (string, string) {
+	command = strings.TrimSpace(command)
 	words := ParseArgs(command)
-	if len(words) < 2 || strings.ContainsAny(words[0], `/\`) {
+	if len(words) == 0 {
 		return command, args
 	}
-	return words[0], strings.TrimSpace(FormatArgs(words[1:]) + " " + args)
+	join := func(rest string) string { return strings.TrimSpace(strings.TrimSpace(rest) + " " + args) }
+	quoted := strings.HasPrefix(command, `"`) || strings.HasPrefix(command, "'")
+	if quoted || !strings.ContainsAny(words[0], `/\`) {
+		if len(words) == 1 {
+			return words[0], args
+		}
+		return words[0], join(FormatArgs(words[1:]))
+	}
+	if isFile(command) {
+		return command, args
+	}
+	for i, c := range command {
+		if isSpace(c) && isFile(command[:i]) {
+			return command[:i], join(command[i:])
+		}
+	}
+	if i := strings.Index(command, " -"); i > 0 {
+		return strings.TrimSpace(command[:i]), join(command[i:])
+	}
+	return command, args
 }
 
 // FormatArgs is the inverse of ParseArgs.

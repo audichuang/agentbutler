@@ -244,7 +244,7 @@ func wantSent(t *testing.T, got []string, want ...string) {
 func TestListSearchAndDetail(t *testing.T) {
 	h := open(t, "/mcp", &backend{}, stub.Options{}, nil)
 	h.has("github", "filesystem", "context7", "公司內部知識庫", "a-very-long-server-name",
-		"npx -y @modelcontextprotocol/server-github", "GITHUB_HOST", h.tr("mcpAliasSummary", "nameCount", 2, "agentCount", 2))
+		"npx -y @modelcontextprotocol/server-github", "GITHUB_HOST")
 	// cursor is not available, and two env variables show before the rest.
 	h.lacks("cursor-only", "LOG_LEVEL")
 	h.click(h.tr("showMore", "count", 1))
@@ -513,14 +513,14 @@ func TestEdit(t *testing.T) {
 	body := `{"name":"gh","transport":{"type":"stdio","command":"npx","args":` + gitArgs + `,"env":` + gitEnv + `,"timeout":null},"enabled":null,"timeout":null}`
 	wantSent(t, b.sent(),
 		"PUT agents/claude/mcps/github?scope=global "+body,
-		"PUT agents/codex/mcps/github-mcp?scope=global "+body)
+		"PUT agents/codex/mcps/github?scope=global "+body)
 
 	// The saved one is not renamed again.
 	b.script(nil)
 	h.down()
 	h.click(h.tr("save"))
 	h.until("the panel to close", func() bool { return !h.HasText(h.tr("editMcpServer")) })
-	wantSent(t, b.sent(), "PUT agents/codex/mcps/github-mcp?scope=global "+body)
+	wantSent(t, b.sent(), "PUT agents/codex/mcps/github?scope=global "+body)
 }
 
 // A README gives the whole line, and it was saved as the name of a program.
@@ -538,9 +538,19 @@ func TestAWholeLineAsTheCommand(t *testing.T) {
 			t.Error(call)
 		}
 	}
-	for _, path := range []string{"/Applications/My App/bin/srv", `C:\Program Files\x.exe`} {
-		if command, args := logic.SplitCommand(path, "a"); command != path || args != "a" {
-			t.Errorf("%q became %q %q", path, command, args)
+	isFile := func(path string) bool { return path == "/usr/bin/node" || path == "/My App/run" }
+	for in, want := range map[string][2]string{
+		"/Applications/My App/bin/srv":   {"/Applications/My App/bin/srv", "a"},
+		`C:\Program Files\x.exe`:         {`C:\Program Files\x.exe`, "a"},
+		"/opt/homebrew/bin/npx -y pkg":   {"/opt/homebrew/bin/npx", "-y pkg a"},
+		"/Applications/My App/x --foo b": {"/Applications/My App/x", "--foo b a"},
+		"/usr/bin/node server.js":        {"/usr/bin/node", "server.js a"},
+		"/My App/run it":                 {"/My App/run", "it a"},
+		`"/Applications/My App/x" --b c`: {"/Applications/My App/x", "--b c a"},
+		`"/Applications/My App/x"`:       {"/Applications/My App/x", "a"},
+	} {
+		if command, args := logic.SplitCommand(in, "a", isFile); command != want[0] || args != want[1] {
+			t.Errorf("%q became %q %q", in, command, args)
 		}
 	}
 }
@@ -589,8 +599,8 @@ func TestEditChangedElsewhere(t *testing.T) {
 	h.click(h.tr("editTooltip"))
 	b.mu.Lock()
 	b.read = func(r *http.Request) (int, string, bool) {
-		return 200, `{"name":"github-mcp","enabled":true,"transport":{"type":"stdio","command":"uvx","args":[]},"agent":"codex"}`,
-			strings.HasSuffix(r.URL.Path, "/agents/codex/mcps/github-mcp")
+		return 200, `{"name":"github","enabled":true,"transport":{"type":"stdio","command":"uvx","args":[]},"agent":"codex"}`,
+			strings.HasSuffix(r.URL.Path, "/agents/codex/mcps/github")
 	}
 	b.mu.Unlock()
 	h.down()
@@ -703,7 +713,7 @@ func TestDelete(t *testing.T) {
 	h.has(h.tr("deleteMcpError"), h.tr("cancel"))
 	wantSent(t, b.sent(),
 		"DELETE agents/claude/mcps/github?agents=claude%2Ccodex&confirm=true&scope=global",
-		"DELETE agents/codex/mcps/github-mcp?agents=codex%2Cclaude&confirm=true&scope=global")
+		"DELETE agents/codex/mcps/github?agents=codex%2Cclaude&confirm=true&scope=global")
 	b.script(nil)
 	h.button(h.tr("deleteMcpServer"))
 	h.shows(h.tr("deleteMcpSuccess"))
@@ -779,6 +789,48 @@ func TestManageAgents(t *testing.T) {
 	h.shows(h.tr("agentChangesApplied", "count", 1))
 	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("manageAgents")) })
 	wantSent(t, b.sent(), request)
+}
+
+// Taking a server from an agent loses what only that agent's entry has.
+func TestManageAgentsAsksBeforeLosingFields(t *testing.T) {
+	b := &backend{}
+	b.read = func(r *http.Request) (int, string, bool) {
+		return 200, `[{"agent":"codex","name":"github"}]`, strings.HasSuffix(r.URL.Path, "/mcps/native")
+	}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click("github")
+	h.click(h.tr("addToAgent"))
+	h.tag("Codex")
+	h.click(h.tr("applyChanges"))
+	title := h.tr("coverageRemoveOwnTitle", "resource", "github", "agent", "Codex")
+	h.shows(title)
+	wantSent(t, b.sent())
+	h.button(h.tr("remove"))
+	h.until("the write", func() bool { return len(b.sent()) == 1 })
+}
+
+// One row for two names hid what a removal or a rename would also touch.
+func TestOneRowPerName(t *testing.T) {
+	list := `[` + strings.Join([]string{
+		`{"name":"work","enabled":true,"transport":{"type":"stdio","command":"node","args":["a","b"]},"source":"global","agent":"claude"}`,
+		`{"name":"home","enabled":true,"transport":{"type":"stdio","command":"node","args":["a","b"]},"source":"global","agent":"claude"}`,
+		`{"name":"home","enabled":true,"transport":{"type":"stdio","command":"node","args":["a","b"]},"source":"global","agent":"codex"}`,
+		`{"name":"work","enabled":true,"transport":{"type":"stdio","command":"node","args":["b","a"]},"source":"global","agent":"codex"}`,
+	}, ",") + `]`
+	b := &backend{read: func(r *http.Request) (int, string, bool) {
+		return 200, list, strings.HasSuffix(r.URL.Path, "/agents/all/mcps")
+	}}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click("home")
+	h.click(h.tr("deleteMcpServer"))
+	h.has(h.tr("deleteMcpMultipleConfirm", "name", "home", "count", 2, "agents", "Claude, Codex"))
+	h.button(h.tr("deleteMcpServer"))
+	h.until("the removals", func() bool { return len(b.sent()) == 2 })
+	for _, call := range b.sent() {
+		if !strings.Contains(call, "/mcps/home?") {
+			t.Error(call)
+		}
+	}
 }
 
 func TestTransfer(t *testing.T) {
@@ -886,7 +938,7 @@ func TestBulk(t *testing.T) {
 	wantSent(t, b.sent(),
 		"DELETE agents/claude/mcps/filesystem?confirm=true&scope=global",
 		"DELETE agents/claude/mcps/github?agents=claude%2Ccodex&confirm=true&scope=global",
-		"DELETE agents/codex/mcps/github-mcp?agents=codex%2Cclaude&confirm=true&scope=global")
+		"DELETE agents/codex/mcps/github?agents=codex%2Cclaude&confirm=true&scope=global")
 	b.script(nil)
 	h.button(h.tr("deleteSelected"))
 	h.until("the bar to close", func() bool { return !h.HasText("2/8") })

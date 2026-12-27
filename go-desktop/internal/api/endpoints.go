@@ -414,6 +414,31 @@ func (c *Client) UnreadMcps(ctx context.Context, scope, root string) ([]UnreadCo
 	return out, err
 }
 
+// Native is a server or a sub-agent that has more than its list shows.
+type Native struct {
+	Agent string `json:"agent"`
+	Name  string `json:"name"`
+}
+
+// NativeMcps are the servers that lose something when taken from their agent. It
+// is empty from a server that does not know the question.
+func (c *Client) NativeMcps(ctx context.Context, scope, root string) ([]Native, error) {
+	return c.native(ctx, "mcps", scope, root)
+}
+
+// NativeSubAgents is NativeMcps for sub-agents.
+func (c *Client) NativeSubAgents(ctx context.Context, scope, root string) ([]Native, error) {
+	return c.native(ctx, "sub-agents", scope, root)
+}
+
+func (c *Client) native(ctx context.Context, kind, scope, root string) ([]Native, error) {
+	out, err := get[[]Native](ctx, c, kind+"/native", scoped(scope, root))
+	if IsStatus(err, 404) {
+		return nil, nil
+	}
+	return out, err
+}
+
 func (c *Client) UpdateMcp(ctx context.Context, name, agent, scope string, body UpdateMcpRequest, root string) (McpResponse, error) {
 	return fetch[McpResponse](ctx, c, request{method: "PUT", path: mcpPath(agent, name), query: scoped(scope, root), body: body})
 }

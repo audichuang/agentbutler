@@ -110,7 +110,7 @@ func (v *view) groups() []page.McpGroup {
 
 func (v *view) group(key string) (page.McpGroup, bool) {
 	groups := v.groups()
-	if i := slices.IndexFunc(groups, func(g page.McpGroup) bool { return g.Key == key }); i >= 0 {
+	if i := slices.IndexFunc(groups, func(g page.McpGroup) bool { return g.Is(key) }); i >= 0 {
 		return groups[i], true
 	}
 	return page.McpGroup{}, false
@@ -127,10 +127,8 @@ func (v *view) active() string {
 		}
 		return groups[0].Key
 	}
-	if slices.ContainsFunc(groups, func(g page.McpGroup) bool { return g.Key == key }) {
-		return key
-	}
-	return ""
+	g, _ := v.group(key)
+	return g.Key
 }
 
 // capable lists the usable agents that take MCP servers.
@@ -168,6 +166,17 @@ func (v *view) open(kind string) {
 }
 
 // done leaves a create or import panel, for the server it made if any.
+// keyOf is where the server just written, was before, will be listed.
+func (v *view) keyOf(was, name string, t api.TransportDto) string {
+	key := logic.McpMergeKey(t)
+	for _, g := range v.groups() {
+		if first := g.Items[0]; first.Name != name && !g.Is(was) && logic.McpMergeKey(first.Transport) == key {
+			return page.McpKey(name, t)
+		}
+	}
+	return key
+}
+
 func (v *view) done(key string) {
 	if key != "" {
 		v.sel.Set()

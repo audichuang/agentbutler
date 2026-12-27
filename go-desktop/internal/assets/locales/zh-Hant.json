@@ -1247,6 +1247,7 @@
 	"skillRepairOutcome_done_reconciled": "已協調",
 	"skillRepairOutcome_done_refused": "需要你處理",
 	"skillRepairOutcome_done_tidied": "已移除失效連結",
+	"subAgentTwins": "有兩個檔案的名稱都是「{{name}}」：{{files}}。請先改掉其中一個檔案開頭的 name，或刪掉不需要的檔案。",
 	"brokenSkillsTitle": "有 {{count}} 個技能讀不出來",
 	"brokenSkillsBody": "這些技能的 SKILL.md 格式有問題，所以沒有列在下面。修好檔案後，按重新整理。",
 	"coverageRemoveOwnTitle": "從 {{agent}} 移除「{{resource}}」？",

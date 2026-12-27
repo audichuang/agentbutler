@@ -6,6 +6,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -82,6 +83,7 @@ type dialog struct {
 func (v *view) newManage(group func() page.McpGroup) dialog {
 	t := v.e.T
 	open, applying := ui.NewSignal(false), ui.NewSignal(false)
+	asking, losing := ui.NewSignal(false), "" // the agents whose copy has more than the app shows
 	results := newResults()
 	var target page.McpGroup
 	var checks map[string]*ui.Signal[bool]
@@ -142,6 +144,36 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 			}
 		})
 	}
+	press := func() {
+		_, removed := changes()
+		if applying.Peek() || len(removed) == 0 {
+			apply()
+			return
+		}
+		source := target.Items[0]
+		applying.Set(true)
+		go func() {
+			native, err := v.e.API.NativeMcps(context.Background(), sourceScope(source.Source), v.projectRoot())
+			v.e.Post(func() {
+				applying.Set(false)
+				if err != nil {
+					v.toast(kit.StatusDanger, v.why(err), "")
+					return
+				}
+				var names []string
+				for _, id := range removed {
+					if slices.Contains(native, api.Native{Agent: id, Name: source.Name}) {
+						names = append(names, v.agentName(&id))
+					}
+				}
+				if losing = strings.Join(names, ", "); losing != "" {
+					asking.Set(true)
+					return
+				}
+				apply()
+			})
+		}()
+	}
 	return dialog{
 		show: func() {
 			target = group()
@@ -193,11 +225,22 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 					if on {
 						label = t.T("applying")
 					}
-					kit.Button(kit.Primary, kit.ButtonMd, "", label, apply).Disabled(func() bool {
+					kit.Button(kit.Primary, kit.ButtonMd, "", label, press).Disabled(func() bool {
 						v.e.Version()
 						added, removed := changes()
 						return applying.Get() || len(added)+len(removed) == 0
 					})
+				})
+			})
+			kit.DynamicOn(asking.Get, func(on bool) {
+				if !on {
+					return
+				}
+				kit.AlertDialog(asking, kit.AlertOptions{
+					Title: t.T("coverageRemoveOwnTitle", "resource", target.Items[0].Name, "agent", losing),
+					Body:  t.T("coverageRemoveOwnBody", "agent", losing), Danger: true,
+					Cancel: t.T("cancel"), Confirm: t.T("remove"), Close: t.T("menu.close"),
+					OnConfirm: func() { asking.Set(false); apply() },
 				})
 			})
 		},

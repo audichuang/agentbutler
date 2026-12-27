@@ -121,7 +121,6 @@ func apiCases() []apiCase {
 			send("PUT /agents/claude/mcps/renamed", `{"name":"web"}`),
 			send("PUT /agents/claude/mcps/renamed", `{"transport":{"type":"streamable_http","url":"https://y"},"enabled":true}`),
 			send("PUT /agents/claude/mcps/renamed", `{"enabled":false}`),
-			send("PUT /agents/codex/mcps/build", `{"name":"built"}`),
 			send("PUT /agents/codex/mcps/build", `{"timeout":3}`),
 			send("POST /agents/codex/mcps/build/disable", ""),
 			get("/agents/codex/mcps/build"),
@@ -136,11 +135,11 @@ func apiCases() []apiCase {
 			send("DELETE /agents/claude/mcps/web?confirm", ""),
 			send("DELETE /agents/claude/mcps/files?scope=all", ""),
 		}},
+		// A rename keeps them here: api.TestRenameKeepsNativeFields.
 		{name: "mcp fields a change would lose", seed: seededFiles(map[string]string{
 			".claude.json":     `{"mcpServers":{"n":{"command":"c","x-own":1},"h":{"type":"sse","url":"http://x","headers":{"a":"1"}}}}`,
 			".cursor/mcp.json": `{"mcpServers":{"n":{"command":"c"}}}`,
 		}), calls: []apiCall{
-			send("PUT /agents/claude/mcps/n", `{"name":"m"}`),
 			send("PUT /agents/claude/mcps/h", `{"transport":{"type":"sse","url":"http://y"}}`),
 			send("PUT /agents/cursor/mcps/n", `{"timeout":5}`),
 			send("POST /mcps/batch", `{"agents":["claude","cursor"],"mcp":{"name":"t","timeout":5,"transport":{"type":"stdio","command":"x"}}}`),

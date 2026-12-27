@@ -59,6 +59,32 @@ func Serialize(d *agents.Dialect, servers []model.McpServer, original string) (s
 	return mark + keepRest(d, servers, original, rewritten), nil
 }
 
+// renameNative is original with the new name in place if servers renames one that
+// has native fields: the writers merge those by name and would drop them.
+func renameNative(d *agents.Dialect, servers []model.McpServer, original string) string {
+	mark, text := cutMark(d, original)
+	old, err := Parse(d, text)
+	if err != nil {
+		return original
+	}
+	gone := slices.IndexFunc(old, func(o model.McpServer) bool {
+		return !slices.ContainsFunc(servers, func(s model.McpServer) bool { return s.Name == o.Name })
+	})
+	if gone < 0 {
+		return original
+	}
+	if extra, err := UnmanagedSourceFields(d, old[gone], text); err != nil || !extra {
+		return original
+	}
+	return mark + renameFirst(d, old, servers, text, true)
+}
+
+// KeepsNative reports whether Save(servers), which renames one with native
+// fields, can keep them.
+func KeepsNative(d *agents.Dialect, servers []model.McpServer, original string) bool {
+	return renameNative(d, servers, original) != original
+}
+
 // rewrite is the Rust writer of the dialect.
 func rewrite(d *agents.Dialect, servers []model.McpServer, original string) (string, error) {
 	switch d.Format {

@@ -270,6 +270,10 @@ func (v *view) editForm(key string) {
 			Instruction: strings.TrimSpace(f.instruction.Peek()),
 		}
 		info := v.data.Peek().agents.Info
+		if why := v.twins(targets); why != "" {
+			v.danger(t.T("updateSubAgentError"), why)
+			return
+		}
 		v.updating.Set(true)
 		go func() {
 			// The form holds what the list said when it opened. Saving over what

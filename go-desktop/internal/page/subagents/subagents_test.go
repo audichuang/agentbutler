@@ -467,6 +467,33 @@ func TestManageAgents(t *testing.T) {
 	s.wait("the dialog to close", func() bool { return !s.HasText(t9n.T("applyChanges")) })
 }
 
+func TestManageAsksBeforeLosingSettings(t *testing.T) {
+	s := open(t, stub.Options{}, nil, stub.SubagentsRule{Method: "GET", Path: "sub-agents/native", Status: 200, Body: `[{"agent":"claude","name":"test-writer"}]`})
+	s.click("test-writer")
+	s.press(t9n.T("addToAgent"))
+	s.pick("Codex")
+	s.pick("Claude Code")
+	s.press(t9n.T("applyChanges"))
+	s.shows(t9n.T("coverageRemoveOwnTitle", "resource", "test-writer", "agent", "Claude Code"))
+	s.press(t9n.T("remove"))
+	s.wrote(1)
+}
+
+// The server goes by the name, and would delete the other file.
+func TestDeleteOneOfTwoFiles(t *testing.T) {
+	item := func(file, text string) string {
+		return `{"name":"twin","description":"d","instruction":"` + text + `","source_path":"/a/` + file + `","source":"global","agent":"claude"}`
+	}
+	s := open(t, stub.Options{}, nil, stub.SubagentsRule{Method: "GET", Path: "agents/all/sub-agents", Status: 200, Body: "[" + item("one.md", "ONE") + "," + item("two.md", "TWO") + "]"})
+	s.Env.Queries.SubAgentsWritten()
+	s.shows("twin")
+	s.click("twin")
+	s.click(t9n.T("deleteSubAgent"))
+	s.press(t9n.T("deleteSubAgent"))
+	s.shows(t9n.T("subAgentTwins", "name", "twin", "files", "/a/one.md, /a/two.md"))
+	s.wrote(0)
+}
+
 func TestManagePartlyAndRefused(t *testing.T) {
 	s := open(t, stub.Options{}, nil, answer("POST", "reconcile", "reconcile.partial"))
 	s.click("code-reviewer")

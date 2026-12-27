@@ -80,7 +80,8 @@ func TestJSONConfigByteOrderMark(t *testing.T) {
 
 // "enabled = true" is what an enabled Codex server means without it, so it does
 // not stand in the way of a new name or of moving the server; Rust takes it for
-// a field it would lose. A field nobody knows is still refused.
+// a field it would lose. One nobody knows stays through a rename, which Rust
+// refuses, and still stops a move.
 func TestAPICodexEnabledTrue(t *testing.T) {
 	const plain = "[mcp_servers.old]\ncommand = \"npx\"\n"
 	const spelled = plain + "enabled = true\n"
@@ -96,7 +97,7 @@ func TestAPICodexEnabledTrue(t *testing.T) {
 	}{
 		"rename":               {rename, plain, spelled, strings.Replace(spelled, "old", "fresh", 1), 200},
 		"move":                 {move, plain, spelled, "", 200},
-		"rename unknown field": {rename, extra, extra, extra, 400},
+		"rename unknown field": {rename, plain, extra, strings.Replace(extra, "old", "fresh", 1), 200},
 		"move unknown field":   {move, extra, extra, extra, 400},
 	} {
 		t.Run(name, func(t *testing.T) {

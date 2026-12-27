@@ -61,7 +61,7 @@ func Save(d *agents.Dialect, path string, servers []model.McpServer) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	content, err := Serialize(d, servers, original)
+	content, err := Serialize(d, servers, renameNative(d, servers, original))
 	if err != nil {
 		return err
 	}

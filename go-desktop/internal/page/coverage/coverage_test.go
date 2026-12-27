@@ -229,6 +229,15 @@ func TestRemovingReadsTheFilesAgain(t *testing.T) {
 	lists("mine")
 	click(t, p, cell("db", "Claude Code", true))
 	until(t, p, func() bool { return p.HasText("移除「db」") })
+	click(t, p, "取消")
+	p.Advance(time.Second)
+	// The same command, with fields no list shows.
+	lists("same")
+	s.mu.Lock()
+	s.lists["mcps/native"] = `[{"agent":"claude","name":"db"}]`
+	s.mu.Unlock()
+	click(t, p, cell("db", "Claude Code", true))
+	until(t, p, func() bool { return p.HasText("移除「db」") })
 	if got := s.lines("POST"); len(got) != 0 {
 		t.Errorf("sent %q", got)
 	}
@@ -316,7 +325,7 @@ func TestPartialFailureAndError(t *testing.T) {
 	s.mu.Lock()
 	s.status, s.answer = 500, `{"error":"disk is full","code":"IO"}`
 	s.mu.Unlock()
-	click(t, p, cell("github", "Codex", false))
+	click(t, p, cell("filesystem", "Codex", false))
 	until(t, p, func() bool { return p.HasText("disk is full") })
 	// A write that failed may have written part of it.
 	until(t, p, func() bool { return len(s.lines("GET agents/all/mcps")) > reads })

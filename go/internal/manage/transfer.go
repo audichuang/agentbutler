@@ -579,7 +579,8 @@ func sourceSubAgent(source Locator, log output.Log) (model.SubAgent, error) {
 		return model.SubAgent{}, err
 	}
 	if a := m.SubAgent(source.Name); a != nil {
-		return *a, nil
+		_, err := m.theSubAgent(source.Name)
+		return *a, err
 	}
 	return model.SubAgent{}, model.ResourceNotFound("sub-agent", source.Name)
 }

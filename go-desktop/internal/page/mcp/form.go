@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"context"
 	"maps"
+	"os"
 	"reflect"
 	"regexp"
 	"slices"
@@ -127,8 +128,13 @@ func (v *view) check(f *serverForm) bool {
 		v.timeoutError(f) == "" && v.pairsError(f, pairs) == ""
 }
 
+func isFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
 func (f *serverForm) transport() api.TransportDto {
-	command, args := logic.SplitCommand(f.command.Peek(), f.args.Peek())
+	command, args := logic.SplitCommand(f.command.Peek(), f.args.Peek(), isFile)
 	return logic.TransportFromForm(f.kind.Peek(), logic.TransportForm{
 		Command: command, Args: args, Env: keyPairs(f.env),
 		URL: f.url.Peek(), Headers: keyPairs(f.headers), Timeout: f.timeout.Peek(),
@@ -350,7 +356,7 @@ func (v *view) createPanel() {
 				batch.Set(message)
 				agents.Set(rest)
 			case v.panel.Peek().kind == "create":
-				v.done(logic.McpMergeKey(body.MCP.Transport))
+				v.done(v.keyOf("", body.MCP.Name, body.MCP.Transport))
 			}
 		})
 	}
@@ -477,7 +483,7 @@ func (v *view) editPanel(key string) {
 			case len(left) > 0:
 				failed.Set(t.T("saveError", "error", strings.Join(reasons, "; ")))
 			case v.panel.Peek() == (panel{kind: "edit", key: key}):
-				v.show(logic.McpMergeKey(transport))
+				v.show(v.keyOf(key, strings.TrimSpace(f.name.Peek()), transport))
 			}
 		})
 	}
