@@ -30,6 +30,7 @@ func ownName(out string) string {
 // Advice of the oracle's that does not work when it is followed, in this build's words.
 var (
 	ownAdvice = strings.NewReplacer(
+		" (use `aghub update` to refresh content)", "",
 		"run `agentbutler prune-lock` to clear", "get a skill back with `agentbutler <-g|-p> source sync <source> --skill <name> --install-missing --yes`, "+
 			"or run `agentbutler prune-lock` to forget it; agents' links to it then stay, to be removed by hand",
 		"`agentbutler source sync <source> --skill <name> --install-missing`", "`agentbutler <-g|-p> source sync <source> --skill <name> --install-missing --yes`",
