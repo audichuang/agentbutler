@@ -185,7 +185,7 @@ func Report(scope model.WriteScope, roster []model.AgentType) ([]Row, error) {
 			return nil, nil
 		}
 	}
-	store := paths.Join(base, ".aghub")
+	store := paths.Join(base, paths.SkillStore)
 	rows := buildRows(label, store, lockFile)
 	if roster != nil {
 		kind := model.ProjectOnly

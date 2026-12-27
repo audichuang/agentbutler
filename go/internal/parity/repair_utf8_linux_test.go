@@ -20,7 +20,7 @@ func TestRepairNonUTF8Path(t *testing.T) {
 	legacy := skillIn(bad+"/.agents/skills", "demo")
 	repairCases(t, []skillWriteCase{
 		{name: "table and json", fixture: project(legacy), steps: previewAndCommit("-p")},
-		{name: "refusal", fixture: project(legacy, put(bad+"/.aghub/demo/SKILL.md", manifest("demo", "x: y"))), steps: []skillStep{
+		{name: "refusal", fixture: project(legacy, put(bad+"/.agentbutler/demo/SKILL.md", manifest("demo", "x: y"))), steps: []skillStep{
 			run("-p repair --yes"), run("-p repair --yes --json"), run("-p repair nope"), run("-p repair nope --json"),
 		}},
 		{name: "lock warning", fixture: project(put(bad+"/skills-lock.json", "{nope")), steps: []skillStep{

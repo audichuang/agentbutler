@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -92,7 +93,11 @@ func tree(s *sandbox) string {
 			return nil
 		})
 	}
-	return out.String()
+	// .agents sorts before .aghub but after .agentbutler. Compare the same
+	// records in normalized path order, including every link and mode.
+	records := strings.SplitAfter(out.String(), "\n")
+	slices.Sort(records)
+	return strings.Join(records, "")
 }
 
 func checkWrite(t *testing.T, c skillWriteCase) {
@@ -107,6 +112,7 @@ func checkWrite(t *testing.T, c skillWriteCase) {
 	}
 	one := func(name, bin string) []observed {
 		s := newSandbox(t, base, name)
+		s.oracle = bin == oracleBin
 		defer s.wipe()
 		if c.fixture != nil {
 			c.fixture(s)
@@ -123,7 +129,7 @@ func checkWrite(t *testing.T, c skillWriteCase) {
 			}
 			expanded := make([]string, len(args))
 			for i, a := range args {
-				expanded[i] = strings.NewReplacer("<ROOT>", s.Root, "<HOME>", s.Home, "<PROJ>", s.Project).Replace(a)
+				expanded[i] = s.fixturePath(strings.NewReplacer("<ROOT>", s.Root, "<HOME>", s.Home, "<PROJ>", s.Project).Replace(a))
 			}
 			var r result
 			if st.full == "" {
@@ -175,6 +181,7 @@ func checkWrite(t *testing.T, c skillWriteCase) {
 // at resolves a slash path under the sandbox. "home/" is the home, which is
 // not under the sandbox root on Windows.
 func (s *sandbox) at(rel string) string {
+	rel = s.fixturePath(rel)
 	if rest, ok := strings.CutPrefix(rel, "home/"); ok {
 		return filepath.Join(s.Home, filepath.FromSlash(rest))
 	}
@@ -293,10 +300,10 @@ func TestSkillWrites(t *testing.T) {
 			run("-p add skills --name x --json"),
 			run("-v -p add skills --name x"),
 		}},
-		{name: "manual add over an existing master", refuses: "already exists with different content", outputOnly: true, fixture: put("home/.aghub/kept/SKILL.md", manifest("kept", "author: me")), steps: []skillStep{
+		{name: "manual add over an existing master", refuses: "already exists with different content", outputOnly: true, fixture: put("home/.agentbutler/kept/SKILL.md", manifest("kept", "author: me")), steps: []skillStep{
 			run("-v add skills --name kept -d other --json"),
 		}},
-		{name: "manual add over a master that does not parse", fixture: put("home/.aghub/bad/SKILL.md", "no frontmatter"), steps: []skillStep{
+		{name: "manual add over a master that does not parse", fixture: put("home/.agentbutler/bad/SKILL.md", "no frontmatter"), steps: []skillStep{
 			run("add skills --name bad --json"),
 		}},
 		{name: "manual add with the slot taken by a folder", fixture: put("home/.claude/skills/taken/notes.txt", "mine"), steps: []skillStep{
@@ -342,8 +349,8 @@ func TestSkillWrites(t *testing.T) {
 		{name: "from a home path", fixture: put("home/mine/pk/SKILL.md", manifest("pk")), steps: []skillStep{
 			run("add skills --from ~/mine/pk --json"),
 		}},
-		{name: "from the master itself", fixture: put("home/.aghub/pk/SKILL.md", manifest("pk")), steps: []skillStep{
-			run("add skills --from <HOME>/.aghub/pk --json"),
+		{name: "from the master itself", fixture: put("home/.agentbutler/pk/SKILL.md", manifest("pk")), steps: []skillStep{
+			run("add skills --from <HOME>/.agentbutler/pk --json"),
 		}},
 		// Rust fails on every package: TestImportAPackage of internal/api.
 		{name: "from a lone file", fixture: all(source, put("src/one.md", manifest("one"))), steps: []skillStep{
@@ -359,25 +366,25 @@ func TestSkillWrites(t *testing.T) {
 			run("add skills --from <ROOT>/src/pk --name New_Name --json"),
 			run("add skills --from <ROOT>/src/pk --json"),
 		}},
-		{name: "from renamed onto a master", fixture: all(source, put("home/.aghub/taken/SKILL.md", manifest("taken"))), steps: []skillStep{
+		{name: "from renamed onto a master", fixture: all(source, put("home/.agentbutler/taken/SKILL.md", manifest("taken"))), steps: []skillStep{
 			run(from + " --name taken --json"),
 		}},
 		{name: "from renamed lowercase marker", outputOnly: true, fixture: put("src/low/skill.md", manifest("low")), steps: []skillStep{
 			run("add skills --from <ROOT>/src/low --name other --json"),
 		}},
-		{name: "from adopts an identical master", fixture: all(source, put("home/.aghub/pk/SKILL.md", manifest("pk", "license: MIT")),
-			put("home/.aghub/pk/scripts/run.sh", "echo hi\n"), put("home/.aghub/pk/.hidden", "x"),
-			put("home/.aghub/pk/references/__pycache__", "a file of that name")), steps: []skillStep{
+		{name: "from adopts an identical master", fixture: all(source, put("home/.agentbutler/pk/SKILL.md", manifest("pk", "license: MIT")),
+			put("home/.agentbutler/pk/scripts/run.sh", "echo hi\n"), put("home/.agentbutler/pk/.hidden", "x"),
+			put("home/.agentbutler/pk/references/__pycache__", "a file of that name")), steps: []skillStep{
 			run(from + " --json"),
 		}},
-		{name: "from beside a different master", fixture: all(source, put("home/.aghub/pk/SKILL.md", manifest("pk"))), steps: []skillStep{
+		{name: "from beside a different master", fixture: all(source, put("home/.agentbutler/pk/SKILL.md", manifest("pk"))), steps: []skillStep{
 			run(from + " --json"),
 		}},
-		{name: "from beside a linked master", fixture: all(source, put("other/SKILL.md", manifest("pk")), link("other", "home/.aghub/pk")), steps: []skillStep{
+		{name: "from beside a linked master", fixture: all(source, put("other/SKILL.md", manifest("pk")), link("other", "home/.agentbutler/pk")), steps: []skillStep{
 			run(from + " --json"),
 		}},
-		{name: "from beside a master holding a link", fixture: all(source, put("home/.aghub/pk/SKILL.md", manifest("pk")),
-			put("other/notes", "x"), link("other", "home/.aghub/pk/ref")), steps: []skillStep{
+		{name: "from beside a master holding a link", fixture: all(source, put("home/.agentbutler/pk/SKILL.md", manifest("pk")),
+			put("other/notes", "x"), link("other", "home/.agentbutler/pk/ref")), steps: []skillStep{
 			run(from + " --json"),
 		}},
 		{name: "from owned by another source", fixture: all(source, lockFor("pk", "o/r", "github", "https://token@github.com/o/r.git")), steps: []skillStep{
@@ -408,7 +415,7 @@ func TestSkillWrites(t *testing.T) {
 			run(from + " --json"),
 		}},
 		{name: "from keeps a found master when the slot is taken", fixture: all(source, put("home/.claude/skills/pk/notes", "mine"),
-			put("home/.aghub/pk/SKILL.md", manifest("pk", "license: MIT"))), steps: []skillStep{
+			put("home/.agentbutler/pk/SKILL.md", manifest("pk", "license: MIT"))), steps: []skillStep{
 			run(from + " --json"),
 		}},
 		{name: "from a source with an unreadable file", fixture: all(source, skillReadOnly("src/pk/scripts/run.sh", 0o000)), steps: []skillStep{
@@ -419,8 +426,8 @@ func TestSkillWrites(t *testing.T) {
 			run(from + " --json"),
 			run("add skills --name manual --json"),
 		}},
-		{name: "unwritable store", fixture: all(source, func(s *sandbox) { s.mkdir(filepath.Join(s.Home, ".aghub")) },
-			skillReadOnly("home/.aghub", 0o555)), steps: []skillStep{
+		{name: "unwritable store", fixture: all(source, func(s *sandbox) { s.mkdir(filepath.Join(s.Home, s.store())) },
+			skillReadOnly("home/.agentbutler", 0o555)), steps: []skillStep{
 			run(from + " --json"),
 			run("add skills --name manual --json"),
 		}},
@@ -440,7 +447,7 @@ func TestSkillWrites(t *testing.T) {
 			run("-p update skills pk --tools Read --json"),
 		}},
 		{name: "project with a linked store", fixture: all(source, inProjectDir, func(s *sandbox) { s.mkdir(filepath.Join(s.Root, "elsewhere")) },
-			link("elsewhere", "proj/.aghub")), steps: []skillStep{
+			link("elsewhere", "proj/.agentbutler")), steps: []skillStep{
 			run("-p add skills --name manual --json"),
 			run("-p " + from + " --json"),
 		}},
@@ -448,7 +455,7 @@ func TestSkillWrites(t *testing.T) {
 			run("-p add skills --name manual --json"),
 		}},
 		{name: "global store behind a link", fixture: all(source, func(s *sandbox) { s.mkdir(filepath.Join(s.Root, "elsewhere")) },
-			link("elsewhere", "home/.aghub")), steps: []skillStep{
+			link("elsewhere", "home/.agentbutler")), steps: []skillStep{
 			run(from + " --json"),
 			run("-a cursor add skills --name manual --json"),
 		}},
@@ -470,9 +477,9 @@ func TestSkillWrites(t *testing.T) {
 }
 
 func TestSkillUpdates(t *testing.T) {
-	master := "home/.aghub/a/SKILL.md"
+	master := "home/.agentbutler/a/SKILL.md"
 	installed := func(content string) func(*sandbox) {
-		return all(put(master, content), link("home/.aghub/a", "home/.claude/skills/a"))
+		return all(put(master, content), link("home/.agentbutler/a", "home/.claude/skills/a"))
 	}
 	fm := func(front, body string) string { return "---\n" + front + "---\n" + body }
 	cases := []skillWriteCase{
@@ -522,13 +529,13 @@ func TestSkillUpdates(t *testing.T) {
 		{name: "read-only manifest is left whole", fixture: all(installed(manifest("a")), skillReadOnly(master, 0o444)), steps: []skillStep{
 			run("update skills a -d x --json"),
 		}},
-		{name: "read-only folder, writable manifest", fixture: all(installed(manifest("a")), skillReadOnly("home/.aghub/a", 0o555)), steps: []skillStep{
+		{name: "read-only folder, writable manifest", fixture: all(installed(manifest("a")), skillReadOnly("home/.agentbutler/a", 0o555)), steps: []skillStep{
 			run("update skills a -d x --json"),
 		}},
 		{name: "mode is kept", unixOnly: true, fixture: all(installed(manifest("a")), skillReadOnly(master, 0o600)), steps: []skillStep{
 			run("update skills a -d x --json"),
 		}},
-		{name: "project store linked away", fixture: all(inProjectDir, put("elsewhere/a/SKILL.md", manifest("a")), link("elsewhere", "proj/.aghub"),
+		{name: "project store linked away", fixture: all(inProjectDir, put("elsewhere/a/SKILL.md", manifest("a")), link("elsewhere", "proj/.agentbutler"),
 			link("elsewhere/a", "proj/.claude/skills/a")), steps: []skillStep{
 			run("-p update skills a -d x --json"),
 		}},
@@ -567,8 +574,8 @@ func TestSkillWritesFileMetadata(t *testing.T) {
 func TestSkillWritesFileInTheWay(t *testing.T) {
 	const from = "add skills --from <ROOT>/src/pk"
 	// "…/.aghub-mutation.lock/x" puts a directory where the lock file goes.
-	for _, path := range []string{"home/.aghub", "home/.aghub/a", "home/.claude", "home/.claude/skills", "home/.agents", "home/.codex", "state", "state/skills",
-		"app", "proj/.aghub", "proj/.claude/skills", "proj/.agents",
+	for _, path := range []string{"home/.agentbutler", "home/.agentbutler/a", "home/.claude", "home/.claude/skills", "home/.agents", "home/.codex", "state", "state/skills",
+		"app", "proj/.agentbutler", "proj/.claude/skills", "proj/.agents",
 		"state/skills/.aghub-mutation.lock/x", "proj/.agents/.aghub-mutation.lock/x"} {
 		steps := []skillStep{run("add skills -n a"), run("add skills -n a --json"), run("-v add skills -n a"), run("-a codex add skills -n a"),
 			run(from + " --json"), run("agents disable zed"), run("agents enable zed --json")}
@@ -584,11 +591,11 @@ func TestSkillWritesFileInTheWay(t *testing.T) {
 // Rust writes the manifest in place, so its other names follow the change.
 func TestUpdateHardLinkedManifest(t *testing.T) {
 	hardLink := func(s *sandbox) {
-		if err := os.Link(s.at("home/.aghub/a/SKILL.md"), s.at("home/.aghub/a/COPY.md")); err != nil {
+		if err := os.Link(s.at("home/.agentbutler/a/SKILL.md"), s.at("home/.agentbutler/a/COPY.md")); err != nil {
 			s.t.Skip("no hard links here: ", err)
 		}
 	}
-	checkWrite(t, skillWriteCase{fixture: all(put("home/.aghub/a/SKILL.md", manifest("a")), link("home/.aghub/a", "home/.claude/skills/a"), hardLink),
+	checkWrite(t, skillWriteCase{fixture: all(put("home/.agentbutler/a/SKILL.md", manifest("a")), link("home/.agentbutler/a", "home/.claude/skills/a"), hardLink),
 		steps: []skillStep{run("update skills a -d y --json"), run("update skills a -d z")}})
 }
 
@@ -637,7 +644,7 @@ func TestAddOnAFullDisk(t *testing.T) {
 	if r.code != 1 {
 		t.Errorf("%+v", r)
 	}
-	if left, err := os.ReadDir(filepath.Join(s.Home, ".aghub")); err != nil || len(left) != 0 {
+	if left, err := os.ReadDir(filepath.Join(s.Home, s.store())); err != nil || len(left) != 0 {
 		t.Errorf("left behind: %v %v", left, err)
 	}
 	if r := s.exec(goBin, line("add skills --name manual")...); r.code != 0 {

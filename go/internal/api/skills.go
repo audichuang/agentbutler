@@ -289,8 +289,8 @@ func unreadSkills(r *request) (any, error) {
 	out := []string{}
 	for _, path := range skills.Unparsed(dirs) {
 		real := paths.ResolveExisting(path)
-		if paths.Within(real, paths.ResolveExisting(paths.Join(paths.Home(), ".aghub"))) ||
-			s.root != "" && paths.Within(real, paths.ResolveExisting(paths.Join(s.root, ".aghub"))) {
+		if paths.Within(real, paths.ResolveExisting(paths.Join(paths.Home(), paths.SkillStore))) ||
+			s.root != "" && paths.Within(real, paths.ResolveExisting(paths.Join(s.root, paths.SkillStore))) {
 			continue
 		}
 		if name := paths.Native(real); !slices.Contains(out, name) {

@@ -13,7 +13,7 @@ import (
 func TestCreateSkillNeverDropsTheNewText(t *testing.T) {
 	s, _ := testServer(t, nil)
 	home := os.Getenv("HOME")
-	master := filepath.Join(home, ".aghub", "made", "SKILL.md")
+	master := filepath.Join(home, ".agentbutler", "made", "SKILL.md")
 	const first = `{"name":"made","content":"first\n"}`
 
 	if code, body := call(s, "POST", "/agents/claude/skills", first); code != 201 {

@@ -28,7 +28,7 @@ Where to read next:
 
 ## The storage model
 
-One Master per scope at `.aghub/<name>` (`~/.aghub` global, `<root>/.aghub`
+One Master per scope at `.agentbutler/<name>` (`~/.agentbutler` global, `<root>/.agentbutler`
 project). **No agent reads that directory.** Every grant is a separate Referrer
 symlink in an agent's own skills dir, so a healthy, current Master reaches
 nobody by itself. Content state and coverage are independent axes.
@@ -68,20 +68,18 @@ asked for. **For a requested agent, `linked` is the only pass.**
 agentbutler --version
 ```
 
-This file is written for `agentbutler` 0.1.0 and later, which uses the same
-files as aghub 2.44; on a newer build trust `--help` over it. aghub 2.x's
-`aghub-cli` is another program on the same files: it has none of `audit`,
-`self-update`, `doctor --network`, `--archive`, `--overwrite-edits` or `--accept-findings`,
-and overwrites skills you edited, so do not use it where this file says
-`agentbutler`. A build from source says `dev`. `agentbutler` runs the `git`
-program: it must be on `PATH`.
+This guide covers builds that store skills under `.agentbutler`. Earlier builds
+and aghub 2.x use `.aghub`. If the existing links still point there, move the
+skills and retarget the links before running updates, repair or lock cleanup.
+There is no automatic migration. Do not alternate between CLIs on one lock file.
+A build from source says `dev`. The `git` program must be on `PATH`.
 
 Fix four values:
 
 - **scope** — exactly one of `-g` / `-p`. Project scope needs an agent marker or
   `skills-lock.json` at or above the cwd; `.git` alone is not one. The walk-up
   stops at the FIRST marker, and `~/.claude/` is one — so under `$HOME` with no
-  closer marker the project root IS `$HOME`, `<root>/.aghub` is the global
+  closer marker the project root IS `$HOME`, `<root>/.agentbutler` is the global
   store, default-scope `doctor` lists every global skill again as project
   `untracked`, and a `-p` install writes `~/skills-lock.json`. Do not adopt or
   clean those rows. Before any `-p` command, if `-p coverage`'s REFERRER DIR
@@ -152,7 +150,7 @@ restored or the record dropped. What follows routes the cases with one answer.
 When nothing matches cleanly, read [state semantics](references/state-semantics.md)
 and look at the disk instead of forcing a verb.
 
-**Ask first: is there something to point at?** A Master at `.aghub/<name>`, or a
+**Ask first: is there something to point at?** A Master at `.agentbutler/<name>`, or a
 lock-named copy in the SHARED slot that repair can adopt. Content in an agent's
 private directory does not count — repair leaves that alone.
 

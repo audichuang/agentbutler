@@ -368,7 +368,7 @@ func (r Remover) releasePaths(dir string, dirs, roots []string, name string, req
 func (r Remover) keepReason(dir string, dirs []string, name string, requested []model.AgentType) (keepKind, string) {
 	var stores []string
 	for _, store := range storeRoots(r.root()) {
-		if paths.FileName(store) == ".aghub" {
+		if paths.FileName(store) == paths.SkillStore {
 			stores = append(stores, store)
 		}
 	}

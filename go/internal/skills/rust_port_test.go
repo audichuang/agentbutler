@@ -53,7 +53,7 @@ func TestRustPortManagerSkill(t *testing.T) {
 		if !isLink(filepath.Join(root, slot, name)) {
 			t.Errorf("%s/%s is not a link", slot, name)
 		}
-		if read(t, filepath.Join(root, slot, name, "SKILL.md")) != read(t, filepath.Join(root, ".aghub", name, "SKILL.md")) {
+		if read(t, filepath.Join(root, slot, name, "SKILL.md")) != read(t, filepath.Join(root, ".agentbutler", name, "SKILL.md")) {
 			t.Error("the link does not reach the master")
 		}
 	}
@@ -92,7 +92,7 @@ func TestRustPortManagerSkill(t *testing.T) {
 	t.Run("add_skill_universal_writes_master_and_symlinks_agent", func(t *testing.T) {
 		m, root := setup(t, ".claude")
 		mustAdd(t, m, model.Claude, demo("uni-skill", "universal test"))
-		if !strings.Contains(read(t, filepath.Join(root, ".aghub", "uni-skill", "SKILL.md")), "universal test") {
+		if !strings.Contains(read(t, filepath.Join(root, ".agentbutler", "uni-skill", "SKILL.md")), "universal test") {
 			t.Error("the master lacks the description")
 		}
 		linked(t, root, ".claude/skills", "uni-skill")
@@ -100,7 +100,7 @@ func TestRustPortManagerSkill(t *testing.T) {
 	t.Run("add_skill_universal_idempotent_readd_is_noop", func(t *testing.T) {
 		m, root := setup(t, ".claude")
 		mustAdd(t, m, model.Claude, demo("idem-skill", "idempotent test"))
-		before := read(t, filepath.Join(root, ".aghub", "idem-skill", "SKILL.md"))
+		before := read(t, filepath.Join(root, ".agentbutler", "idem-skill", "SKILL.md"))
 		if again := mustAdd(t, m, model.Claude, demo("idem-skill", "idempotent test")); !again.AlreadyInstalled {
 			t.Error("the re-add reports an install")
 		}
@@ -108,7 +108,7 @@ func TestRustPortManagerSkill(t *testing.T) {
 		if _, err := m.Add(model.Claude, demo("idem-skill", "changed")); err == nil {
 			t.Error("a re-add with another text must be refused")
 		}
-		if read(t, filepath.Join(root, ".aghub", "idem-skill", "SKILL.md")) != before {
+		if read(t, filepath.Join(root, ".agentbutler", "idem-skill", "SKILL.md")) != before {
 			t.Error("the re-add wrote")
 		}
 		linked(t, root, ".claude/skills", "idem-skill")
@@ -149,7 +149,7 @@ func TestRustPortManagerSkill(t *testing.T) {
 	})
 	t.Run("add_skill_universal_does_not_overwrite_existing_canonical", func(t *testing.T) {
 		m, root := setup(t, ".claude")
-		md := filepath.Join(root, ".aghub", "preexist", "SKILL.md")
+		md := filepath.Join(root, ".agentbutler", "preexist", "SKILL.md")
 		original := "---\nname: preexist\ndescription: old\n---\nOld content.\n"
 		write(t, md, original)
 		// Rust links it and reports success, without the new text.

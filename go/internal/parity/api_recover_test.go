@@ -16,8 +16,9 @@ func fixedAPIDefect(t *testing.T, seed func(*sandbox), check func(s *sandbox, ca
 	base := tempBase(t)
 	one := func(name, bin, as string) string {
 		s := apiSandbox(t, base, name)
+		s.oracle = as == ""
 		defer s.wipe()
-		defer testhome.Unrestrict(filepath.Join(s.Home, ".aghub"))
+		defer testhome.Unrestrict(filepath.Join(s.Home, s.store()))
 		seed(s)
 		url, cmd := startAPI(t, s, bin, as)
 		defer cmd.Process.Kill()
@@ -45,9 +46,9 @@ func fixedAPIDefect(t *testing.T, seed func(*sandbox), check func(s *sandbox, ca
 func TestAPICreateOverAnExistingName(t *testing.T) {
 	create := send("POST /agents/claude/skills?scope=global", `{"name":"twice","description":"new","content":"new body"}`)
 	kept := skillText("twice", "old")
-	fixedAPIDefect(t, seededFiles(map[string]string{".aghub/twice/SKILL.md": kept}), func(s *sandbox, call func(apiCall) apiAnswer) string {
+	fixedAPIDefect(t, seededFiles(map[string]string{".agentbutler/twice/SKILL.md": kept}), func(s *sandbox, call func(apiCall) apiAnswer) string {
 		a := call(create)
-		if s.text("home/.aghub/twice/SKILL.md") != kept {
+		if s.text("home/.agentbutler/twice/SKILL.md") != kept {
 			return "the old skill was overwritten"
 		}
 		if a.status != 409 || !strings.Contains(a.body, "RESOURCE_EXISTS") {
@@ -81,8 +82,8 @@ func TestAPIUpdateKilledInTheSwap(t *testing.T) {
 func TestAPIDeleteAMasterThatStays(t *testing.T) {
 	seed := func(s *sandbox) {
 		onlyClaude(s)
-		put("home/.aghub/a/sub/f", "x")(s)
-		skillReadOnly("home/.aghub/a/sub", 0o555)(s)
+		put("home/.agentbutler/a/sub/f", "x")(s)
+		skillReadOnly("home/.agentbutler/a/sub", 0o555)(s)
 	}
 	fixedAPIDefect(t, seed, func(s *sandbox, call func(apiCall) apiAnswer) string {
 		for try := 1; try <= 2; try++ {
@@ -90,7 +91,7 @@ func TestAPIDeleteAMasterThatStays(t *testing.T) {
 			if strings.Contains(a.body, `"success":true`) {
 				return fmt.Sprintf("delete %d: %+v", try, a)
 			}
-			if !s.has("home/.aghub/a/SKILL.md") || !s.has("home/.claude/skills/a") {
+			if !s.has("home/.agentbutler/a/SKILL.md") || !s.has("home/.claude/skills/a") {
 				return fmt.Sprintf("delete %d took a part away: %+v", try, a)
 			}
 		}

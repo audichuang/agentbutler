@@ -327,8 +327,8 @@ func refuseManagedTarget(path, root string) error {
 	// project store may be one "../" away.
 	segments := strings.Split(filepath.ToSlash(target), "/")
 	for i, s := range segments {
-		if s == ".aghub" || s == ".agents" && i+1 < len(segments) && segments[i+1] == "skills" {
-			return errors.New("--write-result must not target managed skill content under .aghub or .agents/skills" + readOnly)
+		if s == paths.SkillStore || s == ".agents" && i+1 < len(segments) && segments[i+1] == "skills" {
+			return errors.New("--write-result must not target managed skill content under .agentbutler or .agents/skills" + readOnly)
 		}
 	}
 	locks := []string{lock.GlobalPath(), lock.LocalPath("")}

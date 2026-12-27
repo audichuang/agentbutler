@@ -413,7 +413,7 @@ function NewSource {
 function SeedHome {
     if (-not $env:GITHUB_ACTIONS) { throw 'this rewrites the home folder: for a throwaway runner only' }
     $repo = NewSource
-    $mine = '.aghub', '.claude', '.agents', '.codex', '.claude.json' | ForEach-Object { Join-Path $env:USERPROFILE $_ }
+    $mine = '.agentbutler', '.claude', '.agents', '.codex', '.claude.json' | ForEach-Object { Join-Path $env:USERPROFILE $_ }
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue ($mine + (Join-Path $env:APPDATA 'aghub'))
     'claude\agents', 'codex' | ForEach-Object { New-Item -ItemType Directory -Force (Join-Path $env:USERPROFILE ".$_") | Out-Null }
     FixtureGit -C $repo reset -q --hard one

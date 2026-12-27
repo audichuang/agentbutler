@@ -51,12 +51,12 @@ readers. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
   10 s limit). The refusal prints the exact `git rm -r --cached <path>`; untrack
   deliberately, or keep authoring it there. `reconcile --remove` and the desktop
   dialogs apply the same rule.
-- A real directory inside `.aghub` is never deleted by a single-agent delete.
+- A real directory inside `.agentbutler` is never deleted by a single-agent delete.
 
 A real directory has no Master behind it, so deleting it deletes the content and
 its lock entry for good; `source sync` can only install a fresh copy of the
 source's version. When no other Referrer remains, the Master goes too (paths
-include `.aghub/<name>`), so re-enabling a disabled agent later does not bring
+include `.agentbutler/<name>`), so re-enabling a disabled agent later does not bring
 the skill back.
 
 ## Reading the result
@@ -98,7 +98,7 @@ Master another agent still read. Plain `delete skills <NAME>` with no Referrer
 left removes nothing: it names the Master's folder and `--all-agents`, and exits
 
 1. `delete skills <NAME> --all-agents` reaches it: the preview
-   lists `.aghub/<name>` in `paths`, `--yes` removes it (`removed`). Do not `rm` it
+   lists `.agentbutler/<name>` in `paths`, `--yes` removes it (`removed`). Do not `rm` it
    by hand, and check the other agents' rows first — an untracked Master can still
    have a live `linked` Referrer. A stale LOCK entry is a separate job:
    `prune-lock`.
@@ -119,7 +119,7 @@ directory moved.
 - The commit grants the new name to every MANAGED agent that could READ the old
   one (shared-slot readers get their own Referrer, a disabled agent gets
   nothing); its `paths` can list a shared slot more than once, so dedupe before
-  counting. It removes the old name everywhere, `.aghub/<old>` included — unless
+  counting. It removes the old name everywhere, `.agentbutler/<old>` included — unless
   a disabled agent still holds a Referrer to it; then the old Master is kept and
   shows up `untracked` in `doctor` (enable the agent or unlink that entry, then
   `delete skills <OLD> --all-agents`).

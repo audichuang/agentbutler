@@ -79,7 +79,7 @@ func TestAZIPServesOnlyItsOwnBranch(t *testing.T) {
 	ctx, yes := context.Background(), true
 	holds := func(name, body string) {
 		t.Helper()
-		if got := w.read(at(".aghub", name, "SKILL.md")); !strings.Contains(got, body) {
+		if got := w.read(at(".agentbutler", name, "SKILL.md")); !strings.Contains(got, body) {
 			t.Errorf("%s holds %q, want %s", name, got, body)
 		}
 	}

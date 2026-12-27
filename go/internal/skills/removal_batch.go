@@ -416,7 +416,7 @@ func (r Remover) checkUnreadable(name string, t removalTargets) error {
 		}
 		list = append(list, entry)
 	}
-	return model.InvalidConfig("cannot decide whether removing '" + name + "' leaves the shared .aghub master unread: agent(s) '" +
+	return model.InvalidConfig("cannot decide whether removing '" + name + "' leaves the shared .agentbutler master unread: agent(s) '" +
 		strings.Join(list, "', '") + "' could not be read (skills directory unreadable), and an agent aghub cannot read may still " +
 		"be holding it — naming it in --remove cannot authorize a collection this run is unable to carry out on it. " +
 		"Fix or remove those configs, then re-run.")

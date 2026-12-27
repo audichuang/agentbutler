@@ -38,7 +38,7 @@ func TestInterruptedMastersCanBeMadeAgain(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m, root := project(t)
-			source, master := filepath.Join(t.TempDir(), "big"), filepath.Join(root, ".aghub", c.master, "SKILL.md")
+			source, master := filepath.Join(t.TempDir(), "big"), filepath.Join(root, ".agentbutler", c.master, "SKILL.md")
 			put(t, filepath.Join(source, "SKILL.md"), text)
 			if c.master == "shared" {
 				put(t, filepath.Join(root, ".agents", "skills", "shared", "SKILL.md"), "---\nname: shared\ndescription: d\n---\n")
@@ -87,7 +87,7 @@ func TestRenamedInstallTakesOverItsOwnMaster(t *testing.T) {
 	if err := install(); err != nil {
 		t.Fatal("the retry:", err)
 	}
-	put(t, filepath.Join(root, ".aghub", "other", "SKILL.md"), "---\nname: other\ndescription: mine\n---\n")
+	put(t, filepath.Join(root, ".agentbutler", "other", "SKILL.md"), "---\nname: other\ndescription: mine\n---\n")
 	if err := os.Remove(filepath.Join(root, "skills-lock.json")); err != nil {
 		t.Fatal(err)
 	}

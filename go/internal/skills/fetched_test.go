@@ -31,7 +31,7 @@ func TestInstallFetchedLinksAndKeepsTheRawHash(t *testing.T) {
 	if err != nil || !report.WroteLock || !report.CreatedLock {
 		t.Fatalf("%+v %v", report, err)
 	}
-	master := filepath.Join(root, ".aghub", "my-skill")
+	master := filepath.Join(root, ".agentbutler", "my-skill")
 	if exists(filepath.Join(master, "metadata.json")) || exists(filepath.Join(master, "__pycache__")) {
 		t.Error("the Master holds what the copier drops")
 	}
@@ -53,7 +53,7 @@ func TestInstallFetchedRollsBack(t *testing.T) {
 		return // no mode bits to fail the write with
 	}
 	m, root := project(t)
-	for _, dir := range []string{".aghub", ".agents", filepath.Join(".claude", "skills")} {
+	for _, dir := range []string{".agentbutler", ".agents", filepath.Join(".claude", "skills")} {
 		if err := os.MkdirAll(filepath.Join(root, dir), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -71,7 +71,7 @@ func TestInstallFetchedRollsBack(t *testing.T) {
 	if _, err := m.InstallFetched(wanted(fetched(t, "my-skill", "body")), []model.AgentType{"claude"}); err == nil {
 		t.Fatal("the lock cannot be written")
 	}
-	for _, left := range []string{".aghub/my-skill", ".claude/skills/my-skill", "skills-lock.json"} {
+	for _, left := range []string{".agentbutler/my-skill", ".claude/skills/my-skill", "skills-lock.json"} {
 		if exists(filepath.Join(root, filepath.FromSlash(left))) {
 			t.Error("left behind:", left)
 		}

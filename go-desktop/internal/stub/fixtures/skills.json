@@ -11,7 +11,7 @@
 		"agent": "claude",
 		"shared_with": [],
 		"already_installed": false,
-		"canonical_path": "/Users/demo/.aghub/pdf/SKILL.md"
+		"canonical_path": "/Users/demo/.agentbutler/pdf/SKILL.md"
 	},
 	{
 		"name": "pdf",
@@ -25,7 +25,7 @@
 		"agent": "codex",
 		"shared_with": [],
 		"already_installed": false,
-		"canonical_path": "/Users/demo/.aghub/pdf/SKILL.md"
+		"canonical_path": "/Users/demo/.agentbutler/pdf/SKILL.md"
 	},
 	{
 		"name": "docx",
@@ -143,7 +143,7 @@
 		"agent": "codex",
 		"shared_with": [],
 		"already_installed": false,
-		"canonical_path": "/Users/demo/.aghub/a-very-long-skill-name-for-release-checklists-and-post-mortem-reviews-across-teams-2026/SKILL.md"
+		"canonical_path": "/Users/demo/.agentbutler/a-very-long-skill-name-for-release-checklists-and-post-mortem-reviews-across-teams-2026/SKILL.md"
 	},
 	{
 		"name": "會議紀錄整理與行動項目追蹤",
@@ -157,7 +157,7 @@
 		"agent": "opencode",
 		"shared_with": [],
 		"already_installed": false,
-		"canonical_path": "/Users/demo/.aghub/會議紀錄整理與行動項目追蹤/SKILL.md"
+		"canonical_path": "/Users/demo/.agentbutler/會議紀錄整理與行動項目追蹤/SKILL.md"
 	},
 	{
 		"name": "會議紀錄整理與行動項目追蹤",
@@ -171,7 +171,7 @@
 		"agent": "pi",
 		"shared_with": [],
 		"already_installed": false,
-		"canonical_path": "/Users/demo/.aghub/會議紀錄整理與行動項目追蹤/SKILL.md"
+		"canonical_path": "/Users/demo/.agentbutler/會議紀錄整理與行動項目追蹤/SKILL.md"
 	},
 	{
 		"name": "pdf-tools",

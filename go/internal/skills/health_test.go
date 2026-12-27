@@ -102,7 +102,7 @@ func reportProject(t *testing.T, root string, agents ...model.AgentType) []Row {
 
 func TestReportLowercaseManifestIsOK(t *testing.T) {
 	root := tempDir(t)
-	write(t, filepath.Join(root, ".aghub", "lower", "skill.md"), "---\nname: lower\ndescription: test\n---\n")
+	write(t, filepath.Join(root, ".agentbutler", "lower", "skill.md"), "---\nname: lower\ndescription: test\n---\n")
 	write(t, filepath.Join(root, "skills-lock.json"), `{"version":1,"skills":{"lower":`+projectLockEntry+`}}`)
 	if rows := reportProject(t, root); len(rows) != 1 || rows[0].Health != "ok" {
 		t.Errorf("%+v", rows)

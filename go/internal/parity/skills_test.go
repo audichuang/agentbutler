@@ -50,7 +50,7 @@ func lockEntries(s *sandbox, triples ...string) {
 // skillWorld holds one of everything the readers tell apart, in both scopes.
 func skillWorld(s *sandbox) {
 	at := func(parts ...string) string { return filepath.Join(append([]string{s.Home}, parts...)...) }
-	store := func(name string) string { return at(".aghub", name) }
+	store := func(name string) string { return at(s.store(), name) }
 	claude := func(name string) string { return at(".claude", "skills", name) }
 
 	skillAt(s, store("alpha"), "alpha", "author: me", `version: "1.2"`, "allowed-tools: Read, Bash")
@@ -86,7 +86,7 @@ func skillWorld(s *sandbox) {
 
 	skillAt(s, filepath.Join(s.Project, ".claude", "skills", "proj-only"), "proj-only")
 	skillAt(s, filepath.Join(s.Project, ".claude", "skills", "alpha"), "alpha")
-	skillAt(s, filepath.Join(s.Project, ".aghub", "pskill"), "pskill")
+	skillAt(s, filepath.Join(s.Project, s.store(), "pskill"), "pskill")
 	s.write(filepath.Join(s.Project, "skills-lock.json"), `{"version":1,"skills":{`+
 		`"pskill":{"source":"o/r","sourceType":"github","computedHash":"x"},`+
 		`"gone":{"source":"o/r","sourceType":"github","computedHash":"x"}}}`)
@@ -101,7 +101,7 @@ func skillWorld(s *sandbox) {
 // only is a world holding a single kind of fault.
 func only(fault string) func(*sandbox) {
 	return func(s *sandbox) {
-		master := filepath.Join(s.Home, ".aghub", "one")
+		master := filepath.Join(s.Home, s.store(), "one")
 		claude := filepath.Join(s.Home, ".claude", "skills", "one")
 		switch fault {
 		case "chain":
@@ -124,7 +124,7 @@ func chmod(build func(*sandbox), mode os.FileMode, rel ...string) func(*sandbox)
 	return func(s *sandbox) {
 		build(s)
 		path := filepath.Join(append([]string{s.Home}, rel...)...)
-		testhome.Restrict(s.t, path, mode)
+		testhome.Restrict(s.t, s.fixturePath(path), mode)
 	}
 }
 
@@ -156,7 +156,7 @@ func TestSkillCases(t *testing.T) {
 	add("empty", empty, "get skills", "get skills --json", "doctor", "doctor --json", "-a all doctor --verify-links --fail-on-issues",
 		"skill-usage", "skill-usage --json", "describe skills x")
 	add("unsanitized name", func(s *sandbox) {
-		master := skillAt(s, filepath.Join(s.Home, ".aghub", "pdf-tools"), "PDF Tools")
+		master := skillAt(s, filepath.Join(s.Home, s.store(), "pdf-tools"), "PDF Tools")
 		dirLink(s, master, filepath.Join(s.Home, ".claude", "skills", "pdf-tools"))
 		lockEntries(s, "PDF Tools", "o/r", "github")
 	}, "-g doctor --verify-links --fail-on-issues", "-g doctor --verify-links --json")
@@ -196,7 +196,7 @@ func TestSkillCases(t *testing.T) {
 	// Loading an agent's skills also reads its MCP config and sub-agents.
 	claudeConfig := func(content string) func(*sandbox) {
 		return func(s *sandbox) {
-			dirLink(s, skillAt(s, filepath.Join(s.Home, ".aghub", "alpha"), "alpha"),
+			dirLink(s, skillAt(s, filepath.Join(s.Home, s.store(), "alpha"), "alpha"),
 				filepath.Join(s.Home, ".claude", "skills", "alpha"))
 			s.write(filepath.Join(s.Home, ".claude.json"), content)
 			s.Dir = s.Project
@@ -270,8 +270,8 @@ func TestSkillCases(t *testing.T) {
 	}{
 		{"skills dir", []string{".claude", "skills"}},
 		{"group dir", []string{".claude", "skills", "group"}},
-		{"manifest", []string{".aghub", "alpha", "SKILL.md"}},
-		{"master store", []string{".aghub"}},
+		{"manifest", []string{".agentbutler", "alpha", "SKILL.md"}},
+		{"master store", []string{".agentbutler"}},
 	}
 	for _, d := range denied {
 		for _, command := range []string{"-g get skills", "-g get skills --json", "-a all -g get skills --json",
@@ -288,7 +288,7 @@ func TestSkillCases(t *testing.T) {
     "name": "alpha",
     "enabled": true,
     "source_path": "~/.claude/skills/alpha/SKILL.md",
-    "canonical_path": "~/.aghub/alpha/SKILL.md",
+    "canonical_path": "~/.agentbutler/alpha/SKILL.md",
     "description": "about alpha",
     "author": null,
     "version": null,

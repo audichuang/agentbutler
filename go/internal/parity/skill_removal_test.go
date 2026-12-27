@@ -12,17 +12,17 @@ import (
 
 // held is one Master granted to claude and cursor, plus a neighbour.
 func held(s *sandbox) {
-	put("home/.aghub/a/SKILL.md", manifest("a"))(s)
-	put("home/.aghub/b/SKILL.md", manifest("b"))(s)
-	link("home/.aghub/a", "home/.claude/skills/a")(s)
-	link("home/.aghub/a", "home/.cursor/skills/a")(s)
-	link("home/.aghub/b", "home/.claude/skills/b")(s)
+	put("home/.agentbutler/a/SKILL.md", manifest("a"))(s)
+	put("home/.agentbutler/b/SKILL.md", manifest("b"))(s)
+	link("home/.agentbutler/a", "home/.claude/skills/a")(s)
+	link("home/.agentbutler/a", "home/.cursor/skills/a")(s)
+	link("home/.agentbutler/b", "home/.claude/skills/b")(s)
 	lockEntries(s, "a", "o/r", "github", "b", "o/r", "github", "gone", "o/r", "github")
 }
 
 func onlyClaude(s *sandbox) {
-	put("home/.aghub/a/SKILL.md", manifest("a"))(s)
-	link("home/.aghub/a", "home/.claude/skills/a")(s)
+	put("home/.agentbutler/a/SKILL.md", manifest("a"))(s)
+	link("home/.agentbutler/a", "home/.claude/skills/a")(s)
 	lockEntries(s, "a", "o/r", "github", "gone", "o/r", "github")
 }
 
@@ -112,9 +112,9 @@ func TestSkillRemovals(t *testing.T) {
 		{name: "absent list", fixture: held, steps: every("-a claude,cursor delete skills nothing")},
 		{name: "lock only", fixture: held, steps: every("delete skills gone")},
 		{name: "lock only all agents", fixture: held, steps: every("delete skills gone --all-agents")},
-		{name: "orphan master", fixture: put("home/.aghub/a/SKILL.md", manifest("a")), steps: every("delete skills a --all-agents")},
-		{name: "orphan master without all", refuses: "it is still stored at", fixture: put("home/.aghub/a/SKILL.md", manifest("a")), steps: every("delete skills a")},
-		{name: "two masters of one name", fixture: all(put("home/.aghub/a/SKILL.md", manifest("a")), put("home/.aghub/c/SKILL.md", manifest("a"))),
+		{name: "orphan master", fixture: put("home/.agentbutler/a/SKILL.md", manifest("a")), steps: every("delete skills a --all-agents")},
+		{name: "orphan master without all", refuses: "it is still stored at", fixture: put("home/.agentbutler/a/SKILL.md", manifest("a")), steps: every("delete skills a")},
+		{name: "two masters of one name", fixture: all(put("home/.agentbutler/a/SKILL.md", manifest("a")), put("home/.agentbutler/c/SKILL.md", manifest("a"))),
 			steps: []skillStep{run("delete skills a --all-agents -y --json"), run("delete skills a --all-agents")}},
 		{name: "disabled holder", fixture: all(held, settings(`{"disabled":["cursor"]}`)), steps: append(every("delete skills a --all-agents"),
 			every("-a claude,cursor delete skills a")...)},
@@ -131,24 +131,24 @@ func TestSkillRemovals(t *testing.T) {
 		{name: "renamed folder", fixture: put("home/.claude/skills/Other/SKILL.md", manifest("real")), steps: every("delete skills real")},
 		{name: "shared slot", fixture: put("home/.agents/skills/s/SKILL.md", manifest("s")), steps: append(every("-a codex delete skills s"),
 			every("-a codex delete skills s --all-agents")...)},
-		{name: "shared slot linked", fixture: all(put("home/.aghub/s/SKILL.md", manifest("s")), link("home/.aghub/s", "home/.agents/skills/s"),
-			link("home/.aghub/s", "home/.claude/skills/s")), steps: append(append(every("-a codex delete skills s"),
+		{name: "shared slot linked", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")), link("home/.agentbutler/s", "home/.agents/skills/s"),
+			link("home/.agentbutler/s", "home/.claude/skills/s")), steps: append(append(every("-a codex delete skills s"),
 			every("delete skills s")...), every("-a codex delete skills s")...)},
-		{name: "forked copy", fixture: all(put("home/.aghub/s/SKILL.md", manifest("s")), put("home/.agents/skills/s/SKILL.md", manifest("s", "fork: 1")),
-			link("home/.aghub/s", "home/.claude/skills/s")), steps: append(every("delete skills s"), every("delete skills s --all-agents")...)},
-		{name: "forked copy under another folder", fixture: all(put("home/.aghub/s/SKILL.md", manifest("s")),
-			put("home/.agents/skills/t/SKILL.md", manifest("s")), link("home/.aghub/s", "home/.claude/skills/s")),
+		{name: "forked copy", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")), put("home/.agents/skills/s/SKILL.md", manifest("s", "fork: 1")),
+			link("home/.agentbutler/s", "home/.claude/skills/s")), steps: append(every("delete skills s"), every("delete skills s --all-agents")...)},
+		{name: "forked copy under another folder", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")),
+			put("home/.agents/skills/t/SKILL.md", manifest("s")), link("home/.agentbutler/s", "home/.claude/skills/s")),
 			steps: every("delete skills s")},
-		{name: "aliased master", fixture: all(put("home/.aghub/s/SKILL.md", manifest("s")), link("home/.aghub", "home/.agents/skills")),
+		{name: "aliased master", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")), link("home/.agentbutler", "home/.agents/skills")),
 			steps: append(every("-a codex delete skills s"), every("delete skills s --all-agents")...)},
-		{name: "link chain", fixture: all(put("home/.aghub/a/SKILL.md", manifest("a")), link("home/.aghub/a", "home/.agents/skills/a"),
+		{name: "link chain", fixture: all(put("home/.agentbutler/a/SKILL.md", manifest("a")), link("home/.agentbutler/a", "home/.agents/skills/a"),
 			link("home/.agents/skills/a", "home/.claude/skills/a")), steps: append(append(every("-a codex delete skills a"),
 			every("delete skills a")...), every("-a codex delete skills a")...)},
 		{name: "link to a private copy", fixture: all(put("home/.claude/skills/p/SKILL.md", manifest("p")),
 			link("home/.claude/skills/p", "home/.cursor/skills/p")), steps: append(append(every("delete skills p"),
 			every("-a cursor delete skills p")...), every("-a claude,cursor delete skills p")...)},
-		{name: "dangling link", fixture: all(put("home/.aghub/a/SKILL.md", manifest("a")), link("home/.aghub/a", "home/.claude/skills/a"),
-			link("home/.aghub/a", "home/.cursor/skills/a"), func(s *sandbox) { s.mkdir(s.at("gone")); link("gone", "home/.codex/skills/a")(s) }),
+		{name: "dangling link", fixture: all(put("home/.agentbutler/a/SKILL.md", manifest("a")), link("home/.agentbutler/a", "home/.claude/skills/a"),
+			link("home/.agentbutler/a", "home/.cursor/skills/a"), func(s *sandbox) { s.mkdir(s.at("gone")); link("gone", "home/.codex/skills/a")(s) }),
 			steps: every("delete skills a --all-agents")},
 		{name: "master outside the roots", fixture: all(put("other/a/SKILL.md", manifest("a")), link("other/a", "home/.claude/skills/a")),
 			steps: append(every("delete skills a"), every("delete skills a --all-agents")...)},
@@ -187,10 +187,10 @@ func TestSkillRemovals(t *testing.T) {
 			run("delete skills a --json"), run("delete skills a --yes --json"))},
 		{name: "lock held unreadable in text", fixture: held, steps: whileUnreadable("state/skills/.skill-lock.json",
 			run("-a claude,cursor delete skills a --yes"), run("delete skills a --all-agents --yes"))},
-		{name: "project lock held unreadable", fixture: all(inProjectDir, put("proj/.aghub/a/SKILL.md", manifest("a")),
-			link("proj/.aghub/a", "proj/.claude/skills/a"), put("proj/skills-lock.json", `{"version":1,"skills":{}}`)),
+		{name: "project lock held unreadable", fixture: all(inProjectDir, put("proj/.agentbutler/a/SKILL.md", manifest("a")),
+			link("proj/.agentbutler/a", "proj/.claude/skills/a"), put("proj/skills-lock.json", `{"version":1,"skills":{}}`)),
 			steps: whileUnreadable("proj/skills-lock.json", run("-p prune-lock --yes --json"), run("-p delete skills a --yes --json"))},
-		{name: "manifest held unreadable", fixture: held, steps: whileUnreadable("home/.aghub/a/SKILL.md",
+		{name: "manifest held unreadable", fixture: held, steps: whileUnreadable("home/.agentbutler/a/SKILL.md",
 			run("-v -a all get skills --json"), run("doctor --verify-links --json"), run("delete skills a --yes --json"),
 			run("delete skills a --all-agents --yes --json"), run("prune-lock --yes --json"))},
 
@@ -208,7 +208,7 @@ func TestSkillRemovals(t *testing.T) {
 			steps: append([]skillStep{run("-v get skills --json"), run("doctor --verify-links --json")},
 				append(every("delete skills a"), every("delete skills a --all-agents")...)...)},
 
-		{name: "project", fixture: all(inProjectDir, put("proj/.aghub/a/SKILL.md", manifest("a")), link("proj/.aghub/a", "proj/.claude/skills/a"),
+		{name: "project", fixture: all(inProjectDir, put("proj/.agentbutler/a/SKILL.md", manifest("a")), link("proj/.agentbutler/a", "proj/.claude/skills/a"),
 			put("proj/skills-lock.json", `{"version":1,"skills":{"a":{"source":"o/r","sourceType":"github","computedHash":"x"},"gone":{"source":"o/r","sourceType":"github","computedHash":"y"}}}`)),
 			steps: every("-p delete skills a")},
 		{name: "project copy tracked by git", fixture: projectGit(true), steps: append(every("-p -a codex delete skills s"),
@@ -257,12 +257,12 @@ func TestSkillRemovals(t *testing.T) {
 		{name: "unreadable lock with a list", fixture: all(held, skillReadOnly("state/skills/.skill-lock.json", 0o000)), steps: []skillStep{
 			run("-a claude,cursor delete skills a --yes --json"),
 		}},
-		{name: "lock is a directory", fixture: all(put("home/.aghub/a/SKILL.md", manifest("a")), link("home/.aghub/a", "home/.claude/skills/a"),
+		{name: "lock is a directory", fixture: all(put("home/.agentbutler/a/SKILL.md", manifest("a")), link("home/.agentbutler/a", "home/.claude/skills/a"),
 			func(s *sandbox) { s.mkdir(s.at("state/skills/.skill-lock.json")) }), steps: []skillStep{
 			run("prune-lock --yes --json"), run("prune-lock --yes"), run("delete skills a --yes --json"),
 		}},
-		{name: "unreadable project lock", fixture: all(inProjectDir, put("proj/.aghub/a/SKILL.md", manifest("a")),
-			link("proj/.aghub/a", "proj/.claude/skills/a"), put("proj/skills-lock.json", `{"version":1,"skills":{}}`),
+		{name: "unreadable project lock", fixture: all(inProjectDir, put("proj/.agentbutler/a/SKILL.md", manifest("a")),
+			link("proj/.agentbutler/a", "proj/.claude/skills/a"), put("proj/skills-lock.json", `{"version":1,"skills":{}}`),
 			skillReadOnly("proj/skills-lock.json", 0o000)), steps: []skillStep{
 			run("-p prune-lock --yes --json"), run("-p delete skills a --yes --json"),
 		}},
@@ -281,12 +281,12 @@ func TestSkillRemovals(t *testing.T) {
 // coincide is a project whose codex and opencode link one Master, with linking
 // making windsurf's skills folder lead to claude's, which does not exist yet.
 func coincide(linking func(target, at string) func(*sandbox)) func(*sandbox) {
-	return all(inProjectDir, put("proj/.aghub/a/SKILL.md", manifest("a")), link("proj/.aghub/a", "proj/.codex/skills/a"),
-		link("proj/.aghub/a", "proj/.opencode/skills/a"), linking("proj/.claude/skills", "proj/.windsurf/skills"))
+	return all(inProjectDir, put("proj/.agentbutler/a/SKILL.md", manifest("a")), link("proj/.agentbutler/a", "proj/.codex/skills/a"),
+		link("proj/.agentbutler/a", "proj/.opencode/skills/a"), linking("proj/.claude/skills", "proj/.windsurf/skills"))
 }
 
 func TestSkillMoves(t *testing.T) {
-	alone := all(put("home/.aghub/a/SKILL.md", manifest("a")), link("home/.aghub/a", "home/.claude/skills/a"),
+	alone := all(put("home/.agentbutler/a/SKILL.md", manifest("a")), link("home/.agentbutler/a", "home/.claude/skills/a"),
 		lockFor("a", "o/r", "github", "u"))
 	transfer := func(args string) []skillStep {
 		return []skillStep{
@@ -314,7 +314,7 @@ func TestSkillMoves(t *testing.T) {
 			steps: transfer(from + "--to cursor")},
 		{name: "transfer a private copy", fixture: put("home/.claude/skills/a/SKILL.md", manifest("a")), steps: transfer(from + "--to cursor codex")},
 		{name: "transfer a copy beside a different master", fixture: all(put("home/.claude/skills/a/SKILL.md", manifest("a")),
-			put("home/.aghub/a/SKILL.md", manifest("a", "other: 1"))), steps: transfer(from + "--to cursor")},
+			put("home/.agentbutler/a/SKILL.md", manifest("a", "other: 1"))), steps: transfer(from + "--to cursor")},
 		{name: "transfer a folder of another name", fixture: put("home/.claude/skills/Other/SKILL.md", manifest("a")),
 			steps: transfer(from + "--to cursor")},
 		{name: "transfer in a project", fixture: all(inProjectDir, put("proj/.claude/skills/a/SKILL.md", manifest("a"))), steps: []skillStep{
@@ -336,17 +336,17 @@ func TestSkillMoves(t *testing.T) {
 		{name: "source dropped, holders off", fixture: all(held, settings(`{"disabled":["claude","cursor"]}`)),
 			steps: reconcile("--from-agent codex --name a --add gemini")},
 		{name: "nothing holds it", fixture: held, steps: reconcile("--from-agent claude --name no --remove cursor")},
-		{name: "drop a reader of the shared slot", fixture: all(put("home/.aghub/s/SKILL.md", manifest("s")),
-			link("home/.aghub/s", "home/.agents/skills/s"), link("home/.aghub/s", "home/.claude/skills/s")),
+		{name: "drop a reader of the shared slot", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")),
+			link("home/.agentbutler/s", "home/.agents/skills/s"), link("home/.agentbutler/s", "home/.claude/skills/s")),
 			steps: reconcile("--from-agent claude --name s --remove codex")},
 		{name: "move out of the shared slot", fixture: put("home/.agents/skills/s/SKILL.md", manifest("s")),
 			steps: reconcile("--from-agent codex --name s --add claude --remove codex")},
-		{name: "add beside the shared slot and remove", fixture: all(put("home/.aghub/s/SKILL.md", manifest("s")),
-			link("home/.aghub/s", "home/.agents/skills/s")), steps: reconcile("--from-agent codex --name s --add cursor --remove codex")},
+		{name: "add beside the shared slot and remove", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")),
+			link("home/.agentbutler/s", "home/.agents/skills/s")), steps: reconcile("--from-agent codex --name s --add cursor --remove codex")},
 		{name: "move onto a different master", fixture: all(put("home/.claude/skills/a/SKILL.md", manifest("a")),
-			put("home/.aghub/a/SKILL.md", manifest("a", "other: 1"))), steps: reconcile(from + "--add cursor --remove claude")},
+			put("home/.agentbutler/a/SKILL.md", manifest("a", "other: 1"))), steps: reconcile(from + "--add cursor --remove claude")},
 		{name: "move a skill holding a link", fixture: all(put("home/.claude/skills/a/SKILL.md", manifest("a")), put("other/f", "x"),
-			link("other", "home/.claude/skills/a/ref"), put("home/.aghub/a/SKILL.md", manifest("a"))),
+			link("other", "home/.claude/skills/a/ref"), put("home/.agentbutler/a/SKILL.md", manifest("a"))),
 			steps: reconcile(from + "--add cursor --remove claude")},
 		{name: "a copy fails", fixture: all(held, put("home/.gemini/skills/a/notes", "mine")), steps: reconcile(from + "--add gemini --remove cursor")},
 		{name: "unsupported target", fixture: alone, steps: reconcile(from + "--add zed --remove claude")},
@@ -359,9 +359,9 @@ func TestSkillMoves(t *testing.T) {
 		{name: "never a holder with a lock entry", fixture: all(alone, put("home/.cursor/mcp.json", "{}")),
 			steps: reconcile(from + "--remove cursor,codex")},
 		{name: "drop the stale source and another", fixture: held, steps: reconcile("--from-agent codex --name a --remove codex,cursor")},
-		{name: "drop one of three", fixture: all(held, link("home/.aghub/a", "home/.kiro/skills/a")),
+		{name: "drop one of three", fixture: all(held, link("home/.agentbutler/a", "home/.kiro/skills/a")),
 			steps: reconcile("--from-agent codex --name a --remove cursor,claude")},
-		{name: "rows keep the request order", fixture: all(held, link("home/.aghub/a", "home/.agents/skills/a")),
+		{name: "rows keep the request order", fixture: all(held, link("home/.agentbutler/a", "home/.agents/skills/a")),
 			steps: reconcile(from + "--remove claude,codex,cursor")},
 		{name: "add two sharing a dir", fixture: alone, steps: reconcile(from + "--add codex,warp,amp")},
 		{name: "drop a private copy while adding", fixture: put("home/.claude/skills/a/SKILL.md", manifest("a")),
@@ -369,7 +369,7 @@ func TestSkillMoves(t *testing.T) {
 		{name: "unreadable holder blocks the master", fixture: all(held, func(s *sandbox) { s.mkdir(s.at("home/.kiro/skills")) },
 			skillReadOnly("home/.kiro/skills", 0o000)), steps: append(append(reconcile(from+"--remove claude,cursor"),
 			reconcile(from+"--remove claude,cursor,kiro")...), reconcile(from+"--add codex --remove claude")...)},
-		{name: "link that cannot be unlinked", fixture: all(held, link("home/.aghub/a", "home/.kiro/skills/a"),
+		{name: "link that cannot be unlinked", fixture: all(held, link("home/.agentbutler/a", "home/.kiro/skills/a"),
 			skillReadOnly("home/.cursor/skills", 0o555)), steps: []skillStep{
 			run("reconcile skill " + from + "--remove claude,cursor,kiro --yes --json"),
 			run("reconcile skill " + from + "--remove claude,cursor,kiro --yes"),
@@ -378,8 +378,8 @@ func TestSkillMoves(t *testing.T) {
 		{name: "regrant keeps the owner", fixture: all(alone, lockFor("a", "o/r", "github", "https://github.com/o/r.git")),
 			steps: transfer(from + "--to cursor codex")},
 		{name: "regrant leaves a url less owner", fixture: all(alone, lockFor("a", "o/r", "github", "")), steps: transfer(from + "--to cursor")},
-		{name: "regrant keeps an untracked master", fixture: all(put("home/.aghub/a/SKILL.md", manifest("a")),
-			link("home/.aghub/a", "home/.claude/skills/a")), steps: transfer(from + "--to cursor codex")},
+		{name: "regrant keeps an untracked master", fixture: all(put("home/.agentbutler/a/SKILL.md", manifest("a")),
+			link("home/.agentbutler/a", "home/.claude/skills/a")), steps: transfer(from + "--to cursor codex")},
 		{name: "grant a folder with a python cache", fixture: all(put("home/.claude/skills/a/SKILL.md", manifest("a")),
 			put("home/.claude/skills/a/__pycache__/x.pyc", "x")), steps: transfer(from + "--to cursor codex")},
 		{name: "owned by another source", fixture: all(put("home/.claude/skills/a/SKILL.md", manifest("a")),

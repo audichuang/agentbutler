@@ -115,7 +115,7 @@ func addOne(c *Context, cmd *cobra.Command, m *manage.Manager, kind resource) (o
 			return none, errors.New("--universal is not valid for sub-agents")
 		}
 		fmt.Fprintln(c.Stderr, "warning: --universal is deprecated and ignored; skill installs are always "+
-			"symlink-only (.aghub master + per-agent link)")
+			"symlink-only (.agentbutler master + per-agent link)")
 	}
 	name, instruction := flagText(cmd, "name"), flagText(cmd, "instruction")
 	flags := readTransportFlags(cmd)

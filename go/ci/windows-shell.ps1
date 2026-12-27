@@ -25,15 +25,29 @@ function Write-Crlf([string]$path, [string]$text) {
     [IO.File]::WriteAllText($path, ($text -replace "`r?`n", "`r`n"))
 }
 
-# A Master under <root>/.aghub plus one Referrer link to it.
+# Each executable must see a real master at its own path. Only switch the
+# links we created, keeping the same paths, link types and file contents.
+$skills = [Collections.Generic.List[object]]::new()
 function New-Skill([string]$root, [string]$name, [string]$slot, [string]$linkType) {
-    $master = Get-Full $root ".aghub/$name"
-    Write-Crlf (Get-Full $master 'SKILL.md') "---`nname: $name`ndescription: 繁體中文說明 $name`n---`n`n內容`n"
+    foreach ($store in '.aghub', '.agentbutler') {
+        $master = Get-Full $root "$store/$name"
+        Write-Crlf (Get-Full $master 'SKILL.md') "---`nname: $name`ndescription: 繁體中文說明 $name`n---`n`n內容`n"
+    }
     $link = Get-Full $root "$slot/$name"
     New-Item -ItemType Directory -Force (Split-Path $link) | Out-Null
-    # New-Item cannot create a symlink past MAX_PATH; the .NET call adds \\?\ itself.
-    if ($linkType -eq 'SymbolicLink') { [IO.Directory]::CreateSymbolicLink($link, $master) | Out-Null }
-    else { New-Item -ItemType $linkType -Path $link -Target $master | Out-Null }
+    $skills.Add(@($root, $name, $link, $linkType))
+}
+
+function Select-Store([string]$store) {
+    foreach ($skill in $skills) {
+        $root, $name, $link, $linkType = $skill
+        $master = Get-Full $root "$store/$name"
+        if ($script:linked) { [IO.Directory]::Delete($link) }
+        # New-Item cannot create a symlink past MAX_PATH; the .NET call adds \\?\ itself.
+        if ($linkType -eq 'SymbolicLink') { [IO.Directory]::CreateSymbolicLink($link, $master) | Out-Null }
+        else { New-Item -ItemType $linkType -Path $link -Target $master | Out-Null }
+    }
+    $script:linked = $true
 }
 
 function Get-McpJson([string]$server) {
@@ -57,7 +71,7 @@ function New-Project([string]$root) {
 }
 
 # Refuse to overwrite: a profile that already has these is not disposable.
-foreach ($existing in '.claude.json', '.aghub/global-junction-skill', '.aghub/global-symlink-skill') {
+foreach ($existing in '.claude.json', '.aghub/global-junction-skill', '.aghub/global-symlink-skill', '.agentbutler/global-junction-skill', '.agentbutler/global-symlink-skill') {
     if (Test-Path (Get-Full $userHome $existing)) { throw "$existing already exists in $userHome" }
 }
 Write-Crlf (Get-Full $userHome '.claude.json') (Get-McpJson 'global-crlf-server')
@@ -140,6 +154,7 @@ foreach ($project in $projects.GetEnumerator()) {
         foreach ($line in $command, "$command --json") {
             foreach ($shell in 'PowerShell', 'cmd.exe') {
                 $case = "$($project.Key) | $shell | $line"
+                Select-Store .aghub
                 $rust = Invoke-Cli $shell $oracle $line
                 $missing = @($mustContain[$line] | Where-Object { $_ -and -not $rust.Out.Contains($_) })
                 if ($missing) {
@@ -147,6 +162,7 @@ foreach ($project in $projects.GetEnumerator()) {
                     Write-Host "--- $case`nrust exit $($rust.Code)`n$($rust.Out)`n$($rust.Err)"
                     continue
                 }
+                Select-Store .agentbutler
                 $go = Invoke-Cli $shell $goExe $line
                 if ("$($go.Out)$($go.Err)".Contains('not implemented in the Go build yet')) {
                     $pending += $case

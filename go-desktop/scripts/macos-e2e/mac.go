@@ -518,7 +518,7 @@ func killDuringWrite(t *T) {
 		t.failf("%v", err)
 	}
 	importFolder(t, big)
-	master := t.path(".aghub")
+	master := t.path(".agentbutler")
 	// A staging directory or the Master itself: the first of its files.
 	for end := time.Now().Add(20 * time.Second); count(master) < 50; time.Sleep(2 * time.Millisecond) {
 		if time.Now().After(end) {
@@ -533,7 +533,7 @@ func killDuringWrite(t *T) {
 		left = append(left, fmt.Sprintf("%s (%d files)", e.Name(), count(filepath.Join(master, e.Name()))))
 	}
 	granted := count(t.path(".claude/skills/big-skill/"))
-	t.notef("after kill -9: ~/.aghub holds %s; the agent sees %d of %d files", strings.Join(left, ", "), granted, bigFiles+1)
+	t.notef("after kill -9: ~/.agentbutler holds %s; the agent sees %d of %d files", strings.Join(left, ", "), granted, bigFiles+1)
 	if granted != 0 && granted != bigFiles+1 {
 		t.failf("the agent is left with part of a skill")
 	}

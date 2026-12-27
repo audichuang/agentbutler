@@ -86,7 +86,7 @@ func syncRun(c *Context, cmd *cobra.Command, source string) error {
 		o.names = append(o.names, strings.Split(value, ",")...)
 	}
 	if universal, _ := flags.GetBool("universal"); universal {
-		fmt.Fprintln(c.Stderr, "warning: --universal is deprecated and ignored; skill installs are always symlink-only (.aghub master + per-agent link)")
+		fmt.Fprintln(c.Stderr, "warning: --universal is deprecated and ignored; skill installs are always symlink-only (.agentbutler master + per-agent link)")
 	}
 	return syncSource(c, o)
 }

@@ -62,13 +62,13 @@ func storeRoots(root string) []string {
 		out = append(out, paths.Join(config, "agents/skills"))
 	}
 	if home := paths.Home(); home != "" {
-		for _, dir := range []string{".config/agents/skills", ".agents/skills", ".aghub"} {
+		for _, dir := range []string{".config/agents/skills", ".agents/skills", paths.SkillStore} {
 			out = append(out, paths.Join(home, dir))
 		}
 	}
 	if root != "" {
 		out = append(out, paths.Join(root, ".agents/skills"))
-		if store := paths.Join(root, ".aghub"); !isLink(store) {
+		if store := paths.Join(root, paths.SkillStore); !isLink(store) {
 			out = append(out, store)
 		}
 	}

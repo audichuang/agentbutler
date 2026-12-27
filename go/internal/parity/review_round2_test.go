@@ -75,8 +75,8 @@ func TestRenameLeavesOtherSkillsUnderTheOldName(t *testing.T) {
 		there func(*sandbox)
 		stays []string
 	}{
-		"a link to another skill": {there: all(put("home/.aghub/different/SKILL.md", skillMD("different", "mine")), link("home/.aghub/different", slot)),
-			stays: []string{slot + "/SKILL.md", "home/.aghub/different/SKILL.md"}},
+		"a link to another skill": {there: all(put("home/.agentbutler/different/SKILL.md", skillMD("different", "mine")), link("home/.agentbutler/different", slot)),
+			stays: []string{slot + "/SKILL.md", "home/.agentbutler/different/SKILL.md"}},
 		"a group of skills":                         {there: group, stays: []string{slot + "/a/SKILL.md", slot + "/b/SKILL.md"}},
 		"a group, where edits cannot be told":       {files: metadata, there: group, stays: []string{slot + "/a/SKILL.md", slot + "/b/SKILL.md"}},
 		"a folder of another skill":                 {there: put(slot+"/SKILL.md", skillMD("different", "mine")), stays: []string{slot + "/SKILL.md"}},
@@ -95,7 +95,7 @@ func TestRenameLeavesOtherSkillsUnderTheOldName(t *testing.T) {
 								return "the preview: " + out
 							}
 						}
-						if ok, out := rename(overwrite); !ok || !s.has("home/.aghub/renamed") {
+						if ok, out := rename(overwrite); !ok || !s.has("home/.agentbutler/renamed") {
 							return out
 						}
 						for _, path := range c.stays {
@@ -103,7 +103,7 @@ func TestRenameLeavesOtherSkillsUnderTheOldName(t *testing.T) {
 								return path + " is gone"
 							}
 						}
-						if s.has("home/.aghub/one") || s.has("home/.claude/skills/one") || s.has(slot+"/one") {
+						if s.has("home/.agentbutler/one") || s.has("home/.claude/skills/one") || s.has(slot+"/one") {
 							return "the old skill is still there"
 						}
 						return ""
@@ -121,17 +121,17 @@ func TestRenameLeavesAnotherMasterUnderTheOldName(t *testing.T) {
 		if err := os.Remove(s.at("home/.claude/skills/one")); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.Rename(s.at("home/.aghub/one"), s.at("home/.claude/skills/one")); err != nil {
+		if err := os.Rename(s.at("home/.agentbutler/one"), s.at("home/.claude/skills/one")); err != nil {
 			t.Fatal(err)
 		}
-		s.write(s.at("home/.aghub/one/SKILL.md"), skillMD("different", "mine"))
-		dirLink(s, s.at("home/.aghub/one"), s.at("home/.codex/skills/other"))
+		s.write(s.at("home/.agentbutler/one/SKILL.md"), skillMD("different", "mine"))
+		dirLink(s, s.at("home/.agentbutler/one"), s.at("home/.codex/skills/other"))
 	})
 	renames(t, seed, func(s *sandbox, _, rename func(bool) (bool, string)) string {
 		if ok, out := rename(true); !ok || s.has("home/.claude/skills/one/SKILL.md") && s.text("home/.claude/skills/one/SKILL.md") == skillMD("one", "v1") {
 			return out
 		}
-		if s.text("home/.aghub/one/SKILL.md") == "" || s.text("home/.codex/skills/other/SKILL.md") == "" {
+		if s.text("home/.agentbutler/one/SKILL.md") == "" || s.text("home/.codex/skills/other/SKILL.md") == "" {
 			return "the other Master is gone"
 		}
 		return ""
@@ -175,7 +175,7 @@ func TestPreviewsRefuseWhatTheWriteRefuses(t *testing.T) {
 			}
 		}
 	}
-	const master, copied = "home/.aghub/one", "home/.claude/skills/one"
+	const master, copied = "home/.agentbutler/one", "home/.claude/skills/one"
 	one := guarded(rewrite, []string{"one"})
 	updates := []string{"apply-update skills --outdated -g", guardSync + " -g --update", guardSync + " -g --update --skill one"}
 	for name, c := range map[string]struct {
@@ -241,7 +241,7 @@ func TestSkillWithARustBackupStaysDeleted(t *testing.T) {
 		unavailable(t, "AGHUB_ORACLE is not set")
 	}
 	for _, c := range []struct{ dir, backup string }{
-		{"home/.aghub/one", "home/.aghub"}, {"home/.claude/skills/one", "home/.claude/skills"}, {"home/.claude/skills/team/one", "home/.claude/skills"},
+		{"home/.agentbutler/one", "home/.agentbutler"}, {"home/.claude/skills/one", "home/.claude/skills"}, {"home/.claude/skills/team/one", "home/.claude/skills"},
 	} {
 		t.Run(c.dir, func(t *testing.T) {
 			s := newSandbox(t, tempBase(t), "g")
@@ -253,7 +253,7 @@ func TestSkillWithARustBackupStaysDeleted(t *testing.T) {
 			for _, args := range []string{"delete skills one --all-agents -g --yes", "-g -a claude add skills --name zed --description d"} {
 				r := s.exec(goBin, line(args)...)
 				out := s.exec(goBin, line("get skills --json -g")...)
-				if r.code != 0 || s.has(left) || s.has("home/.aghub/one") || strings.Contains(out.stdout, "\"one\"") {
+				if r.code != 0 || s.has(left) || s.has("home/.agentbutler/one") || strings.Contains(out.stdout, "\"one\"") {
 					t.Fatalf("%s: %+v\n%s", args, r, tree(s))
 				}
 			}
@@ -299,7 +299,7 @@ func TestTheNamedImportKeepsToItsRef(t *testing.T) {
 			succeed(s, "source sync o/r -g --ref main --install-missing --skill alpha --yes --archive "+zip(first, "main"))
 			succeed(s, "source sync o/r -g --ref stable --install-missing --skill beta --yes --archive "+zip(first, "stable"))
 			if c.edited {
-				s.write(s.at("home/.aghub/alpha/SKILL.md"), skillMD("alpha", "v1")+myEdit)
+				s.write(s.at("home/.agentbutler/alpha/SKILL.md"), skillMD("alpha", "v1")+myEdit)
 			}
 			r := s.exec(goBin, line(c.args)...)
 			const start = "agentbutler -g source sync https://github.com/o/r --archive <file.zip> --ref "

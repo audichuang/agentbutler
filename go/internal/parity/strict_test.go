@@ -49,8 +49,8 @@ func strictWorld(s *sandbox) {
 	s.write(filepath.Join(s.Vars["AGHUB_DATA_DIR"], "agents.json"), `{"disabled":["zed"]}`)
 	for _, name := range []string{"kept", "gone"} {
 		for _, dir := range []string{s.Home, s.Project} {
-			s.write(filepath.Join(dir, ".aghub", name, "SKILL.md"), manifest(name)+filler)
-			dirLink(s, filepath.Join(dir, ".aghub", name), filepath.Join(dir, ".claude", "skills", name))
+			s.write(filepath.Join(dir, s.store(), name, "SKILL.md"), manifest(name)+filler)
+			dirLink(s, filepath.Join(dir, s.store(), name), filepath.Join(dir, ".claude", "skills", name))
 		}
 	}
 	s.write(filepath.Join(s.Root, "src", "pk", "SKILL.md"), manifest("pk"))
@@ -147,6 +147,7 @@ func (b *bench) reset() {
 		}
 	}
 	b.s = newSandbox(b.t, b.base, "g")
+	b.s.oracle = os.Getenv("AGHUB_STRICT_RUST") != ""
 	temp := filepath.Join(b.s.Root, "tmp")
 	b.s.mkdir(temp)
 	for _, key := range []string{"TMPDIR", "TEMP", "TMP"} {

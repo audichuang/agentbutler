@@ -33,7 +33,7 @@ func project(t *testing.T) (Remover, string) {
 // held links the project Master name into the skills dir of each agent folder.
 func held(t *testing.T, root, name string, folders ...string) {
 	t.Helper()
-	master := writeSkill(t, filepath.Join(root, ".aghub", name), name)
+	master := writeSkill(t, filepath.Join(root, ".agentbutler", name), name)
 	for _, folder := range folders {
 		link(t, master, slot(root, folder, name))
 	}
@@ -118,7 +118,7 @@ func TestRemovalOrderingIndependence(t *testing.T) {
 				t.Errorf("%s still reads %v", agent, effect.survivors)
 			}
 		}
-		if !there(slot(root, "claude", "notebooklm")) || !there(filepath.Join(root, ".aghub", "notebooklm")) {
+		if !there(slot(root, "claude", "notebooklm")) || !there(filepath.Join(root, ".agentbutler", "notebooklm")) {
 			t.Error("claude keeps its link and the Master")
 		}
 		if !strings.Contains(content(t, filepath.Join(root, "skills-lock.json")), "notebooklm") {
@@ -177,7 +177,7 @@ func TestPreflightRejectionWritesNothing(t *testing.T) {
 
 func TestDisabledAgentRemoval(t *testing.T) {
 	r, root := project(t)
-	master := filepath.Join(root, ".aghub", "notebooklm")
+	master := filepath.Join(root, ".agentbutler", "notebooklm")
 	opencode := slot(root, "opencode", "notebooklm")
 	held(t, root, "notebooklm", "claude", "opencode")
 	disable(t, model.OpenCode)
@@ -212,7 +212,7 @@ func TestDisabledAgentRemoval(t *testing.T) {
 func TestMasterCollectionAndPruneFailureAreReportedApart(t *testing.T) {
 	r, root := project(t)
 	held(t, root, "notebooklm", "claude", "cursor")
-	master := filepath.Join(root, ".aghub", "notebooklm")
+	master := filepath.Join(root, ".agentbutler", "notebooklm")
 	if got := kinds(remove(t, r, "notebooklm", of(model.Claude))); got[0] != verdictRemoved || !there(master) {
 		t.Fatal(got)
 	}
@@ -243,12 +243,12 @@ func changeBetween(t *testing.T, change func()) {
 func TestCommitFollowsTheDiskUnderTheLock(t *testing.T) {
 	r, root := project(t)
 	held(t, root, "notebooklm", "claude")
-	changeBetween(t, func() { link(t, filepath.Join(root, ".aghub", "notebooklm"), slot(root, "cursor", "notebooklm")) })
+	changeBetween(t, func() { link(t, filepath.Join(root, ".agentbutler", "notebooklm"), slot(root, "cursor", "notebooklm")) })
 	if got := kinds(remove(t, r, "notebooklm", of(model.Claude))); got[0] != verdictRemoved {
 		t.Fatal(got)
 	}
 	if there(slot(root, "claude", "notebooklm")) || !there(slot(root, "cursor", "notebooklm")) ||
-		!there(filepath.Join(root, ".aghub", "notebooklm")) {
+		!there(filepath.Join(root, ".agentbutler", "notebooklm")) {
 		t.Error("a holder that appeared must keep the Master:\n" + tree(t, root))
 	}
 }
@@ -256,12 +256,12 @@ func TestCommitFollowsTheDiskUnderTheLock(t *testing.T) {
 func TestCommitSweepsAHolderThatAppeared(t *testing.T) {
 	r, root := project(t)
 	held(t, root, "notebooklm", "claude")
-	changeBetween(t, func() { link(t, filepath.Join(root, ".aghub", "notebooklm"), slot(root, "cursor", "notebooklm")) })
+	changeBetween(t, func() { link(t, filepath.Join(root, ".agentbutler", "notebooklm"), slot(root, "cursor", "notebooklm")) })
 	resp := remove(t, r, "notebooklm", everyone())
 	if !slices.ContainsFunc(resp.Rows, func(row RemovalRow) bool { return row.Agent == model.Cursor && row.verdict.kind == verdictRemoved }) {
 		t.Errorf("cursor must be in the results: %+v", resp.Rows)
 	}
-	for _, path := range []string{slot(root, "cursor", "notebooklm"), slot(root, "claude", "notebooklm"), filepath.Join(root, ".aghub", "notebooklm")} {
+	for _, path := range []string{slot(root, "cursor", "notebooklm"), slot(root, "claude", "notebooklm"), filepath.Join(root, ".agentbutler", "notebooklm")} {
 		if there(path) {
 			t.Error(path, "stayed")
 		}
@@ -331,7 +331,7 @@ func TestDryRunReportsAPreflightFailureInTheRow(t *testing.T) {
 func TestMasterReclaimedInPreviewAndCommit(t *testing.T) {
 	r, root := project(t)
 	held(t, root, "reclaim", "claude", "cursor")
-	master := filepath.Join(root, ".aghub", "reclaim")
+	master := filepath.Join(root, ".agentbutler", "reclaim")
 	rows := func(resp RemovalResponse, preview bool) (out []map[string]any) {
 		view, err := resp.Batch("reclaim", preview)
 		if err != nil {
@@ -372,7 +372,7 @@ func TestMasterReclaimedInPreviewAndCommit(t *testing.T) {
 func TestOrphanMasterGoesOnlyWithAllAgents(t *testing.T) {
 	home := isolate(t)
 	r := removerFor("")
-	master := writeSkill(t, filepath.Join(home, ".aghub", "orphan"), "orphan")
+	master := writeSkill(t, filepath.Join(home, ".agentbutler", "orphan"), "orphan")
 	_, err := r.Remove(RemovalRequest{Name: "orphan", Agents: []model.AgentType{model.Claude}})
 	if err != nil || !there(master) {
 		t.Fatal("kept without --all-agents:", err)
@@ -430,7 +430,7 @@ func TestPlannedKeptSharedMaster(t *testing.T) {
 		// Parity "a holder's link through a file" holds both builds to it there.
 		t.Skip("a path through a file is only \"not found\" on Windows")
 	}
-	r, master, lockPath := globalEntry(t, "kept-skill", ".aghub")
+	r, master, lockPath := globalEntry(t, "kept-skill", ".agentbutler")
 	// claude holds another skill with an uninspectable entry, and none of this one.
 	home := os.Getenv("HOME")
 	healthy := writeSkill(t, filepath.Join(home, ".claude", "skills", "healthy"), "healthy")
@@ -460,7 +460,7 @@ func TestPlannedRefusedSharedSlot(t *testing.T) {
 }
 
 func TestPlannedRefusedForADisabledHolder(t *testing.T) {
-	r, master, lockPath := globalEntry(t, "held", ".aghub")
+	r, master, lockPath := globalEntry(t, "held", ".agentbutler")
 	home := os.Getenv("HOME")
 	claude, cursor := filepath.Join(home, ".claude", "skills", "held"), filepath.Join(home, ".cursor", "skills", "held")
 	link(t, master, claude)
@@ -496,7 +496,7 @@ func TestPlannedPartial(t *testing.T) {
 }
 
 func TestSparedMasterPreviewsAndDoesNotPrune(t *testing.T) {
-	r, master, lockPath := globalEntry(t, "spared", ".aghub")
+	r, master, lockPath := globalEntry(t, "spared", ".agentbutler")
 	referrer := filepath.Join(os.Getenv("HOME"), ".agents", "skills", "spared")
 	link(t, master, referrer)
 	for _, request := range []RemovalRequest{dry(of(model.Cursor)), of(model.Cursor)} {
@@ -602,7 +602,7 @@ func TestPluginOwnedRemovals(t *testing.T) {
 		r, root := project(t)
 		held(t, root, "swept", "agents")
 		claude := slot(root, "claude", "swept")
-		changeBetween(t, func() { link(t, filepath.Join(root, ".aghub", "swept"), claude) })
+		changeBetween(t, func() { link(t, filepath.Join(root, ".agentbutler", "swept"), claude) })
 		_, err := r.Remove(RemovalRequest{Name: "swept", Agents: []model.AgentType{model.Cursor}, AllAgents: true,
 			Plugins: []PluginRoot{{"p", claude}}})
 		if wireCode(err) != model.CodeManagedResource || !there(claude) || !there(slot(root, "agents", "swept")) {
@@ -642,7 +642,7 @@ func TestRemovedAndKeptFoldToPartial(t *testing.T) {
 		t.Errorf("%+v %v", got.RemovalView, err)
 	}
 	if there(slot(root, "claude", "shared-skill")) || !there(slot(root, "agents", "shared-skill")) ||
-		!there(filepath.Join(root, ".aghub", "shared-skill")) {
+		!there(filepath.Join(root, ".agentbutler", "shared-skill")) {
 		t.Error(tree(t, root))
 	}
 }

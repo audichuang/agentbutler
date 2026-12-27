@@ -18,9 +18,11 @@ import (
 
 // And on every system: this build's program is agentbutler, the oracle's aghub-cli.
 // Only the oracle's text is rewritten, so a message of ours that kept the old name fails.
+var oracleStore = regexp.MustCompile(`\.aghub([^a-zA-Z0-9_-]|$)`)
 var oracleProgram = regexp.MustCompile(`\baghub-cli\b`)
 
 func ownName(out string) string {
+	out = oracleStore.ReplaceAllString(out, ".agentbutler$1")
 	out = ownAdvice.Replace(oracleProgram.ReplaceAllString(out, "agentbutler"))
 	out = consolidate.ReplaceAllString(out, "$1. An agent whose copy you moved gets the skill back with "+
 		"`agentbutler <-g|-p> -a <agent> source sync <source> --skill <name> --install-missing --yes`")
@@ -203,11 +205,11 @@ func TestForPeople(t *testing.T) {
 		"'local:./a' or a/b":                           "'local:.\\a' or a/b",
 		"no /a?root=D:/x/y&b=1":                        "no /a?root=D:/x/y&b=1",
 		"https://h/a/b and -a/-b":                      "https://h/a/b and -a/-b",
-		"source_path     ~/.claude/skills/a\\SKILL.md\ncanonical_path  \\\\?\\C:\\Users\\al\\.aghub\\a\\SKILL.md": "source_path     ~\\.claude\\skills\\a\\SKILL.md\ncanonical_path  ~\\.aghub\\a\\SKILL.md",
-		"canonical_path  \\\\?\\C:\\Users\\alice\\SKILL.md":                                                       "canonical_path  C:\\Users\\alice\\SKILL.md",
-		"{\"source_path\": \"~/.claude/skills\\\\a\\\\SKILL.md\"}":                                                "{\"source_path\": \"~\\\\.claude\\\\skills\\\\a\\\\SKILL.md\"}",
-		"{\"source_path\": \"C:\\\\x\\\\.claude/agents\\\\a.md\"}":                                                "{\"source_path\": \"C:\\\\x\\\\.claude/agents\\\\a.md\"}",
-		"{\"paths\": [\"\\\\\\\\?\\\\C:\\\\x/y\"], \"error\": \"no C:\\\\x/y\"}":                                  "{\"paths\": [\"\\\\\\\\?\\\\C:\\\\x/y\"], \"error\": \"no C:\\\\x\\\\y\"}",
+		"source_path     ~/.claude/skills/a\\SKILL.md\ncanonical_path  \\\\?\\C:\\Users\\al\\.agentbutler\\a\\SKILL.md": "source_path     ~\\.claude\\skills\\a\\SKILL.md\ncanonical_path  ~\\.agentbutler\\a\\SKILL.md",
+		"canonical_path  \\\\?\\C:\\Users\\alice\\SKILL.md":                                                             "canonical_path  C:\\Users\\alice\\SKILL.md",
+		"{\"source_path\": \"~/.claude/skills\\\\a\\\\SKILL.md\"}":                                                      "{\"source_path\": \"~\\\\.claude\\\\skills\\\\a\\\\SKILL.md\"}",
+		"{\"source_path\": \"C:\\\\x\\\\.claude/agents\\\\a.md\"}":                                                      "{\"source_path\": \"C:\\\\x\\\\.claude/agents\\\\a.md\"}",
+		"{\"paths\": [\"\\\\\\\\?\\\\C:\\\\x/y\"], \"error\": \"no C:\\\\x/y\"}":                                        "{\"paths\": [\"\\\\\\\\?\\\\C:\\\\x/y\"], \"error\": \"no C:\\\\x\\\\y\"}",
 	} {
 		if got := forPeople(in, home, "D:\\a b"); got != want {
 			t.Errorf("%s\n got %s\nwant %s", in, got, want)

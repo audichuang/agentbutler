@@ -258,6 +258,7 @@ func runAPICase(t *testing.T, c apiCase) {
 	}
 	start := func(name, bin, as string) side {
 		s := apiSandbox(t, base, name)
+		s.oracle = as == ""
 		if c.seed != nil {
 			c.seed(s)
 		}

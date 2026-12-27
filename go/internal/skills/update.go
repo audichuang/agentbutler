@@ -75,7 +75,7 @@ func (m Mutation) Update(agent model.AgentType, current model.Skill, patch Patch
 		return none, err
 	}
 	defer held.Release()
-	if current.CanonicalPath != nil && m.Scope.ProjectRoot != "" && isLink(paths.Join(m.Scope.ProjectRoot, ".aghub")) {
+	if current.CanonicalPath != nil && m.Scope.ProjectRoot != "" && isLink(paths.Join(m.Scope.ProjectRoot, paths.SkillStore)) {
 		return none, model.IOError(errLinkedStore)
 	}
 	m.Log.Debugf("updating skill '%s' -> '%s' for agent '%s'", current.Name, next.Name, agent)

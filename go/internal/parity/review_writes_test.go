@@ -184,7 +184,7 @@ func realCopy(rewrite map[string]string) func(*sandbox) {
 		if err := os.Remove(s.at("home/.claude/skills/one")); err != nil {
 			s.t.Fatal(err)
 		}
-		if err := os.Rename(s.at("home/.aghub/one"), s.at("home/.claude/skills/one")); err != nil {
+		if err := os.Rename(s.at("home/.agentbutler/one"), s.at("home/.claude/skills/one")); err != nil {
 			s.t.Fatal(err)
 		}
 		s.write(s.at("home/.claude/skills/one/SKILL.md"), skillMD("one", "v1")+myEdit)
@@ -242,13 +242,13 @@ func TestEditedSkillThatCannotBeHashedIsKept(t *testing.T) {
 // What an update could not clear away is not the only copy of anything. The
 // Rust build never puts a backup back, so this is about this build alone.
 func TestDeletedSkillStaysDeleted(t *testing.T) {
-	for _, dir := range []string{"home/.aghub/one", "home/.claude/skills/one"} {
+	for _, dir := range []string{"home/.agentbutler/one", "home/.claude/skills/one"} {
 		t.Run(dir, func(t *testing.T) {
 			s := newSandbox(t, tempBase(t), "g")
 			defer s.wipe()
 			defer testhome.Unrestrict(s.at(path.Dir(dir)))
 			seed := guarded(guardUpstream(t), []string{"one"})
-			if dir != "home/.aghub/one" {
+			if dir != "home/.agentbutler/one" {
 				seed = realCopy(guardUpstream(t))
 			}
 			seed(s)
@@ -281,7 +281,7 @@ func TestRecoverUpdateKilledInTheSwapOfANestedSkill(t *testing.T) {
 				seed := all(guarded(rewrite, []string{"one"}), put("state/skills/.aghub-mutation.lock", ""), func(s *sandbox) {
 					backup := s.at(fmt.Sprintf("%s/.aghub-backup-%d-1", dir, dead))
 					s.mkdir(backup)
-					if err := os.Rename(s.at("home/.aghub/one"), filepath.Join(backup, "one")); err != nil {
+					if err := os.Rename(s.at("home/.agentbutler/one"), filepath.Join(backup, "one")); err != nil {
 						t.Fatal(err)
 					}
 					if err := os.Remove(s.at("home/.claude/skills/one")); err != nil {
@@ -342,7 +342,7 @@ func TestGuardPreviewOfARename(t *testing.T) {
 		if r := s.exec(bin, line(args+" --overwrite-edits")...); r.code != 0 || !strings.Contains(r.stdout, "would install") {
 			return fmt.Sprintf("%+v", r)
 		}
-		s.write(s.at("home/.aghub/one/SKILL.md"), skillMD("one", "v1"))
+		s.write(s.at("home/.agentbutler/one/SKILL.md"), skillMD("one", "v1"))
 		if r := s.exec(bin, line(args)...); r.code != 0 || !strings.Contains(r.stdout, "would install") {
 			return fmt.Sprintf("unedited: %+v", r)
 		}
@@ -358,13 +358,13 @@ func TestGuardRenameLooksAtEveryCopyItDrops(t *testing.T) {
 	seed := all(guarded(rewrite, []string{"one"}), put(nested+"/SKILL.md", skillMD("one", "v1")), put(nested+"/my-notes.md", "mine"))
 	check := func(s *sandbox, run func() (bool, string)) string {
 		if ok, out := run(); ok || !strings.Contains(out, "SKILL_LOCALLY_EDITED") || s.text(nested+"/my-notes.md") != "mine" ||
-			s.skillText("one") == "" || s.has("home/.aghub/renamed") {
+			s.skillText("one") == "" || s.has("home/.agentbutler/renamed") {
 			return "the notes are gone, or nothing says that they are in the way: " + out
 		}
 		if err := os.Remove(s.at(nested + "/my-notes.md")); err != nil {
 			t.Fatal(err)
 		}
-		if ok, out := run(); !ok || s.has(nested) || s.has("home/.aghub/one") || !s.has("home/.aghub/renamed") {
+		if ok, out := run(); !ok || s.has(nested) || s.has("home/.agentbutler/one") || !s.has("home/.agentbutler/renamed") {
 			return "an unedited copy is in the way: " + out
 		}
 		return ""
@@ -391,7 +391,7 @@ func TestGuardRenameLooksAtEveryCopyItDrops(t *testing.T) {
 }
 
 func TestDeletePreviewOfAMasterNobodyReads(t *testing.T) {
-	seed := all(put("home/.aghub/a/SKILL.md", manifest("a")), put("home/.claude/settings.json", "{}"), lockFor("a", "o/r", "github", "https://github.com/o/r"))
+	seed := all(put("home/.agentbutler/a/SKILL.md", manifest("a")), put("home/.claude/settings.json", "{}"), lockFor("a", "o/r", "github", "https://github.com/o/r"))
 	for _, args := range []string{"delete skills a", "delete skills a --json", "-a claude,codex delete skills a", "-a claude,codex delete skills a --json"} {
 		t.Run(args, func(t *testing.T) {
 			fixedDefect(t, seed, func(s *sandbox, bin string) string {
@@ -403,7 +403,7 @@ func TestDeletePreviewOfAMasterNobodyReads(t *testing.T) {
 						strings.Contains(out, "PARTIALLY") || strings.Contains(out, "re-run with --yes") || strings.Contains(out, "nothing on disk") {
 						return fmt.Sprintf("%q: %+v", yes, r)
 					}
-					if !s.has("home/.aghub/a/SKILL.md") || s.text(globalLockFile) != before {
+					if !s.has("home/.agentbutler/a/SKILL.md") || s.text(globalLockFile) != before {
 						return "something went"
 					}
 				}

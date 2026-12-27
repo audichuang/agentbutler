@@ -64,7 +64,7 @@ func skillAt(t *testing.T, dir, name, description string) string {
 
 func masterOf(t *testing.T, root, name string) string {
 	t.Helper()
-	return skillAt(t, filepath.Join(root, ".aghub", name), name, "Shared")
+	return skillAt(t, filepath.Join(root, ".agentbutler", name), name, "Shared")
 }
 
 // symlink links at to the folder to. A Windows user without the privilege gets
@@ -253,7 +253,7 @@ func TestReconcileSkillAddsNeedNoConfirmation(t *testing.T) {
 	if !got.allOK() || got.view.SuccessCount != 2 || got.view.Results[0].Action != manage.Copy {
 		t.Fatalf("%+v", got)
 	}
-	if gone(filepath.Join(root, ".aghub", "helper", "SKILL.md")) || !isLink(filepath.Join(root, ".windsurf", "skills", "helper")) {
+	if gone(filepath.Join(root, ".agentbutler", "helper", "SKILL.md")) || !isLink(filepath.Join(root, ".windsurf", "skills", "helper")) {
 		t.Fatal("no Master and Referrer")
 	}
 	for _, agent := range list(model.Cursor, model.Windsurf) {
@@ -440,7 +440,7 @@ func TestReconcileSkillMovesAPrivateCopy(t *testing.T) {
 	if !got.allOK() || len(got.view.Results) != 2 || !gone(private) {
 		t.Fatalf("%+v", got)
 	}
-	if gone(filepath.Join(root, ".aghub", "solo", "SKILL.md")) || gone(filepath.Join(root, ".windsurf", "skills", "solo")) {
+	if gone(filepath.Join(root, ".agentbutler", "solo", "SKILL.md")) || gone(filepath.Join(root, ".windsurf", "skills", "solo")) {
 		t.Error("windsurf did not get it")
 	}
 }
@@ -452,7 +452,7 @@ func TestReconcileSkillRefusesARemovalTheCopyWouldUndo(t *testing.T) {
 	if got.code != 1 || !strings.Contains(got.message, "nothing was written") || !strings.Contains(got.message, "adds the skill to another agent") {
 		t.Fatalf("%+v", got)
 	}
-	if gone(filepath.Join(private, "SKILL.md")) || !gone(filepath.Join(root, ".aghub", "solo")) {
+	if gone(filepath.Join(private, "SKILL.md")) || !gone(filepath.Join(root, ".agentbutler", "solo")) {
 		t.Error("something was written")
 	}
 }
@@ -522,7 +522,7 @@ func TestReconcileSkillUnlinksTheReferrerAndKeepsTheMaster(t *testing.T) {
 
 func TestReconcileSkillRefusesAnOnlyCopyTheTargetMasterDiffersFrom(t *testing.T) {
 	home, _ := transferEnv(t)
-	master := skillAt(t, filepath.Join(home, ".aghub", "collide"), "collide", "MASTER")
+	master := skillAt(t, filepath.Join(home, ".agentbutler", "collide"), "collide", "MASTER")
 	symlink(t, master, filepath.Join(home, ".gemini", "skills", "collide"))
 	private := skillAt(t, filepath.Join(home, ".claude", "skills", "collide"), "collide", "ONLY-COPY")
 	before := read(filepath.Join(private, "SKILL.md"))
@@ -540,14 +540,14 @@ func TestReconcileSkillRefusesACopyThatRestoresAnAbsentTarget(t *testing.T) {
 		skillAt(t, filepath.Join(home, ".claude", "skills", "solo"), "solo", "private")
 		code, stdout, _ := runCLI("reconcile", "skill", "--from-agent", "claude", "--name", "solo",
 			"--add", "amp", "--remove", "kimi", "--yes", "-g", "--json")
-		if code != 1 || !gone(filepath.Join(home, ".aghub", "solo")) || !gone(filepath.Join(home, ".config", "agents", "skills", "solo")) {
+		if code != 1 || !gone(filepath.Join(home, ".agentbutler", "solo")) || !gone(filepath.Join(home, ".config", "agents", "skills", "solo")) {
 			t.Fatalf("exit %d: %s", code, stdout)
 		}
 	})
 	t.Run("recursive read dir", func(t *testing.T) {
 		home, _ := transferEnv(t)
 		t.Setenv("HERMES_HOME", filepath.Join(home, ".claude", "skills"))
-		master := skillAt(t, filepath.Join(home, ".aghub", "solo"), "solo", "shared")
+		master := skillAt(t, filepath.Join(home, ".agentbutler", "solo"), "solo", "shared")
 		referrer := filepath.Join(home, ".claude", "skills", "solo")
 		symlink(t, master, referrer)
 		code, stdout, _ := runCLI("reconcile", "skill", "--from-agent", "claude", "--name", "solo",
@@ -827,7 +827,7 @@ func TestProjectPrivateGrantsAreRemovedIndependently(t *testing.T) {
 }
 
 func TestSkillRootKeepsAMissingFolder(t *testing.T) {
-	missing := filepath.Join(t.TempDir(), ".aghub", "foo")
+	missing := filepath.Join(t.TempDir(), ".agentbutler", "foo")
 	if got := skills.Root(model.Skill{Name: "foo", CanonicalPath: &missing}); got != missing {
 		t.Fatal(got)
 	}
@@ -857,7 +857,7 @@ func TestTransferSkillCopiesToSeveralTargets(t *testing.T) {
 	if !got.allOK() || got.view.SuccessCount != 2 || len(got.view.Results) != 2 {
 		t.Fatalf("duplicates must fold: %+v", got)
 	}
-	if gone(filepath.Join(root, ".aghub", "helper", "assets", "notes.txt")) || !isLink(filepath.Join(root, ".windsurf", "skills", "helper")) {
+	if gone(filepath.Join(root, ".agentbutler", "helper", "assets", "notes.txt")) || !isLink(filepath.Join(root, ".windsurf", "skills", "helper")) {
 		t.Error("no Master and Referrer")
 	}
 }
@@ -865,7 +865,7 @@ func TestTransferSkillCopiesToSeveralTargets(t *testing.T) {
 func TestTransferSkillAlreadyPresentWritesNothing(t *testing.T) {
 	_, root := transferEnv(t)
 	skillAt(t, filepath.Join(root, ".claude", "skills", "helper"), "helper", "Copies files")
-	master := skillAt(t, filepath.Join(root, ".aghub", "helper"), "helper", "Existing skill")
+	master := skillAt(t, filepath.Join(root, ".agentbutler", "helper"), "helper", "Existing skill")
 	symlink(t, master, filepath.Join(slot(model.Cursor, root), "helper"))
 	before := read(filepath.Join(master, "SKILL.md"))
 	got := transfer(t, "helper", "cursor")
@@ -931,7 +931,7 @@ func TestTransferSkillPrivateFolderWithPythonCacheCanBeRegranted(t *testing.T) {
 			t.Fatalf("%s: %+v", agent, got)
 		}
 	}
-	if !isLink(filepath.Join(root, ".windsurf", "skills", "pv")) || !gone(filepath.Join(root, ".aghub", "pv", "scripts", "__pycache__")) ||
+	if !isLink(filepath.Join(root, ".windsurf", "skills", "pv")) || !gone(filepath.Join(root, ".agentbutler", "pv", "scripts", "__pycache__")) ||
 		!gone(filepath.Join(root, "skills-lock.json")) {
 		t.Error("wrong disk state")
 	}

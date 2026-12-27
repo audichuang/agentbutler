@@ -33,7 +33,7 @@ func (m Mutation) Add(agent model.AgentType, wanted model.Skill) (Installed, err
 	var none Installed
 	store := MasterStoreDir(m.Scope)
 	if store == "" {
-		return none, model.InvalidConfig("Cannot resolve the .aghub Master store directory")
+		return none, model.InvalidConfig("Cannot resolve the .agentbutler Master store directory")
 	}
 	// Spans the duplicate check, the Master write and the link.
 	held, err := m.guard("add skill")

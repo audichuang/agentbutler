@@ -8,7 +8,7 @@ import (
 // A panic stands in for kill -9: nothing after the copy runs.
 func TestInterruptedCopyLeavesNoMaster(t *testing.T) {
 	_, root := scoped(t)
-	source, master := filepath.Join(root, "source"), filepath.Join(root, ".aghub", "big")
+	source, master := filepath.Join(root, "source"), filepath.Join(root, ".agentbutler", "big")
 	writeFile(t, filepath.Join(source, "SKILL.md"), "---\nname: big\ndescription: d\n---\n")
 	writeFile(t, filepath.Join(source, "note.md"), "note")
 

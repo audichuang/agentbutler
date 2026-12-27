@@ -4,6 +4,11 @@ The Rust CLI of audichuang/aghub is the spec, its released `aghub-cli` binary th
 with `crates/` are in that repository, which `ci/rust-repo.sh` checks out into `../rust` at the commit of
 `ci/rust.pin`.
 
+The skill store differs from Rust in both scopes. AgentButler uses `.agentbutler` where Rust uses
+`.aghub`. There is no fallback or automatic migration. Lock file locations, agent slots and the app
+data directory stay the same. Parity tests seed each side at its own store and translate the Rust
+store name in output and filesystem snapshots before comparison.
+
 ## Layout
 
 - `cmd/agentbutler` entry point; stamp the version with

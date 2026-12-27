@@ -23,7 +23,7 @@ const marker = "AGHUB_TEST_HOME"
 // AgentState is every place under home where an agent keeps its own state.
 func AgentState(home string) []string {
 	var out []string
-	for _, dir := range []string{".aghub", ".agents", ".clawdbot", ".moltbot"} {
+	for _, dir := range []string{".aghub", paths.SkillStore, ".agents", ".clawdbot", ".moltbot"} {
 		out = append(out, paths.Join(home, dir))
 	}
 	for _, d := range agents.All {

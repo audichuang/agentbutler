@@ -83,7 +83,7 @@ func TestAPIYesIsToWhatWasShown(t *testing.T) {
 				change(s)
 				before := tree(s)
 				a = ask("," + c.yes + `,"judged":` + first)
-				if done(a) || !strings.Contains(a.body, `"code":"SKILL_CONTENT_CHANGED"`) || s.text("home/.aghub/"+c.written) == c.moved {
+				if done(a) || !strings.Contains(a.body, `"code":"SKILL_CONTENT_CHANGED"`) || s.text("home/.agentbutler/"+c.written) == c.moved {
 					return fmt.Sprintf("other content than what was shown: %+v", a)
 				}
 				if after := tree(s); c.name != "updates" && after != before {
@@ -99,7 +99,7 @@ func TestAPIYesIsToWhatWasShown(t *testing.T) {
 					return fmt.Sprintf("the next refusal is not about the new content: %+v", a)
 				}
 				a = ask("," + c.yes + `,"judged":` + second)
-				if !done(a) || s.text("home/.aghub/"+c.written) != c.moved {
+				if !done(a) || s.text("home/.agentbutler/"+c.written) != c.moved {
 					return fmt.Sprintf("a yes to what is there does not go through: %+v", a)
 				}
 				return ""
@@ -111,7 +111,7 @@ func TestAPIYesIsToWhatWasShown(t *testing.T) {
 // What the user installed cannot be compared, so nobody can tell whether it is
 // edited: the refusal says that, and its way out works, whichever the layout.
 func TestSkillThatCannotBeCompared(t *testing.T) {
-	const master = "home/.aghub/one"
+	const master = "home/.agentbutler/one"
 	many := func(s *sandbox) {
 		for i := range 10_001 {
 			s.write(s.at(fmt.Sprintf("%s/.venv/%d", master, i)), "")
@@ -160,7 +160,7 @@ func TestSkillThatCannotBeCompared(t *testing.T) {
 					for _, more := range runs {
 						r := s.exec(bin, line(c.args+more)...)
 						if fault := says(r.stdout + r.stderr); fault != "" || !strings.Contains(r.stdout+r.stderr, "--overwrite-edits") ||
-							s.skillText("one") != skillMD("one", "v1") || s.has("home/.aghub/renamed") {
+							s.skillText("one") != skillMD("one", "v1") || s.has("home/.agentbutler/renamed") {
 							return fmt.Sprintf("%q: %s: %+v", more, fault, r)
 						}
 					}
@@ -168,7 +168,7 @@ func TestSkillThatCannotBeCompared(t *testing.T) {
 					if r.code != 0 || s.skillText(c.written) != skillMD(c.written, "v2") || c.written != "one" && s.has(master) {
 						return fmt.Sprintf("the way out: %+v", r)
 					}
-					left, _ := filepath.Glob(s.at("home/.aghub/.aghub-*"))
+					left, _ := filepath.Glob(s.at("home/.agentbutler/.aghub-*"))
 					if len(left) > 0 && name != "unreadable folder" { // which nobody can delete
 						return fmt.Sprintf("left behind: %v", left)
 					}
@@ -252,19 +252,19 @@ func TestRenameRollsBackAnUnreadableSkill(t *testing.T) {
 	defer s.wipe()
 	defer testhome.Unrestrict(s.Home)
 	guarded(guardUpstream(t), []string{"one"})(s)
-	s.write(s.at("home/.aghub/one/root.txt"), "x")
-	testhome.Restrict(t, s.at("home/.aghub/one/root.txt"), 0)
+	s.write(s.at("home/.agentbutler/one/root.txt"), "x")
+	testhome.Restrict(t, s.at("home/.agentbutler/one/root.txt"), 0)
 	testhome.Restrict(t, s.at("state/skills"), 0o500)
 	before := tree(s)
 	r := s.exec(goBin, line("source accept-rename one renamed -g --yes --overwrite-edits")...)
 	testhome.Unrestrict(s.at("state/skills"))
-	if r.code != 1 || s.skillText("one") != skillMD("one", "v1") || !s.has("home/.claude/skills/one") || s.has("home/.aghub/renamed") {
+	if r.code != 1 || s.skillText("one") != skillMD("one", "v1") || !s.has("home/.claude/skills/one") || s.has("home/.agentbutler/renamed") {
 		t.Fatalf("%+v", r)
 	}
-	if _, err := os.Lstat(s.at("home/.aghub/one/root.txt")); err != nil {
+	if _, err := os.Lstat(s.at("home/.agentbutler/one/root.txt")); err != nil {
 		t.Error(err)
 	}
-	if left, _ := filepath.Glob(s.at("home/.aghub/.aghub-*")); len(left) > 0 {
+	if left, _ := filepath.Glob(s.at("home/.agentbutler/.aghub-*")); len(left) > 0 {
 		t.Error("left behind: ", left, lineDiff(before, tree(s)))
 	}
 }

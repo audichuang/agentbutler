@@ -502,7 +502,7 @@ func TestBlockedNetworks(t *testing.T) {
 			succeed(s, strings.Replace(command, "<file.zip>", zip(second), 1))
 			var got []string
 			for _, name := range []string{"alpha", "beta"} {
-				text, err := os.ReadFile(filepath.Join(s.Home, ".aghub", name, "SKILL.md"))
+				text, err := os.ReadFile(filepath.Join(s.Home, s.store(), name, "SKILL.md"))
 				for _, version := range []string{"v1", "v2"} {
 					if err == nil && strings.Contains(string(text), version) {
 						got = append(got, name+" "+version)

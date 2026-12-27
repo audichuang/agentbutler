@@ -115,7 +115,7 @@ func removalReport(name string, a removalAnswer, preview, allAgents bool) string
 	switch a.Outcome {
 	case "kept":
 		if !allAgents {
-			return "skill '" + name + "' was NOT removed: this agent still reads it from a location shared with other agents (a .aghub master, " +
+			return "skill '" + name + "' was NOT removed: this agent still reads it from a location shared with other agents (a .agentbutler master, " +
 				"or a real directory in a shared slot). Name every holder in one -a list, or use --all-agents. A real directory in a " +
 				"shared slot that git tracks (or cannot be asked about) is also kept; untrack it first with `git rm -r --cached <path>` " +
 				"(--all-agents refuses it too).\n"

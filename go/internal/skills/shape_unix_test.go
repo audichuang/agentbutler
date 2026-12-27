@@ -61,7 +61,7 @@ func denyAccess(t *testing.T, path string) {
 
 func TestShapeOfAnUnreadableDirectoryIsAFork(t *testing.T) {
 	root := tempDir(t)
-	master := writeSkill(t, filepath.Join(root, ".aghub", "foo"), "foo")
+	master := writeSkill(t, filepath.Join(root, ".agentbutler", "foo"), "foo")
 	fork := writeSkill(t, filepath.Join(root, ".claude", "skills", "foo"), "foo")
 	denyAccess(t, fork)
 	if got, _ := ClassifyShape(fork, master); got != ShapeForkedCopy {
@@ -98,7 +98,7 @@ func (p repairPlan) noop() bool {
 func TestPlanRepair(t *testing.T) {
 	const locked, unlocked = true, false
 	type rows map[string]repairAction
-	master := func(w repairWorld) { w.skill(".aghub", "demo", "master") }
+	master := func(w repairWorld) { w.skill(".agentbutler", "demo", "master") }
 	legacy := func(w repairWorld) { w.skill(".agents/skills", "demo", "legacy") }
 	private := func(w repairWorld) { w.skill(".claude/skills", "demo", "hand-placed") }
 	broken := func(w repairWorld) { w.link("nowhere", claudeDemo) }
@@ -157,7 +157,7 @@ func TestPlanRepair(t *testing.T) {
 			w.link(masterDemo, claudeDemo)
 		}}, inLock: locked, want: rows{claudeDemo: actLeave}, noop: true},
 		{name: "an_aliased_master_refuses_the_whole_plan", setup: []func(repairWorld){master, func(w repairWorld) {
-			w.link(".aghub", ".agents/skills")
+			w.link(".agentbutler", ".agents/skills")
 		}}, inLock: locked, refuse: []refuseKind{refuseAliasedMaster}},
 		{name: "npx_forked_copy_plans_a_comparison_never_a_delete", setup: []func(repairWorld){master, legacy}, inLock: locked,
 			want: rows{sharedDemo: actQuarantine}},
@@ -231,7 +231,7 @@ func TestPlanGlobalScope(t *testing.T) {
 	}
 	home := os.Getenv("HOME")
 	plan := planRepair(model.WriteScope{}, "foo", false, nil, output.Log{})
-	if want := filepath.Join(home, ".aghub", "foo"); plan.master != want {
+	if want := filepath.Join(home, ".agentbutler", "foo"); plan.master != want {
 		t.Errorf("master %s, want %s", plan.master, want)
 	}
 	slot := func(id model.AgentType) string {
@@ -289,7 +289,7 @@ func TestReadersSeedThePlan(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			w := newRepairWorld(t)
-			w.skill(".aghub", "demo", "master")
+			w.skill(".agentbutler", "demo", "master")
 			c.setup(w)
 			readers := readersOf(roster(w.scope()), "demo")
 			if slices.Contains(readers, c.agent) != c.reads {

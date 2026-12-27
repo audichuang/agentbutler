@@ -56,24 +56,24 @@ func TestSourceSyncBrokenState(t *testing.T) {
 	// An update meets a file or directory it may not read, list or empty.
 	installed := func(s *sandbox) {
 		for _, name := range []string{"alpha", "older"} {
-			s.write(filepath.Join(s.Home, ".aghub", name, "SKILL.md"), skillMD(name, "v1"))
-			dirLink(s, filepath.Join(s.Home, ".aghub", name), filepath.Join(s.Home, ".claude", "skills", name))
+			s.write(filepath.Join(s.Home, s.store(), name, "SKILL.md"), skillMD(name, "v1"))
+			dirLink(s, filepath.Join(s.Home, s.store(), name), filepath.Join(s.Home, ".claude", "skills", name))
 		}
-		s.write(filepath.Join(s.Home, ".aghub", "alpha", "assets", "a"), "x")
+		s.write(filepath.Join(s.Home, s.store(), "alpha", "assets", "a"), "x")
 		a, b := entry("alpha", "r"), entry("older", "r")
 		var err error
 		// Of both files: one the lock does not know would be the user's.
-		if a.hash, err = aghubskill.FolderHash(s.at("home/.aghub/alpha")); err != nil {
+		if a.hash, err = aghubskill.FolderHash(s.at("home/.agentbutler/alpha")); err != nil {
 			t.Fatal(err)
 		}
 		b.hash = hashOf(t, skillMD("older", "v1"))
 		lockGlobal(s, a, b)
 	}
 	for name, deny := range map[string]func(*sandbox){
-		"unreadable sibling manifest": skillReadOnly("home/.aghub/older/SKILL.md", 0),
-		"unreadable own manifest":     skillReadOnly("home/.aghub/alpha/SKILL.md", 0),
-		"unreadable sibling folder":   skillReadOnly("home/.aghub/older", 0),
-		"unreadable store":            skillReadOnly("home/.aghub", 0),
+		"unreadable sibling manifest": skillReadOnly("home/.agentbutler/older/SKILL.md", 0),
+		"unreadable own manifest":     skillReadOnly("home/.agentbutler/alpha/SKILL.md", 0),
+		"unreadable sibling folder":   skillReadOnly("home/.agentbutler/older", 0),
+		"unreadable store":            skillReadOnly("home/.agentbutler", 0),
 	} {
 		steps := []skillStep{
 			run("apply-update skills alpha -g --yes --json"),
@@ -90,7 +90,7 @@ func TestSourceSyncBrokenState(t *testing.T) {
 		}
 		cases = append(cases, skillWriteCase{name: name, fixture: all(git, installed, deny), steps: steps})
 	}
-	stuck := all(git, installed, skillReadOnly("home/.aghub/older", 0o500))
+	stuck := all(git, installed, skillReadOnly("home/.agentbutler/older", 0o500))
 	if rename := "source accept-rename older newer -g --yes --json"; runtime.GOOS != "windows" {
 		cases = append(cases, skillWriteCase{name: "old master cannot be emptied", fixture: stuck, steps: []skillStep{run(rename)}})
 	} else {
@@ -98,7 +98,7 @@ func TestSourceSyncBrokenState(t *testing.T) {
 		t.Run("old master cannot be emptied", func(t *testing.T) {
 			fixedDefect(t, stuck, func(s *sandbox, bin string) string {
 				r := s.exec(bin, line(rename)...)
-				if r.code != 0 || !s.has("home/.aghub/newer") || s.has("home/.aghub/older") || !strings.Contains(r.stderr, "failed to remove") {
+				if r.code != 0 || !s.has("home/.agentbutler/newer") || s.has("home/.agentbutler/older") || !strings.Contains(r.stderr, "failed to remove") {
 					return fmt.Sprintf("%+v", r)
 				}
 				return ""
@@ -132,18 +132,19 @@ func TestSourceSyncLeftovers(t *testing.T) {
 			t.Cleanup(func() { testhome.Unrestrict(base) })
 			one := func(name, bin string) (result, string) {
 				s := newSandbox(t, base, name)
+				s.oracle = bin == oracleBin
 				gitSandbox(s, rewrite)
-				s.write(filepath.Join(s.Home, ".aghub", "alpha", "SKILL.md"), skillMD("alpha", "v1"))
-				dirLink(s, filepath.Join(s.Home, ".aghub", "alpha"), filepath.Join(s.Home, ".claude", "skills", "alpha"))
-				s.write(filepath.Join(s.Home, ".aghub", "alpha", "assets", "a"), "x")
+				s.write(filepath.Join(s.Home, s.store(), "alpha", "SKILL.md"), skillMD("alpha", "v1"))
+				dirLink(s, filepath.Join(s.Home, s.store(), "alpha"), filepath.Join(s.Home, ".claude", "skills", "alpha"))
+				s.write(filepath.Join(s.Home, s.store(), "alpha", "assets", "a"), "x")
 				a := entry("alpha", "r")
 				var err error
 				// Of both files: one the lock does not know would be the user's.
-				if a.hash, err = aghubskill.FolderHash(s.at("home/.aghub/alpha")); err != nil {
+				if a.hash, err = aghubskill.FolderHash(s.at("home/.agentbutler/alpha")); err != nil {
 					t.Fatal(err)
 				}
 				lockGlobal(s, a)
-				skillReadOnly("home/.aghub/alpha/assets", 0o500)(s)
+				skillReadOnly("home/.agentbutler/alpha/assets", 0o500)(s)
 				r := s.exec(bin, line(command)...)
 				// Go says by the name that the old copy may go.
 				clean := func(out string) string {
