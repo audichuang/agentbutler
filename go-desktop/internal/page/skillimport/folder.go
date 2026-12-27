@@ -32,7 +32,7 @@ func systemPick(parent *mygo.Window, directory bool) (string, error) {
 	o := mygo.OpenDialogOptions{Parent: parent, Directory: directory}
 	if !directory {
 		o.Filters = []mygo.FileFilter{
-			{Name: "Skill Files", Extensions: []string{"zip", "skill", "json", "toml", "yaml", "yml"}},
+			{Name: "Skill Files", Extensions: []string{"zip", "skill", "md"}},
 			{Name: "All Files", Extensions: []string{"*"}},
 		}
 	}

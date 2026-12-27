@@ -350,6 +350,32 @@ func Unpack(skillFile, outputDir string) error {
 	return nil
 }
 
+// maxUnpacked is what the hash of a skill folder accepts.
+const maxUnpacked = 256 << 20
+
+// UnpackSkill extracts a package into dir and returns the skill's folder in it,
+// the one of the SKILL.md that ParseSkillFile reads.
+func UnpackSkill(skillFile, dir string) (string, error) {
+	entries, err := openArchive(skillFile)
+	if err != nil {
+		return "", err
+	}
+	var size uint64
+	for _, e := range entries {
+		if size += min(e.file.usize, maxUnpacked+1); size > maxUnpacked {
+			return "", failf(ErrInvalidFormat, "the package unpacks to more than 256 MiB")
+		}
+	}
+	_, name, err := findArchiveSkillMD(skillFile, entries)
+	if err != nil {
+		return "", err
+	}
+	if err := Unpack(skillFile, dir); err != nil {
+		return "", err
+	}
+	return paths.Parent(join(dir, filepath.FromSlash(mangledName(name, runtime.GOOS == "windows")))), nil
+}
+
 func extract(file *zipFile, out string) error {
 	in, zipErr := file.open()
 	if zipErr != nil {

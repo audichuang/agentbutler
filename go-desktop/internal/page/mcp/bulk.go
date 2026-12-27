@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 
 	s "github.com/egoist/mygo/style"
@@ -93,7 +94,12 @@ func (v *view) bulkDelete() (show, dialog func()) {
 		kit.WarnModal(open, kit.ModalOptions{Title: t.T("bulkDeleteConfirmTitle"), Close: t.T("menu.close")}, func() {
 			ui.Text(func() string {
 				v.e.Version()
-				return t.T("bulkDeleteMcpConfirm", "count", len(v.selected()))
+				// Some may be hidden by the search.
+				var names []string
+				for _, g := range v.selected() {
+					names = append(names, g.Items[0].Name)
+				}
+				return t.T("bulkDeleteMcpConfirm", "count", len(names)) + "\n" + strings.Join(names, ", ")
 			})
 		}, func() {
 			kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)

@@ -71,19 +71,10 @@ func (m *Model) clickSkill(name string, ordered []string, mods ui.Modifiers) {
 
 func (m *Model) toggleMulti() {
 	m.panelMode.Set("")
-	g, ok := m.active()
-	switch {
-	case m.multi.Peek():
-		m.multi.Set(false)
-		m.sel.Set()
-	case ok:
-		// From what is on screen, not from what a click once left behind.
-		m.multi.Set(true)
-		m.sel.Set(g.Name)
-	default:
-		m.multi.Set(true)
-		m.sel.Set()
-	}
+	// It starts empty: the skill on screen, taken along unasked, was deleted
+	// with the ones picked.
+	m.multi.Set(!m.multi.Peek())
+	m.sel.Set()
 	m.changed()
 }
 

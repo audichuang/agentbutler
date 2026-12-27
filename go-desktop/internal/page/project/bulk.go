@@ -209,7 +209,11 @@ func (d *detail) bulkDelete() {
 			default:
 				ui.Text(func() string {
 					e.Version()
-					return t.T("bulkDeleteMixedConfirm", "count", len(d.groups()))
+					var names []string
+					for _, g := range d.groups() {
+						names = append(names, g.Items[0].Name)
+					}
+					return t.T("bulkDeleteMixedConfirm", "count", len(names)) + "\n" + strings.Join(names, ", ")
 				})
 				ui.Dynamic(func() {
 					e.Version()

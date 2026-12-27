@@ -146,10 +146,11 @@ func (v *view) capable() []api.AgentInfo {
 
 // marked are the rows that look selected.
 func (v *view) marked() []string {
-	if keys := v.sel.Keys(); len(keys) > 0 {
-		return keys
+	// Outside multi-select it is the server the right side shows and acts on.
+	if v.multi.Get() {
+		return v.sel.Keys()
 	}
-	if key := v.active(); key != "" && !v.multi.Get() {
+	if key := v.active(); key != "" {
 		return []string{key}
 	}
 	return nil

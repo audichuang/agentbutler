@@ -1,6 +1,8 @@
 package api
 
 import (
+	"archive/zip"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -106,5 +108,40 @@ func TestTheAppHasACodeOfItsOwn(t *testing.T) {
 	err.APICode = model.CodeSharedFile
 	if status, body := errorReply(err); status != 400 || body.Code != "SHARED_FILE" || body.Error != "one file" || err.Code != "INVALID_CONFIG" {
 		t.Errorf("%d %+v", status, body)
+	}
+}
+
+// Rust hashes the package as a folder, so every import of one failed.
+func TestImportAPackage(t *testing.T) {
+	s, _ := testServer(t, &fakeRing{})
+	for name, prefix := range map[string]string{"in-a-folder": "wrap/", "at-the-top": ""} {
+		path := filepath.Join(t.TempDir(), name+".zip")
+		f, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		z := zip.NewWriter(f)
+		for file, text := range map[string]string{"SKILL.md": "---\nname: " + name + "\ndescription: d\n---\nbody\n", "scripts/a.sh": "echo\n"} {
+			w, err := z.Create(prefix + file)
+			if err == nil {
+				_, err = w.Write([]byte(text))
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := errors.Join(z.Close(), f.Close()); err != nil {
+			t.Fatal(err)
+		}
+		if code, body := call(s, "POST", "/agents/claude/skills/import", `{"path":"`+filepath.ToSlash(path)+`"}`); code != 201 && code != 200 {
+			t.Fatal(name, code, body)
+		}
+		got, err := os.ReadFile(filepath.Join(os.Getenv("HOME"), ".claude", "skills", name, "scripts", "a.sh"))
+		if err != nil || string(got) != "echo\n" {
+			t.Errorf("%s: %q %v", name, got, err)
+		}
+	}
+	if left, _ := filepath.Glob(filepath.Join(os.TempDir(), "aghub-package-*")); len(left) > 0 {
+		t.Errorf("left behind: %v", left)
 	}
 }
