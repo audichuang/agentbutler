@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"runtime"
 	"runtime/debug"
 	"strconv"
@@ -19,6 +20,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/git"
 	"github.com/audichuang/agentbutler/go/internal/keyring"
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/release"
 )
 
 // Options configures a server. The zero value binds a free port and uses the
@@ -134,10 +136,16 @@ func ResolveGitToken(source string) (ResolvedToken, bool) {
 	return api.ResolveGitToken(nil, source)
 }
 
-// ThroughProxy makes t get through company proxies as the server's own requests
-// do, signing in as the logged-in Windows user included. It replaces t.Proxy; an
-// app that picks the proxy another way sets that again before the first request.
-func ThroughProxy(t *http.Transport) http.RoundTripper { return git.ThroughProxy(t) }
+// ReleaseClient is for DownloadRelease; pick chooses the proxy.
+func ReleaseClient(pick func(*http.Request) (*url.URL, error)) *http.Client {
+	return release.Client(pick)
+}
+
+// DownloadRelease writes the release file at address to w, as the CLI's
+// self-update gets its own: see release.Download.
+func DownloadRelease(ctx context.Context, c *http.Client, address string, w io.Writer, limit int64, percent func(int)) error {
+	return release.Download(ctx, c, address, w, limit, percent)
+}
 
 // ── the aghub-api binary ────────────────────────────────────────────────────
 

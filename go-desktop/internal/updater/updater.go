@@ -7,17 +7,13 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
-	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/audichuang/agentbutler/go/server"
 	"github.com/egoist/mygo/netproxy"
@@ -36,9 +32,6 @@ const (
 	// maxDownload only stops a server that never ends; releases are 20-40 MB.
 	maxDownload = 1 << 30
 )
-
-// stall is how long a transfer may stand still. A variable for the tests.
-var stall = time.Minute
 
 // Update is a newer release.
 type Update struct {
@@ -67,7 +60,7 @@ func Check(ctx context.Context, current string) (*Update, error) {
 
 func check(ctx context.Context, endpoint, current string, keys []string) (*Update, error) {
 	var body strings.Builder
-	if err := get(ctx, endpoint, &body, maxFeed, nil); err != nil {
+	if err := server.DownloadRelease(ctx, client, endpoint, &body, maxFeed, nil); err != nil {
 		return nil, err
 	}
 	var feed struct {
@@ -119,7 +112,7 @@ func (u *Update) download(ctx context.Context, dir, publicKey string, progress f
 		return "", err
 	}
 	digest, _ := blake2b.New512(nil) // fails for a bad key only
-	err = get(ctx, u.url, io.MultiWriter(file, digest), maxDownload, progress)
+	err = server.DownloadRelease(ctx, client, u.url, io.MultiWriter(file, digest), maxDownload, progress)
 	if closed := file.Close(); err == nil {
 		err = closed
 	}
@@ -129,80 +122,9 @@ func (u *Update) download(ctx context.Context, dir, publicKey string, progress f
 	return path, u.signature.verify(publicKey, digest.Sum(nil), u.Version)
 }
 
-// get writes what address answers to w.
-func get(ctx context.Context, address string, w io.Writer, limit int64, progress func(percent int)) error {
-	ctx, cancel := context.WithCancelCause(ctx)
-	defer cancel(nil)
-	idle := time.AfterFunc(stall, func() { cancel(errors.New("the server stopped answering")) })
-	defer idle.Stop()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return err
-	}
-	if err := secure(req.URL); err != nil {
-		return err
-	}
-	res, err := client.Do(req)
-	if err != nil {
-		return cmp.Or(context.Cause(ctx), err)
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: %s", address, res.Status)
-	}
-	if progress != nil && res.ContentLength <= 0 {
-		progress(-1)
-	}
-	var done int64
-	last, buffer := -1, make([]byte, 64<<10)
-	for {
-		n, readErr := res.Body.Read(buffer)
-		idle.Reset(stall)
-		if done += int64(n); done > limit {
-			return fmt.Errorf("%s: larger than %d bytes", address, limit)
-		}
-		if _, err := w.Write(buffer[:n]); err != nil {
-			return err
-		}
-		if percent := int(done * 100 / max(res.ContentLength, 1)); progress != nil && res.ContentLength > 0 && percent != last {
-			last = percent
-			progress(percent)
-		}
-		if readErr == io.EOF {
-			return nil
-		}
-		if readErr != nil { // a body shorter than announced included
-			return fmt.Errorf("download interrupted: %w", cmp.Or(context.Cause(ctx), readErr))
-		}
-	}
-}
-
-// secure refuses plain HTTP, as tauri-plugin-updater does for the feed.
-func secure(u *url.URL) error {
-	if u.Scheme == "https" || u.Scheme == "http" && u.Hostname() == "127.0.0.1" {
-		return nil
-	}
-	return fmt.Errorf("%s: not an https address", u)
-}
-
-var client = &http.Client{
-	Transport: throughProxy(netproxy.Proxy),
-	CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if len(via) >= 10 {
-			return errors.New("too many redirects")
-		}
-		return secure(req.URL)
-	},
-}
-
-// throughProxy is the server's way through company proxies. pick stays MyGo's:
-// it also follows PAC scripts on macOS, which the server does not.
-func throughProxy(pick func(*http.Request) (*url.URL, error)) http.RoundTripper {
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	through := server.ThroughProxy(t)
-	t.Proxy = pick
-	return through
-}
+// client picks the proxy as MyGo does: that follows PAC scripts on macOS too,
+// which the server does not.
+var client = server.ReleaseClient(netproxy.Proxy)
 
 // compare orders two semantic versions.
 func compare(a, b string) (int, error) {

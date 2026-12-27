@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -27,8 +26,8 @@ import (
 	"time"
 
 	"github.com/audichuang/agentbutler/go/internal/atomicfile"
-	"github.com/audichuang/agentbutler/go/internal/git"
 	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/release"
 )
 
 // Releases is where the releases are; a variable for the tests.
@@ -46,15 +45,15 @@ const (
 	Desktop  = "desktop"
 )
 
-var release = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$`)
+var versions = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$`)
 
 // Released reports a version that a release has, not a build from source.
-func Released(version string) bool { return release.MatchString(version) }
+func Released(version string) bool { return versions.MatchString(version) }
 
 // Newer reports that version a comes after b. A prerelease comes before its
 // release, and two of one release are not told apart: "latest" is never one.
 func Newer(a, b string) bool {
-	x, y := release.FindStringSubmatch(a), release.FindStringSubmatch(b)
+	x, y := versions.FindStringSubmatch(a), versions.FindStringSubmatch(b)
 	if x == nil || y == nil {
 		return false
 	}
@@ -92,55 +91,23 @@ func Manager(exe string) string {
 	return ""
 }
 
-func client() *http.Client {
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.DisableCompression = true // the body is an archive, whatever a host labels it
-	t.ResponseHeaderTimeout = 30 * time.Second
-	return &http.Client{Transport: git.ThroughProxy(t)}
-}
-
-// Latest is the version of the newest release. It follows the release page's
-// redirect, as GitHub's API allows few requests without a token.
+// Latest is the version of the newest release.
 func Latest(ctx context.Context) (string, error) {
-	c := client()
-	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	req, err := http.NewRequestWithContext(ctx, http.MethodHead, Releases+"/latest", nil)
+	tag, err := release.Latest(ctx, release.Client(nil), Releases)
 	if err != nil {
 		return "", err
 	}
-	res, err := c.Do(req)
-	if err != nil {
-		return "", err
-	}
-	res.Body.Close()
-	_, version, ok := strings.Cut(res.Header.Get("Location"), "/releases/tag/v")
-	if !ok || !Released(version) {
-		return "", fmt.Errorf("%s/latest names no release (HTTP %s)", Releases, res.Status)
+	version := strings.TrimPrefix(tag, "v")
+	if !Released(version) {
+		return "", fmt.Errorf("the newest release at %s is %q, not a version", Releases, tag)
 	}
 	return version, nil
 }
 
 func fetch(ctx context.Context, address string, limit int64) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
-	if err != nil {
-		return nil, err
-	}
-	res, err := client().Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("%s: HTTP %s", address, res.Status)
-	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
-	if err != nil {
-		return nil, fmt.Errorf("download interrupted: %w", err)
-	}
-	if int64(len(data)) > limit {
-		return nil, fmt.Errorf("%s: larger than %d bytes", address, limit)
-	}
-	return data, nil
+	var out bytes.Buffer
+	err := release.Download(ctx, release.Client(nil), address, &out, limit, nil)
+	return out.Bytes(), err
 }
 
 // archive is the name of this system's file, as go/ci/pack.sh has it.

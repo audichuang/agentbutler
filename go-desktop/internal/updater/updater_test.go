@@ -13,8 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
+	"github.com/audichuang/agentbutler/go/server"
 	"github.com/egoist/mygo/netproxy"
 	"golang.org/x/crypto/blake2b"
 )
@@ -120,23 +120,6 @@ func TestRefuses(t *testing.T) {
 	}
 }
 
-func TestADownloadThatStopsIsGivenUp(t *testing.T) {
-	old := stall
-	stall = 100 * time.Millisecond
-	t.Cleanup(func() { stall = old })
-	file := []byte("release")
-	key, sign := newKey(t)
-	_, _, err := fetch(t, feed(t, "2.45.0", sign(file, "2.45.0"), func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Length", "7")
-		_, _ = w.Write(file[:3])
-		_ = http.NewResponseController(w).Flush()
-		<-r.Context().Done()
-	}), key)
-	if err == nil || !strings.Contains(err.Error(), "stopped answering") {
-		t.Error(err)
-	}
-}
-
 func TestOffersOnlyNewerVersions(t *testing.T) {
 	for _, c := range []struct {
 		remote, current string
@@ -183,7 +166,7 @@ func TestAProxyThatAsksOnceIsAskedAgain(t *testing.T) {
 	}))
 	defer proxy.Close()
 	at, _ := url.Parse(proxy.URL)
-	res, err := (&http.Client{Transport: throughProxy(http.ProxyURL(at))}).Get("http://x.example/")
+	res, err := server.ReleaseClient(http.ProxyURL(at)).Get("http://x.example/")
 	if err != nil || res.StatusCode != 200 || asked != 2 {
 		t.Errorf("%v %v, asked %d times", res, err, asked)
 	}

@@ -13,6 +13,7 @@ on:
             - "go-desktop/ci/release/**"
             - "go-desktop/ci/upgrade/**"
             - "go-desktop/internal/updater/**"
+            - "go/internal/release/**"
             - "go-desktop/internal/platform/platform.go"
             - "go-desktop/internal/platform/login_*.go"
             - "go-desktop/internal/platform/cli_path*.go"
