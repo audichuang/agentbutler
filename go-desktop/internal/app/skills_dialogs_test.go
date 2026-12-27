@@ -37,7 +37,9 @@ func (n tokensGoAlong) RoundTrip(r *http.Request) (*http.Response, error) {
 	path := strings.TrimPrefix(r.URL.Path, "/api/v1/skills/")
 	switch path {
 	case "git/scan", "sources/diff", "apply-update", "apply-updates", "accept-rename", "check-updates":
-		if got := r.Header.Get(api.ForwardTokensHeader); !strings.Contains(got, "https://github.com/") {
+		// A check still running when the test ends finds no server to ask for the
+		// sources, and has no token to send.
+		if got := r.Header.Get(api.ForwardTokensHeader); n.t.Context().Err() == nil && !strings.Contains(got, "https://github.com/") {
 			n.t.Errorf("%s %s went with the token of %q", r.Method, path, got)
 		}
 	}
