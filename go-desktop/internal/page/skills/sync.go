@@ -78,7 +78,7 @@ func (d *Dialogs) Sync(g page.SkillGroup, sourceURL, skillPath, ref, projectPath
 					scanning.Set(false)
 					if err != nil {
 						// Back to the start, as React: the session may be gone.
-						failure.Set(err.Error())
+						failure.Set(e.Why(api.ErrorCode(err), err.Error()))
 						found.Set(nil)
 						return
 					}

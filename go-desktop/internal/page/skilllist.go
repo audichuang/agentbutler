@@ -325,13 +325,13 @@ func (l *SkillList) header(r listRow) {
 			switch r.reason {
 			case "":
 			case "auth":
-				kit.Button(kit.Ghost, kit.ButtonSm, "", l.T.T("credentialBind"), func() {
+				// Words, here and below, would take the room of the source's name.
+				kit.IconButton("Key", 16, 32, kit.Warning, l.T.T("credentialBind"), func() {
 					if l.OnResolveAuth != nil {
 						l.OnResolveAuth(r.name)
 					}
 				})
 			default:
-				// The words would take the room of the source's name.
 				note := l.T.T("skillGroupAllUncheckable")
 				kit.Icon("ExclamationTriangle", 16, kit.Muted).Label(note).Tooltip(note + "\n" + l.T.T(logic.UncheckableTooltipKey(r.reason)))
 			}

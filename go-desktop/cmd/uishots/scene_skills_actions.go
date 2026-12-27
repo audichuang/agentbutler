@@ -138,6 +138,17 @@ func init() {
 	add("location-delete", nil, nil, first(t.T("delete")))
 	add("tags", tags, nil, press(t.T("manageTags")))
 	add("tagged-list", tags, nil)
+	add("tag-chosen", tags, nil, func(_ *app.Model, tt *ui.Tester) error {
+		for _, a := range tt.AccessAll() {
+			if a.Name == "文件" && a.Role == ui.RoleButton {
+				tt.ClickAt(a.Bounds.Center())
+				tt.MoveTo(ui.Point{})
+				settled(tt)
+				return nil
+			}
+		}
+		return fmt.Errorf("no tag to press")
+	})
 	add("manage", nil, nil, press(t.T("manageAgents")))
 	add("transfer", project, nil, press(t.T("transfer")))
 	add("apply-pending", nil, with(hold("POST", "skills/apply-update")), press(t.T("apply")))
@@ -157,6 +168,7 @@ func init() {
 	add("panel-seam", nil, nil, first(t.T("addSkill")), press(t.T("createCustomSkill")))
 	add("credential-badge", nil, with(needsCredential))
 	add("uncheckable", nil, with(rule("GET", "skills/check-updates", `{"results":[{"name":"pdf","scope":"global","status":"uncheckable","reason":"network"},{"name":"docx","scope":"global","status":"uncheckable","reason":"network"},{"name":"skill-creator","scope":"global","status":"uncheckable","reason":"network"}]}`)))
+	add("source-credential", nil, with(rule("GET", "skills/check-updates", `{"results":[{"name":"pdf","scope":"global","status":"uncheckable","reason":"auth"},{"name":"docx","scope":"global","status":"uncheckable","reason":"auth"},{"name":"skill-creator","scope":"global","status":"uncheckable","reason":"auth"}]}`)))
 	add("credential", nil, with(needsCredential, bindings, answer("GET", "/credentials", "credentials")), first(t.T("skillNeedsCredential")))
 	add("credential-invalid", nil, with(needsCredential, bindings, rule("GET", "/credentials", "[]")), first(t.T("skillNeedsCredential")), press(t.T("createCredentialAndBind")), press(t.T("create")))
 	add("sync", nil, nil, press(t.T("syncFromSource")))

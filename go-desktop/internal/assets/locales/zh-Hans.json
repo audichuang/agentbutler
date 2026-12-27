@@ -1389,5 +1389,6 @@
 	"subAgentDescriptionRequired": "请输入子代理描述。",
 	"scanFailedCheckSource": "请确认网址没有输错。私有的来源还要确认 token 有效，SSO 也已授权。",
 	"resourceExists": "已经有同名但内容不同的项目，所以没有更改。请换一个名称，或直接编辑原来的项目。",
-	"keychainUnavailable": "无法读取这台电脑的钥匙串，所以无法使用已保存的 token。这个来源不存在，或者需要登录。"
+	"keychainUnavailable": "无法读取这台电脑的钥匙串，所以无法使用已保存的 token。这个来源不存在，或者需要登录。",
+	"cloneFailed": "无法读取这个来源的内容。"
 }

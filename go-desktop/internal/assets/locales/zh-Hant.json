@@ -1389,5 +1389,6 @@
 	"subAgentDescriptionRequired": "請輸入子代理描述。",
 	"scanFailedCheckSource": "請確認網址沒有打錯。私有的來源還要確認 token 有效，SSO 也已授權。",
 	"resourceExists": "已經有同名但內容不同的項目，所以沒有變更。請換一個名稱，或直接編輯原本的項目。",
-	"keychainUnavailable": "讀不到這台電腦的鑰匙圈，所以無法使用已存的 token。這個來源不存在，或是需要登入。"
+	"keychainUnavailable": "讀不到這台電腦的鑰匙圈，所以無法使用已存的 token。這個來源不存在，或是需要登入。",
+	"cloneFailed": "讀不到這個來源的內容。"
 }

@@ -470,10 +470,26 @@ func (r *Repository) Fetch(pinned *Pinned, installed []Folder, catalog bool) (*F
 	if err == nil || !git.IsRestFallback(err) || !pinned.rest {
 		return fetched, asFetchError(err)
 	}
-	r.noteRestFallback(err)
-	// REST resolved but declined a later step: git takes over, at the same commit.
-	restErr := err
-	r.Log.Debugf("skill repo fetch: rest declined after resolve (%s), re-resolving over gix", restReason(err))
+	next, err := r.handOver(pinned, err)
+	if err != nil {
+		return nil, err
+	}
+	if next.gitErr != nil {
+		return r.fetchZip(pinned, next.Snapshot, next.gitErr, installed, catalog)
+	}
+	if fetched, err = r.fetchOn(next.Snapshot, r.Git, installed, catalog); err != nil {
+		return nil, asFetchError(err)
+	}
+	r.backfill(next.Snapshot, fetched.Root)
+	fetched.Snapshot = pinned.Snapshot
+	return fetched, nil
+}
+
+// handOver pins the same commit with git, or a ZIP, after REST resolved it but
+// declined a later step for restErr.
+func (r *Repository) handOver(pinned *Pinned, restErr error) (*Pinned, error) {
+	r.noteRestFallback(restErr)
+	r.Log.Debugf("skill repo fetch: rest declined after resolve (%s), re-resolving over gix", restReason(restErr))
 	started := time.Now()
 	tip, gitErr, err := gitOrZip(r, pinned.source, pinned.auth, restErr,
 		func() (git.RepoSnapshot, error) { return r.Git.Resolve(pinned.source, pinned.auth) },
@@ -482,19 +498,14 @@ func (r *Repository) Fetch(pinned *Pinned, installed []Folder, catalog bool) (*F
 		return nil, err
 	}
 	if gitErr != nil {
-		return r.fetchZip(pinned, tip, gitErr, installed, catalog)
+		return &Pinned{tip, r.Archive, false, pinned.source, pinned.auth, gitErr}, nil
 	}
 	r.Log.Debugf("skill repo resolve: backend=gix ref=%s took=%v", debugRef(pinned.source.Ref), time.Since(started))
 	if tip.CommitOID != pinned.Snapshot.CommitOID {
 		return nil, networkError("source moved while fetching: resolved " + pinned.Snapshot.CommitOID +
 			" but the tip is now " + tip.CommitOID + "; retry")
 	}
-	if fetched, err = r.fetchOn(tip, r.Git, installed, catalog); err != nil {
-		return nil, asFetchError(err)
-	}
-	r.backfill(tip, fetched.Root)
-	fetched.Snapshot = pinned.Snapshot
-	return fetched, nil
+	return &Pinned{tip, r.Git, false, pinned.source, pinned.auth, nil}, nil
 }
 
 // fetchZip is fetchOn a ZIP. One that is refused, for what .gitattributes may have
@@ -701,13 +712,22 @@ type CatalogSkill struct {
 	Version, Author           *string
 }
 
-// Catalog lists the skills at pinned without fetching the tree. Unlike Fetch it
-// does not hand over to git when REST declines.
+// Catalog lists the skills at pinned without fetching the tree. When REST declines,
+// as with the anonymous quota used up halfway, pinned becomes git's, for the fetch
+// that follows too.
 func (r *Repository) Catalog(pinned *Pinned) ([]CatalogSkill, error) {
 	if root := fixtureRoot(); root != "" {
 		return nil, networkError("the fetch hook serves no catalog")
 	}
 	_, skills, err := r.catalog(pinned.backend, pinned.Snapshot)
+	if err != nil && pinned.rest && git.IsRestFallback(err) {
+		next, handErr := r.handOver(pinned, err)
+		if handErr != nil {
+			return nil, handErr
+		}
+		*pinned = *next
+		_, skills, err = r.catalog(pinned.backend, pinned.Snapshot)
+	}
 	return skills, asFetchError(err)
 }
 
