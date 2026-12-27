@@ -24,6 +24,7 @@ func init() {
 	handle("POST /agents/{agent}/skills/{name}/disable", toggleSkill(false))
 	handle("GET /skills/usage", skillUsage)
 	handle("GET /skills/withheld", withheldSkills)
+	handle("GET /skills/unread", unreadSkills)
 	handle("GET /skills/health", skillsHealth)
 	handle("GET /skills/{name}/holders", skillHolders)
 }
@@ -262,6 +263,41 @@ func withheldSkills(r *request) (any, error) {
 		return nil, model.IOError(err)
 	}
 	return skillViews(list), nil
+}
+
+// unreadSkills are the folders in the agents' own directories whose SKILL.md does
+// not parse, which no list has. Those of the store are /skills/health's (Go only).
+func unreadSkills(r *request) (any, error) {
+	s, err := r.scope()
+	if err != nil {
+		return nil, err
+	}
+	kinds := []model.ResourceScope{s.kind()}
+	if s.kind() == model.Both {
+		kinds = []model.ResourceScope{model.ProjectOnly, model.GlobalOnly}
+	}
+	var dirs []string
+	for _, d := range agents.All {
+		for _, kind := range kinds {
+			for _, dir := range d.SkillReadPaths(s.root, kind) {
+				if !slices.Contains(dirs, dir) {
+					dirs = append(dirs, dir)
+				}
+			}
+		}
+	}
+	out := []string{}
+	for _, path := range skills.Unparsed(dirs) {
+		real := paths.ResolveExisting(path)
+		if paths.Within(real, paths.ResolveExisting(paths.Join(paths.Home(), ".aghub"))) ||
+			s.root != "" && paths.Within(real, paths.ResolveExisting(paths.Join(s.root, ".aghub"))) {
+			continue
+		}
+		if name := paths.Native(real); !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out, nil
 }
 
 func skillsHealth(r *request) (any, error) {

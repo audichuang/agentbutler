@@ -523,6 +523,28 @@ func TestEdit(t *testing.T) {
 	wantSent(t, b.sent(), "PUT agents/codex/mcps/github-mcp?scope=global "+body)
 }
 
+// A README gives the whole line, and it was saved as the name of a program.
+func TestAWholeLineAsTheCommand(t *testing.T) {
+	b := &backend{}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("editTooltip"))
+	h.into(h.tr("command"), "npx -y 'my pkg'")
+	h.into(h.tr("args"), "--port 1")
+	h.down()
+	h.click(h.tr("save"))
+	h.until("the panel to close", func() bool { return !h.HasText(h.tr("editMcpServer")) })
+	for _, call := range b.sent() {
+		if !strings.Contains(call, `"command":"npx","args":["-y","my pkg","--port","1"]`) {
+			t.Error(call)
+		}
+	}
+	for _, path := range []string{"/Applications/My App/bin/srv", `C:\Program Files\x.exe`} {
+		if command, args := logic.SplitCommand(path, "a"); command != path || args != "a" {
+			t.Errorf("%q became %q %q", path, command, args)
+		}
+	}
+}
+
 // Claude and Copilot share a project's .mcp.json: the first rename is both's, and
 // the second finds the old name gone. A server that really went still fails.
 func TestRenameInASharedFile(t *testing.T) {
@@ -812,10 +834,11 @@ func TestTransfer(t *testing.T) {
 func TestBulk(t *testing.T) {
 	b := &backend{}
 	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click("playwright")
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.has("2/8")
+	h.has("2/8") // not playwright, which was on show
 
 	h.click(h.tr("manageAgents"))
 	h.has(h.tr("bulkManageMcpAgentsHint", "count", 2), "2/2", "1/2")

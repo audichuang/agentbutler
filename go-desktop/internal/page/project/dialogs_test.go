@@ -59,9 +59,7 @@ func TestBulkDelete(t *testing.T) {
 func TestBulkDeleteRefreshes(t *testing.T) {
 	h := open(t, "", stub.Options{})
 	h.click("postgres")
-	h.button(h.tr("multiSelect"))
-	h.click("deploy")
-	h.button(h.tr("deleteSelected"))
+	checkTwo(h)
 	h.net.Set(stub.SubagentsRule{Method: "GET", Path: "all/mcps", Status: 200, Body: "[]"},
 		stub.SubagentsRule{Method: "GET", Path: "all/skills", Status: 200, Body: "[]"})
 	h.button(h.tr("deleteSelected"))
@@ -80,9 +78,10 @@ func TestChoosingASkillForgetsTheServers(t *testing.T) {
 	h.HoldModifiers(ui.Super)
 	h.click("公司內部知識庫搜尋（正式環境・含簡體與繁體索引，僅供查詢不可寫入）")
 	h.HoldModifiers(0)
+	h.HoldModifiers(ui.Super)
 	h.click("deploy")
-	h.button(h.tr("multiSelect"))
-	h.shows("1/4")
+	h.HoldModifiers(0)
+	h.hides("2/4", "3/4")
 }
 
 // Unchecking the last one ends the mode.
@@ -120,13 +119,13 @@ func TestMultiSelectOff(t *testing.T) {
 	h := open(t, "", stub.Options{})
 	h.click("postgres")
 	h.button(h.tr("multiSelect"))
-	h.shows("1/4")
 	h.click("deploy")
-	h.shows("2/4", "npx -y @modelcontextprotocol/server-postgres")
+	// postgres is on show, but was not picked.
+	h.shows("1/4", "npx -y @modelcontextprotocol/server-postgres")
 	h.button(h.tr("doneSelecting"))
-	h.hides("2/4")
+	h.hides("1/4")
 	h.button(h.tr("multiSelect"))
-	h.shows("1/4")
+	h.hides("1/4")
 }
 
 func repaired() stub.SubagentsRule {

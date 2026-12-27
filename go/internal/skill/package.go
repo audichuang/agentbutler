@@ -389,6 +389,16 @@ func extract(file *zipFile, out string) error {
 	if _, err := io.Copy(f, file.checked(in)); err != nil {
 		return ioError(err)
 	}
+	// A script that ran must still run; whoever may read it may run it.
+	if file.mode&0o111 != 0 {
+		info, err := f.Stat()
+		if err == nil {
+			err = f.Chmod(info.Mode() | info.Mode().Perm()&0o444>>2)
+		}
+		if err != nil {
+			return ioError(err)
+		}
+	}
 	if err := f.Close(); err != nil {
 		return ioError(err)
 	}

@@ -128,8 +128,9 @@ func (v *view) check(f *serverForm) bool {
 }
 
 func (f *serverForm) transport() api.TransportDto {
+	command, args := logic.SplitCommand(f.command.Peek(), f.args.Peek())
 	return logic.TransportFromForm(f.kind.Peek(), logic.TransportForm{
-		Command: f.command.Peek(), Args: f.args.Peek(), Env: keyPairs(f.env),
+		Command: command, Args: args, Env: keyPairs(f.env),
 		URL: f.url.Peek(), Headers: keyPairs(f.headers), Timeout: f.timeout.Peek(),
 	})
 }

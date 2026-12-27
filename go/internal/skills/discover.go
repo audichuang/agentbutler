@@ -44,9 +44,20 @@ func sortByName(list []model.Skill) {
 	slices.SortStableFunc(list, func(a, b model.Skill) int { return strings.Compare(a.Name, b.Name) })
 }
 
+// Unparsed are the folders under dirs whose SKILL.md does not parse: ReadDirs
+// leaves them out without a word.
+func Unparsed(dirs []string) []string {
+	w := walker{}
+	for _, dir := range dirs {
+		w.dir(dir)
+	}
+	return w.unparsed
+}
+
 type walker struct {
-	skills  []model.Skill
-	failure error // the first one; the walk goes on
+	skills   []model.Skill
+	unparsed []string
+	failure  error // the first one; the walk goes on
 	// unlisted: some entry could not be enumerated, so skills may be short. A
 	// manifest that cannot be read is a failure but not this.
 	unlisted bool
@@ -103,7 +114,8 @@ func (w *walker) dir(dir string) {
 			if message, unreadable := readFailure(err); unreadable {
 				w.fail(path, message)
 			} else {
-				w.dir(path) // a manifest that does not parse
+				w.unparsed = append(w.unparsed, path)
+				w.dir(path)
 			}
 			continue
 		}

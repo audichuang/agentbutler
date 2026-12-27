@@ -5,6 +5,7 @@ package plugins
 import (
 	"context"
 	"slices"
+	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -242,7 +243,13 @@ func (v *view) askBulk() {
 	t := v.e.T
 	v.ask(&confirmation{
 		title: t.T("bulkDeleteConfirmTitle"), confirm: t.T("deleteSelected"), status: kit.StatusDanger,
-		body:     func() string { return t.T("bulkUninstallPluginsConfirm", "count", len(v.chosen())) },
+		body: func() string {
+			var names []string
+			for _, p := range v.chosen() {
+				names = append(names, p.Name)
+			}
+			return t.T("bulkUninstallPluginsConfirm", "count", len(names)) + "\n" + strings.Join(names, ", ")
+		},
 		pending:  func() bool { v.e.Version(); return v.busy[key] },
 		disabled: func() bool { v.e.Version(); return len(v.chosen()) == 0 },
 		run: func() {

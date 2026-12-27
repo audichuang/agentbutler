@@ -53,6 +53,17 @@ func ParseArgs(input string) []string {
 	return args
 }
 
+// SplitCommand moves what follows the program in command to the front of args: a
+// README gives the whole line, "npx -y pkg", and no program has that name. A path
+// may hold spaces and stays whole.
+func SplitCommand(command, args string) (string, string) {
+	words := ParseArgs(command)
+	if len(words) < 2 || strings.ContainsAny(words[0], `/\`) {
+		return command, args
+	}
+	return words[0], strings.TrimSpace(FormatArgs(words[1:]) + " " + args)
+}
+
 // FormatArgs is the inverse of ParseArgs.
 func FormatArgs(args []string) string {
 	return strings.Join(mapped(args, func(arg string) string {
