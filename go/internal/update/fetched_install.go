@@ -122,7 +122,7 @@ func cohortUnchanged(scope model.WriteScope, source string, expected *string) fu
 			}
 			mixed := model.ValidationFailed("This source's skills are pinned to more than one ref in this scope (" +
 				strings.Join(names, ", ") + "); nothing was written. Run `source sync` with --ref to put them on one ref first")
-			mixed.Code = model.CodeSourceRefsDiffer
+			mixed.APICode = model.CodeSourceRefsDiffer
 			return mixed
 		}
 		if len(recorded) == 1 && opt(recorded[0]) != opt(expected) {
@@ -296,7 +296,7 @@ func (p *PreparedInstall) Install(m skills.Mutation, agents InstallAgents, rende
 			var findings *skills.FindingsError
 			var changed *skills.ResyncError
 			var coded *model.Error
-			own := errors.As(err, &coded) && (coded.Code == model.CodeSkillFolderTaken || coded.Code == model.CodeSourceRefsDiffer)
+			own := errors.As(err, &coded) && (coded.Code == model.CodeSkillFolderTaken || coded.APICode == model.CodeSourceRefsDiffer)
 			if errors.As(err, &findings) || errors.As(err, &changed) || own {
 				refused = err
 			}

@@ -99,3 +99,12 @@ func TestASecondNameInOneFolderIsRefused(t *testing.T) {
 		t.Error(code, body)
 	}
 }
+
+// The app words this one itself; the CLI's --json keeps the code of Rust.
+func TestTheAppHasACodeOfItsOwn(t *testing.T) {
+	err := model.InvalidConfig("one file")
+	err.APICode = model.CodeSharedFile
+	if status, body := errorReply(err); status != 400 || body.Code != "SHARED_FILE" || body.Error != "one file" || err.Code != "INVALID_CONFIG" {
+		t.Errorf("%d %+v", status, body)
+	}
+}

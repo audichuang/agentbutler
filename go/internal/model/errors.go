@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"syscall"
@@ -65,7 +66,13 @@ type Error struct {
 	Code     string
 	Message  string
 	Rejected []RejectedTarget
+	// APICode is what the API answers instead of Code, where the app words the
+	// failure itself. The CLI keeps Rust's codes, which scripts read.
+	APICode string
 }
+
+// Wire is the code of the API.
+func (e *Error) Wire() string { return cmp.Or(e.APICode, e.Code) }
 
 func (e *Error) Error() string { return e.Message }
 

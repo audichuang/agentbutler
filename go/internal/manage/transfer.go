@@ -298,7 +298,7 @@ func EnsureRemovalsSpare(protect []Protected, removing []Target, source model.Ag
 				"not a state that can exist. " + remedy)
 			if !deleting {
 				// The remedy names flags, which the app has to word itself.
-				shared.Code = model.CodeSharedFile
+				shared.APICode = model.CodeSharedFile
 			}
 			return shared
 		}

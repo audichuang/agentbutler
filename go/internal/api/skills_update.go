@@ -64,7 +64,7 @@ func healFailure(err error) *healError {
 	case errors.As(err, &held) && held.Kind == lock.KindWouldBlock:
 		code = model.CodeMutationLockBusy
 	case errors.As(err, &known):
-		code = known.Code
+		code = known.Wire()
 	}
 	return &healError{code, code == model.CodeMutationLockBusy}
 }
