@@ -389,3 +389,26 @@ func TestClosedSkillManageAsksNothing(t *testing.T) {
 		})
 	}
 }
+
+// A forgotten root or scope would write to the global skills.
+func TestProjectSkillAgentsStayInTheProject(t *testing.T) {
+	for opener, confirm := range map[string]string{"manageAgents": "applyChanges", "bulkManageGroupAgents": "bulkAgentsApply"} {
+		t.Run(opener, func(t *testing.T) {
+			a := openActions(t, func(m *Model) {
+				if _, err := m.env.Store.AddProject(m.env.Connection, "demo-app", "/Users/demo/demo-app"); err != nil {
+					t.Fatal(err)
+				}
+			})
+			a.env.Go("/skills?skill=deploy&scope=project%3A%2FUsers%2Fdemo%2Fdemo-app")
+			a.settle()
+			a.quiet()
+			a.press(zh.T(opener)) //keys: manageAgents bulkManageGroupAgents
+			a.tick("Gemini CLI")
+			a.button(zh.T(confirm)) //keys: applyChanges bulkAgentsApply
+			a.wrote("POST /skills/reconcile", `"scope":"project","project_root":"/Users/demo/demo-app","name":"deploy"`, `"added":["`)
+			if w := a.writes(); len(w) != 1 {
+				t.Errorf("wrote %q", w)
+			}
+		})
+	}
+}

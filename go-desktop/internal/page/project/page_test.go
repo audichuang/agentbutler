@@ -412,20 +412,20 @@ func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f
 func TestServerChecksAskTheProject(t *testing.T) {
 	for name, c := range map[string]struct {
 		do    func(h harness)
-		asked string
+		asked []string
 	}{
 		"manage agents": {func(h harness) {
 			h.button(h.tr("addToAgent"))
 			h.click("Codex")
 			h.button(h.tr("applyChanges"))
-		}, "GET /api/v1/mcps/native"},
+		}, []string{"mcps/native", "mcps/unread", "agents/all/mcps"}},
 		"rename in a shared file": {func(h harness) {
 			h.net.Set(stub.SubagentsRule{Method: "PUT", Path: "agents/codex/", Status: 404, Body: `{"error":"gone"}`})
 			h.button(h.tr("editTooltip"))
 			h.into(h.tr("name"), "pg")
 			h.down()
 			h.button(h.tr("save"))
-		}, "GET /api/v1/agents/codex/mcps/pg"},
+		}, []string{"agents/codex/mcps/pg"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := open(t, "?type=mcp&resource="+url.QueryEscape(logic.McpMergeKey(postgresServer)), stub.Options{})
@@ -434,10 +434,12 @@ func TestServerChecksAskTheProject(t *testing.T) {
 			base := h.net.Base
 			h.net.Base = transport(func(r *http.Request) (*http.Response, error) {
 				if r.Method == http.MethodGet && strings.Contains(r.URL.Path, "mcps") {
+					path, scope := strings.TrimPrefix(r.URL.Path, "/api/v1/"), r.URL.Query().Get("scope")
 					mu.Lock()
-					asked[r.Method+" "+r.URL.Path] = true
+					asked[path+" "+scope] = true
 					mu.Unlock()
-					if r.URL.Query().Get("project_root") != root {
+					// The page's own list is of every scope.
+					if r.URL.Query().Get("project_root") != root || scope != "project" && path+scope != "agents/all/mcpsall" {
 						t.Errorf("%s does not name the project", r.URL)
 					}
 				}
@@ -446,8 +448,10 @@ func TestServerChecksAskTheProject(t *testing.T) {
 			c.do(h)
 			mu.Lock()
 			defer mu.Unlock()
-			if !asked[c.asked] {
-				t.Errorf("%s was not asked: %v", c.asked, asked)
+			for _, path := range c.asked {
+				if !asked[path+" project"] {
+					t.Errorf("%s was not asked of the project: %v", path, asked)
+				}
 			}
 		})
 	}
@@ -516,5 +520,26 @@ func TestViewSource(t *testing.T) {
 	want := "/skills?scope=project%3A%2FUsers%2Fdemo%2Fdemo-app&source=acme%2Fproject-skills"
 	if got := h.Env.Router.Location(); got != want {
 		t.Errorf("at %q, want %q", got, want)
+	}
+}
+
+// A forgotten root or scope would write to the global ones.
+func TestAgentChangesGoToTheProject(t *testing.T) {
+	for name, c := range map[string]struct{ open, tick, want string }{
+		"skill":     {"manageAgents", "Codex", `POST /skills/reconcile {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"deploy"},"added":null,"removed":["codex"],"confirm":true}`},
+		"sub-agent": {"addToAgent", "Codex", `POST /sub-agents/reconcile {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"code-reviewer"},"added":["codex"],"removed":null,"confirm":true}`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := open(t, "", stub.Options{})
+			h.click(map[string]string{"skill": "deploy", "sub-agent": "code-reviewer"}[name])
+			h.button(h.tr(c.open)) //keys: manageAgents addToAgent
+			h.control(c.tick, ui.RoleCheckBox)
+			h.button(h.tr("applyChanges"))
+			if name == "skill" {
+				h.shows(h.tr("bulkAgentsConfirmRemoveTitle"))
+				h.button(h.tr("applyChanges"))
+			}
+			h.wrote(c.want)
+		})
 	}
 }
