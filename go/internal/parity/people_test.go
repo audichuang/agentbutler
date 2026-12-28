@@ -45,7 +45,7 @@ var (
 		"`agentbutler source sync <source> --skill <name> --install-missing`", "`agentbutler <-g|-p> source sync <source> --skill <name> --install-missing --yes`",
 		"`agentbutler source sync <owner/repo> -a <agent>` (or `agentbutler -a <agent> add skill --from <dir>`)", "`agentbutler <-g|-p> -a <agent> source sync <owner/repo> "+
 			"--skill <name> --install-missing --yes` (or `agentbutler <-g|-p> -a <agent> add skill --from <dir>`)")
-	untrack      = regexp.MustCompile("`git rm -r --cached ([^ `<]+)([/\\\\][^ /\\\\`]+)([^`]*)`") // it works in its repository only
+	untrack      = regexp.MustCompile("`git rm -r --cached ([^ `<]*[^ `</\\\\])([/\\\\]+[^ /\\\\`]+)([^`]*)`") // it works in its repository only; JSON doubles a backslash
 	inspectThose = regexp.MustCompile("(agentbutler) (\\S+) -a( <agent> source sync <source> [^\\n]*\\n\\(<source> [^\\n]*?) Foreign links and real-path conflicts are not repaired by sync — inspect those\\.")
 	consolidate  = regexp.MustCompile("(move the copy you do not want aside and re-run `agentbutler repair [^`]*`)")
 )

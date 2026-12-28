@@ -26,24 +26,20 @@ func onlyClaude(s *sandbox) {
 	lockEntries(s, "a", "o/r", "github", "gone", "o/r", "github")
 }
 
-func projectGit(tracked bool) func(*sandbox) {
-	return func(s *sandbox) {
-		inProjectDir(s)
-		put("proj/.agents/skills/s/SKILL.md", manifest("s"))(s)
-		git := func(args ...string) {
-			cmd := exec.Command("git", append([]string{"-C", s.Project}, args...)...)
-			cmd.Env = append(os.Environ(), "HOME="+s.Home, "USERPROFILE="+s.Home, "XDG_CONFIG_HOME="+s.Home,
-				"GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
-			if out, err := cmd.CombinedOutput(); err != nil {
-				s.t.Skipf("git: %v %s", err, out)
-			}
-		}
-		// Outside what the tree compares: an index records inodes and times.
-		git("init", "-q", "--template=", "--separate-git-dir="+filepath.Join(s.Root, "bin", "repo.git"))
-		if tracked {
-			git("add", ".agents")
+func projectGit(s *sandbox) {
+	inProjectDir(s)
+	put("proj/.agents/skills/s/SKILL.md", manifest("s"))(s)
+	git := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-C", s.Project}, args...)...)
+		cmd.Env = append(os.Environ(), "HOME="+s.Home, "USERPROFILE="+s.Home, "XDG_CONFIG_HOME="+s.Home,
+			"GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			s.t.Skipf("git: %v %s", err, out)
 		}
 	}
+	// Outside what the tree compares: an index records inodes and times.
+	git("init", "-q", "--template=", "--separate-git-dir="+filepath.Join(s.Root, "bin", "repo.git"))
+	git("add", ".agents")
 }
 
 // every is the same delete previewed, previewed as text, committed and repeated.
@@ -212,7 +208,7 @@ func TestSkillRemovals(t *testing.T) {
 			put("proj/skills-lock.json", `{"version":1,"skills":{"a":{"source":"o/r","sourceType":"github","computedHash":"x"},"gone":{"source":"o/r","sourceType":"github","computedHash":"y"}}}`)),
 			steps: every("-p delete skills a")},
 		// Tracked by git, or where git cannot tell, is in TestDeleteTakesWhatGitTracks.
-		{name: "project copy untracked", fixture: projectGit(false), steps: every("-p -a codex delete skills s --all-agents")},
+		{name: "project copy", fixture: all(inProjectDir, put("proj/.agents/skills/s/SKILL.md", manifest("s"))), steps: every("-p -a codex delete skills s --all-agents")},
 
 		{name: "prune lock", fixture: held, steps: []skillStep{
 			run("prune-lock --json"), run("prune-lock"), run("-v prune-lock --yes --dry-run"), run("-v prune-lock --yes"),

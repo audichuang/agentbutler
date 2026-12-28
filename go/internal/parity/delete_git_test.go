@@ -68,7 +68,7 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 		"every agent":                     {dotfiles, "-g delete skills xlsx --all-agents", "home/.agents/skills/xlsx", home, false},
 		"every agent named, some are off": {all(dotfiles, settings(`{"disabled":["codex","cursor"]}`)), "-g -a " + strings.Join(everyone, ",") + " delete skills xlsx", "home/.agents/skills/xlsx", home, false},
 		"a hanging git":                   {all(dotfiles, hangs), "-g delete skills xlsx --all-agents", "home/.agents/skills/xlsx", home, true},
-		"a project":                       {projectGit(true), "-p delete skills s --all-agents", "proj/.agents/skills/s", project, false},
+		"a project":                       {projectGit, "-p delete skills s --all-agents", "proj/.agents/skills/s", project, false},
 		"a broken repository": {all(inProjectDir, put("proj/.agents/skills/s/SKILL.md", manifest("s")), put("proj/.git", "not a gitfile\n")),
 			"-p delete skills s --all-agents", "proj/.agents/skills/s", project, false},
 	} {

@@ -430,7 +430,13 @@ func TestPutBackHandsTheLinksOwnTarget(t *testing.T) {
 		t.Fatalf("%+v", took)
 	}
 	for link, want := range map[string]string{kiro: claude, gone: filepath.Join(root, "unplugged")} {
-		if got := took.hop(link); got != want {
+		at := "" // as the plan spells it, on Windows with other separators
+		for path := range took.leads {
+			if filepath.ToSlash(path) == filepath.ToSlash(link) {
+				at = path
+			}
+		}
+		if got := took.hop(at); filepath.ToSlash(got) != filepath.ToSlash(want) {
 			t.Errorf("%s: a junction would lead to %s, the link led to %s", link, got, want)
 		}
 	}
