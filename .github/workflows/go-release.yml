@@ -151,7 +151,7 @@ jobs:
                   name: part-${{ matrix.os }}
                   path: dist
                   if-no-files-found: error
-                  retention-days: 1
+                  retention-days: 7 # the smoke jobs can be run again alone
 
     assets:
         name: Sign and check the set
