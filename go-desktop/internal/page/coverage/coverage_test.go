@@ -457,3 +457,15 @@ func TestLeavingTheScopeForgetsTheCheck(t *testing.T) {
 		t.Errorf("sent %q, shows %q", got, p.Texts())
 	}
 }
+
+func TestACheckThatFailsSaysWhatFailed(t *testing.T) {
+	p, s := open(t, stub.Options{}, nil)
+	s.mu.Lock()
+	s.lists = map[string]string{"mcps/native": "not json"}
+	s.mu.Unlock()
+	click(t, p, cell("github", "Codex", true))
+	until(t, p, func() bool { return p.HasText("更新覆蓋失敗,請再試一次。: ") })
+	if got := s.lines("POST"); len(got) != 0 {
+		t.Errorf("sent %q", got)
+	}
+}

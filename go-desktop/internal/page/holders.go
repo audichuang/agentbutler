@@ -122,6 +122,9 @@ type Question struct{ Body, Confirm string }
 
 // Removal asks before resources are taken from agents, naming what is lost.
 type Removal struct {
+	// Failed says why a check could not be made; a toast does when nil.
+	Failed func(why string)
+
 	e        *Env
 	busy     func(bool)
 	open     *ui.Signal[bool]
@@ -153,6 +156,8 @@ func (r *Removal) Ask(at Place, taken []api.Native, always Question, then func()
 			}
 			r.check(false)
 			switch {
+			case err != nil && r.Failed != nil:
+				r.Failed(Reason(err))
 			case err != nil:
 				r.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: Reason(err)})
 			case len(lost) == 0 && always == Question{}:

@@ -73,6 +73,7 @@ func View(e *page.Env, _ *ui.Route) {
 						v.pending.Set("")
 					}
 				})
+				v.removal.Failed = v.failed
 				v.body()
 				v.removal.View()
 			})
