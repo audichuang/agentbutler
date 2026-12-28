@@ -137,7 +137,7 @@ func (v *view) importPanel() {
 		refused.Set("")
 		pending.Set(true)
 		results := make([]api.AgentOpResultResponse, len(chosen))
-		servers := parsed
+		servers, client := parsed, v.e.API
 		v.run(func(ctx context.Context) {
 			// One at a time, so a refusal is put down to its agent.
 			for i, agent := range chosen {
@@ -147,7 +147,7 @@ func (v *view) importPanel() {
 					if made[[2]string{agent, server.Name}] {
 						continue
 					}
-					_, err := v.e.API.CreateMcp(ctx, agent, v.scope, server, v.root)
+					_, err := client.CreateMcp(ctx, agent, v.scope, server, v.root)
 					switch {
 					case err == nil:
 						made[[2]string{agent, server.Name}] = true

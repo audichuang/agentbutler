@@ -1200,3 +1200,27 @@ func TestARemoteRefusalIsWorded(t *testing.T) {
 	h.shows(h.tr("bulkAgentsSomeFailed", "success", 0, "failed", 1))
 	h.has(h.tr("sharedFile"))
 }
+
+// So must an import of several servers, or the rest lands on another host.
+func TestImportStaysOnItsHost(t *testing.T) {
+	release := make(chan struct{})
+	first, second := &backend{}, &backend{}
+	first.write = func(string) (int, string) { <-release; return 200, "{}" }
+	h := open(t, "/mcp", first, stub.Options{}, nil)
+	h.click(h.tr("addMcpServer"))
+	h.click(h.tr("importFromJson"))
+	h.into(h.tr("jsonConfig"), `{"mcpServers":{"zeta":{"command":"z"},"alpha":{"command":"a"}}}`)
+	h.click(h.tr("parseAndImport"))
+	h.click(h.tr("confirm"))
+	h.until("the first write", func() bool { return len(first.sent()) > 0 })
+	h.button(h.tr("menu.close"))
+	h.moveTo(second)
+	close(release)
+	h.pass(2 * time.Second)
+	if got := second.sent(); len(got) != 0 {
+		t.Errorf("the other host was sent %q", got)
+	}
+	if got := first.sent(); len(got) != 2 {
+		t.Errorf("the first host was sent %q", got)
+	}
+}
