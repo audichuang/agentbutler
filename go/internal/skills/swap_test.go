@@ -321,6 +321,9 @@ func TestRenameLeavesWhatReplacedTheOldLink(t *testing.T) {
 			if err != nil && (there(slot(root, "claude", "new-skill")) || !there(filepath.Join(root, ".agentbutler", "old-skill"))) {
 				t.Error("refused, and something changed")
 			}
+			if err != nil && strings.Contains(err.Error(), "nothing was changed") {
+				t.Error("the undo leaves what is not the install's:", err)
+			}
 		})
 	}
 }
@@ -430,5 +433,15 @@ func TestPutBackHandsTheLinksOwnTarget(t *testing.T) {
 		if got := took.hop(link); got != want {
 			t.Errorf("%s: a junction would lead to %s, the link led to %s", link, got, want)
 		}
+	}
+}
+
+// An install makes only links in agents' folders, so its undo takes only links.
+func TestRollbackLeavesARealFolder(t *testing.T) {
+	r, root := project(t)
+	mine := writeSkill(t, slot(root, "claude", "new-skill"), "new-skill")
+	Rollback("new-skill", r.Scope, []string{filepath.Dir(mine)}, false)
+	if !there(mine) {
+		t.Error("deleted a real folder, which an install never makes there")
 	}
 }

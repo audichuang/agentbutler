@@ -1,7 +1,6 @@
 package skills
 
 import (
-	"os"
 	"slices"
 	"strings"
 
@@ -110,15 +109,9 @@ func Rollback(name string, scope model.WriteScope, dirs []string, removeMaster b
 	roots := allowedRoots(dirs, scope.ProjectRoot)
 	for _, dir := range dirs {
 		target := paths.Join(dir, safe)
-		// Unlinked, never removed recursively: that would delete the Master.
+		// An install makes only links there: a folder or a file is somebody else's.
 		if isLink(target) {
 			_ = Unlink(target)
-		} else if info, err := os.Lstat(target); err == nil {
-			if info.IsDir() && contained(target, roots) {
-				_ = paths.RemoveDirAll(target)
-			} else if info.Mode().IsRegular() {
-				_ = os.Remove(target)
-			}
 		}
 	}
 	store := MasterStoreDir(scope)

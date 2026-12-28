@@ -302,8 +302,8 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 	for _, path := range j.old.paths {
 		if !j.asJudged(path) {
 			undoNew(&report)
-			return "", nil, renameError("Cannot rename '" + r.Old + "', nothing was changed: another program replaced '" +
-				paths.Native(path) + "' meanwhile. Look at it, then re-run.")
+			return "", nil, renameError("Cannot rename '" + r.Old + "': another program replaced '" + paths.Native(path) +
+				"' meanwhile, so the rename was undone. Look at it, then re-run.")
 		}
 	}
 
