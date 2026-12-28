@@ -1,8 +1,11 @@
 package main
 
 import (
+	"cmp"
+	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -56,45 +59,112 @@ func TestAllowListParses(t *testing.T) {
 	}
 }
 
-// Together the parts are the whole list, each test once.
-func TestShare(t *testing.T) {
-	const list = "TestB\nTestA\nFuzzD\nTestC\nBenchmarkE\nok  \texample.com/m/internal/parity\t0.1s\n"
-	var all []string
-	for _, part := range []string{"1/3", "2/3", "3/3"} {
-		names, err := share(testNames(list), part)
+// Several tests run at once: the output of each stays together, and one that never
+// ended is named and shown.
+func TestGateKeepsTheOutputOfATestTogether(t *testing.T) {
+	out := func(test, text string) string {
+		return `{"Action":"output","Package":"m/internal/parity","Test":"` + test + `","Output":"` + text + `\n"}` + "\n"
+	}
+	events := out("TestA", "=== RUN TestA") + out("TestB", "=== RUN TestB") + out("TestA/x", "a1") + out("TestB", "b1") + out("TestA", "a2") +
+		`{"Action":"pass","Package":"m/internal/parity","Test":"TestA"}` + "\n" + out("TestB", "b2")
+	var log strings.Builder
+	if _, err := gate(strings.NewReader(events), &log, nil, true); err != nil {
+		t.Fatal(err)
+	}
+	if want := "=== RUN TestA\n=== RUN TestB\na1\na2\nb1\nb2\n"; log.String() != want {
+		t.Errorf("%q, want %q", log.String(), want)
+	}
+}
+
+func parts(t *testing.T, names []string, of int, weights map[string]float64) (all []string, loads []float64) {
+	t.Helper()
+	for i := range of {
+		mine, err := share(names, fmt.Sprintf("%d/%d", i+1, of), weights)
 		if err != nil {
 			t.Fatal(err)
 		}
-		all = append(all, names...)
+		all = append(all, mine...)
+		load := 0.0
+		for _, name := range mine {
+			load += cmp.Or(weights[name], 1)
+		}
+		loads = append(loads, load)
 	}
-	slices.Sort(all)
-	if want := []string{"FuzzD", "TestA", "TestB", "TestC"}; !slices.Equal(all, want) {
-		t.Errorf("the parts hold %v, want %v", all, want)
+	return all, loads
+}
+
+// Together the parts are the whole list, each test once, whatever the weights say.
+func TestShare(t *testing.T) {
+	names := testNames("TestB\nTestA\nFuzzD\nTestC\nBenchmarkE\nok  \texample.com/m/internal/parity\t0.1s\n")
+	for _, weights := range []map[string]float64{nil, {"TestB": 90, "TestGone": 500}, {"TestA": 9, "TestB": 9, "TestC": 9, "FuzzD": 9}} {
+		all, _ := parts(t, names, 3, weights)
+		slices.Sort(all)
+		if want := []string{"FuzzD", "TestA", "TestB", "TestC"}; !slices.Equal(all, want) {
+			t.Errorf("%v: the parts hold %v, want %v", weights, all, want)
+		}
+	}
+	if _, loads := parts(t, names, 2, map[string]float64{"TestB": 3}); !slices.Equal(loads, []float64{3, 3}) {
+		t.Errorf("uneven parts: %v", loads)
 	}
 	for _, part := range []string{"0/3", "4/3", "x", "5/5"} {
-		if _, err := share(testNames(list), part); err == nil {
+		if _, err := share(names, part, nil); err == nil {
 			t.Errorf("part %s was accepted", part)
 		}
 	}
 }
 
-func TestHalvesOfTheRestAreTheRest(t *testing.T) {
+func TestPartsOfTheRestAreTheRest(t *testing.T) {
 	t.Chdir("../..")
-	rest, err := selection("rest")
+	rest, err := packages("rest", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var halves []string
-	for _, part := range []string{"rest 1/2", "rest 2/2"} {
-		pkgs, err := selection(part)
+	var all []string
+	for _, part := range []string{"rest 1/3", "rest 2/3", "rest 3/3"} {
+		pkgs, err := packages(part, map[string]float64{"internal/git": 180})
 		if err != nil {
 			t.Fatal(err)
 		}
-		halves = append(halves, pkgs...)
+		all = append(all, pkgs...)
 	}
 	slices.Sort(rest)
-	slices.Sort(halves)
-	if !slices.Equal(halves, rest) {
-		t.Errorf("the halves hold %v, want %v", halves, rest)
+	slices.Sort(all)
+	if !slices.Equal(all, rest) {
+		t.Errorf("the parts hold %v, want %v", all, rest)
+	}
+}
+
+// A weight for a test that was renamed would leave the new name without one.
+func TestWeightsNameWhatExists(t *testing.T) {
+	text, err := os.ReadFile("../parity-weights.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	weights, err := parseWeights(string(text), "windows")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var source strings.Builder
+	files, _ := filepath.Glob("../../internal/parity/*_test.go")
+	for _, file := range files {
+		content, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		source.Write(content)
+	}
+	for name := range weights {
+		if strings.HasPrefix(name, "Test") {
+			if !strings.Contains(source.String(), "func "+name+"(") {
+				t.Errorf("no test %s", name)
+			}
+		} else if files, _ := filepath.Glob("../../" + name + "/*_test.go"); len(files) == 0 {
+			t.Errorf("no package %s with tests", name)
+		}
+	}
+	for _, bad := range []string{"TestA 1", "TestA 1 x", "TestA 1 0"} {
+		if _, err := parseWeights(bad, "linux"); err == nil {
+			t.Errorf("%q was accepted", bad)
+		}
 	}
 }

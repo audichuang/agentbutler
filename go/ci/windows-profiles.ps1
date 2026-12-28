@@ -1,0 +1,90 @@
+# Runs ci/paritygate four times side by side on this machine's $AGHUB_CI_PART. The
+# Rust build asks the Known Folder API for the home, so what runs at once needs a
+# real profile each: every gate gets a new administrator, with the rights of the
+# runner's own user. Disposable runners only. The arguments go to the gates.
+$env:PARITYGATE_FLAGS = $args -join ' '
+$ErrorActionPreference = 'Stop'
+$users = 4
+if ($env:AGHUB_CI_PART -notmatch '^(rest )?(\d+)/(\d+)$') { throw "AGHUB_CI_PART=$env:AGHUB_CI_PART is not like 1/3 or rest 1/1" }
+$rest, $part, $of = $Matches[1], [int]$Matches[2], [int]$Matches[3]
+Set-Location (Split-Path $PSScriptRoot)
+$root = Join-Path $env:RUNNER_TEMP 'profiles'
+New-Item -ItemType Directory $root | Out-Null
+
+$env:GOCACHE, $env:GOMODCACHE, $env:GOPATH = go env GOCACHE GOMODCACHE GOPATH
+$env:GOFLAGS = '-buildvcs=false' # the checkout belongs to another user
+$gate = Join-Path $root 'paritygate.exe'
+go build -o $gate ./ci/paritygate
+if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
+if (-not $rest) {
+    $env:AGHUB_PARITY_BINARY = Join-Path $root 'parity.test.exe'
+    go test -c -o $env:AGHUB_PARITY_BINARY ./internal/parity
+    if ($LASTEXITCODE -ne 0) { throw 'go test -c failed' }
+}
+
+# A process started with another user's credentials inherits this environment:
+# point it at its own profile.
+$wrapper = Join-Path $root 'run.ps1'
+Set-Content -Encoding utf8BOM $wrapper @'
+param([string]$Part, [string]$Gate)
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new()
+$own = [Environment]::GetFolderPath('UserProfile')
+$env:USERNAME = [Environment]::UserName
+$env:USERPROFILE = $own
+$env:HOMEDRIVE = Split-Path -Qualifier $own
+$env:HOMEPATH = Split-Path -NoQualifier $own
+$env:APPDATA = "$own\AppData\Roaming"
+$env:LOCALAPPDATA = "$own\AppData\Local"
+New-Item -ItemType Directory -Force $env:APPDATA, "$own\AppData\Local\Temp" | Out-Null
+# The short form, as the runner's own user has it.
+$env:TEMP = $env:TMP = (New-Object -ComObject Scripting.FileSystemObject).GetFolder("$own\AppData\Local\Temp").ShortPath
+$me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'not an administrator' }
+git config --global core.autocrlf false
+git config --global core.eol lf
+git config --global core.longpaths true
+git config --global safe.directory '*'
+$env:AGHUB_CI_PART = $Part
+"part $Part as $env:USERNAME in $own"
+$flags = @($env:PARITYGATE_FLAGS -split ' ' | Where-Object { $_ })
+& $Gate @flags
+exit $LASTEXITCODE
+'@
+
+# The password guards nothing: the machine is thrown away after the job.
+$password = ConvertTo-SecureString ('Aa1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+$runs = foreach ($n in 1..$users) {
+    $name = "runnerparity$n"
+    New-LocalUser -Name $name -Password $password -PasswordNeverExpires | Out-Null
+    Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $name # Administrators
+    $mine = "$rest$(($part - 1) * $users + $n)/$($of * $users)"
+    $log = Join-Path $root "$n.log"
+    $process = Start-Process (Get-Process -Id $PID).Path -Credential ([pscredential]::new("$env:COMPUTERNAME\$name", $password)) `
+        -LoadUserProfile -WorkingDirectory (Get-Location) -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err" `
+        -ArgumentList "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$wrapper`" -Part `"$mine`" -Gate `"$gate`""
+    $null = $process.Handle # without it ExitCode stays empty
+    [pscustomobject]@{ Part = $mine; Process = $process; Log = $log; Seen = 0 }
+}
+
+# Whole lines while they come, so that a hang says where it is.
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new()
+do {
+    Start-Sleep 5
+    $ended = -not ($runs | Where-Object { -not $_.Process.HasExited })
+    foreach ($run in $runs) {
+        $stream = [IO.File]::Open($run.Log, 'Open', 'Read', 'ReadWrite')
+        $stream.Position = $run.Seen
+        $bytes = [byte[]]::new($stream.Length - $run.Seen)
+        $count = $stream.Read($bytes, 0, $bytes.Length)
+        $stream.Close()
+        if (-not $ended) { $count = [Array]::LastIndexOf($bytes, [byte]10) + 1 }
+        $run.Seen += $count
+        [Console]::Out.Write([Text.Encoding]::UTF8.GetString($bytes, 0, $count))
+    }
+} until ($ended)
+$failed = @($runs | Where-Object { $_.Process.ExitCode -ne 0 })
+foreach ($run in $runs) {
+    Get-Content -Encoding utf8 "$($run.Log).err"
+    "part $($run.Part): exit $($run.Process.ExitCode) after $([int]($run.Process.ExitTime - $run.Process.StartTime).TotalSeconds) s"
+}
+exit [int]($failed.Count -gt 0)
