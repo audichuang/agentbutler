@@ -53,6 +53,14 @@ func (m *market) reset() {
 	m.sources.text.Set("")
 }
 
+// fired notes that the timer due at end went off. Timers need not fire in the
+// order of their deadlines: the clock never goes back.
+func (m *market) fired(end time.Time) {
+	if end.After(m.floor) {
+		m.floor = end
+	}
+}
+
 func (m *market) now() time.Time {
 	if now := time.Now(); now.After(m.floor) {
 		return now
@@ -336,10 +344,7 @@ func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 					done := m.now()
 					wait := m.installs.MarkInstalled(p.ID, done)
 					v.window.After(wait, func() {
-						// Timers need not fire in the order of their deadlines: never go back.
-						if end := done.Add(wait); end.After(m.floor) {
-							m.floor = end
-						}
+						m.fired(done.Add(wait))
 						v.e.Changed()
 					})
 				}
