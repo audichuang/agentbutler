@@ -9,29 +9,17 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
 	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
-func deleteItems(items []api.SkillResponse) []logic.DeleteItem {
-	out := make([]logic.DeleteItem, len(items))
-	for i, sk := range items {
-		out[i] = logic.DeleteItem{Name: sk.Name, Agent: deref(sk.Agent), SourcePath: deref(sk.SourcePath)}
-		if sk.Source != nil {
-			out[i].Source = string(*sk.Source)
-		}
-	}
-	return out
-}
-
 // Delete asks to remove the skill of g from every agent aghub manages it for.
 func (d *Dialogs) Delete(g page.SkillGroup, projectPath string) {
 	e, t := d.e, d.e.T
 	name := g.Items[0].Name
-	items := deleteItems(g.Items)
+	items := page.SkillsToDelete([]page.SkillGroup{g})[0].Items
 	pending, include := ui.NewSignal(false), ui.NewSignal(false)
 	key := query.Key{"skill-holders", name, projectPath}
 	for _, item := range items {
@@ -63,7 +51,7 @@ func (d *Dialogs) Delete(g page.SkillGroup, projectPath string) {
 			go func() {
 				res, err := logic.DeleteSkill(context.Background(), e.API, logic.DeleteSkillOptions{
 					Name: name, Scopes: logic.ScopeTargetsFor(named, projectPath), Intent: intent,
-					Context: "single", Text: d.text, Invalidate: e.Queries.SkillsWritten,
+					Context: "single", Text: e.DeleteText, Invalidate: e.Queries.SkillsWritten,
 				})
 				e.Post(func() {
 					pending.Set(false)
@@ -215,7 +203,7 @@ func (d *Dialogs) DeleteLocation(name string, l logic.LocationGroup, projectPath
 			pending.Set(true)
 			go func() {
 				res, err := logic.DeleteSkill(context.Background(), e.API, logic.DeleteSkillOptions{
-					Name: name, Intent: intent, Context: "single", Text: d.text, Invalidate: e.Queries.SkillsWritten,
+					Name: name, Intent: intent, Context: "single", Text: e.DeleteText, Invalidate: e.Queries.SkillsWritten,
 				})
 				e.Post(func() {
 					pending.Set(false)

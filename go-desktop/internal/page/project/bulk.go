@@ -3,197 +3,50 @@ package project
 // components/bulk-delete-dialog.tsx for servers and skills together.
 
 import (
-	"context"
+	"slices"
 	"strings"
-	"sync"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
-// groups are what is checked and still there, servers before skills.
-func (d *detail) groups() []logic.DeleteGroup {
-	var out []logic.DeleteGroup
-	source := func(from *api.ConfigSource) string {
-		if from == nil {
-			return ""
-		}
-		return string(*from)
-	}
-	agent := func(id *string) string {
-		if id == nil {
-			return ""
-		}
-		return *id
-	}
+// checked are the groups checked and still there, servers before skills.
+func (d *detail) checked() []logic.DeleteGroup {
 	every := func(string) bool { return true }
-	for _, g := range page.GroupMcps(d.mcps(), every) {
-		if !d.mcpSel.Has(g.Key) {
-			continue
-		}
-		group := logic.DeleteGroup{Key: g.Key, ResourceType: "mcp"}
-		for _, m := range g.Items {
-			group.Items = append(group.Items, logic.DeleteItem{Name: m.Name, Agent: agent(m.Agent), Source: source(m.Source)})
-		}
-		out = append(out, group)
-	}
-	for _, g := range page.GroupSkills(d.projectSkills(), every) {
-		if !d.skillSel.Has(g.Name) {
-			continue
-		}
-		group := logic.DeleteGroup{Key: g.Name, ResourceType: "skill"}
-		for _, x := range g.Items {
-			item := logic.DeleteItem{Name: x.Name, Agent: agent(x.Agent), Source: source(x.Source)}
-			if x.SourcePath != nil {
-				item.SourcePath = *x.SourcePath
-			}
-			group.Items = append(group.Items, item)
-		}
-		out = append(out, group)
-	}
-	return out
-}
-
-type holdersState struct {
-	loading bool
-	held    logic.Holders
-	failure string
+	mcps := slices.DeleteFunc(page.GroupMcps(d.mcps(), every), func(g page.McpGroup) bool { return !d.mcpSel.Has(g.Key) })
+	skills := slices.DeleteFunc(page.GroupSkills(d.projectSkills(), every), func(g page.SkillGroup) bool { return !d.skillSel.Has(g.Name) })
+	return append(page.McpsToDelete(mcps), page.SkillsToDelete(skills)...)
 }
 
 func (d *detail) bulkDelete() {
-	e, t, open := d.e, d.e.T, d.bulkOpen
-	include, pending := ui.NewSignal(false), ui.NewSignal(false)
-	holders := ui.NewSignalFunc(holdersState{}, func(a, b holdersState) bool { return false })
-	// Who holds each skill is asked at every opening.
-	asked := 0
+	t, open := d.e.T, d.bulkOpen
+	of := page.NewBulkDelete(d.e, d.project.Path, d.checked)
 	ui.Watch(open.Get, func(on, _ bool) {
-		if !on {
-			include.Set(false)
-			return
+		if on {
+			of.Start()
 		}
-		asked++
-		mine, groups := asked, d.groups()
-		holders.Set(holdersState{loading: true})
-		go func() {
-			held, err := logic.FetchBulkHolders(context.Background(), e.API.SkillHolders, groups, "mixed", d.project.Path)
-			e.Post(func() {
-				if mine != asked {
-					return
-				}
-				st := holdersState{held: held}
-				if err != nil {
-					st.failure = err.Error()
-				}
-				holders.Set(st)
-			})
-		}()
 	})
-	plan := func() logic.BulkDeletePlan {
-		return logic.BuildBulkDeleteRequests(d.groups(), "mixed", holders.Get().held, include.Get(), d.project.Path)
-	}
-	unmanaged := func() []string {
-		var out []string
-		seen := map[string]bool{}
-		for _, item := range logic.CollectUnmanagedDeleteTargets(d.groups(), holders.Get().held, "mixed") {
-			if item.Agent != "" && !seen[item.Agent] {
-				seen[item.Agent] = true
-				out = append(out, e.Agents().Name(item.Agent))
-			}
-		}
-		return out
-	}
-	blocked := func() bool {
-		st := holders.Get()
-		if st.loading || st.failure != "" {
-			return true
-		}
-		e.Version()
-		p := plan()
-		return len(p.Requests)+len(p.SkillDeletes) == 0
-	}
-
 	remove := func() {
-		if pending.Peek() || blocked() {
-			return
-		}
-		groups, p, unmanagedToo := d.groups(), plan(), include.Peek()
-		pending.Set(true)
-		text := func(key string, values map[string]string) string {
-			said := t.String(key)
-			for name, value := range values {
-				said = strings.ReplaceAll(said, "{{"+name+"}}", value)
-			}
-			return said
-		}
-		go func() {
-			ctx := context.Background()
-			errs := make([]error, len(p.Requests))
-			var wg sync.WaitGroup
-			for i, r := range p.Requests {
-				wg.Go(func() { errs[i] = e.API.DeleteMcp(ctx, r.Name, r.Agent, r.Scope, r.ProjectRoot, r.Agents) })
-			}
-			var failures []logic.BulkFailedItem
-			// One at a time: each holds the server's mutation lock.
-			for _, del := range p.SkillDeletes {
-				res, err := logic.DeleteSkill(ctx, e.API, logic.DeleteSkillOptions{
-					Name: del.Name, Scopes: del.Scopes, Context: "bulk", Text: text,
-					Intent:     logic.DeleteIntent{Kind: "from-agents", Agents: del.Agents, IncludeUnmanaged: unmanagedToo},
-					Invalidate: func() { e.Post(e.Queries.SkillsWritten) },
-				})
-				switch {
-				case err != nil:
-					failures = append(failures, logic.BulkFailedItem{Name: del.Name, Error: err.Error()})
-				case !res.Success:
-					why := res.Message
-					if why == "" {
-						why = t.T("failedToDeleteSkill")
-					}
-					failures = append(failures, logic.BulkFailedItem{Name: del.Name, Error: why})
-				}
-			}
-			wg.Wait()
-			for i, err := range errs {
-				if err != nil {
-					r := p.Requests[i]
-					failures = append(failures, logic.BulkFailedItem{Name: r.Name, Agent: r.Agent, Error: err.Error()})
-				}
-			}
-			for _, key := range p.SkippedGroupKeys {
-				failed := logic.BulkFailedItem{Name: key, Error: t.T("bulkDeleteKept")}
-				for _, g := range groups {
-					if g.Key == key && len(g.Items) > 0 {
-						failed.Name, failed.Agent = g.Items[0].Name, g.Items[0].Agent
-					}
-				}
-				failures = append(failures, failed)
-			}
-			e.Post(func() {
-				pending.Set(false)
-				e.Queries.McpsWritten()
-				if len(failures) > 0 {
-					count, items := logic.BulkFailureItemsLabel(failures)
-					e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: t.T("bulkDeleteFailedItems", "count", count, "items", items)})
-					return
-				}
-				open.Set(false)
-				d.mcpSel.Clear()
-				d.choose("", "")
-			})
-		}()
+		of.Run(func() {
+			open.Set(false)
+			d.mcpSel.Clear()
+			d.choose("", "")
+		})
 	}
 
 	kit.WarnModal(open, kit.ModalOptions{Title: t.T("bulkDeleteConfirmTitle"), Close: t.T("menu.close")}, func() {
 		kit.DynamicOn(func() [2]string {
-			st := holders.Get()
-			if st.loading {
+			switch h := of.Holders(); {
+			case h.Reading:
 				return [2]string{"loading"}
+			case h.Err != nil:
+				return [2]string{"", h.Err.Error()}
 			}
-			return [2]string{"", st.failure}
+			return [2]string{}
 		}, func(now [2]string) {
 			switch {
 			case now[0] != "":
@@ -206,16 +59,11 @@ func (d *detail) bulkDelete() {
 				})
 			default:
 				ui.Text(func() string {
-					e.Version()
-					var names []string
-					for _, g := range d.groups() {
-						names = append(names, g.Items[0].Name)
-					}
+					names := of.Names()
 					return t.T("bulkDeleteMixedConfirm", "count", len(names)) + "\n" + strings.Join(names, ", ")
 				})
 				ui.Dynamic(func() {
-					e.Version()
-					names := unmanaged()
+					names := of.Unmanaged()
 					if len(names) == 0 {
 						return
 					}
@@ -228,14 +76,14 @@ func (d *detail) bulkDelete() {
 						for _, name := range names {
 							kit.Text(name, kit.TextSm, kit.LineSm, kit.Foreground)
 						}
-						kit.Checkbox(include, t.T("deleteSkillIncludeUnmanaged"), kit.CheckOptions{}).Disabled(pending.Get)
+						kit.Checkbox(of.Include, t.T("deleteSkillIncludeUnmanaged"), kit.CheckOptions{}).Disabled(of.Pending.Get)
 					})
 				})
 			}
 		})
 	}, func() {
-		kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
-		kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), pending.Get, remove).
-			Style(s.MinWidth(120)).Disabled(blocked)
+		kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
+		kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), of.Pending.Get, remove).
+			Style(s.MinWidth(120)).Disabled(of.Blocked)
 	})
 }

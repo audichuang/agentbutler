@@ -71,7 +71,7 @@ func (m *Model) floatingBar() {
 	page.FloatingBar(m.t, count, total, nil,
 		func() { m.dialogs.Tags(m.sel.Keys()) },
 		func() {
-			m.dialogs.BulkDelete(m.checked(), m.scope.path, m.sel.Clear)
+			m.dialogs.BulkDelete(m.checked, m.scope.path, m.sel.Clear)
 		})
 }
 

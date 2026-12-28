@@ -4,8 +4,6 @@ package skills
 // for skills.
 
 import (
-	"context"
-	"errors"
 	"slices"
 	"strings"
 
@@ -19,84 +17,32 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
-// BulkDelete asks to remove every skill of groups; done runs once all went.
-func (d *Dialogs) BulkDelete(groups []page.SkillGroup, projectPath string, done func()) {
-	e, t := d.e, d.e.T
-	targets := make([]logic.DeleteGroup, len(groups))
-	key := query.Key{"bulk-holders", projectPath}
-	for i, g := range groups {
-		targets[i] = logic.DeleteGroup{Key: g.Name, Items: deleteItems(g.Items)}
-		key = append(key, g.Name)
-		for _, item := range targets[i].Items {
-			key = append(key, item.Source, item.Agent)
-		}
-	}
-	pending, include := ui.NewSignal(false), ui.NewSignal(false)
+// BulkDelete asks to remove every skill of checked, which is followed; done runs
+// once all went.
+func (d *Dialogs) BulkDelete(checked func() []page.SkillGroup, projectPath string, done func()) {
+	t := d.e.T
+	of := page.NewBulkDelete(d.e, projectPath, func() []logic.DeleteGroup { return page.SkillsToDelete(checked()) })
+	of.Start()
 
 	d.show(func(open *ui.Signal[bool]) {
-		holders := page.Use(e, query.Holders(key, func(ctx context.Context) (logic.Holders, error) {
-			return logic.FetchBulkHolders(ctx, e.API.SkillHolders, targets, "skill", projectPath)
-		}))
-		// plan is empty until the server said who manages what.
-		plan := func() logic.BulkDeletePlan {
-			st := holders.State()
-			if !st.HasData || st.Err != nil || st.Fetching {
-				return logic.BulkDeletePlan{}
-			}
-			return logic.BuildBulkDeleteRequests(targets, "skill", st.Data, include.Get(), projectPath)
-		}
 		run := func() {
-			p, unmanaged := plan(), include.Peek()
-			if pending.Peek() || len(p.SkillDeletes) == 0 {
-				return
-			}
-			pending.Set(true)
-			go func() {
-				var failures []logic.BulkFailedItem
-				// One at a time: every delete takes the server's mutation lock.
-				for _, del := range p.SkillDeletes {
-					res, err := logic.DeleteSkill(context.Background(), e.API, logic.DeleteSkillOptions{
-						Name: del.Name, Scopes: del.Scopes, Context: "bulk", Text: d.text, Invalidate: e.Queries.SkillsWritten,
-						Intent: logic.DeleteIntent{Kind: "from-agents", Agents: del.Agents, IncludeUnmanaged: unmanaged},
-					})
-					if err == nil && !res.Success {
-						why := res.Message
-						if why == "" {
-							why = t.T("failedToDeleteSkill")
-						}
-						err = errors.New(why)
-					}
-					if err != nil {
-						failures = append(failures, logic.BulkFailedItem{Name: del.Name, Error: err.Error()})
-					}
-				}
-				for _, name := range p.SkippedGroupKeys {
-					failures = append(failures, logic.BulkFailedItem{Name: name, Error: t.T("bulkDeleteKept")})
-				}
-				e.Post(func() {
-					pending.Set(false)
-					if len(failures) > 0 {
-						count, items := logic.BulkFailureItemsLabel(failures)
-						d.toast(kit.StatusDanger, t.T("bulkDeleteFailedItems", "count", count, "items", items))
-						return
-					}
-					done()
-					open.Set(false)
-				})
-			}()
+			of.Run(func() {
+				done()
+				open.Set(false)
+			})
 		}
 		kit.WarnModal(open, kit.ModalOptions{Title: t.T("bulkDeleteConfirmTitle"), Close: t.T("menu.close")}, func() {
 			// No padding of its own, unlike the page's other dialogs.
 			ui.Column().Style(s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 				type shown struct {
-					fetching bool
-					why      string
+					fetching   bool
+					why, names string
 				}
 				kit.DynamicOn(func() shown {
-					st := holders.State()
-					v := shown{fetching: st.Fetching}
-					if st.Err != nil {
-						v.why = st.Err.Error()
+					h := of.Holders()
+					v := shown{fetching: h.Reading, names: strings.Join(of.Names(), ", ")}
+					if h.Err != nil {
+						v.why = h.Err.Error()
 					}
 					return v
 				}, func(v shown) {
@@ -104,39 +50,29 @@ func (d *Dialogs) BulkDelete(groups []page.SkillGroup, projectPath string, done 
 					case v.fetching:
 						ui.Row().Style(s.Padding(kit.Space6+kit.Space2, 0), s.Justify(s.Center)).Children(func() { kit.Spinner(24) })
 					case v.why != "":
-						d.readFailed(holders.State().Err, func() { holders.Refetch() })
+						d.readFailed(of.Holders().Err, of.Read)
 					default:
-						kit.Text(t.T("bulkDeleteSkillConfirm", "count", len(targets)), kit.TextSm, kit.LineSm, kit.Muted)
+						kit.Text(t.T("bulkDeleteSkillConfirm", "count", len(ui.Untrack(of.Names))), kit.TextSm, kit.LineSm, kit.Muted)
 						// Some may be hidden by the search.
-						names := make([]string, len(targets))
-						for i, g := range targets {
-							names[i] = g.Key
-						}
-						kit.Text(strings.Join(names, ", "), kit.TextSm, kit.LineSm, kit.Foreground).Style(s.MarginTop(kit.Space2))
-						d.bulkUnmanaged(targets, holders.State().Data, include, pending.Get)
+						kit.Text(v.names, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.MarginTop(kit.Space2))
+						ui.Dynamic(func() { d.bulkUnmanaged(of) })
 					}
 				})
 			})
 		}, func() {
-			kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
-			kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), pending.Get, run).Style(s.MinWidth(120)).
-				Disabled(func() bool { return pending.Get() || len(plan().SkillDeletes) == 0 })
+			kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
+			kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), of.Pending.Get, run).Style(s.MinWidth(120)).
+				Disabled(func() bool { return of.Pending.Get() || of.Blocked() })
 		})
 	})
 }
 
-func (d *Dialogs) bulkUnmanaged(targets []logic.DeleteGroup, holders logic.Holders, include *ui.Signal[bool], pending func() bool) {
+func (d *Dialogs) bulkUnmanaged(of *page.BulkDelete) {
 	t := d.e.T
-	var agents []string
-	for _, item := range logic.CollectUnmanagedDeleteTargets(targets, holders, "skill") {
-		if item.Agent != "" && !slices.Contains(agents, item.Agent) {
-			agents = append(agents, item.Agent)
-		}
-	}
+	agents := of.Unmanaged()
 	if len(agents) == 0 {
 		return
 	}
-	names := d.e.Agents()
 	ui.Column().Style(
 		s.MarginTop(kit.Space4), s.Padding(kit.Space3), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.Align(s.Stretch),
 	).Children(func() {
@@ -144,11 +80,11 @@ func (d *Dialogs) bulkUnmanaged(targets []logic.DeleteGroup, holders logic.Holde
 			Style(s.FontWeight(s.Medium), s.LetterSpacing(.3), s.MarginBottom(kit.Space1))
 		kit.Text(t.T("bulkDeleteUnmanagedHint"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginBottom(kit.Space2))
 		ui.Column().Style(s.Gap(kit.Space1), s.MarginBottom(kit.Space3), s.Align(s.Stretch)).Children(func() {
-			for _, id := range agents {
-				kit.Line(names.Name(id), kit.TextSm, kit.LineSm, kit.Foreground)
+			for _, name := range agents {
+				kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground)
 			}
 		})
-		kit.Checkbox(include, t.T("deleteSkillIncludeUnmanaged"), kit.CheckOptions{}).Disabled(pending)
+		kit.Checkbox(of.Include, t.T("deleteSkillIncludeUnmanaged"), kit.CheckOptions{}).Disabled(of.Pending.Get)
 	})
 }
 

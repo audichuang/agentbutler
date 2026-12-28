@@ -4,10 +4,8 @@ package mcp
 // for servers.
 
 import (
-	"context"
 	"slices"
 	"strings"
-	"sync"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -39,51 +37,10 @@ func (v *view) newBulk() bulk {
 
 func (v *view) bulkDelete() (show, dialog func()) {
 	t := v.e.T
-	open, pending := ui.NewSignal(false), ui.NewSignal(false)
+	open := ui.NewSignal(false)
+	of := page.NewBulkDelete(v.e, v.root, func() []logic.DeleteGroup { return page.McpsToDelete(v.selected()) })
 	remove := func() {
-		var groups []logic.DeleteGroup
-		names := map[string]string{}
-		for _, g := range v.selected() {
-			group := logic.DeleteGroup{Key: g.Key}
-			for _, m := range g.Items {
-				item := logic.DeleteItem{Name: m.Name, Agent: deref(m.Agent)}
-				if m.Source != nil {
-					item.Source = string(*m.Source)
-				}
-				group.Items = append(group.Items, item)
-			}
-			names[g.Key] = g.Items[0].Name
-			groups = append(groups, group)
-		}
-		if len(groups) == 0 || pending.Peek() {
-			return
-		}
-		plan := logic.BuildBulkDeleteRequests(groups, "mcp", logic.Holders{}, false, v.root)
-		errs := make([]error, len(plan.Requests))
-		pending.Set(true)
-		v.run(func(ctx context.Context) {
-			var wg sync.WaitGroup
-			for i, r := range plan.Requests {
-				wg.Go(func() { errs[i] = v.e.API.DeleteMcp(ctx, r.Name, r.Agent, r.Scope, r.ProjectRoot, r.Agents) })
-			}
-			wg.Wait()
-		}, func() {
-			pending.Set(false)
-			var failures []logic.BulkFailedItem
-			for i, err := range errs {
-				if err != nil {
-					r := plan.Requests[i]
-					failures = append(failures, logic.BulkFailedItem{Name: r.Name, Agent: r.Agent, Error: v.why(err)})
-				}
-			}
-			for _, key := range plan.SkippedGroupKeys {
-				failures = append(failures, logic.BulkFailedItem{Name: names[key], Error: t.T("bulkDeleteKept")})
-			}
-			if len(failures) > 0 {
-				count, items := logic.BulkFailureItemsLabel(failures)
-				v.toast(kit.StatusDanger, t.T("bulkDeleteFailedItems", "count", count, "items", items), "")
-				return
-			}
+		of.Run(func() {
 			open.Set(false)
 			v.sel.Clear()
 		})
@@ -91,20 +48,20 @@ func (v *view) bulkDelete() (show, dialog func()) {
 	dialog = func() {
 		kit.WarnModal(open, kit.ModalOptions{Title: t.T("bulkDeleteConfirmTitle"), Close: t.T("menu.close")}, func() {
 			ui.Text(func() string {
-				v.e.Version()
 				// Some may be hidden by the search.
-				var names []string
-				for _, g := range v.selected() {
-					names = append(names, g.Items[0].Name)
-				}
+				names := of.Names()
 				return t.T("bulkDeleteMcpConfirm", "count", len(names)) + "\n" + strings.Join(names, ", ")
 			})
 		}, func() {
-			kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
-			kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), pending.Get, remove).Style(s.MinWidth(120))
+			kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
+			kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), of.Pending.Get, remove).Style(s.MinWidth(120)).
+				Disabled(func() bool { return of.Pending.Get() || of.Blocked() })
 		})
 	}
-	return func() { open.Set(true) }, dialog
+	return func() {
+		of.Start()
+		open.Set(true)
+	}, dialog
 }
 
 func (v *view) bulkAgents() (show, dialog func()) {

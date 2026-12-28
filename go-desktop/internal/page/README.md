@@ -13,6 +13,7 @@ in `internal/app/routes.go`. A ticket edits its package and adds the files below
 - Shared pieces: `internal/kit` and this package (headers, `Resources`,
   `SkillList`, `McpList`, `AgentSelector`, `ScopeControl`, `FloatingBar`, ...).
 - Taking a resource from an agent goes through `Removal`, which names what is lost.
+- `Selection` is a list's multi-select mode, `BulkDelete` what deletes the checked.
 - `Resources.Show` and other columns go in a row with `s.Align(s.Stretch)`.
 
 ## Stub data

@@ -93,7 +93,7 @@ func (d *Dialogs) Withheld(scope, projectPath string) {
 		it.busy.Set("delete")
 		go func() {
 			res, err := logic.DeleteSkill(context.Background(), e.API, logic.DeleteSkillOptions{
-				Name: name, Scope: scope, ProjectRoot: projectPath, Agent: agent, Context: "single", Text: d.text,
+				Name: name, Scope: scope, ProjectRoot: projectPath, Agent: agent, Context: "single", Text: d.e.DeleteText,
 				Intent: logic.DeleteIntent{Kind: "all-agents"}, Invalidate: e.Queries.SkillsWritten,
 			})
 			if err == nil && res.Verdict != "removed" {

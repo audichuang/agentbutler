@@ -64,11 +64,6 @@ func (d *Dialogs) toast(status kit.Status, title string) {
 	d.e.Toast(kit.ToastOptions{Status: status, Title: title})
 }
 
-// text is logic.Text over the locale files; no string has other placeholders.
-func (d *Dialogs) text(key string, values map[string]string) string {
-	return d.e.T.T(key, "name", values["name"], "path", values["path"]) //keys: deleteSkillKeptGit deleteSkillRetryWithUnmanaged bulkDeleteKept bulkDeletePartial deleteSkillKeptSharedMaster deleteSkillPartial sourceRemovedCleanLockOnly failedToDeleteSkill
-}
-
 // bodyInset is the p-4 of a dialog's body, less the 3 HeroUI's -m-[3px] takes
 // back at the sides.
 var bodyInset = s.Padding(kit.Space4, 13)
