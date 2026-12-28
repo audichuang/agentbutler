@@ -467,10 +467,10 @@ func refusalText(row plannedReferrer, name string) (reason, fix string) {
 		return "the skill store could not be read, so nothing is known about what " + at + " points at",
 			fmt.Sprintf("make the `.agentbutler` folder readable again, then re-run `%s`; keep the link", again)
 	case refuseGitTracked:
-		first := paths.Native(row.tracked[0])
-		tracked := "`git -C " + first + " rm -r --cached " + paths.Native(strings.Join(row.tracked, " ")) + "`"
+		parent := paths.Native(paths.Parent(row.tracked[0])) // a submodule would answer for itself
+		tracked := "`git -C " + parent + " rm -r --cached " + paths.Native(strings.Join(row.tracked, " ")) + "`"
 		if strings.ContainsAny(strings.Join(row.tracked, ""), " ()&;<>|'*?[]{}#") {
-			tracked = "`git -C \"" + first + "\" rm -r --cached \"" + paths.Native(strings.Join(row.tracked, "\" \"")) + "\"`"
+			tracked = "`git -C \"" + parent + "\" rm -r --cached \"" + paths.Native(strings.Join(row.tracked, "\" \"")) + "\"`"
 		}
 		return fmt.Sprintf("git tracks %s, so it is authored in place rather than installed — migrating would move it "+
 				"into the store and delete it from version control", paths.Native(strings.Join(row.tracked, ", "))),

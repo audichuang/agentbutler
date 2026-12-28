@@ -627,3 +627,42 @@ func TestTheUntrackCommandSurvivesTheShell(t *testing.T) {
 		})
 	}
 }
+
+// A skill that is a submodule: the project lets go of it, its own index stays.
+func TestTheUntrackCommandOfASubmodule(t *testing.T) {
+	w := newRepairWorld(t)
+	w.root = w.at("proj")
+	w.mkdir(".claude")
+	me := []string{"-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "protocol.file.allow=always"}
+	src := filepath.Join(filepath.Dir(w.root), "src")
+	writeSkill(t, src, "demo")
+	runGit(t, src, "init", "-q")
+	runGit(t, src, "add", "--", ".")
+	runGit(t, src, append(slices.Clone(me), "commit", "-qm", "x")...)
+	w.mkdir(".agents/skills")
+	runGit(t, w.root, "init", "-q")
+	runGit(t, w.root, append(slices.Clone(me), "submodule", "add", "-q", src, ".agents/skills/demo")...)
+	runGit(t, w.root, append(slices.Clone(me), "commit", "-qm", "x")...)
+	rows := w.plan("demo", true).rows
+	i := slices.IndexFunc(rows, func(row plannedReferrer) bool { return row.refuse == refuseGitTracked && row.action == actRefuse })
+	if i < 0 {
+		t.Fatalf("not refused: %+v", rows)
+	}
+	_, fix := refusalText(rows[i], "demo")
+	command := strings.Split(fix, "`")[1]
+	paste := exec.Command("/bin/sh", "-c", command)
+	paste.Dir = w.root
+	if out, err := paste.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %v: %s", command, err, out)
+	}
+	list := func(dir string) string {
+		out, _ := exec.Command("git", "-C", dir, "ls-files", "-s").CombinedOutput()
+		return string(out)
+	}
+	if list(filepath.Join(w.root, ".agents/skills/demo")) == "" {
+		t.Error("the skill's own repository lost its files from the index")
+	}
+	if strings.Contains(list(w.root), ".agents/skills/demo") {
+		t.Error("the project still tracks it")
+	}
+}
