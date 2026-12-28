@@ -5,7 +5,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"golang.org/x/sys/windows"
 )
 
 // everyone is the SID of Everyone: the group's name is localized.
@@ -75,12 +78,21 @@ func Restrict(t testing.TB, path string, mode os.FileMode) {
 	}
 }
 
+// denied is whether path may carry a deny entry. An icacls process for each file
+// takes 10 ms: under a folder of 10000 files that was more than the test itself.
+func denied(path string) bool {
+	sd, err := windows.GetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	return err != nil || strings.Contains(sd.String(), "(D;")
+}
+
 // Unrestrict gives back what Restrict denied at and under path.
 func Unrestrict(path string) {
 	// A folder is visited before it is listed, so a denied one opens up first.
 	filepath.WalkDir(path, func(p string, d fs.DirEntry, _ error) error {
 		if d != nil && d.Type()&(fs.ModeSymlink|fs.ModeIrregular) == 0 {
-			icacls(p, "/remove:d", everyone)
+			if denied(p) {
+				icacls(p, "/remove:d", everyone)
+			}
 			os.Chmod(p, 0o700)
 		}
 		return nil
