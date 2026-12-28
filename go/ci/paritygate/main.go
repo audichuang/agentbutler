@@ -308,8 +308,8 @@ func runPackages(what []string, weights map[string]float64, flags []string, even
 }
 
 // alone are the tests that nothing else runs beside on macOS: on the three cores of
-// its runner the server peaked at 56 MB of the 64 allowed, at 50 by itself. Linux
-// has four and stays at 50.
+// its runner the server peaked at 56 MB of the 64 allowed, at 50 to 54 by itself.
+// Linux has four and stays at 51.
 var alone = []string{"TestAPIMemory", "TestAPISourcesMemory"}
 
 // processes is how many of them run a machine's part of internal/parity: each
