@@ -59,7 +59,7 @@ From the root of the repository:
 bash go/ci/rust-repo.sh
 (cd go && test -z "$(gofmt -l .)" && go vet ./... && go test ./...)
 (cd go-desktop && test -z "$(gofmt -l .)" && go vet ./... && go test ./...)
-bunx oxfmt@0.78.0 --check .
+bunx oxfmt@0.78.0 --check . && bunx oxlint@1.99.0 --deny-warnings .
 node scripts/check-history-links.mjs && node scripts/check-agents-chain.mjs
 actionlint
 ```
@@ -68,8 +68,7 @@ The parity tests skip without `AGHUB_ORACLE` (a released `aghub-cli` 2.x) and,
 for the HTTP cases, `AGHUB_API_ORACLE`. `GOVULNCHECK_VERSION=v1.11.0 bash
 go/ci/lint.sh` is CI's lint job.
 
-Two jobs of CI are slow, not stuck: `Chinese / ime` takes 50 to 70 minutes, `Standard
-user, 1/3` about 30.
+One job of CI is slow, not stuck: `Chinese / ime` takes 50 to 70 minutes.
 
 ## Issues, pull requests, releases
 

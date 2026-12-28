@@ -3,7 +3,7 @@
 // requests are answered from dist.
 //
 //   PLAYWRIGHT=<dir of playwright-core> node shoot.mjs <outdir>
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 

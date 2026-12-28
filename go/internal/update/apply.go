@@ -147,16 +147,13 @@ func skillFile(root, skillPath string) (string, bool) {
 		return "", false
 	}
 	joined := paths.Join(root, marker)
-	within := func(path string) bool {
-		return strings.HasPrefix(path, realRoot+string(os.PathSeparator)) || path == realRoot
-	}
-	if real, err := paths.Canonicalize(joined); err != nil || !within(real) {
+	if real, err := paths.Canonicalize(joined); err != nil || !paths.Within(real, realRoot) {
 		return "", false
 	}
 	// Containment is decided on the resolved file; the folder keeps its name.
 	parent := joined[:strings.LastIndexAny(joined, "/"+string(os.PathSeparator))]
 	real, err := paths.Canonicalize(parent)
-	if err != nil || !within(real) {
+	if err != nil || !paths.Within(real, realRoot) {
 		return "", false
 	}
 	return paths.Join(real, "SKILL.md"), true

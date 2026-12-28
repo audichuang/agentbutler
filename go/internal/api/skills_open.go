@@ -131,3 +131,24 @@ func openPath(path string) error {
 	}
 	return unstarted
 }
+
+// openFolder hands a folder to the desktop, as the Rust `open` crate does.
+func openFolder(path string) error {
+	launchers := [][]string{{"xdg-open"}, {"gio", "open"}, {"gnome-open"}, {"kde-open"}}
+	switch runtime.GOOS {
+	case "darwin":
+		launchers = [][]string{{"/usr/bin/open"}}
+	case "windows":
+		launchers = [][]string{{"explorer"}}
+	}
+	var err error
+	for _, launcher := range launchers {
+		err = exec.Command(launcher[0], append(launcher[1:], path)...).Run()
+		// Explorer exits 1 even when it opened the folder.
+		var exit *exec.ExitError
+		if err == nil || runtime.GOOS == "windows" && errors.As(err, &exit) {
+			return nil
+		}
+	}
+	return err
+}

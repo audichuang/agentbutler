@@ -14,13 +14,13 @@ const tag = (name) =>
 	});
 
 // Every element of a tree, table rows included.
-function* walk(node, rows) {
-	if (Array.isArray(node)) for (const child of node) yield* walk(child, rows);
+function* walk(node) {
+	if (Array.isArray(node)) for (const child of node) yield* walk(child);
 	else if (node?.props) {
 		yield node;
 		const { children, items } = node.props;
-		if (typeof children !== "function") yield* walk(children, rows);
-		else if (items) yield* walk(items.map(children), rows);
+		if (typeof children !== "function") yield* walk(children);
+		else if (items) yield* walk(items.map(children));
 	}
 }
 const named = (tree, name) =>
