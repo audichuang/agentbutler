@@ -341,3 +341,31 @@ frontend jobs. On 2026-12-26 two long-lived PRs that add workflows of their own
 and touch no Rust paid for them on every push: about 80 runner minutes each, and
 other jobs waited up to 26 minutes for one of the account's 20 slots. Only
 `ci.yml` and `release.yml` count now; `actionlint` still reads every workflow.
+
+## Go CI wall time
+
+`.github/workflows/go*.yml`, `release-cli.yml`, `go/ci/paritygate`, 2026-12-28
+(PR #16). A change to the window waited 82 minutes for its checks, any other Go
+change 27, and the release of 0.1.7 took 103: every push to main and every tag ran
+again what the pull request had just run, and strict Windows, the input methods and
+accessibility ran each time. Since then a pull request takes 12 minutes and the
+release of 0.1.8 took 12.
+
+- Tests are split over machines, since on Windows they share one real profile. The
+  account has 20 slots, 5 of them macOS: more parts than that only queue.
+- Moved to a schedule, not dropped. In this repository the input methods never
+  failed in 24 runs, though they did in the old one; strict Windows did find
+  faults, so it still runs on pull requests that touch paths, atomic writes or locks.
+- The parity cases with over 10000 files took 80 seconds each on Windows. That is
+  the Rust build, over 70 of them; the Go build takes 6. One command runs there.
+- The runner of that part twice ended without a log, once as "lost communication
+  with the server", past the timeout of `go test`. The cause was not found; it has
+  not come back since those cases were cut.
+- gnome-keyring-daemon died under several clients in 2 of about 50 runs of the Rust
+  CLI tests: those that store credentials take turns.
+
+Rejected: golangci-lint. Of 75 old fixes without a test, 20 groups of its rules
+found next to none that `go vet` does not, and gave over a thousand warnings on
+sound code. What came back was code going around the house functions, which
+`internal/paths/bypass_test.go` refuses. Rejected too: tests for every old fix.
+174 of 282 are known to be caught; of the rest, 71 can no longer be undone alone.

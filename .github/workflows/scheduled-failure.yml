@@ -1,0 +1,40 @@
+name: Scheduled failure
+
+# GitHub shows a failed scheduled run to nobody who does not look: this opens an
+# issue for it, or adds to the open one of that workflow.
+
+on:
+    workflow_run:
+        # Every workflow with a schedule, by its name.
+        workflows:
+            - "Go"
+            - "Go, strict Windows"
+            - "Go, blocked networks"
+            - "Go desktop"
+            - "Go desktop on Windows"
+            - "Go desktop, Chinese Windows"
+        types: [completed]
+        branches: ["main"]
+
+permissions:
+    issues: write
+
+jobs:
+    issue:
+        name: Open an issue
+        if: github.event.workflow_run.event == 'schedule' && !contains(fromJSON('["success","skipped","cancelled"]'), github.event.workflow_run.conclusion)
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  TITLE: "每日 CI 失敗：${{ github.event.workflow_run.name }}"
+                  BODY: "${{ github.event.workflow_run.html_url }} （${{ github.event.workflow_run.conclusion }}，${{ github.event.workflow_run.head_sha }}）"
+              run: |
+                  open=$(gh issue list --state open --limit 200 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+                  if [ -n "$open" ]; then
+                      gh issue comment "$open" --body "$BODY"
+                  else
+                      gh issue create --title "$TITLE" --body "$BODY"
+                  fi
