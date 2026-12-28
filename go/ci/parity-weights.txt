@@ -1,6 +1,7 @@
 # Seconds the slow tests of internal/parity and the slow packages take on Windows
 # and elsewhere (the slower of the two), from the log of a run of go.yml. They only
 # balance the parts of ci/paritygate: a test that is not here runs too.
+# The two memory tests count for more: they keep several cores busy.
 internal/api 14 11
 internal/cli 18 16
 internal/format 11 18
@@ -18,13 +19,13 @@ TestAPIBusyLock 40 20
 TestAPIGuardInstalls 13 7
 TestAPIGuardSkillsInstalledByRust 13 4
 TestAPIGuardUpdates 5 4
-TestAPIMemory 1 63
+TestAPIMemory 1 150
 TestAPIPlugins 6 3
 TestAPIProviders 5 2
 TestAPIRenameKeepsUpdates 14 9
 TestAPISkills 12 2
 TestAPISources 129 18
-TestAPISourcesMemory 1 77
+TestAPISourcesMemory 1 100
 TestAPIYesIsToWhatWasShown 45 10
 TestBlockedNetworks 1 124
 TestCases 22 16
