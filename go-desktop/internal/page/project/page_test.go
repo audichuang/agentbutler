@@ -543,3 +543,35 @@ func TestAgentChangesGoToTheProject(t *testing.T) {
 		})
 	}
 }
+
+// Once one copy is gone, another name comes first and takes the checked key.
+func TestBulkDeleteRetriesTheCopyThatStayed(t *testing.T) {
+	one := func(name, agent string) string {
+		return `{"name":"` + name + `","enabled":true,"transport":{"type":"stdio","command":"node","args":["a"]},"source":"project","agent":"` + agent + `"}`
+	}
+	list := func(servers ...string) stub.SubagentsRule {
+		return stub.SubagentsRule{Method: "GET", Path: "agents/all/mcps", Status: 200, Body: "[" + strings.Join(servers, ",") + "]"}
+	}
+	refused := stub.SubagentsRule{Method: "DELETE", Path: "agents/gemini/", Status: 403, Body: `{"error":"read only"}`}
+	deleted := stub.SubagentsRule{Method: "DELETE", Status: 200, Body: "{}"}
+	held := deleted
+	held.Hold = true
+	h := open(t, "", stub.Options{}, list(one("work", "claude"), one("home", "codex"), one("work", "gemini")), refused, held)
+	h.click(h.tr("multiSelect"))
+	h.click("work")
+	h.click(h.tr("deleteSelected"))
+	h.press(h.tr("deleteSelected"))
+	first := "DELETE /agents/claude/mcps/work?agents=claude%2Cgemini&confirm=true&" + inProject + "&scope=project"
+	h.wrote(first)
+	// What came meanwhile was not confirmed.
+	left := list(one("home", "codex"), one("work", "gemini"), one("work", "opencode"))
+	h.net.Set(left, refused, deleted)
+	h.net.Release()
+	h.shows(h.tr("bulkDeleteFailedItems", "count", 1, "items", "work (gemini): read only"))
+	h.Settle(t)
+	h.shows(h.tr("bulkDeleteMixedConfirm", "count", 1) + "\nwork")
+	h.net.Set(left, deleted)
+	h.button(h.tr("deleteSelected"))
+	h.wrote(first, "DELETE /agents/gemini/mcps/work?agents=gemini%2Cclaude&confirm=true&"+inProject+"&scope=project",
+		"DELETE /agents/gemini/mcps/work?confirm=true&"+inProject+"&scope=project")
+}

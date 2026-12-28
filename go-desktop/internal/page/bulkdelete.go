@@ -21,6 +21,7 @@ type BulkDelete struct {
 	e       *Env
 	root    string
 	checked func() []logic.DeleteGroup
+	listed  func() []logic.DeleteGroup
 	fixed   *ui.Signal[[]logic.DeleteGroup]
 	holders *ui.Signal[BulkHolders]
 	asked   int
@@ -43,10 +44,11 @@ type BulkHolders struct {
 
 // NewBulkDelete deletes in the global scope and, when root is not empty, in its
 // project. checked are the page's checked groups as they are now, each with its
-// ResourceType; it is followed.
-func NewBulkDelete(e *Env, root string, checked func() []logic.DeleteGroup) *BulkDelete {
+// ResourceType, and listed all of the page's, followed: once some went, what is
+// left may no longer be checked, as a server's key can pass to another name.
+func NewBulkDelete(e *Env, root string, checked, listed func() []logic.DeleteGroup) *BulkDelete {
 	return &BulkDelete{
-		e: e, root: root, checked: checked,
+		e: e, root: root, checked: checked, listed: listed,
 		fixed:   ui.NewSignalFunc[[]logic.DeleteGroup](nil, func(a, b []logic.DeleteGroup) bool { return false }),
 		holders: ui.NewSignalFunc(BulkHolders{}, func(a, b BulkHolders) bool { return false }),
 		Include: ui.NewSignal(false), Pending: ui.NewSignal(false),
@@ -91,7 +93,7 @@ func (b *BulkDelete) Holders() BulkHolders { return b.holders.Get() }
 // groups are what is left of the fixed ones, followed.
 func (b *BulkDelete) groups() []logic.DeleteGroup {
 	b.e.Version()
-	now := b.checked()
+	now := b.listed()
 	var out []logic.DeleteGroup
 	for _, g := range b.fixed.Get() {
 		i := slices.IndexFunc(now, func(x logic.DeleteGroup) bool { return x.Key == g.Key && x.ResourceType == g.ResourceType })

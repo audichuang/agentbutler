@@ -587,7 +587,8 @@ func TestATunnelLostUnderABulkDelete(t *testing.T) {
 	for _, name := range []string{"one", "two", "three"} {
 		checked = append(checked, logic.DeleteGroup{Key: name, ResourceType: "mcp", Items: []logic.DeleteItem{{Name: name, Agent: "claude", Source: "global"}}})
 	}
-	b := page.NewBulkDelete(h.Env, "", func() []logic.DeleteGroup { return checked })
+	groups := func() []logic.DeleteGroup { return checked }
+	b := page.NewBulkDelete(h.Env, "", groups, groups)
 	b.Start()
 	h.settle()
 	b.Run(func() {})

@@ -84,7 +84,8 @@ func TestBulkDeleteTakesWhatItWasOpenedWith(t *testing.T) {
 	checked := []logic.DeleteGroup{
 		group("mcp", "db", "claude", "codex"), group("mcp", "gone", "claude"), group("skill", "pdf", "claude"), group("skill", "foreign", "codex"),
 	}
-	b := page.NewBulkDelete(p.Env, "", func() []logic.DeleteGroup { return checked })
+	groups := func() []logic.DeleteGroup { return checked }
+	b := page.NewBulkDelete(p.Env, "", groups, groups)
 	wait := func(what string, ok func() bool) {
 		t.Helper()
 		for deadline := time.Now().Add(10 * time.Second); !ok(); {
@@ -175,7 +176,8 @@ func TestBulkDeleteRetryTakesFromNoOneNew(t *testing.T) {
 	}
 	p := pagetest.Open(t, "/", func(*page.Env, *ui.Route) {}, stub.Options{Page: "mcp", Upstream: upstream}, nil)
 	checked := []logic.DeleteGroup{{Key: "pdf", ResourceType: "skill", Items: []logic.DeleteItem{{Name: "pdf", Agent: "claude", Source: "global"}}}}
-	b := page.NewBulkDelete(p.Env, "", func() []logic.DeleteGroup { return checked })
+	groups := func() []logic.DeleteGroup { return checked }
+	b := page.NewBulkDelete(p.Env, "", groups, groups)
 	idle := func() {
 		t.Helper()
 		for deadline := time.Now().Add(10 * time.Second); b.Pending.Peek() || b.Holders().Reading; {
@@ -238,7 +240,8 @@ func TestBulkDeleteKeepsToTheFirstAnswer(t *testing.T) {
 	}
 	p := pagetest.Open(t, "/", func(*page.Env, *ui.Route) {}, stub.Options{Page: "mcp", Upstream: upstream}, nil)
 	checked := []logic.DeleteGroup{{Key: "pdf", ResourceType: "skill", Items: []logic.DeleteItem{{Name: "pdf", Agent: "claude", Source: "global"}}}}
-	b := page.NewBulkDelete(p.Env, "", func() []logic.DeleteGroup { return checked })
+	groups := func() []logic.DeleteGroup { return checked }
+	b := page.NewBulkDelete(p.Env, "", groups, groups)
 	idle := func() {
 		t.Helper()
 		for deadline := time.Now().Add(10 * time.Second); b.Pending.Peek() || b.Holders().Reading; {

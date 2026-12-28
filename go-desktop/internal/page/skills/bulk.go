@@ -21,7 +21,8 @@ import (
 // once all went.
 func (d *Dialogs) BulkDelete(checked func() []page.SkillGroup, projectPath string, done func()) {
 	t := d.e.T
-	of := page.NewBulkDelete(d.e, projectPath, func() []logic.DeleteGroup { return page.SkillsToDelete(checked()) })
+	groups := func() []logic.DeleteGroup { return page.SkillsToDelete(checked()) }
+	of := page.NewBulkDelete(d.e, projectPath, groups, groups)
 	of.Start()
 
 	d.show(func(open *ui.Signal[bool]) {

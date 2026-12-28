@@ -1224,3 +1224,39 @@ func TestImportStaysOnItsHost(t *testing.T) {
 		t.Errorf("the first host was sent %q", got)
 	}
 }
+
+// Once one copy is gone, another name comes first and takes the checked key.
+func TestBulkDeleteRetriesTheCopyThatStayed(t *testing.T) {
+	one := func(name, agent string) string {
+		return `{"name":"` + name + `","enabled":true,"transport":{"type":"stdio","command":"node","args":["a"]},"source":"global","agent":"` + agent + `"}`
+	}
+	list := "[" + one("work", "claude") + "," + one("home", "codex") + "," + one("work", "gemini") + "]"
+	b := &backend{}
+	b.read = func(r *http.Request) (int, string, bool) {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		return 200, list, strings.HasSuffix(r.URL.Path, "/agents/all/mcps")
+	}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("multiSelect"))
+	h.click("work")
+	b.script(func(call string) (int, string) {
+		if strings.Contains(call, "agents/gemini/") {
+			return 403, `{"error":"read only"}`
+		}
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		// What came meanwhile was not confirmed.
+		list = "[" + one("home", "codex") + "," + one("work", "gemini") + "," + one("work", "opencode") + "]"
+		return 200, "{}"
+	})
+	h.click(h.tr("deleteSelected"))
+	h.button(h.tr("deleteSelected"))
+	h.shows(h.tr("bulkDeleteFailedItems", "count", 1, "items", "work (gemini): read only"))
+	h.pass(time.Second)
+	h.has(h.tr("bulkDeleteMcpConfirm", "count", 1) + "\nwork")
+	b.script(nil)
+	h.button(h.tr("deleteSelected"))
+	h.pass(time.Second)
+	wantSent(t, b.sent(), "DELETE agents/gemini/mcps/work?confirm=true&scope=global")
+}

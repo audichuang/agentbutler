@@ -14,17 +14,28 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
+// groups are the servers and skills there are.
+func (d *detail) groups() ([]page.McpGroup, []page.SkillGroup) {
+	every := func(string) bool { return true }
+	return page.GroupMcps(d.mcps(), every), page.GroupSkills(d.projectSkills(), every)
+}
+
+func (d *detail) listed() []logic.DeleteGroup {
+	mcps, skills := d.groups()
+	return append(page.McpsToDelete(mcps), page.SkillsToDelete(skills)...)
+}
+
 // checked are the groups checked and still there, servers before skills.
 func (d *detail) checked() []logic.DeleteGroup {
-	every := func(string) bool { return true }
-	mcps := slices.DeleteFunc(page.GroupMcps(d.mcps(), every), func(g page.McpGroup) bool { return !d.mcpSel.Has(g.Key) })
-	skills := slices.DeleteFunc(page.GroupSkills(d.projectSkills(), every), func(g page.SkillGroup) bool { return !d.skillSel.Has(g.Name) })
+	mcps, skills := d.groups()
+	mcps = slices.DeleteFunc(mcps, func(g page.McpGroup) bool { return !d.mcpSel.Has(g.Key) })
+	skills = slices.DeleteFunc(skills, func(g page.SkillGroup) bool { return !d.skillSel.Has(g.Name) })
 	return append(page.McpsToDelete(mcps), page.SkillsToDelete(skills)...)
 }
 
 func (d *detail) bulkDelete() {
 	t, open := d.e.T, d.bulkOpen
-	of := page.NewBulkDelete(d.e, d.project.Path, d.checked)
+	of := page.NewBulkDelete(d.e, d.project.Path, d.checked, d.listed)
 	ui.Watch(open.Get, func(on, _ bool) {
 		if on {
 			of.Start()

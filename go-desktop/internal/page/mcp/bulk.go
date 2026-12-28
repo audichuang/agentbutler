@@ -39,7 +39,9 @@ func (v *view) newBulk() bulk {
 func (v *view) bulkDelete() (show, dialog func()) {
 	t := v.e.T
 	open := ui.NewSignal(false)
-	of := page.NewBulkDelete(v.e, v.root, func() []logic.DeleteGroup { return page.McpsToDelete(v.selected()) })
+	of := page.NewBulkDelete(v.e, v.root,
+		func() []logic.DeleteGroup { return page.McpsToDelete(v.selected()) },
+		func() []logic.DeleteGroup { return page.McpsToDelete(v.groups()) })
 	remove := func() {
 		of.Run(func() {
 			open.Set(false)
