@@ -47,8 +47,11 @@ find "$rust/crates/cli/tests" "$rust/crates/core/src/testing.rs" -name '*.rs' -e
 
 # The tag gives the Go build the environment hooks of a Rust debug build.
 (cd go && CGO_ENABLED=0 go build -trimpath -tags testhooks -o "$work/agentbutler" ./cmd/agentbutler)
-(cd "$rust" && nice -n 15 cargo test --quiet --no-run --locked -j "${JOBS:-6}" -p aghub-cli --tests --message-format json) >"$work/build.json"
 # One program per file in rust/crates/cli/tests; the unit tests in src are Rust internals.
+# The dependencies unoptimized, unlike in its profile: only the tests themselves run,
+# and optimizing takes three quarters of the build.
+(cd "$rust" && CARGO_INCREMENTAL=0 nice -n 15 cargo test --quiet --no-run --locked -j "${JOBS:-6}" -p aghub-cli --test '*' \
+    --config 'profile.dev.package."*".opt-level=0' --message-format json) >"$work/build.json"
 programs=$(grep '"kind":\["test"\]' "$work/build.json" | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p')
 files=$(find "$rust/crates/cli/tests" -maxdepth 1 -name '*.rs' | wc -l)
 if [ "$(wc -w <<<"$programs")" -ne "$files" ]; then

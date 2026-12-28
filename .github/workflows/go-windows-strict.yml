@@ -57,22 +57,27 @@ jobs:
                     - name: Standard user, 1/5
                       part: 1/5
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 2/5
                       part: 2/5
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 3/5
                       part: 3/5
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 4/5
                       part: 4/5
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 5/5
                       part: 5/5
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Paths near MAX_PATH
                       user: true
