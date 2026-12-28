@@ -109,11 +109,12 @@ type Question struct{ Body, Confirm string }
 
 // Removal asks before resources are taken from agents, naming what is lost.
 type Removal struct {
-	e     *Env
-	busy  func(bool)
-	open  *ui.Signal[bool]
-	asked kit.AlertOptions
-	gone  bool
+	e        *Env
+	busy     func(bool)
+	open     *ui.Signal[bool]
+	asked    kit.AlertOptions
+	turn     int // goes up as what asks closes
+	checking bool
 }
 
 // NewRemoval calls busy around the check, which reads files.
@@ -129,14 +130,16 @@ func (r *Removal) Ask(at Place, taken []api.Native, always Question, then func()
 		then()
 		return
 	}
-	r.busy(true)
-	client := r.e.API
+	r.check(true)
+	mine, client := r.turn, r.e.API
 	go func() {
 		lost, err := Losing(context.Background(), client, at, taken)
 		r.e.Post(func() {
-			r.busy(false)
+			if mine != r.turn { // the user moved on
+				return
+			}
+			r.check(false)
 			switch {
-			case r.gone: // the user moved on
 			case err != nil:
 				r.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: Reason(err)})
 			case len(lost) == 0 && always == Question{}:
@@ -148,6 +151,11 @@ func (r *Removal) Ask(at Place, taken []api.Native, always Question, then func()
 			}
 		})
 	}()
+}
+
+func (r *Removal) check(on bool) {
+	r.checking = on
+	r.busy(on)
 }
 
 func (r *Removal) question(lost []api.Native, always Question) kit.AlertOptions {
@@ -174,9 +182,16 @@ func (r *Removal) question(lost []api.Native, always Question) kit.AlertOptions 
 	return o
 }
 
-// View draws the question. It goes once in what asks, over its dialog.
+// View draws the question. It goes once inside what asks, as in the dialog's
+// footer: a check still running as that closes is forgotten.
 func (r *Removal) View() {
-	ui.OnCleanup(func() { r.gone = true })
+	ui.OnCleanup(func() {
+		r.turn++
+		r.open.Set(false)
+		if r.checking {
+			r.check(false)
+		}
+	})
 	kit.DynamicOn(r.open.Get, func(on bool) {
 		if on {
 			kit.AlertDialog(r.open, r.asked)

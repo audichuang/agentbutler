@@ -627,3 +627,26 @@ func TestNoAgents(t *testing.T) {
 		t.Error("creating for nobody")
 	}
 }
+
+// A dialog closed while its check runs has given up on what it was asked.
+func TestClosedManageWritesNothing(t *testing.T) {
+	s := open(t, stub.Options{}, nil, hold("GET", "sub-agents/native"))
+	s.click("test-writer")
+	s.press(t9n.T("addToAgent"))
+	s.pick("Codex")
+	s.pick("Claude Code")
+	s.press(t9n.T("applyChanges"))
+	s.shows(t9n.T("applying"))
+	s.press(t9n.T("menu.close"))
+	s.press(t9n.T("addToAgent"))
+	if s.HasText(t9n.T("applying")) || !s.HasText(t9n.T("applyChanges")) {
+		t.Error("the next one is still busy")
+	}
+	s.net.Release()
+	for end := time.Now().Add(time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		s.Advance(50 * time.Millisecond)
+	}
+	if w := s.net.Writes(); len(w) != 0 {
+		t.Errorf("a closed dialog sent %q", w)
+	}
+}

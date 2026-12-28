@@ -72,14 +72,12 @@ func (g *GroupAgents) plans(ids []string) []logic.SkillReconcilePlan {
 	return logic.BuildReconcilePlans(g.resources, changed, desired)
 }
 
-// View draws the question before a removal.
-func (g *GroupAgents) View() { g.removal.View() }
-
 // Footer has the dialog's buttons. agents, followed, are those with a box, none
 // while they must not be written; written runs off the UI thread after the
 // writes, with the queries of the host they went to.
 func (g *GroupAgents) Footer(open *ui.Signal[bool], agents func() []api.AgentInfo, written func(*query.Client)) {
 	t := g.e.T
+	g.removal.View()
 	plans := func() []logic.SkillReconcilePlan { return g.plans(AgentIDs(agents())) }
 	kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(g.Applying.Get)
 	kit.DynamicOn(func() [2]int {

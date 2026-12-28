@@ -29,6 +29,7 @@ type spy struct {
 	answer string
 	hold   chan struct{}
 	lists  map[string]string // what GET of a path answers instead of the stub
+	check  chan struct{}     // holds what a removal asks first
 }
 
 func (s *spy) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -46,9 +47,12 @@ func (s *spy) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	s.mu.Lock()
 	s.sent = append(s.sent, line)
-	status, answer, hold := s.status, s.answer, s.hold
+	status, answer, hold, check := s.status, s.answer, s.hold, s.check
 	list, listed := s.lists[strings.TrimPrefix(r.URL.Path, "/api/v1/")]
 	s.mu.Unlock()
+	if check != nil && strings.HasSuffix(r.URL.Path, "/mcps/native") {
+		<-check
+	}
 	if r.Method == http.MethodGet && listed {
 		return &http.Response{
 			StatusCode: 200, Request: r, Header: http.Header{"Content-Type": {"application/json"}},
@@ -424,5 +428,32 @@ func TestProjectScope(t *testing.T) {
 	until(t, p, func() bool { return len(s.lines("POST")) == 1 })
 	if got := s.lines("POST")[0]; !strings.Contains(got, `"scope":"project","project_root":"/Users/demo/demo-app"`) {
 		t.Errorf("sent %q", got)
+	}
+}
+
+// Moving to another scope gives up on the removal being checked, and frees the
+// cells at once.
+func TestLeavingTheScopeForgetsTheCheck(t *testing.T) {
+	p, s := open(t, stub.Options{}, func(prefs *store.Store) error {
+		_, err := prefs.AddProject(logic.LocalConnectionID, "demo-app", "/Users/demo/demo-app")
+		return err
+	})
+	check := make(chan struct{})
+	s.mu.Lock()
+	s.check, s.lists = check, map[string]string{"mcps/native": "[]"}
+	s.mu.Unlock()
+	click(t, p, cell("github", "Codex", true))
+	until(t, p, func() bool { return len(s.lines("GET mcps/native")) == 1 })
+	click(t, p, "範圍")
+	click(t, p, "demo-app")
+	until(t, p, func() bool { return !p.HasExactText("MCP 伺服器") && has(p, cell("pdf", "Gemini CLI", false)) })
+	click(t, p, cell("pdf", "Gemini CLI", false))
+	until(t, p, func() bool { return len(s.lines("POST")) == 1 })
+	close(check)
+	for end := time.Now().Add(time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		p.Advance(50 * time.Millisecond)
+	}
+	if got := s.lines("POST"); len(got) != 1 || !strings.Contains(got[0], `"name":"pdf"`) || p.HasText("移除「github」") {
+		t.Errorf("sent %q, shows %q", got, p.Texts())
 	}
 }

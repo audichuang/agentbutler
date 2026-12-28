@@ -156,6 +156,7 @@ func (v *view) manageDialog(key string) dialog {
 			})
 		}, func() {
 			st := st
+			removal.View()
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(applying.Get)
 			kit.DynamicOn(applying.Get, func(busy bool) {
 				label := t.T("applyChanges")
@@ -168,7 +169,6 @@ func (v *view) manageDialog(key string) dialog {
 				})
 			})
 		})
-		removal.View()
 	}
 	return dialog{show, build}
 }

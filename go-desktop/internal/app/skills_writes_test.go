@@ -343,3 +343,26 @@ func TestSkillsLeftGoToNoOtherHost(t *testing.T) {
 		}
 	}
 }
+
+// A dialog closed while its check runs has given up on what it was asked.
+func TestClosedSkillManageAsksNothing(t *testing.T) {
+	for opener, confirm := range map[string]string{"manageAgents": "applyChanges", "bulkManageGroupAgents": "bulkAgentsApply"} {
+		t.Run(opener, func(t *testing.T) {
+			a := openActions(t, nil)
+			a.quiet()
+			a.press(zh.T(opener)) //keys: manageAgents bulkManageGroupAgents
+			a.tick("Claude Code")
+			a.net.Set(stub.SubagentsRule{Method: "GET", Path: "agents/all/skills", Hold: true})
+			a.start(zh.T(confirm)) //keys: applyChanges bulkAgentsApply
+			a.pass(300 * time.Millisecond)
+			a.start(zh.T("menu.close"))
+			a.pass(500 * time.Millisecond)
+			a.net.Release()
+			a.pass(2 * time.Second)
+			if a.HasText(zh.T("bulkAgentsConfirmRemoveTitle")) {
+				t.Error("the closed dialog asks")
+			}
+			a.wroteNothing("with the dialog closed")
+		})
+	}
+}

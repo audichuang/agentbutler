@@ -172,6 +172,5 @@ func (d *Dialogs) BulkManage(source string, groups []page.SkillGroup, scope, pro
 				return usable()
 			}, (*query.Client).SkillsWritten)
 		})
-		of.View()
 	})
 }

@@ -1046,3 +1046,80 @@ func TestAHostLeftBehindGetsTheRest(t *testing.T) {
 		})
 	}
 }
+
+// held answers /mcps/native only once release is closed.
+func held(b *backend, release chan struct{}) {
+	b.read = func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/mcps/native") {
+			return 0, "", false
+		}
+		<-release
+		return 200, "[]", true
+	}
+}
+
+// A dialog closed while its check runs has given up on what it was asked.
+func TestClosedBulkManageIsForgotten(t *testing.T) {
+	release := make(chan struct{})
+	b := &backend{}
+	held(b, release)
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	h.click("filesystem")
+	h.click(h.tr("manageAgents"))
+	h.tag("Claude Code")
+	h.click(h.tr("bulkAgentsApply"))
+	h.button(h.tr("menu.close"))
+	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("bulkManageMcpAgents")) })
+	h.click("playwright")
+	h.click("github")
+	h.click("filesystem")
+	h.click(h.tr("manageAgents"))
+	h.has(h.tr("bulkManageMcpAgentsHint", "count", 1))
+	h.tag("Codex") // dead while the dialog is busy
+	close(release)
+	h.pass(2 * time.Second)
+	if h.HasText(h.tr("bulkAgentsConfirmRemoveTitle")) {
+		t.Errorf("the closed dialog's question shows over the next one: %q", h.Texts())
+	}
+	h.click(h.tr("bulkAgentsApply"))
+	h.until("the next one to write", func() bool { return len(b.sent()) > 0 })
+	h.pass(500 * time.Millisecond)
+	for _, call := range b.sent() {
+		if !strings.Contains(call, `"name":"playwright"`) || !strings.Contains(call, `"removed":null`) {
+			t.Errorf("it sent %q", call)
+		}
+	}
+}
+
+func TestClosedManageWritesNothing(t *testing.T) {
+	release := make(chan struct{})
+	b := &backend{}
+	held(b, release)
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click("github")
+	h.click(h.tr("addToAgent"))
+	h.tag("Codex")
+	h.click(h.tr("applyChanges"))
+	h.button(h.tr("menu.close"))
+	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("applyChanges")) && !h.HasText(h.tr("applying")) })
+	wantSent(t, b.sent())
+	h.click(h.tr("addToAgent"))
+	h.has(h.tr("applyChanges"))
+	h.lacks(h.tr("applying"))
+	close(release)
+	h.pass(2 * time.Second)
+	if got := b.sent(); len(got) != 0 {
+		t.Errorf("a closed dialog sent %q", got)
+	}
+}
+
+func (h harness) bulkAddsCodex() {
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	h.click("filesystem")
+	h.click(h.tr("manageAgents"))
+	h.tag("Codex")
+	h.click(h.tr("bulkAgentsApply"))
+}

@@ -151,6 +151,7 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 				})
 			})
 		}, func() {
+			removal.View()
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(applying.Get)
 			kit.DynamicOn(applying.Get, func(busy bool) {
 				label := t.T("applyChanges")
@@ -163,7 +164,6 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 				})
 			})
 		})
-		removal.View()
 	})
 }
 

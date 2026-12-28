@@ -107,7 +107,6 @@ func (v *view) bulkAgents() (show, dialog func()) {
 		}, func() {
 			of.Footer(open, func() []api.AgentInfo { return agents }, (*query.Client).McpsReread)
 		})
-		of.View()
 	}
 	return show, dialog
 }

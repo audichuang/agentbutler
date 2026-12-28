@@ -139,6 +139,7 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 					})
 				})
 			}, func() {
+				removal.View()
 				kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(applying.Get)
 				kit.DynamicOn(applying.Get, func(on bool) {
 					label := t.T("applyChanges")
@@ -151,7 +152,6 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 					})
 				})
 			})
-			removal.View()
 		},
 	}
 }
