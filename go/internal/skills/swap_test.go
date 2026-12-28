@@ -392,3 +392,23 @@ func TestAReplacementCharacterAboveTheSkillsIsNoObstacle(t *testing.T) {
 		t.Error("delete left it")
 	}
 }
+
+// A chain of an agent that is off keeps the links it runs through, no others.
+func TestRenameTakesTheLinksOutsideADisabledAgentsChain(t *testing.T) {
+	r, root := project(t)
+	disable(t, model.Kiro)
+	held(t, root, "old-skill", "claude", "cursor")
+	link(t, slot(root, "claude", "old-skill"), slot(root, "kiro", "old-skill"))
+	if err := renameIn(t, r, root); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(slot(root, "kiro", "old-skill"), "SKILL.md")); err != nil {
+		t.Error("the disabled agent's chain is broken:", err)
+	}
+	if there(slot(root, "cursor", "old-skill")) {
+		t.Error("cursor, on which nothing depends, still has the old name")
+	}
+	if !there(slot(root, "cursor", "new-skill")) {
+		t.Error("cursor lacks the new name")
+	}
+}

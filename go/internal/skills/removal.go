@@ -401,6 +401,7 @@ type removalPlan struct {
 	paths, skipped, stillReadFrom        []string
 	needsConfirm, masterKept, incomplete bool
 	hints                                []string // why git keeps some of skipped
+	unneeded                             []string // of skipped, links that no kept link runs through
 	others                               []string // folders of the skill's name that are not that skill
 }
 
@@ -539,6 +540,9 @@ func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []str
 	if slices.ContainsFunc(holders, func(holder string) bool { return chainPasses(holder, plan.paths) }) {
 		referrerKept = true
 		for _, path := range plan.paths {
+			if !slices.ContainsFunc(holders, func(holder string) bool { return chainPasses(holder, []string{path}) }) {
+				plan.unneeded = append(plan.unneeded, path)
+			}
 			plan.skipped = addPath(plan.skipped, path)
 		}
 		plan.paths = nil
@@ -699,6 +703,9 @@ func (r Remover) planRename(name string) (plan removalPlan, master string, roots
 	marker := paths.Join(master, "SKILL.md")
 	links := r.planLinks(model.Skill{Name: name, SourcePath: &marker}, sanitize.Name(name), "", dirs, roots, true, unmanaged, nil)
 	plan.incomplete = plan.incomplete || links.incomplete
+	// Unlike a delete, which keeps them all, as in Rust.
+	links.paths = append(links.paths, links.unneeded...)
+	links.skipped = slices.DeleteFunc(links.skipped, func(path string) bool { return has(links.unneeded, path) })
 	// A folder of agents can be the store itself.
 	plan.paths = slices.DeleteFunc(plan.paths, func(path string) bool {
 		return has(links.skipped, path) || has(links.skipped, master) && !isLink(path) && paths.Same(paths.ResolveExisting(path), master)
