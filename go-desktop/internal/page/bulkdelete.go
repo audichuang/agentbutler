@@ -24,6 +24,9 @@ type BulkDelete struct {
 	fixed   *ui.Signal[[]logic.DeleteGroup]
 	holders *ui.Signal[BulkHolders]
 	asked   int
+	// first is the first answer since the dialog opened, by group: who got a
+	// skill later was not in what the user confirmed.
+	first map[string]*logic.Holders
 	// The host the dialog opened on; the user may move to another meanwhile.
 	client  *api.Client
 	queries *query.Client
@@ -54,7 +57,7 @@ func NewBulkDelete(e *Env, root string, checked func() []logic.DeleteGroup) *Bul
 func (b *BulkDelete) Start() {
 	b.fixed.Set(ui.Untrack(b.checked))
 	b.Include.Set(false)
-	b.client, b.queries = b.e.API, b.e.Queries
+	b.first, b.client, b.queries = nil, b.e.API, b.e.Queries
 	b.Read()
 }
 
@@ -66,9 +69,18 @@ func (b *BulkDelete) Read() {
 	go func() {
 		held, err := logic.FetchBulkHolders(context.Background(), client.SkillHolders, groups, "mixed", b.root)
 		b.e.Post(func() {
-			if mine == b.asked {
-				b.holders.Set(BulkHolders{Err: err, held: held})
+			if mine != b.asked {
+				return
 			}
+			if err == nil && b.first == nil {
+				b.first = held.ByGroup
+			}
+			for key, h := range held.ByGroup {
+				was := b.first[key]
+				h.Managed = slices.DeleteFunc(slices.Clone(h.Managed), func(id string) bool { return !slices.Contains(was.Managed, id) })
+				h.Unlisted = slices.DeleteFunc(slices.Clone(h.Unlisted), func(x logic.DeleteItem) bool { return !slices.Contains(was.Unlisted, x) })
+			}
+			b.holders.Set(BulkHolders{Err: err, held: held})
 		})
 	}()
 }

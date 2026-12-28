@@ -144,3 +144,127 @@ func TestBulkDeleteTakesWhatItWasOpenedWith(t *testing.T) {
 		t.Errorf("the second time sent %q, done %v", sent, done)
 	}
 }
+
+// Another program gives the skill to Codex while the first try fails: the
+// second one is still only for who had it as the dialog opened.
+func TestBulkDeleteRetryTakesFromNoOneNew(t *testing.T) {
+	var mu sync.Mutex
+	var sent []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method != http.MethodGet:
+			body, _ := io.ReadAll(r.Body)
+			sent = append(sent, string(body))
+			w.WriteHeader(http.StatusForbidden)
+			io.WriteString(w, `{"error":"read only"}`)
+		case !strings.HasSuffix(r.URL.Path, "/holders"):
+			stub.New(stub.Options{Page: "mcp"}).ServeHTTP(w, r)
+		case len(sent) == 0:
+			io.WriteString(w, `{"managed":["claude","gemini"],"unmanaged":[],"all":["claude","gemini"]}`)
+		default:
+			io.WriteString(w, `{"managed":["claude","codex","gemini"],"unmanaged":[],"all":["claude","codex","gemini"]}`)
+		}
+	}))
+	t.Cleanup(server.Close)
+	upstream, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := pagetest.Open(t, "/", func(*page.Env, *ui.Route) {}, stub.Options{Page: "mcp", Upstream: upstream}, nil)
+	checked := []logic.DeleteGroup{{Key: "pdf", ResourceType: "skill", Items: []logic.DeleteItem{{Name: "pdf", Agent: "claude", Source: "global"}}}}
+	b := page.NewBulkDelete(p.Env, "", func() []logic.DeleteGroup { return checked })
+	idle := func() {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); b.Pending.Peek() || b.Holders().Reading; {
+			if time.Now().After(deadline) {
+				t.Fatal("it does not end")
+			}
+			p.Advance(20 * time.Millisecond)
+		}
+	}
+	b.Start()
+	idle()
+	for range 2 {
+		b.Run(func() { t.Error("it says all went") })
+		idle()
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	// Gemini has no row, but had the skill from the start.
+	if len(sent) != 2 || !strings.Contains(sent[0], `"agents":["claude","gemini"]`) || sent[1] != sent[0] {
+		t.Errorf("sent %q", sent)
+	}
+}
+
+// The first answer counts, not the first try; and an agent that has become
+// managed since still needs its box.
+func TestBulkDeleteKeepsToTheFirstAnswer(t *testing.T) {
+	const had = `{"managed":["claude"],"unmanaged":["codex"],"all":[]}`
+	const has = `{"managed":["claude","codex","gemini"],"unmanaged":[],"all":[]}`
+	var mu sync.Mutex
+	var sent []string
+	reads := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method != http.MethodGet:
+			body, _ := io.ReadAll(r.Body)
+			sent = append(sent, string(body))
+			w.WriteHeader(http.StatusForbidden)
+			io.WriteString(w, `{"error":"read only"}`)
+		case !strings.HasSuffix(r.URL.Path, "/holders"):
+			stub.New(stub.Options{Page: "mcp"}).ServeHTTP(w, r)
+		default:
+			switch reads++; reads {
+			case 1:
+				w.WriteHeader(http.StatusBadRequest)
+				io.WriteString(w, `{"error":"disk on fire"}`)
+			case 2:
+				io.WriteString(w, had)
+			default:
+				io.WriteString(w, has)
+			}
+		}
+	}))
+	t.Cleanup(server.Close)
+	upstream, err := url.Parse(server.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := pagetest.Open(t, "/", func(*page.Env, *ui.Route) {}, stub.Options{Page: "mcp", Upstream: upstream}, nil)
+	checked := []logic.DeleteGroup{{Key: "pdf", ResourceType: "skill", Items: []logic.DeleteItem{{Name: "pdf", Agent: "claude", Source: "global"}}}}
+	b := page.NewBulkDelete(p.Env, "", func() []logic.DeleteGroup { return checked })
+	idle := func() {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); b.Pending.Peek() || b.Holders().Reading; {
+			if time.Now().After(deadline) {
+				t.Fatal("it does not end")
+			}
+			p.Advance(20 * time.Millisecond)
+		}
+	}
+	b.Start()
+	idle()
+	if b.Holders().Err == nil || !b.Blocked() {
+		t.Fatal("the first read did not fail")
+	}
+	b.Read()
+	idle()
+	for range 2 {
+		b.Run(func() { t.Error("it says all went") })
+		idle()
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(sent) != 2 || !strings.Contains(sent[0], `"agents":["claude"]`) || sent[1] != sent[0] {
+		t.Errorf("sent %q", sent)
+	}
+	if got := b.Unmanaged(); !slices.Equal(got, []string{p.Env.Agents().Name("codex")}) {
+		t.Errorf("the box is about %q", got)
+	}
+}
