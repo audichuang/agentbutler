@@ -367,7 +367,9 @@ release of 0.1.8 took 12.
 - gnome-keyring-daemon died under several clients in 2 of about 50 runs of the Rust
   CLI tests: those that store credentials take turns.
 
-The same day a second pass went from 12 minutes to about 6, with the same tests:
+The same day a second pass went from 12 minutes to 5.9, with the same tests. That is
+a pull request alone: one that met another and a release took 8.7, as its macOS jobs
+waited up to 3.8 minutes for one of the 5 slots.
 
 - Each machine runs four test processes, as most of the time went on waiting for
   locks. On Windows each is an administrator of its own with a real profile
