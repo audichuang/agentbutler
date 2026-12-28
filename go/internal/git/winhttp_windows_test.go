@@ -13,11 +13,32 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/windows"
 )
 
 // Windows' stack through a plain proxy; that it signs in is up to
 // ci/windows-network.ps1, which has a proxy that asks for it.
 func TestWinHTTP(t *testing.T) {
+	t.Run("this Windows", testWinHTTP)
+	t.Run("a Windows without the proxy-only policy", func(t *testing.T) {
+		known := logonToProxyOnly
+		logonToProxyOnly = 99
+		defer func() { logonToProxyOnly = known }()
+		req, _ := http.NewRequest("GET", "http://host.example/", nil)
+		r, err := openWinRequest(req, &url.URL{Scheme: "http", Host: "127.0.0.1:1"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.close()
+		if err := r.set(optionAutoLogonPolicy, logonToProxyOnly); !errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
+			t.Fatalf("the policy is not refused: %v", err)
+		}
+		testWinHTTP(t)
+	})
+}
+
+func testWinHTTP(t *testing.T) {
 	var mu sync.Mutex
 	var offered []string
 	big := bytes.Repeat([]byte("0123456789abcdef"), 1<<16)
@@ -34,6 +55,11 @@ func TestWinHTTP(t *testing.T) {
 			mu.Unlock()
 			w.Header()["Www-Authenticate"] = []string{"Negotiate", "NTLM"}
 			w.WriteHeader(http.StatusUnauthorized)
+		case "/proxy-sign-in":
+			if !strings.HasPrefix(r.Header.Get("Proxy-Authorization"), "NTLM ") {
+				w.Header().Set("Proxy-Authenticate", "NTLM")
+				w.WriteHeader(http.StatusProxyAuthRequired)
+			}
 		case "/hang":
 			w.(http.Flusher).Flush()
 			<-r.Context().Done()
@@ -67,9 +93,15 @@ func TestWinHTTP(t *testing.T) {
 		t.Errorf("redirect: %+v %v", res, err)
 	}
 	// A name without a dot is the intranet to Windows, which signs in there by itself.
-	intranet, _ := http.NewRequest("GET", "http://intranet/sign-in", nil)
-	if res, err = systemSignIn(intranet, at); err != nil || res.StatusCode != http.StatusUnauthorized || len(offered) != 1 || offered[0] != "" {
-		t.Errorf("a web server was offered the user: %q %+v %v", offered, res, err)
+	for _, host := range []string{"intranet", "host.example"} {
+		offered = nil
+		site, _ := http.NewRequest("GET", "http://"+host+"/sign-in", nil)
+		if res, err = systemSignIn(site, at); err != nil || res.StatusCode != http.StatusUnauthorized || len(offered) != 1 || offered[0] != "" {
+			t.Errorf("%s was offered the user: %q %+v %v", host, offered, res, err)
+		}
+	}
+	if res, err = send(t.Context(), "GET", "/proxy-sign-in"); err != nil || res.StatusCode != http.StatusOK {
+		t.Errorf("the proxy was not offered the user: %+v %v", res, err)
 	}
 	if res, err = send(t.Context(), "HEAD", "/a%2Fb?c=d%20e"); err != nil || res.StatusCode != http.StatusTeapot ||
 		res.Header.Get("Seen") != "HEAD http://host.example/a%2Fb?c=d%20e Basic abc" {

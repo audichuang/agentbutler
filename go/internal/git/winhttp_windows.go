@@ -62,10 +62,15 @@ const (
 	optionServerCertificate = 78
 	disableCookies          = 1 // one source's cookies must not ride on another's request
 	disableRedirects        = 2 // http.Client follows them, and drops tokens on the way
-	logonToProxyOnly        = 3 // never offers the user to a web server
+	logonDefault            = 0 // offers the user to a proxy, and to a web server of the intranet
+	logonNever              = 2
 
 	queryRawHeaders = 22
 )
+
+// logonToProxyOnly never offers the user to a web server. Older Windows refuses
+// the value; a variable, so that a test can have it refused anywhere.
+var logonToProxyOnly uint32 = 3
 
 // winCall is Call with the error only when the function says it failed.
 //
@@ -292,12 +297,24 @@ func openWinRequest(req *http.Request, proxy *url.URL) (r winRequest, err error)
 		uintptr(unsafe.Pointer(texts[2])), 0, 0, 0, flags); err != nil {
 		return r, err
 	}
-	for _, option := range [][2]uint32{{optionDisableFeature, disableCookies | disableRedirects}, {optionAutoLogonPolicy, logonToProxyOnly}} {
-		if _, err = winCall(winHTTPSetOption, r.request, uintptr(option[0]), uintptr(unsafe.Pointer(&option[1])), 4); err != nil {
-			return r, err
-		}
+	if err = r.set(optionDisableFeature, disableCookies|disableRedirects); err != nil {
+		return r, err
 	}
-	return r, nil
+	err = r.set(optionAutoLogonPolicy, logonToProxyOnly)
+	if errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
+		// Without a bypass list only a name without a dot is the intranet.
+		policy := uint32(logonDefault)
+		if !strings.Contains(req.URL.Hostname(), ".") {
+			policy = logonNever
+		}
+		err = r.set(optionAutoLogonPolicy, policy)
+	}
+	return r, err
+}
+
+func (r winRequest) set(option uintptr, value uint32) error {
+	_, err := winCall(winHTTPSetOption, r.request, option, uintptr(unsafe.Pointer(&value)), 4)
+	return err
 }
 
 func (r winRequest) do(req *http.Request, proxy *url.URL) (*http.Response, error) {

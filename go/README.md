@@ -273,7 +273,8 @@ against one. Other hosts get an error naming the manual import.
 Proxy: the environment, else Windows' Internet Settings or `scutil --proxy`. On Windows a PAC script
 is followed, and a proxy that asks for NTLM or Negotiate (Kerberos) gets the logged-in user, both
 through Windows' own WinHTTP (`internal/git/winhttp_windows.go`); the user is offered to the proxy
-only, never to a web server. Elsewhere neither is supported and `doctor --network` says when they
+only, never to a web server (a Windows too old for that policy gets the default one, and no sign-in for
+an address without a dot). Elsewhere neither is supported and `doctor --network` says when they
 are in the way. A GET or HEAD is repeated once after a 407, which some proxies answer now and then.
 A sign-in that is turned away is followed by one try without it. `NO_PROXY` alone, or `HTTP_PROXY` for
 an https address, does not hide the system's settings. The server of a PAC script gets the logged-in user
