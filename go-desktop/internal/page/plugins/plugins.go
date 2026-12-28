@@ -27,7 +27,6 @@ type view struct {
 	search  *ui.Signal[string]
 	current *ui.Signal[string] // the plugin last clicked
 	checked *page.Selection
-	multi   *ui.Signal[bool]
 	// collapsed are the marketplace groups closed by hand.
 	collapsed map[string]bool
 	// scope is the one picked in the detail of the plugin scopeOf.
@@ -59,7 +58,7 @@ type confirmation struct {
 // View makes the page.
 func View(e *page.Env, _ *ui.Route) {
 	v := &view{
-		e: e, window: ui.Current(), search: ui.NewSignal(""), current: ui.NewSignal(""), checked: page.NewSelection(), multi: ui.NewSignal(false),
+		e: e, window: ui.Current(), search: ui.NewSignal(""), current: ui.NewSignal(""), checked: page.NewSelection(),
 		collapsed: map[string]bool{}, busy: map[string]bool{}, expanded: map[string]bool{},
 		asking: ui.NewSignal[*confirmation](nil), askOpen: ui.NewSignal(false),
 	}
@@ -268,8 +267,7 @@ func (v *view) askBulk() {
 				if slices.ContainsFunc(chosen, func(p api.CCPluginResponse) bool { return p.ID == current }) {
 					v.current.Set("")
 				}
-				v.checked.Set()
-				v.multi.Set(false)
+				v.checked.Clear()
 				v.scopeOf = ""
 				v.askOpen.Set(false)
 			})

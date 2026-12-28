@@ -64,7 +64,7 @@ func (p *Project) Unread() []string {
 func (p *Project) view() *view {
 	return &view{
 		e: p.e.Scoped(), scope: "project", root: p.root, mcps: p.list, stars: p.stars, search: ui.NewSignal(""), sel: page.NewSelection(),
-		multi: ui.NewSignal(false), panel: ui.NewSignal(panel{}),
+		panel: ui.NewSignal(panel{}),
 	}
 }
 

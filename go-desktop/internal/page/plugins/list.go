@@ -33,9 +33,6 @@ func (v *view) listColumn() {
 		})
 		ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(v.groups) })
 		page.FloatingBar(t, func() int {
-			if !v.multi.Get() {
-				return 0
-			}
 			v.e.Version()
 			return len(v.chosen())
 		}, func() int {
@@ -47,19 +44,7 @@ func (v *view) listColumn() {
 func (v *view) actions() {
 	t := v.e.T
 	kit.IconButton("Plus", 16, 32, kit.DefaultForeground, t.T("installFromMarket"), func() { v.market.open.Set(true) })
-	kit.DynamicOn(v.multi.Get, func(on bool) {
-		icon, label, color := "RectangleStack", t.T("multiSelect"), kit.Muted
-		if on {
-			icon, label, color = "CheckCircle", t.T("doneSelecting"), kit.Accent
-		}
-		b := kit.IconButton(icon, 16, 32, color, label, func() {
-			v.checked.Set()
-			v.multi.Set(!on)
-		})
-		if on {
-			b.Style(s.Background(kit.AccentSoft))
-		}
-	})
+	v.checked.Button(t)
 	kit.DynamicOn(func() bool { return v.list.State().Fetching }, func(busy bool) {
 		b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("refreshPlugins"), func() {
 			v.e.Queries.Refetch([]string{"plugins"})
@@ -168,7 +153,7 @@ func (v *view) row(p api.CCPluginResponse, ordered []string) {
 	t := v.e.T
 	c := ui.Current()
 	page.ListItem(p.Name, func() bool {
-		if v.multi.Get() {
+		if v.checked.On() {
 			v.e.Version()
 			if len(v.chosen()) > 0 {
 				return v.checked.Has(p.ID)
@@ -187,25 +172,9 @@ func (v *view) row(p api.CCPluginResponse, ordered []string) {
 	}).Key(p.ID)
 }
 
-// click selects as the React list does: the highlighted plugin counts as
-// selected, and checking a second one turns multi-select on.
 func (v *view) click(id string, ordered []string, mods ui.Modifiers) {
-	multi := v.multi.Peek()
-	if !multi {
-		if active := v.activeID(); active != "" {
-			v.checked.Set(active)
-		}
-	}
-	v.checked.Click(id, ordered, mods, multi, true)
-	n := len(v.checked.Keys())
-	if !multi {
+	if _, single := v.checked.Click(id, v.activeID(), ordered, mods, true); single {
 		v.current.Set(id)
-	}
-	switch {
-	case n > 1 && !multi:
-		v.multi.Set(true)
-	case n == 0 && multi:
-		v.multi.Set(false)
 	}
 	v.e.Changed()
 }

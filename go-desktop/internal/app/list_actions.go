@@ -27,7 +27,7 @@ import (
 
 // openPanel shows one of the add menu's panels over whatever was selected.
 func (m *Model) openPanel(mode string) {
-	m.sel.Set()
+	m.sel.Clear()
 	m.replaceSkills(nil)
 	m.panelMode.Set(mode)
 	m.changed()
@@ -39,31 +39,16 @@ func (m *Model) showSource(coordinate string) {
 	if row, ok := m.sourceRow(coordinate); ok {
 		coordinate = logic.SourceCoordinate(row.Source, row.SourceURL)
 	}
-	m.sel.Set()
-	m.multi.Set(false)
+	m.sel.Clear()
 	m.panelMode.Set("")
 	m.importing = false
 	m.replaceSkills(url.Values{"source": {coordinate}})
 }
 
-// clickSkill selects as use-multi-select.ts: outside multi-select the shown
-// skill is the selection, and a second key enters the mode.
 func (m *Model) clickSkill(name string, ordered []string, mods ui.Modifiers) {
-	multi := m.multi.Peek()
-	if !multi {
-		if g, ok := m.active(); ok {
-			m.sel.Set(g.Name)
-		} else {
-			m.sel.Set()
-		}
-	}
-	m.sel.Click(name, ordered, mods, multi, true)
-	n := len(m.sel.Keys())
-	if !multi {
+	shown, _ := m.active()
+	if _, single := m.sel.Click(name, shown.Name, ordered, mods, true); single {
 		m.selectSkill(name)
-	}
-	if n > 1 || n == 0 {
-		m.multi.Set(n > 1)
 	}
 	m.panelMode.Set("")
 	m.changed()
@@ -71,10 +56,7 @@ func (m *Model) clickSkill(name string, ordered []string, mods ui.Modifiers) {
 
 func (m *Model) toggleMulti() {
 	m.panelMode.Set("")
-	// It starts empty: the skill on screen, taken along unasked, was deleted
-	// with the ones picked.
-	m.multi.Set(!m.multi.Peek())
-	m.sel.Set()
+	m.sel.Toggle()
 	m.changed()
 }
 
@@ -84,21 +66,12 @@ func (m *Model) checked() []group {
 }
 
 func (m *Model) floatingBar() {
-	count := func() int {
-		if !m.multi.Get() {
-			return 0
-		}
-		return len(m.sel.Keys())
-	}
+	count := func() int { return len(m.sel.Keys()) }
 	total := func() int { m.version.Get(); return len(m.groups) }
 	page.FloatingBar(m.t, count, total, nil,
 		func() { m.dialogs.Tags(m.sel.Keys()) },
 		func() {
-			sel, multi := m.sel, m.multi
-			m.dialogs.BulkDelete(m.checked(), m.scope.path, func() {
-				sel.Set()
-				multi.Set(false)
-			})
+			m.dialogs.BulkDelete(m.checked(), m.scope.path, m.sel.Clear)
 		})
 }
 

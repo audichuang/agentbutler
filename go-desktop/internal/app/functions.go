@@ -64,7 +64,7 @@ func (m *Model) functions(addProject func()) []function {
 		function{id: "importGit", icon: "GlobeAlt", name: "importFromGitRepository", run: panel("import-github"),
 			words: "git github gitlab repository repo url private company clone 儲存庫 網址 私有 公司 倉庫 仓库 网址"},
 		function{id: "several", icon: "Tag", name: "functionSeveral", run: m.onSkills(func() {
-			if !m.multi.Peek() {
+			if !m.sel.On() {
 				m.toggleMulti()
 			}
 		}), words: "delete remove uninstall tag label bulk batch multiple select 刪除 移除 解除安裝 標籤 分類 批次 多選 删除 卸载 标签 分类 批量 多选"},

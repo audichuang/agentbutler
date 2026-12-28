@@ -4,6 +4,7 @@ package project
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -84,7 +85,6 @@ type detail struct {
 	search           *ui.Signal[string]
 	mode             *ui.Signal[string] // the create or import panel, "" for none
 	mcpSel, skillSel *page.Selection
-	multi            *ui.Signal[bool]
 	bulkOpen         *ui.Signal[bool]
 	dialogs          *skillui.Dialogs // the skill detail's
 }
@@ -92,9 +92,10 @@ type detail struct {
 func show(e *page.Env, r *ui.Route, project logic.Project) {
 	d := &detail{
 		e: e, r: r, project: project,
-		search: ui.NewSignal(""), mode: ui.NewSignal(""), mcpSel: page.NewSelection(), skillSel: page.NewSelection(),
-		multi: ui.NewSignal(false), bulkOpen: ui.NewSignal(false),
+		search: ui.NewSignal(""), mode: ui.NewSignal(""), mcpSel: page.NewSelection(),
+		bulkOpen: ui.NewSignal(false),
 	}
+	d.skillSel = d.mcpSel.Beside()
 	d.mcp = mcp.NewProject(e, project.Path, d.nothing)
 	d.sub = subagents.NewProject(e, project.Path, d.nothing)
 	d.skills = page.Use(e, query.SkillList(e.API, "all", project.Path))
@@ -102,39 +103,16 @@ func show(e *page.Env, r *ui.Route, project logic.Project) {
 	d.starredSkills = page.Use(e, query.StarredSkills(e.Store))
 	d.starredMcps = page.Use(e, query.StarredMCPs(e.Store))
 
-	// Outside the multi-select mode what is checked is what is shown.
-	follow := func() {
-		if d.multi.Peek() {
-			return
+	// Several checked outside the mode have no address, so another is shown now.
+	ui.Watch(func() string { return r.Query("resource") }, func(key, _ string) {
+		if key != "" && !d.mcpSel.On() {
+			d.mcpSel.Clear()
 		}
-		kind, key := r.Query("type"), r.Query("resource")
-		sync := func(sel *page.Selection, of string) {
-			switch {
-			case kind == of && key != "":
-				sel.Set(key)
-			// A click that chose several stays checked, as it has no address.
-			case len(sel.Keys()) < 2:
-				sel.Set()
-			}
-		}
-		sync(d.mcpSel, "mcp")
-		sync(d.skillSel, "skill")
-	}
-	ui.Untrack(func() bool { follow(); return true })
-	ui.Watch(func() string { return r.Query("type") + "\x00" + r.Query("resource") }, func(string, string) { follow() })
-	ui.Watch(d.multi.Get, func(on, was bool) {
-		switch {
-		case on && !was:
+	})
+	// Checking closes a form, which its end does not.
+	ui.Watch(func() string { return fmt.Sprint(d.mcpSel.On(), d.mcpSel.Keys(), d.skillSel.Keys()) }, func(string, string) {
+		if d.mcpSel.On() {
 			d.mode.Set("")
-			// The one on show is not picked; a click that chose several is.
-			if len(d.mcpSel.Keys())+len(d.skillSel.Keys()) < 2 {
-				d.mcpSel.Set()
-				d.skillSel.Set()
-			}
-		case !on && was:
-			d.mcpSel.Set()
-			d.skillSel.Set()
-			follow()
 		}
 	})
 
@@ -245,19 +223,11 @@ func (d *detail) data() page.ResourceData {
 func (d *detail) list() {
 	open := func(mode string) { d.mode.Set(mode) }
 	list := &page.Resources{
-		Env: d.e, Query: d.search, Data: d.data, Mcps: d.mcpSel, Skills: d.skillSel, MultiSelect: d.multi,
-		SelectionChanged: d.selected,
-		SubAgent: func() string {
-			if d.r.Query("type") != "sub-agent" {
-				return ""
-			}
-			return d.r.Query("resource")
-		},
-		OnSelectSubAgent: func(key string) {
-			d.choose(key, "sub-agent")
-			d.mcpSel.Set()
-			d.skillSel.Set()
+		Env: d.e, Query: d.search, Data: d.data, Mcps: d.mcpSel, Skills: d.skillSel,
+		Shown: func() (kind, key string) { return d.r.Query("type"), d.r.Query("resource") },
+		OnShow: func(kind, key string) {
 			d.mode.Set("")
+			d.choose(key, kind)
 		},
 		OnCreateMcp: func(kind string) {
 			open(map[string]string{"manual": "create-mcp", "import": "import-mcp"}[kind])
@@ -275,29 +245,6 @@ func (d *detail) list() {
 	}, func() {
 		kit.Text(d.e.T.T("errorBoundaryTitle"), kit.TextSm, kit.LineSm, kit.Muted)
 	})
-}
-
-// selected follows a click on a server or a skill, kind saying which.
-func (d *detail) selected(kind string) {
-	d.mode.Set("")
-	sel, other := d.mcpSel, d.skillSel
-	if kind == "skill" {
-		sel, other = other, sel
-	}
-	if d.multi.Peek() {
-		if len(d.mcpSel.Keys())+len(d.skillSel.Keys()) == 0 {
-			d.multi.Set(false)
-		}
-		return
-	}
-	// React keeps the other list's choice unseen, and checks it again in the
-	// multi-select mode, where it can then be deleted by surprise.
-	other.Set()
-	if keys := sel.Keys(); len(keys) == 1 {
-		d.choose(keys[0], kind)
-	} else {
-		d.choose("", "")
-	}
 }
 
 type panelKey struct {

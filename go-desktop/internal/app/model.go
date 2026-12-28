@@ -69,7 +69,6 @@ type Model struct {
 	// The list's selection and filters, and what the right panel shows
 	// instead of a skill.
 	sel       *page.Selection
-	multi     *ui.Signal[bool]
 	tagFilter *ui.Signal[[]string]
 	tags      logic.SkillTags
 	panelMode *ui.Signal[string] // create, import, import-github or ""

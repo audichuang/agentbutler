@@ -34,15 +34,12 @@ type Resources struct {
 	Query *ui.Signal[string]
 	// Data is read, and followed, as the list is made.
 	Data func() ResourceData
-	// Mcps and Skills are what is chosen. MultiSelect, when not nil, adds the
-	// toggle to check several; SelectionChanged, which may be nil, is told
-	// which of "mcp" or "skill" was clicked.
-	Mcps, Skills     *Selection
-	MultiSelect      *ui.Signal[bool]
-	SelectionChanged func(kind string)
-	// SubAgent is the merge key of the chosen sub-agent, followed.
-	SubAgent         func() string
-	OnSelectSubAgent func(key string)
+	// Mcps and Skills are what is checked, in one mode.
+	Mcps, Skills *Selection
+	// Shown is what the page shows, followed: an "mcp", a "skill" or a
+	// "sub-agent" and its key. OnShow is asked to change it, to "" for nothing.
+	Shown  func() (kind, key string)
+	OnShow func(kind, key string)
 	// OnCreateMcp gets "manual" or "import", OnCreateSkill "local", "import" or
 	// "github". A nil OnCreateSubAgent leaves its section out of the menu.
 	OnCreateMcp, OnCreateSkill func(kind string)
@@ -83,9 +80,26 @@ func visibleSubAgents(all []api.SubAgentResponse, usable func(string) bool) []su
 	})
 }
 
-func (r *Resources) changed(kind string) {
-	if r.SelectionChanged != nil {
-		r.SelectionChanged(kind)
+// selected is whether the page shows the resource, or the list has it checked.
+func (r *Resources) selected(l *Selection, kind, key string) bool {
+	return l.Has(key) || !l.On() && r.shown(kind) == key
+}
+
+// shown is the key of what the page shows when it is of kind.
+func (r *Resources) shown(kind string) string {
+	if of, key := r.Shown(); of == kind {
+		return key
+	}
+	return ""
+}
+
+func (r *Resources) click(l *Selection, kind, key string, ordered []string, mods ui.Modifiers, grouped bool) {
+	switch chosen, single := l.Click(key, r.shown(kind), ordered, mods, grouped); {
+	case !single:
+	case len(chosen) == 1:
+		r.OnShow(kind, chosen[0])
+	default:
+		r.OnShow("", "")
 	}
 }
 
@@ -97,7 +111,6 @@ func (r *Resources) parts() (ResourceData, Agents, []McpGroup, []SkillGroup, []s
 // Show makes the column. Its parent is a row that stretches what it holds.
 func (r *Resources) Show() {
 	t := r.Env.T
-	toggling := func() bool { return r.MultiSelect != nil && r.MultiSelect.Peek() }
 	c := ui.Current()
 	r.skills = &SkillList{
 		T: t,
@@ -108,10 +121,9 @@ func (r *Resources) Show() {
 				Starred: d.StarredSkills, Query: r.Query.Get(),
 			}
 		},
-		Selected: func(name string) bool { return r.Skills.Has(name) },
+		Selected: func(name string) bool { return r.selected(r.Skills, "skill", name) },
 		Click: func(name string, ordered []string) {
-			r.Skills.Click(name, ordered, c.Modifiers(), toggling(), true)
-			r.changed("skill")
+			r.click(r.Skills, "skill", name, ordered, c.Modifiers(), true)
 		},
 		Changed:      r.Env.Changed,
 		OnViewSource: r.OnViewSource,
@@ -131,7 +143,8 @@ func (r *Resources) Show() {
 			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(r.body) })
 		})
 		count := func() int {
-			if r.MultiSelect == nil || !r.MultiSelect.Get() {
+			// A modifier may check several outside the mode.
+			if !r.Mcps.On() {
 				return 0
 			}
 			return len(r.Mcps.Keys()) + len(r.Skills.Keys())
@@ -148,24 +161,7 @@ func (r *Resources) Show() {
 
 func (r *Resources) actions() {
 	t := r.Env.T
-	if r.MultiSelect != nil {
-		kit.DynamicOn(r.MultiSelect.Get, func(on bool) {
-			icon, label, color := "RectangleStack", t.T("multiSelect"), kit.Muted
-			if on {
-				icon, label, color = "CheckCircle", t.T("doneSelecting"), kit.Accent
-			}
-			b := TourAnchor(r.Env, "project-multi-select", kit.IconButton(icon, 16, 32, color, label, func() {
-				r.MultiSelect.Set(!on)
-				if on {
-					r.Mcps.Set()
-					r.Skills.Set()
-				}
-			}))
-			if on {
-				b.Style(s.Background(kit.AccentSoft))
-			}
-		})
-	}
+	TourAnchor(r.Env, "project-multi-select", ui.Row()).Children(func() { r.Mcps.Button(t) })
 	items := []kit.MenuItem{
 		{Header: t.T("mcpServers"), Icon: "Server"},
 		{Label: t.T("manualCreation"), Icon: "Plus", Indent: true, OnClick: func() { r.OnCreateMcp("manual") }},
@@ -199,9 +195,8 @@ func (r *Resources) body() {
 	if len(mcps) > 0 {
 		SectionHeader("Server", t.T("mcpServers"), len(mcps))
 		c := ui.Current()
-		McpList(t, a, ShownMcps(mcps, query, d.StarredMcps), d.StarredMcps, r.Mcps.Has, func(key string, ordered []string) {
-			r.Mcps.Click(key, ordered, c.Modifiers(), r.MultiSelect != nil && r.MultiSelect.Peek(), false)
-			r.changed("mcp")
+		McpList(t, a, ShownMcps(mcps, query, d.StarredMcps), d.StarredMcps, func(key string) bool { return r.selected(r.Mcps, "mcp", key) }, func(key string, ordered []string) {
+			r.click(r.Mcps, "mcp", key, ordered, c.Modifiers(), false)
 		})
 	}
 	if len(skills) > 0 {
@@ -216,10 +211,9 @@ func (r *Resources) body() {
 				if !strings.Contains(strings.ToLower(name), strings.ToLower(query)) {
 					continue
 				}
-				ListItem(name, func() bool { return r.SubAgent != nil && r.SubAgent() == g.key }, func() {
-					if r.OnSelectSubAgent != nil {
-						r.OnSelectSubAgent(g.key)
-					}
+				ListItem(name, func() bool { return r.shown("sub-agent") == g.key }, func() {
+					r.Mcps.Clear()
+					r.OnShow("sub-agent", g.key)
 				}, func() {
 					kit.Icon("CpuChip", 16, kit.Muted)
 					kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))

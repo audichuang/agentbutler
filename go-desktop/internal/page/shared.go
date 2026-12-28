@@ -257,16 +257,36 @@ func ResultStatus(name, status, statusText, reason string) {
 	})
 }
 
-// Selection is what is checked in a list (use-multi-select.ts).
+// Selection is what is checked in a list, and its multi-select mode
+// (use-multi-select.ts). Outside the mode a click shows one thing, which is the
+// page's to know, and nothing is checked.
 type Selection struct {
 	keys  *ui.Signal[[]string]
 	multi logic.MultiSelect
+	mode  *selectMode
 }
 
-// NewSelection returns an empty selection.
-func NewSelection() *Selection {
-	return &Selection{keys: ui.NewSignalFunc[[]string](nil, slices.Equal[[]string])}
+type selectMode struct {
+	on    *ui.Signal[bool]
+	lists []*Selection
 }
+
+// NewSelection returns an empty selection, out of the mode.
+func NewSelection() *Selection {
+	return (&Selection{mode: &selectMode{on: ui.NewSignal(false)}}).Beside()
+}
+
+// Beside returns the empty selection of another list in the same mode. With
+// several lists only Toggle turns the mode on: keys a click with a modifier
+// checked before that wait for it, until a click in another list.
+func (l *Selection) Beside() *Selection {
+	next := &Selection{keys: ui.NewSignalFunc[[]string](nil, slices.Equal[[]string]), mode: l.mode}
+	l.mode.lists = append(l.mode.lists, next)
+	return next
+}
+
+// On is whether the mode is on, followed.
+func (l *Selection) On() bool { return l.mode.on.Get() }
 
 // Keys are the checked ones, followed by what reads them.
 func (l *Selection) Keys() []string { return l.keys.Get() }
@@ -274,21 +294,69 @@ func (l *Selection) Keys() []string { return l.keys.Get() }
 // Has reports that key is checked.
 func (l *Selection) Has(key string) bool { return slices.Contains(l.keys.Get(), key) }
 
-// Set checks exactly keys.
-func (l *Selection) Set(keys ...string) { l.keys.Set(keys) }
+// Toggle turns the mode on or off. What is on show is not checked on the way
+// in: a search would hide it, and a removal take it along.
+func (l *Selection) Toggle() {
+	if l.mode.on.Peek() {
+		l.Clear()
+		return
+	}
+	l.mode.on.Set(true)
+}
+
+// Clear unchecks everything, which ends the mode.
+func (l *Selection) Clear() {
+	for _, list := range l.mode.lists {
+		list.keys.Set(nil)
+	}
+	l.mode.on.Set(false)
+}
 
 // Click applies a click on key, with the modifiers held, to a list showing
-// ordered. toggle is the multi-select mode; grouped keeps what is checked in
-// the other groups of the list.
-func (l *Selection) Click(key string, ordered []string, mods ui.Modifiers, toggle, grouped bool) {
+// ordered; shown is the key of it on show, "" for none. grouped keeps what is
+// checked in the other groups of the list. Outside the mode single is true and
+// chosen what the click left chosen; a second one turns the mode on.
+func (l *Selection) Click(key, shown string, ordered []string, mods ui.Modifiers, grouped bool) (chosen []string, single bool) {
+	single = !l.mode.on.Peek()
 	before := l.keys.Peek()
+	if single && len(before) == 0 && shown != "" {
+		before = []string{shown}
+	}
 	reported := before
 	if grouped {
 		reported = slices.DeleteFunc(slices.Clone(before), func(k string) bool { return !slices.Contains(ordered, k) })
 	}
-	l.multi.Always = toggle
-	next, _ := l.multi.Click(before, logic.ToggleSelection(reported, key), ordered, mods&ui.Shift != 0, mods&(ui.Super|ui.Ctrl) != 0, grouped)
-	l.keys.Set(next)
+	l.multi.Always = !single
+	chosen, _ = l.multi.Click(before, logic.ToggleSelection(reported, key), ordered, mods&ui.Shift != 0, mods&(ui.Super|ui.Ctrl) != 0, grouped)
+	if single {
+		for _, list := range l.mode.lists {
+			list.keys.Set(nil)
+		}
+		if len(chosen) > 1 {
+			l.keys.Set(chosen)
+			l.mode.on.Set(len(l.mode.lists) == 1)
+		}
+		return chosen, true
+	}
+	l.keys.Set(chosen)
+	if !slices.ContainsFunc(l.mode.lists, func(list *Selection) bool { return len(list.keys.Peek()) > 0 }) {
+		l.Clear()
+	}
+	return chosen, false
+}
+
+// Button is the toggle of the mode in a list's header.
+func (l *Selection) Button(t i18n.Table) {
+	kit.DynamicOn(l.On, func(on bool) {
+		icon, label, color := "RectangleStack", t.T("multiSelect"), kit.Muted
+		if on {
+			icon, label, color = "CheckCircle", t.T("doneSelecting"), kit.Accent
+		}
+		b := kit.IconButton(icon, 16, 32, color, label, l.Toggle)
+		if on {
+			b.Style(s.Background(kit.AccentSoft))
+		}
+	})
 }
 
 // FloatingBar offers the actions on a selection over the bottom of its parent,

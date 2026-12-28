@@ -85,8 +85,7 @@ func (v *view) bulkDelete() (show, dialog func()) {
 				return
 			}
 			open.Set(false)
-			v.sel.Set()
-			v.multi.Set(false)
+			v.sel.Clear()
 		})
 	}
 	dialog = func() {

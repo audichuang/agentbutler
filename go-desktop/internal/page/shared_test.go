@@ -17,8 +17,8 @@ import (
 func ptr[T any](v T) *T { return &v }
 
 func TestResources(t *testing.T) {
-	mcps, skills := page.NewSelection(), page.NewSelection()
-	query, multi := ui.NewSignal(""), ui.NewSignal(false)
+	mcps, query := page.NewSelection(), ui.NewSignal("")
+	skills := mcps.Beside()
 	server := api.TransportDto{Type: "stdio", Command: "npx"}
 	data := page.ResourceData{
 		Mcps: []api.McpResponse{
@@ -30,12 +30,12 @@ func TestResources(t *testing.T) {
 		SubAgents: []api.SubAgentResponse{{Name: "reviewer", Agent: ptr("claude")}},
 	}
 	var deleted bool
-	var sub string
+	var shown [2]string
 	p := pagetest.Open(t, "/", func(e *page.Env, _ *ui.Route) {
 		r := &page.Resources{
 			Env: e, Query: query, Data: func() page.ResourceData { return data },
-			Mcps: mcps, Skills: skills, MultiSelect: multi,
-			SubAgent: func() string { return sub }, OnSelectSubAgent: func(key string) { sub = key },
+			Mcps: mcps, Skills: skills,
+			Shown: func() (kind, key string) { return shown[0], shown[1] }, OnShow: func(kind, key string) { shown = [2]string{kind, key} },
 			OnDelete: func() { deleted = true },
 		}
 		// As a page lays it out: the list stretches to its row's height.
@@ -57,10 +57,14 @@ func TestResources(t *testing.T) {
 		t.Error("a server of an agent that is not usable shows")
 	}
 	click("pdf")
-	if got := skills.Keys(); !slices.Equal(got, []string{"pdf"}) {
-		t.Errorf("chosen %q", got)
+	if shown != [2]string{"skill", "pdf"} {
+		t.Errorf("chosen %q", shown)
 	}
 	click(p.Env.T.T("multiSelect"))
+	if len(skills.Keys()) != 0 {
+		t.Errorf("the one on show was checked: %q", skills.Keys())
+	}
+	click("pdf")
 	click("docx")
 	click("github")
 	if len(skills.Keys()) != 2 || len(mcps.Keys()) != 1 {
@@ -78,7 +82,7 @@ func TestResources(t *testing.T) {
 		t.Errorf("leaving multi-select keeps %q %q", skills.Keys(), mcps.Keys())
 	}
 	click("reviewer")
-	if sub == "" {
+	if shown[0] != "sub-agent" || shown[1] == "" {
 		t.Error("the sub-agent was not chosen")
 	}
 	query.Set("pdf")

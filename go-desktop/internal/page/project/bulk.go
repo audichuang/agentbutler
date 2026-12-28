@@ -181,9 +181,7 @@ func (d *detail) bulkDelete() {
 					return
 				}
 				open.Set(false)
-				d.multi.Set(false)
-				d.mcpSel.Set()
-				d.skillSel.Set()
+				d.mcpSel.Clear()
 				d.choose("", "")
 			})
 		}()

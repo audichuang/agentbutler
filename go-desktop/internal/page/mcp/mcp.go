@@ -31,7 +31,6 @@ type view struct {
 	stars  *page.Query[[]string]
 	search *ui.Signal[string]
 	sel    *page.Selection
-	multi  *ui.Signal[bool]
 	panel  *ui.Signal[panel]
 	// "global" and "", or "project" and its root: where every read and write of
 	// the view goes.
@@ -43,7 +42,7 @@ func (v *view) place() page.Place { return page.Place{Kind: "mcp", Scope: v.scop
 // View shows the page.
 func View(e *page.Env, r *ui.Route) {
 	v := &view{
-		e: e, route: r, scope: "global", search: ui.NewSignal(""), sel: page.NewSelection(), multi: ui.NewSignal(false),
+		e: e, route: r, scope: "global", search: ui.NewSignal(""), sel: page.NewSelection(),
 		panel:  ui.NewSignal(panel{}),
 		mcps:   page.Use(e, query.McpList(e.API, "global", "")),
 		unread: page.Use(e, query.UnreadMcps(e.API, "global", "")),
@@ -150,7 +149,7 @@ func (v *view) capable() []api.AgentInfo {
 // marked are the rows that look selected.
 func (v *view) marked() []string {
 	// Outside multi-select it is the server the right side shows and acts on.
-	if v.multi.Get() {
+	if v.sel.On() {
 		return v.sel.Keys()
 	}
 	if key := v.active(); key != "" {
@@ -165,7 +164,7 @@ func (v *view) show(key string) {
 }
 
 func (v *view) open(kind string) {
-	v.sel.Set()
+	v.sel.Clear()
 	v.e.Router.Replace("/mcp")
 	v.panel.Set(panel{kind: kind})
 }
@@ -184,7 +183,7 @@ func (v *view) keyOf(was, name string, t api.TransportDto) string {
 
 func (v *view) done(key string) {
 	if key != "" {
-		v.sel.Set()
+		v.sel.Clear()
 		v.show(key)
 		return
 	}
@@ -223,12 +222,7 @@ func (v *view) body() {
 			v.staleNotice()
 			v.unreadNotice()
 			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(v.list) })
-			count := func() int {
-				if !v.multi.Get() {
-					return 0
-				}
-				return len(v.sel.Keys())
-			}
+			count := func() int { return len(v.sel.Keys()) }
 			page.FloatingBar(v.e.T, count, func() int { return len(v.groups()) }, bulk.manage, nil, bulk.remove)
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
@@ -305,21 +299,7 @@ func (v *view) refresh() {
 
 func (v *view) actions() {
 	t := v.e.T
-	kit.DynamicOn(v.multi.Get, func(on bool) {
-		icon, label, color := "RectangleStack", t.T("multiSelect"), kit.Muted
-		if on {
-			icon, label, color = "CheckCircle", t.T("doneSelecting"), kit.Accent
-		}
-		b := kit.IconButton(icon, 16, 32, color, label, func() {
-			// Nothing is picked on the way in: a search would hide it, and a
-			// removal take it along.
-			v.sel.Set()
-			v.multi.Set(!on)
-		})
-		if on {
-			b.Style(s.Background(kit.AccentSoft))
-		}
-	})
+	v.sel.Button(t)
 	add := kit.IconButton("Plus", 16, 32, kit.DefaultForeground, t.T("addMcpServer"), nil)
 	add.Disabled(func() bool { return len(v.capable()) == 0 })
 	kit.Dropdown(add, []kit.MenuItem{
@@ -340,19 +320,9 @@ func (v *view) shown() []page.McpGroup {
 	return page.ShownMcps(listed, v.search.Get(), v.stars.State().Data)
 }
 
-// click is use-multi-select.ts over the page's two modes.
 func (v *view) click(key string, ordered []string, mods ui.Modifiers) {
-	multi := v.multi.Peek()
-	v.sel.Set(v.marked()...)
-	v.sel.Click(key, ordered, mods, multi, false)
-	if !multi {
+	if _, single := v.sel.Click(key, v.active(), ordered, mods, false); single {
 		v.show(key)
-	}
-	switch n := len(v.sel.Keys()); {
-	case n > 1 && !multi:
-		v.multi.Set(true)
-	case n == 0 && multi:
-		v.multi.Set(false)
 	}
 }
 

@@ -127,7 +127,7 @@ func (m *Model) filters() {
 func (m *Model) searchHeader() {
 	page.SearchHeader(m.query, m.t.T("searchSkills"), func() {
 		ui.Dynamic(func() {
-			if m.multi.Get() {
+			if m.sel.On() {
 				kit.IconButton("CheckCircle", 16, 32, kit.Accent, m.t.T("doneSelecting"), m.toggleMulti).
 					Style(s.Background(kit.Accent.Alpha(.1))).Tooltip(m.t.T("doneSelecting"))
 				return
@@ -233,7 +233,7 @@ func (m *Model) skillListView() *page.TaggedSkillList {
 		},
 		Selected: func(name string) bool {
 			m.version.Get()
-			if m.multi.Get() {
+			if m.sel.On() {
 				return m.sel.Has(name)
 			}
 			g, ok := m.active()
