@@ -341,10 +341,11 @@ func (v *view) createPanel() {
 		batch.Set("")
 		failed.Set("")
 		f.pending.Set(true)
+		client := v.e.API
 		var result api.AgentBatchResponse
 		var err error
 		v.run(func(ctx context.Context) {
-			result, err = v.e.API.CreateMcpBatch(ctx, v.scope, body, v.root)
+			result, err = client.CreateMcpBatch(ctx, v.scope, body, v.root)
 		}, func() {
 			f.pending.Set(false)
 			switch {
@@ -422,6 +423,8 @@ func (v *view) editPanel(key string) {
 		changed := make([]bool, len(targets))
 		failed.Set("")
 		f.pending.Set(true)
+		// One host for the check and the write, whichever is shown by then.
+		client := v.e.API
 		var unchecked error
 		v.run(func(ctx context.Context) {
 			var wg sync.WaitGroup
@@ -429,7 +432,7 @@ func (v *view) editPanel(key string) {
 			// another program wrote since would undo it without a word.
 			for i, item := range targets {
 				wg.Go(func() {
-					now, err := v.e.API.GetMcp(ctx, item.Name, orDefault(item.Agent, "default"), v.scope, v.root)
+					now, err := client.GetMcp(ctx, item.Name, orDefault(item.Agent, "default"), v.scope, v.root)
 					// Unread is not unchanged: nothing is written then. One that is
 					// gone is the write's to refuse.
 					if !api.IsStatus(err, 404) {
@@ -444,7 +447,7 @@ func (v *view) editPanel(key string) {
 			}
 			for i, item := range targets {
 				wg.Go(func() {
-					_, errs[i] = v.e.API.UpdateMcp(ctx, item.Name, orDefault(item.Agent, "default"), v.scope, body, v.root)
+					_, errs[i] = client.UpdateMcp(ctx, item.Name, orDefault(item.Agent, "default"), v.scope, body, v.root)
 				})
 			}
 			wg.Wait()
@@ -455,7 +458,7 @@ func (v *view) editPanel(key string) {
 					if !api.IsStatus(errs[i], 404) {
 						continue
 					}
-					if _, err := v.e.API.GetMcp(ctx, *body.Name, orDefault(item.Agent, "default"), v.scope, v.root); err == nil {
+					if _, err := client.GetMcp(ctx, *body.Name, orDefault(item.Agent, "default"), v.scope, v.root); err == nil {
 						errs[i] = nil
 					}
 				}

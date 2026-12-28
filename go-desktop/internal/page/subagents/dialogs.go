@@ -97,7 +97,7 @@ func (v *view) manageDialog(key string) dialog {
 		touched := append(slices.Clone(add), remove...)
 		applying.Set(true)
 		st.states.Set(all(touched, agentState{status: pending}))
-		client := v.e.API
+		client := v.client
 		go func() {
 			res, err := v.place().Reconcile(context.Background(), client, *first.Agent, first.Name, add, remove)
 			// A request that failed may have written part of its work.
@@ -245,11 +245,11 @@ func (v *view) transferDialog(key string) dialog {
 		st.applying.Set(true)
 		st.states.Set(all(agents, agentState{status: pending}))
 		go func() {
-			res, err := v.e.API.TransferSubAgent(context.Background(), req)
-			v.e.Queries.SubAgentsWritten()
+			res, err := v.client.TransferSubAgent(context.Background(), req)
+			v.queries.SubAgentsWritten()
 			if err == nil {
-				v.e.Queries.McpsWritten()
-				v.e.Queries.EverySkillStale()
+				v.queries.McpsWritten()
+				v.queries.EverySkillStale()
 			}
 			v.e.Post(func() {
 				st.applying.Set(false)

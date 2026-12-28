@@ -161,7 +161,7 @@ func (v *view) delete(key string, done func()) {
 	v.deleting.Set(true)
 	go func() {
 		_, errs := each(items, func(item api.SubAgentResponse) (struct{}, error) {
-			return struct{}{}, v.e.API.DeleteSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), v.root)
+			return struct{}{}, v.client.DeleteSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), v.root)
 		})
 		var failures []logic.BulkFailedItem
 		for i, item := range items {
@@ -170,7 +170,7 @@ func (v *view) delete(key string, done func()) {
 			}
 		}
 		// As React, the outcome does not wait for the lists to be read again.
-		defer v.e.Queries.SubAgentsWritten()
+		defer v.queries.SubAgentsWritten()
 		v.e.Post(func() {
 			v.deleting.Set(false)
 			done()

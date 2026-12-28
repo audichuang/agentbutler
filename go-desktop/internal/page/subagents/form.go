@@ -135,7 +135,7 @@ func (v *view) createForm() {
 		info := v.data.Peek().agents.Info
 		go func() {
 			results, errs := each(agents, func(agent string) (api.SubAgentResponse, error) {
-				return v.e.API.CreateSubAgent(context.Background(), agent, v.scope, body, v.root)
+				return v.client.CreateSubAgent(context.Background(), agent, v.scope, body, v.root)
 			})
 			var made []api.SubAgentResponse
 			var created, refused, reasons []string
@@ -279,7 +279,7 @@ func (v *view) editForm(key string) {
 			// The form holds what the list said when it opened. Saving over what
 			// another program wrote since would undo it without a word.
 			changed, errs := each(targets, func(item api.SubAgentResponse) (bool, error) {
-				now, err := v.e.API.GetSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), v.root)
+				now, err := v.client.GetSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), v.root)
 				if api.IsStatus(err, 404) {
 					return false, nil // gone, which the write refuses
 				}
@@ -312,7 +312,7 @@ func (v *view) editForm(key string) {
 				return
 			}
 			results, errs := each(targets, func(item api.SubAgentResponse) (api.SubAgentResponse, error) {
-				return v.e.API.UpdateSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), body, v.root)
+				return v.client.UpdateSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), body, v.root)
 			})
 			var reasons []string
 			for i, item := range targets {

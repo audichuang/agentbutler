@@ -318,7 +318,7 @@ func (v *view) deleteDialog(group func() page.McpGroup) (show func()) {
 	open, pending := ui.NewSignal(false), ui.NewSignal(false)
 	var target page.McpGroup
 	remove := func() {
-		items := target.Items
+		items, client := target.Items, v.e.API
 		pending.Set(true)
 		var mu sync.Mutex
 		var failed []string
@@ -333,7 +333,7 @@ func (v *view) deleteDialog(group func() page.McpGroup) (show func()) {
 				}
 				wg.Go(func() {
 					agent := orDefault(item.Agent, "default")
-					if err := v.e.API.DeleteMcp(ctx, item.Name, agent, v.scope, v.root, agents); err != nil {
+					if err := client.DeleteMcp(ctx, item.Name, agent, v.scope, v.root, agents); err != nil {
 						mu.Lock()
 						defer mu.Unlock()
 						failed = append(failed, agent+": "+v.why(err))

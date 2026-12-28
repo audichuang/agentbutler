@@ -197,12 +197,13 @@ func (v *view) newTransfer(group func() page.McpGroup) dialog {
 		}
 		results.Set(pendingResults(agents))
 		applying.Set(true)
+		client, queries := v.e.API, v.e.Queries
 		var res api.OperationBatchResponse
 		var err error
 		v.run(func(ctx context.Context) {
-			res, err = v.e.API.TransferMcp(ctx, req)
-			v.e.Queries.SkillsWritten()
-			v.e.Queries.SubAgentsWritten()
+			res, err = client.TransferMcp(ctx, req)
+			queries.SkillsWritten()
+			queries.SubAgentsWritten()
 		}, func() {
 			applying.Set(false)
 			switch {
