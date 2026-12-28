@@ -414,3 +414,5 @@ func (e *eolWriter) Write(chunk []byte) (int, error) {
 	_, err := e.w.Write(e.buf)
 	return len(chunk), err
 }
+
+// Timing run of the pull request checks, never merged.
