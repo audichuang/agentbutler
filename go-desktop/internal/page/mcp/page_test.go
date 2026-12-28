@@ -132,7 +132,13 @@ func (h harness) tag(name string) {
 // a Click on that name for itself.
 func (h harness) button(name string) {
 	h.t.Helper()
-	h.control(name, func(a ui.AccessInfo) bool { return a.Role == ui.RoleButton && !a.Disabled })
+	ready := func(a ui.AccessInfo) bool { return a.Role == ui.RoleButton && !a.Disabled }
+	// A dialog that reads again keeps its button off meanwhile.
+	named := func(a ui.AccessInfo) bool { return a.Name == name && ready(a) }
+	if !slices.ContainsFunc(h.AccessAll(), named) {
+		h.until("button "+name, func() bool { return slices.ContainsFunc(h.AccessAll(), named) })
+	}
+	h.control(name, ready)
 }
 
 // field is what the text field named label holds.
