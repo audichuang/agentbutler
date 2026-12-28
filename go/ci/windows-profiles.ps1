@@ -22,20 +22,18 @@ if (-not $rest) {
     if ($LASTEXITCODE -ne 0) { throw 'go test -c failed' }
 }
 
-# A process started with another user's credentials inherits this environment:
-# point it at its own profile.
+# A task and not Start-Process -Credential, whose processes lack the administrator's
+# rights. It gets a new environment: hand it this one, but for the profile.
+Get-ChildItem env: | Where-Object { $_.Name -notmatch '^(USER|HOME|APPDATA|LOCALAPPDATA|TEMP$|TMP$)' } |
+    Select-Object Name, Value | Export-Clixml (Join-Path $root 'env.xml')
 $wrapper = Join-Path $root 'run.ps1'
 Set-Content -Encoding utf8BOM $wrapper @'
-param([string]$Part, [string]$Gate)
+param([string]$Part)
+$ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
+Import-Clixml "$PSScriptRoot\env.xml" | ForEach-Object { Set-Item "env:$($_.Name)" $_.Value }
 $own = [Environment]::GetFolderPath('UserProfile')
-$env:USERNAME = [Environment]::UserName
-$env:USERPROFILE = $own
-$env:HOMEDRIVE = Split-Path -Qualifier $own
-$env:HOMEPATH = Split-Path -NoQualifier $own
-$env:APPDATA = "$own\AppData\Roaming"
-$env:LOCALAPPDATA = "$own\AppData\Local"
-New-Item -ItemType Directory -Force $env:APPDATA, "$own\AppData\Local\Temp" | Out-Null
+New-Item -ItemType Directory -Force "$own\AppData\Local\Temp" | Out-Null
 # The short form, as the runner's own user has it.
 $env:TEMP = $env:TMP = (New-Object -ComObject Scripting.FileSystemObject).GetFolder("$own\AppData\Local\Temp").ShortPath
 $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -46,31 +44,36 @@ git config --global core.longpaths true
 git config --global safe.directory '*'
 $env:AGHUB_CI_PART = $Part
 "part $Part as $env:USERNAME in $own"
+Set-Location "$env:GITHUB_WORKSPACE\go"
 $flags = @($env:PARITYGATE_FLAGS -split ' ' | Where-Object { $_ })
-& $Gate @flags
+& "$PSScriptRoot\paritygate.exe" @flags
 exit $LASTEXITCODE
 '@
 
 # The password guards nothing: the machine is thrown away after the job.
-$password = ConvertTo-SecureString ('Aa1!' + [guid]::NewGuid().ToString('N')) -AsPlainText -Force
+$password = 'Aa1!' + [guid]::NewGuid().ToString('N')
+# The default priority of a task is below normal.
+$settings = New-ScheduledTaskSettingsSet -Priority 4 -ExecutionTimeLimit 0
+$pwsh = (Get-Process -Id $PID).Path
 $runs = foreach ($n in 1..$users) {
     $name = "runnerparity$n"
-    New-LocalUser -Name $name -Password $password -PasswordNeverExpires | Out-Null
+    New-LocalUser -Name $name -Password (ConvertTo-SecureString $password -AsPlainText -Force) -PasswordNeverExpires | Out-Null
     Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $name # Administrators
     $mine = "$rest$(($part - 1) * $users + $n)/$($of * $users)"
     $log = Join-Path $root "$n.log"
-    $process = Start-Process (Get-Process -Id $PID).Path -Credential ([pscredential]::new("$env:COMPUTERNAME\$name", $password)) `
-        -LoadUserProfile -WorkingDirectory (Get-Location) -PassThru -RedirectStandardOutput $log -RedirectStandardError "$log.err" `
-        -ArgumentList "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$wrapper`" -Part `"$mine`" -Gate `"$gate`""
-    $null = $process.Handle # without it ExitCode stays empty
-    [pscustomobject]@{ Part = $mine; Process = $process; Log = $log; Seen = 0 }
+    New-Item $log | Out-Null
+    $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\cmd.exe" `
+        -Argument "/d /s /c `"`"$pwsh`" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$wrapper`" `"$mine`" > `"$log`" 2>&1`""
+    Register-ScheduledTask -TaskName $name -Action $action -Settings $settings -RunLevel Highest -User "$env:COMPUTERNAME\$name" -Password $password | Out-Null
+    Start-ScheduledTask -TaskName $name
+    [pscustomobject]@{ Part = $mine; Task = $name; Log = $log; Seen = 0 }
 }
 
 # Whole lines while they come, so that a hang says where it is.
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
 do {
     Start-Sleep 5
-    $ended = -not ($runs | Where-Object { -not $_.Process.HasExited })
+    $ended = -not ($runs | Where-Object { (Get-ScheduledTask -TaskName $_.Task).State -in 'Running', 'Queued' })
     foreach ($run in $runs) {
         $stream = [IO.File]::Open($run.Log, 'Open', 'Read', 'ReadWrite')
         $stream.Position = $run.Seen
@@ -82,9 +85,10 @@ do {
         [Console]::Out.Write([Text.Encoding]::UTF8.GetString($bytes, 0, $count))
     }
 } until ($ended)
-$failed = @($runs | Where-Object { $_.Process.ExitCode -ne 0 })
+$failed = 0
 foreach ($run in $runs) {
-    Get-Content -Encoding utf8 "$($run.Log).err"
-    "part $($run.Part): exit $($run.Process.ExitCode) after $([int]($run.Process.ExitTime - $run.Process.StartTime).TotalSeconds) s"
+    $code = (Get-ScheduledTaskInfo -TaskName $run.Task).LastTaskResult
+    "part $($run.Part): exit $code"
+    if ($code -ne 0) { $failed = 1 }
 }
-exit [int]($failed.Count -gt 0)
+exit $failed
