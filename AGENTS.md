@@ -68,7 +68,10 @@ The parity tests skip without `AGHUB_ORACLE` (a released `aghub-cli` 2.x) and,
 for the HTTP cases, `AGHUB_API_ORACLE`. `GOVULNCHECK_VERSION=v1.11.0 bash
 go/ci/lint.sh` is CI's lint job.
 
-One job of CI is slow, not stuck: `Chinese / ime` takes 50 to 70 minutes.
+A pull request runs what takes minutes. The slow rest runs on `main` by schedule:
+strict Windows, blocked networks, accessibility and Windows on ARM every day,
+Chinese input every week (over an hour, not stuck). A red one is a bug to fix first; nobody is told of it, so
+look before a release: `gh run list -R audichuang/agentbutler --event schedule`.
 
 ## Issues, pull requests, releases
 

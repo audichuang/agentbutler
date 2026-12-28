@@ -5,32 +5,21 @@ name: Go, blocked networks
 # proxy, and the lighter checks for macOS and Linux.
 
 on:
-    push:
-        branches: ["main"]
-        paths: &paths
-            - "go/internal/git/**"
-            - "go/internal/update/**"
-            - "go/internal/plugins/**"
-            - "go/internal/netcheck/**"
-            - "go/internal/selfupdate/**"
-            - "go/internal/release/**"
-            - "go/internal/cli/doctor*.go"
-            - "go/internal/cli/plugin*.go"
-            - "go/internal/cli/source*.go"
-            - "go/internal/api/archive.go"
-            - "go/internal/api/doctor.go"
-            - "go/internal/api/plugins.go"
-            - "go/internal/parity/blocked_test.go"
-            - "go/internal/parity/fakenet_test.go"
-            - "go/internal/parity/harness_test.go"
-            - "go/ci/**"
-            - ".github/workflows/go-windows-network.yml"
+    schedule:
+        - cron: "17 20 * * *"
     pull_request:
         branches: ["main"]
-        paths: *paths
+        paths:
+            - "go/internal/git/**"
+            - "go/internal/netcheck/**"
+            - "go/internal/selfupdate/**"
+            - "go/internal/parity/blocked_test.go"
+            - "go/internal/parity/fakenet_test.go"
+            - "go/ci/windows-network.ps1"
+            - "go/ci/real-github.sh"
+            - "go/ci/system-proxy.sh"
+            - ".github/workflows/go-windows-network.yml"
     workflow_dispatch:
-    # release-cli.yml runs these too.
-    workflow_call:
 
 concurrency:
     group: go-windows-network-${{ github.ref }}

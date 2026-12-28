@@ -295,7 +295,7 @@ aghub, a proxy known to the Windows settings only (`ci/blockproxy`), a company c
 scenario installs, checks and updates with `agentbutler` and through `aghub-api` and must leave the
 files git leaves; the plugin scenarios do so with the real claude program from npm, without a login. `bash ci/real-github.sh` runs install, check and diff against the real github.com
 with a git that always fails (macOS, Linux). `.github/workflows/go-windows-network.yml` runs them all
-on pushes to main and pull requests that touch these packages.
+every day and on pull requests that change how git or a download reaches its host.
 
 ## The Rust CLI's own tests
 
@@ -437,8 +437,8 @@ open, denied access, 16 writers at once, Go and Rust mixed. Each file has to be 
 version, and running the command again has to finish. `AGHUB_STRICT_RUST=1` runs them on the oracle,
 to see whether it does the same.
 
-- Windows: `.github/workflows/go-windows-strict.yml`, on pushes to main and pull requests that touch `go/`, with
-  Defender on. A standard user without the symlink right, paths near MAX_PATH, UNC, subst, another
+- Windows: `.github/workflows/go-windows-strict.yml`, every day and on pull requests that touch paths, atomic
+  writes or locks, with Defender on. A standard user without the symlink right, paths near MAX_PATH, UNC, subst, another
   drive, junctions, `core.autocrlf`, git 2.7, console code pages, memory, and the writes above.
 - macOS: `AGHUB_ORACLE=/opt/homebrew/bin/aghub-cli ci/macos-strict.sh`, about half an hour, no sudo.
   It works in temp homes and on disk images it creates and detaches: the writes above with a full

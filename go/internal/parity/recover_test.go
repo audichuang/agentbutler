@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
@@ -31,9 +32,11 @@ func fixedDefect(t *testing.T, seed func(*sandbox), check func(s *sandbox, bin s
 		seed(s)
 		return check(s, bin)
 	}
+	began := time.Now()
 	if fault := one("g", goBin); fault != "" {
 		t.Error(fault)
 	}
+	t.Log("this build took ", time.Since(began))
 	if oracleBin == "" {
 		unavailable(t, "AGHUB_ORACLE is not set")
 	}

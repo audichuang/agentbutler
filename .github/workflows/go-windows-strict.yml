@@ -4,16 +4,21 @@ name: Go, strict Windows
 # on, long and network paths, an old git, another code page, writes that are
 # stopped halfway. go/README.md, "Strict runs".
 
+# Every day, and on a pull request that changes how files are written or found:
+# go.yml runs the same tests on Windows for every other one.
 on:
-    push:
-        branches: ["main"]
-        paths: ["go/**", ".github/workflows/go-windows-strict.yml"]
+    schedule:
+        - cron: "17 19 * * *"
     pull_request:
         branches: ["main"]
-        paths: ["go/**", ".github/workflows/go-windows-strict.yml"]
+        paths:
+            - "go/internal/paths/**"
+            - "go/internal/atomicfile/**"
+            - "go/internal/skill/lock/**"
+            - "go/internal/parity/strict*_test.go"
+            - "go/ci/windows-*.ps1"
+            - ".github/workflows/go-windows-strict.yml"
     workflow_dispatch:
-    # release-cli.yml runs these too.
-    workflow_call:
 
 concurrency:
     group: go-windows-strict-${{ github.ref }}

@@ -61,7 +61,7 @@ func TestShare(t *testing.T) {
 	const list = "TestB\nTestA\nFuzzD\nTestC\nBenchmarkE\nok  \texample.com/m/internal/parity\t0.1s\n"
 	var all []string
 	for _, part := range []string{"1/3", "2/3", "3/3"} {
-		names, err := share(list, part)
+		names, err := share(testNames(list), part)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -72,8 +72,29 @@ func TestShare(t *testing.T) {
 		t.Errorf("the parts hold %v, want %v", all, want)
 	}
 	for _, part := range []string{"0/3", "4/3", "x", "5/5"} {
-		if _, err := share(list, part); err == nil {
+		if _, err := share(testNames(list), part); err == nil {
 			t.Errorf("part %s was accepted", part)
 		}
+	}
+}
+
+func TestHalvesOfTheRestAreTheRest(t *testing.T) {
+	t.Chdir("../..")
+	rest, err := selection("rest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var halves []string
+	for _, part := range []string{"rest 1/2", "rest 2/2"} {
+		pkgs, err := selection(part)
+		if err != nil {
+			t.Fatal(err)
+		}
+		halves = append(halves, pkgs...)
+	}
+	slices.Sort(rest)
+	slices.Sort(halves)
+	if !slices.Equal(halves, rest) {
+		t.Errorf("the halves hold %v, want %v", halves, rest)
 	}
 }
