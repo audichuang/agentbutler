@@ -13,13 +13,17 @@ New-Item -ItemType Directory $root | Out-Null
 
 $env:GOCACHE, $env:GOMODCACHE, $env:GOPATH = go env GOCACHE GOMODCACHE GOPATH
 $env:GOFLAGS = '-buildvcs=false' # the checkout belongs to another user
-$gate = Join-Path $root 'paritygate.exe'
-go build -o $gate ./ci/paritygate
-if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
-if (-not $rest) {
-    $env:AGHUB_PARITY_BINARY = Join-Path $root 'parity.test.exe'
-    go test -c -o $env:AGHUB_PARITY_BINARY ./internal/parity
-    if ($LASTEXITCODE -ne 0) { throw 'go test -c failed' }
+if (-not $rest) { $env:AGHUB_PARITY_BINARY = Join-Path $root 'parity.test.exe' }
+# Beside the setup of the users, which wait for it. Four gates that compile the same
+# packages at once would each do all of it, so the rest is compiled here too.
+$build = Start-ThreadJob -ArgumentList (Get-Location).Path, $root {
+    param($go, $root)
+    go build -C $go -o "$root\paritygate.exe" ./ci/paritygate
+    if ($LASTEXITCODE -eq 0) {
+        if ($env:AGHUB_PARITY_BINARY) { go test -C $go -c -o $env:AGHUB_PARITY_BINARY ./internal/parity }
+        else { go build -C $go ./... }
+    }
+    if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
 }
 
 # A task and not Start-Process -Credential, whose processes lack the administrator's
@@ -45,6 +49,7 @@ git config --global safe.directory '*'
 $env:AGHUB_CI_PART = $Part
 "part $Part as $env:USERNAME in $own"
 Set-Location "$env:GITHUB_WORKSPACE\go"
+while (-not (Test-Path "$PSScriptRoot\built")) { Start-Sleep 1 }
 $flags = @($env:PARITYGATE_FLAGS -split ' ' | Where-Object { $_ })
 & "$PSScriptRoot\paritygate.exe" @flags
 exit $LASTEXITCODE
@@ -68,6 +73,10 @@ $runs = foreach ($n in 1..$users) {
     Start-ScheduledTask -TaskName $name
     [pscustomobject]@{ Part = $mine; Task = $name; Log = $log; Seen = 0 }
 }
+
+Receive-Job $build -Wait
+New-Item (Join-Path $root 'built') | Out-Null
+"built after $([int]([DateTime]::Now - (Get-Process -Id $PID).StartTime).TotalSeconds) s"
 
 # Whole lines while they come, so that a hang says where it is.
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
