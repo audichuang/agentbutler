@@ -70,14 +70,17 @@ go/ci/lint.sh` is CI's lint job.
 
 A pull request runs what takes minutes. The slow rest runs on `main` by schedule:
 strict Windows, blocked networks, accessibility and Windows on ARM every day,
-Chinese input every week (over an hour, not stuck). A red one is a bug to fix first; nobody is told of it, so
-look before a release: `gh run list -R audichuang/agentbutler --event schedule`.
+Chinese input every week (over an hour, not stuck). A red one opens an issue: a bug
+to fix first. A job of a pull request that takes over about 10 minutes is split
+(`AGHUB_CI_PART`) or moved to the schedule, end-to-end suites first; a new schedule
+is also listed in `scheduled-failure.yml`. [Why](docs/history/tooling.md#go-ci-wall-time).
 
 ## Issues, pull requests, releases
 
 - On audichuang/agentbutler (`gh … -R audichuang/agentbutler`). A change is a
   branch and a pull request to `main` (`Closes #N`), merged when CI is green.
-- A bug fix is merged and released as the next patch version without asking. A new
+- A bug fix is merged and released as the next patch version without asking, as soon
+  as CI is green: studies and clean-up that change nothing for users come after it. A new
   or removed feature and a changed file format need the user's approval first.
 - A tag `v*` releases the CLI and the desktop app with one version
   (`release-cli.yml`, [how](go-desktop/ci/release/README.md)): only on a commit of
