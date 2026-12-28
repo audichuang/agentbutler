@@ -2,6 +2,7 @@ package skills
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -132,6 +133,7 @@ type judgedRename struct {
 	old     removalPlan       // what goes of it, inside roots
 	roots   []string
 	install judgedInstall
+	seen    map[string]os.FileInfo // each of old.paths, as judged
 }
 
 // judgeRename is every refusal of r, in the order the user hears them. It writes
@@ -168,6 +170,13 @@ func (m Mutation) judgeRename(r Rename) (j judgedRename, err error) {
 	if j.old, master, j.roots = (Remover{Mutation: m}).planRename(r.Old); j.old.incomplete {
 		return j, renameError("Cannot rename '" + r.Old + "': a skills directory could not be listed completely, so aghub " +
 			"cannot tell everything the rename would remove. Fix that directory, then re-run.")
+	}
+	j.seen = map[string]os.FileInfo{}
+	for _, path := range j.old.paths {
+		if info, err := os.Lstat(path); err == nil {
+			os.SameFile(info, info) // on Windows the identity is only read here
+			j.seen[path] = info
+		}
 	}
 	// Every folder that goes, and those that agents list where git or another
 	// link keeps them.
@@ -210,6 +219,17 @@ func (m Mutation) judgeRename(r Rename) (j judgedRename, err error) {
 	wanted.ExpectedName = &r.New
 	j.install, err = m.judgeInstall(wanted)
 	return j, renamedInstall(err)
+}
+
+// asJudged reports that path is what the judgement saw there, or gone. An inode
+// is soon used again, so the time counts too.
+func (j judgedRename) asJudged(path string) bool {
+	now, err := os.Lstat(path)
+	if err != nil {
+		return errors.Is(err, fs.ErrNotExist)
+	}
+	was := j.seen[path]
+	return was != nil && os.SameFile(was, now) && was.Mode() == now.Mode() && was.ModTime().Equal(now.ModTime())
 }
 
 // PreflightRename is the refusal AcceptRename would give, without the lock and
@@ -276,6 +296,14 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 		}
 		if read := agents.Get(row.Agent).SkillReadPaths(m.Scope.ProjectRoot, resourceScope(m.Scope)); len(read) > 0 {
 			installed = append(installed, paths.Join(read[0], r.New))
+		}
+	}
+
+	for _, path := range j.old.paths {
+		if !j.asJudged(path) {
+			undoNew(&report)
+			return "", nil, renameError("Cannot rename '" + r.Old + "', nothing was changed: another program replaced '" +
+				paths.Native(path) + "' meanwhile. Look at it, then re-run.")
 		}
 	}
 

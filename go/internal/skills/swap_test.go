@@ -7,10 +7,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/skill"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
@@ -258,5 +260,66 @@ func TestVerifyMasterRefusesOtherContent(t *testing.T) {
 	writeFile(t, filepath.Join(master, "stray.txt"), "x")
 	if err := verifyMaster("my-skill", m.Scope, source); err == nil || !strings.Contains(err.Error(), "does not match") {
 		t.Fatal(err)
+	}
+}
+
+const oldLock = `{"version":1,"skills":{"old-skill":{"source":"owner/repo","sourceType":"github","ref":"main","skillPath":"s/SKILL.md","computedHash":"old"}}}`
+
+// renameIn renames old-skill of root to new-skill.
+func renameIn(t *testing.T, r Remover, root string) error {
+	t.Helper()
+	write(t, filepath.Join(root, "skills-lock.json"), oldLock)
+	source := skill.LockSource{Source: "owner/repo", SourceType: "git", SourceURL: "https://git.example/owner/repo.git"}
+	dir := writeSkill(t, filepath.Join(tempDir(t), "new-skill"), "new-skill")
+	_, _, err := r.AcceptRename(Rename{Old: "old-skill", New: "new-skill", Unchanged: func() error { return nil },
+		Fetched: Fetched{SkillFile: filepath.Join(dir, "SKILL.md"), Source: source, ProjectSource: source, SkillPath: "new-skill/SKILL.md"},
+		Scan: func() (out []Holder) {
+			off := r.disabled()
+			for _, a := range r.LoadAll() {
+				if !slices.Contains(off, a.Agent) {
+					out = append(out, Holder{Agent: a.Agent, Skills: a.Skills})
+				}
+			}
+			return out
+		}})
+	return err
+}
+
+// Another program replaces the old link after the rename judged it.
+func TestRenameLeavesWhatReplacedTheOldLink(t *testing.T) {
+	for name, replace := range map[string]func(t *testing.T, at string) string{
+		"by another skill": func(t *testing.T, at string) string {
+			return filepath.Join(writeSkill(t, at, "other"), "SKILL.md")
+		},
+		"by a file": func(t *testing.T, at string) string { write(t, at, "mine"); return at },
+		"by an edited copy of the old skill": func(t *testing.T, at string) string {
+			writeSkill(t, at, "old-skill")
+			write(t, filepath.Join(at, "mine.md"), "mine")
+			return filepath.Join(at, "mine.md")
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r, root := project(t)
+			held(t, root, "old-skill", "claude")
+			at, mine := slot(root, "claude", "old-skill"), ""
+			beforeMaster = func(string) {
+				if err := os.Remove(at); err != nil {
+					t.Fatal(err)
+				}
+				mine = replace(t, at)
+			}
+			defer func() { beforeMaster = func(string) {} }()
+			err := renameIn(t, r, root)
+			t.Log("rename:", err)
+			if mine == "" {
+				t.Fatal("nothing was replaced")
+			}
+			if !there(mine) {
+				t.Error("deleted without having been judged:", mine)
+			}
+			if err != nil && (there(slot(root, "claude", "new-skill")) || !there(filepath.Join(root, ".agentbutler", "old-skill"))) {
+				t.Error("refused, and something changed")
+			}
+		})
 	}
 }
