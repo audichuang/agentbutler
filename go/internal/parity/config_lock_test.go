@@ -129,15 +129,19 @@ func TestConfigWritesWhileLocked(t *testing.T) {
 	base := tempBase(t)
 	state := filepath.Join(base, "state")
 	t.Setenv("XDG_STATE_HOME", state)
+	bind := `{"inference_provider_id":"` + idA + `"}`
 	calls := []apiCall{
 		send("PUT "+codexAPI+"/profile", `{"profile_id":"work"}`),
 		send("PUT "+codexAPI+"/profiles/work/provider", `{"provider_id":"acme"}`),
 		send("DELETE "+codexAPI+"/state", ""),
+		send("POST "+codexAPI+"/providers", bind),
 		send("DELETE "+codexAPI+"/providers/acme", ""),
 		send("POST "+codexAPI+"/providers/acme/sync", ""),
+		send("POST "+opencodeAPI, bind),
 		send("PUT "+opencodeAPI+"/acme", `{"name":"Renamed"}`),
 		send("DELETE "+opencodeAPI+"/env", ""),
 		send("POST "+opencodeAPI+"/acme/sync", ""),
+		send("POST "+claudeAPI+"/providers", bind),
 		send("DELETE "+claudeAPI+"/state", ""),
 		send("DELETE "+claudeAPI+"/providers/x", ""),
 		send("PUT "+claudeAPI+"/providers/x", `{"api_key":"sk-new"}`),
