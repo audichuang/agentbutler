@@ -50,17 +50,24 @@ func init() {
 
 	type step func(m *app.Model, tt *ui.Tester) error
 	settled := func(tt *ui.Tester) { tt.Advance(500 * time.Millisecond) }
-	// press clicks the last node named name, so a dialog's wins over the page's.
+	// press clicks the last node named name, so a dialog's wins over the page's,
+	// once it can be used: a dialog may still read what it is about.
 	press := func(name string) step {
 		return func(m *app.Model, tt *ui.Tester) error {
 			var found *ui.Rect
-			for _, n := range tt.AccessAll() {
-				if n.Name == name && n.Role != ui.RoleText && n.Bounds.W > 0 && !n.Disabled {
-					found = &n.Bounds
+			for end := time.Now().Add(5 * time.Second); ; tt.Advance(50 * time.Millisecond) {
+				for _, n := range tt.AccessAll() {
+					if n.Name == name && n.Role != ui.RoleText && n.Bounds.W > 0 && !n.Disabled {
+						found = &n.Bounds
+					}
 				}
-			}
-			if found == nil {
-				return fmt.Errorf("no %q in %q", name, tt.Texts())
+				if found != nil {
+					break
+				}
+				if time.Now().After(end) {
+					return fmt.Errorf("no %q in %q", name, tt.Texts())
+				}
+				time.Sleep(10 * time.Millisecond)
 			}
 			tt.ClickAt(found.Center())
 			settled(tt)
