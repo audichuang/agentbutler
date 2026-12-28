@@ -4,6 +4,8 @@ param([Parameter(Mandatory)][string]$Bin, [Parameter(Mandatory)][string]$Out)
 . "$PSScriptRoot/lib.ps1"
 StartSuite 'memory'
 
+function P([string]$path) { Join-Path $env:USERPROFILE $path }
+
 Scenario 'memory after a tour of every page' {
     ResetProfile
     foreach ($i in 1..50) { SetSkill (P '.claude') "tour-$i" "Skill number $i of the tour." }

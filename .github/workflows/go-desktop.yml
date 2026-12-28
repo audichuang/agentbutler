@@ -56,7 +56,9 @@ jobs:
             # internal/e2e runs the whole app headless on the server inside it,
             # over a temporary home, and compares with the Go CLI and the disk.
             - name: Test
-              run: go test ./...
+              # The tests of internal/app and internal/e2e mostly wait, so more
+              # packages at once than the runner has cores.
+              run: go test -p 8 ./...
             - name: Build
               run: go build ./...
 
