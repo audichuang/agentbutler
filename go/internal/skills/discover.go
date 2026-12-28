@@ -9,6 +9,8 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/audichuang/agentbutler/go/internal/model"
@@ -85,42 +87,64 @@ func (w *walker) dir(dir string) {
 		w.unlisted = true
 		w.fail(dir, model.IOMessage(err))
 	}
-	for _, entry := range entries {
-		// What an update in progress, or a killed one, keeps aside is not installed.
-		if hidden && strings.HasPrefix(entry.Name(), ".") || leftDir.MatchString(entry.Name()) {
-			continue
-		}
-		path := paths.Join(dir, entry.Name())
-		info, err := os.Stat(path)
-		if err != nil {
-			// A dangling link is doctor's to report.
-			if !errors.Is(err, fs.ErrNotExist) {
-				w.unlisted = true
-				w.fail(path, model.IOMessage(err))
+	// One removal walks the same folders dozens of times, nearly all of it
+	// waiting for the disk, so entries are read side by side and joined in order.
+	found := make([]walker, len(entries))
+	var next atomic.Int64
+	var readers sync.WaitGroup
+	for range min(len(entries), 8) {
+		readers.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(entries); i = int(next.Add(1)) - 1 {
+				// What an update in progress, or a killed one, keeps aside is not installed.
+				name := entries[i].Name()
+				if hidden && strings.HasPrefix(name, ".") || leftDir.MatchString(name) {
+					continue
+				}
+				found[i].entry(paths.Join(dir, name))
 			}
-			continue
-		}
-		if !info.IsDir() {
-			continue
-		}
-		// No marker at all makes it a group directory. An unreadable marker does
-		// not: the parse below reports it.
-		if rootMarker(path) == markerAbsent {
-			w.dir(path)
-			continue
-		}
-		parsed, err := skill.ParseSkillDir(path)
-		if err != nil {
-			if message, unreadable := readFailure(err); unreadable {
-				w.fail(path, message)
-			} else {
-				w.unparsed = append(w.unparsed, path)
-				w.dir(path)
-			}
-			continue
-		}
-		w.skills = append(w.skills, convert(parsed, path))
+		})
 	}
+	readers.Wait()
+	for _, f := range found {
+		w.skills = append(w.skills, f.skills...)
+		w.unparsed = append(w.unparsed, f.unparsed...)
+		w.unlisted = w.unlisted || f.unlisted
+		if w.failure == nil {
+			w.failure = f.failure
+		}
+	}
+}
+
+func (w *walker) entry(path string) {
+	info, err := os.Stat(path)
+	if err != nil {
+		// A dangling link is doctor's to report.
+		if !errors.Is(err, fs.ErrNotExist) {
+			w.unlisted = true
+			w.fail(path, model.IOMessage(err))
+		}
+		return
+	}
+	if !info.IsDir() {
+		return
+	}
+	// No marker at all makes it a group directory. An unreadable marker does
+	// not: the parse below reports it.
+	if rootMarker(path) == markerAbsent {
+		w.dir(path)
+		return
+	}
+	parsed, err := skill.ParseSkillDir(path)
+	if err != nil {
+		if message, unreadable := readFailure(err); unreadable {
+			w.fail(path, message)
+		} else {
+			w.unparsed = append(w.unparsed, path)
+			w.dir(path)
+		}
+		return
+	}
+	w.skills = append(w.skills, convert(parsed, path))
 }
 
 // readFailure tells a manifest that could not be read from one that was read and

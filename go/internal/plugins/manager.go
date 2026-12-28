@@ -322,19 +322,16 @@ type rootsCache struct {
 // cached returns the roots stored for key, else runs load. A failed load is not
 // stored and yields nothing.
 func (c *rootsCache) cached(key registryKey, now time.Time, load func() ([]Root, error)) []Root {
+	// Held while loading: a second caller waits for that answer, not for its own.
 	c.Lock()
-	hit := c.filled && c.key == key && now.Sub(c.at) < rootsTTL
-	roots := c.roots
-	c.Unlock()
-	if hit {
-		return roots
+	defer c.Unlock()
+	if c.filled && c.key == key && now.Sub(c.at) < rootsTTL {
+		return c.roots
 	}
 	roots, err := load()
 	if err != nil {
 		return nil
 	}
-	c.Lock()
-	defer c.Unlock()
 	c.filled, c.key, c.at, c.roots = true, key, now, roots
 	return roots
 }
