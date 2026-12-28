@@ -5,8 +5,6 @@ package query
 // returns. None of them waits for a refetch: a stuck or offline source must not
 // hold up the write that triggered it.
 
-import ()
-
 var (
 	skills       = Key{"skills"}
 	skillLists   = Key{"skills", "list"}
