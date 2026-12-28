@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/model"
@@ -477,7 +478,11 @@ func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []str
 	var holders []string
 
 	for _, dir := range dirs {
-		named, _ := candidateEntries(dir, s.Name, safe)
+		// Parses every skill of dir, which only an entry that does not resolve needs.
+		named := sync.OnceValue(func() []string {
+			found, _ := candidateEntries(dir, s.Name, safe)
+			return found
+		})
 		entries, unlisted := referrerCandidates(dir, safe)
 		plan.incomplete = plan.incomplete || unlisted
 		if unlisted {
@@ -489,7 +494,7 @@ func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []str
 			if _, err := os.Lstat(entry); err != nil {
 				if !errors.Is(err, fs.ErrNotExist) {
 					otherRefs = true
-					if has(named, entry) {
+					if has(named(), entry) {
 						plan.skipped = append(plan.skipped, entry)
 					}
 				}
@@ -498,7 +503,7 @@ func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []str
 			real, err := paths.Canonicalize(entry)
 			switch {
 			case err != nil:
-				if has(named, entry) && isLink(entry) && targeted {
+				if isLink(entry) && targeted && has(named(), entry) {
 					if !allAgents {
 						targetedEntries = append(targetedEntries, held{dir, entry})
 					}

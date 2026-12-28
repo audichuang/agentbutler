@@ -341,6 +341,9 @@ func skillHolders(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Asked when a delete is about to be confirmed, which needs the plugins'
+	// folders: claude takes a second to list them, so it starts now.
+	go manage.PluginRoots(r.server.log)
 	remover := r.skillEnv().Remover(s.root)
 	out := struct {
 		Managed   []model.AgentType `json:"managed"`

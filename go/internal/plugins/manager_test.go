@@ -208,6 +208,31 @@ func TestRootsCache(t *testing.T) {
 	expect(run(cache, none, now, roots("a")), "a", 2) // a failed load is not kept
 }
 
+// A delete confirmed while the list is still being read waits for it instead of
+// running claude a second time.
+func TestRootsCacheLoadsOnce(t *testing.T) {
+	var cache rootsCache
+	started, finish := make(chan struct{}), make(chan struct{})
+	now, second := time.Now(), make(chan []Root)
+	go cache.cached(registryKey{}, now, func() ([]Root, error) {
+		close(started)
+		<-finish
+		return []Root{{"a", "/a"}}, nil
+	})
+	<-started
+	go func() {
+		second <- cache.cached(registryKey{}, now, func() ([]Root, error) {
+			t.Error("loaded twice")
+			return nil, nil
+		})
+	}()
+	time.Sleep(20 * time.Millisecond) // lets the second caller arrive first
+	close(finish)
+	if got := <-second; len(got) != 1 || got[0].Path != "/a" {
+		t.Errorf("got %v", got)
+	}
+}
+
 func TestManager(t *testing.T) {
 	home := setHome(t)
 	dir := filepath.Join(home, "plugin")

@@ -18,8 +18,8 @@ var WindowHidden = (*ui.Context).WindowHidden
 const clips = "https://cdn.jsdelivr.net/gh/AkaraChen/aghub-docs@main/public/"
 
 var wizard = [...]struct{ icon, title, description, clip string }{
-	{"Server", "onboardingStepMcpTitle", "onboardingStepMcpDescription", clips + "mcp.mp4"},
 	{"BookOpen", "onboardingStepSkillsTitle", "onboardingStepSkillsDescription", clips + "skills.mp4"},
+	{"Server", "onboardingStepMcpTitle", "onboardingStepMcpDescription", clips + "mcp.mp4"},
 	{"Folder", "onboardingStepProjectsTitle", "onboardingStepProjectsDescription", clips + "project.mp4"},
 }
 
