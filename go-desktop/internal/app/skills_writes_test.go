@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
 	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
@@ -341,6 +342,28 @@ func TestSkillsLeftGoToNoOtherHost(t *testing.T) {
 		if strings.HasPrefix(w, "DELETE") {
 			t.Errorf("the other host was sent %q", w)
 		}
+	}
+}
+
+func TestCoverageLostWhileAsked(t *testing.T) {
+	for opener, confirm := range map[string]string{"manageAgents": "applyChanges", "bulkManageGroupAgents": "bulkAgentsApply"} {
+		t.Run(opener, func(t *testing.T) {
+			a := openActions(t, nil)
+			a.quiet()
+			a.press(zh.T(opener)) //keys: manageAgents bulkManageGroupAgents
+			a.tick("Claude Code")
+			a.start(zh.T(confirm)) //keys: applyChanges bulkAgentsApply
+			a.sees(zh.T("bulkAgentsConfirmRemoveTitle"))
+			a.net.Set(refuse("GET", "skills/coverage", "no coverage"))
+			a.env.Queries.Invalidate(query.Key{"agents", "coverage"}, true)
+			for end := time.Now().Add(20 * time.Second); !a.HasText("no coverage") && time.Now().Before(end); {
+				a.pass(100 * time.Millisecond)
+			}
+			a.sees("no coverage")
+			a.start(zh.T(confirm)) //keys: applyChanges bulkAgentsApply
+			a.pass(time.Second)
+			a.wroteNothing("with the coverage unread")
+		})
 	}
 }
 

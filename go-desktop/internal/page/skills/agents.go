@@ -84,8 +84,8 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 		}
 		at := page.Place{Kind: "skill", Scope: scope, Root: projectPath}
 		run := func(c logic.SkillAgentDiff) {
-			// What is installed may have changed while the confirmation showed.
-			if orphans(c) {
+			// What is installed, or known, may have changed while it asked.
+			if !ready() || orphans(c) {
 				return
 			}
 			source := deref(primary.Agent)

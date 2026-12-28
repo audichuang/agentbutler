@@ -90,12 +90,12 @@ func (g *GroupAgents) Footer(open *ui.Signal[bool], agents func() []api.AgentInf
 		if now[1] > 0 {
 			label = t.T("bulkAgentsApplying", "done", now[0], "total", now[1])
 		}
-		kit.Button(kit.Primary, kit.ButtonMd, "", label, func() { g.press(plans(), open, written) }).
+		kit.Button(kit.Primary, kit.ButtonMd, "", label, func() { g.press(plans(), open, agents, written) }).
 			Disabled(func() bool { return g.Applying.Get() || len(plans()) == 0 })
 	})
 }
 
-func (g *GroupAgents) press(plans []logic.SkillReconcilePlan, open *ui.Signal[bool], written func(*query.Client)) {
+func (g *GroupAgents) press(plans []logic.SkillReconcilePlan, open *ui.Signal[bool], agents func() []api.AgentInfo, written func(*query.Client)) {
 	if g.Applying.Peek() || len(plans) == 0 {
 		return
 	}
@@ -113,7 +113,10 @@ func (g *GroupAgents) press(plans []logic.SkillReconcilePlan, open *ui.Signal[bo
 	}
 	t := g.e.T
 	g.removal.Ask(g.at, taken, Question{Body: t.T(body, "count", losers), Confirm: t.T("bulkAgentsApply")}, func() { //keys: bulkAgentsConfirmRemoveBody bulkMcpAgentsConfirmRemoveBody
-		g.write(plans, open, written)
+		// They may have become unknown while it asked.
+		if len(agents()) > 0 {
+			g.write(plans, open, written)
+		}
 	})
 }
 
