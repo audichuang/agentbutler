@@ -163,6 +163,11 @@ func render(sc scene, dark bool, locale string, scale float32, opts stub.Options
 			return nil, err
 		}
 	}
+	if !sc.refused {
+		// Its own copy: requests of a closed scene may still be ending when the
+		// next one sets the default.
+		client.HTTP.Transport = http.DefaultTransport
+	}
 	var model *app.Model
 	var view func()
 	if sc.view != nil {

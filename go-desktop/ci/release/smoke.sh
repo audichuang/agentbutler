@@ -84,6 +84,7 @@ starts() {
 		until_ok 90 window && kill -0 $app
 		code=$?
 		kill $app
+		wait $app # or the next one finds it running, hands over and exits
 		exit $code' _ "$@" || { cat app.log; echo "$what did not start" >&2; exit 1; }
 	echo "ok   $what starts"
 }

@@ -64,9 +64,11 @@ jobs:
                       go build -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop.exe" .
                       pids=()
                       go build -overlay "$RUNNER_TEMP/crash.go.json" -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop-crash.exe" . & pids+=($!)
-                      go build -overlay "$RUNNER_TEMP/main.go.json" -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop-untagged.exe" . & pids+=($!)
+                      if [ "$arch" = amd64 ]; then # the smoke suite runs there only
+                          go build -overlay "$RUNNER_TEMP/main.go.json" -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop-untagged.exe" . & pids+=($!)
+                          go build -o "bin/$arch/stubapi.exe" ./cmd/stubapi & pids+=($!)
+                      fi
                       go build -o "bin/$arch/probe.exe" ./ci/probe & pids+=($!)
-                      go build -o "bin/$arch/stubapi.exe" ./cmd/stubapi & pids+=($!)
                       go build -ldflags "-H=windowsgui" -o "bin/$arch/arm64rect.exe" ./ci/upstream/arm64rect & pids+=($!)
                       (cd ../go && go build -o "../go-desktop/bin/$arch/agentbutler.exe" ./cmd/agentbutler) & pids+=($!)
                       go test -c -o "bin/$arch/settings.test.exe" ./internal/page/settings & pids+=($!)
