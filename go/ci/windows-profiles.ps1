@@ -5,7 +5,7 @@
 $env:PARITYGATE_FLAGS = $args -join ' '
 $ErrorActionPreference = 'Stop'
 $users = 4
-if ($env:AGHUB_CI_PART -notmatch '^(rest )?(\d+)/(\d+)$') { throw "AGHUB_CI_PART=$env:AGHUB_CI_PART is not like 1/3 or rest 1/1" }
+if ($env:AGHUB_CI_PART -notmatch '^(rest )?(\d+)/(\d+)$') { throw "AGHUB_CI_PART=$env:AGHUB_CI_PART is not like 1/3 or rest 1/2" }
 $rest, $part, $of = $Matches[1], [int]$Matches[2], [int]$Matches[3]
 Set-Location (Split-Path $PSScriptRoot)
 $root = Join-Path $env:RUNNER_TEMP 'profiles'
