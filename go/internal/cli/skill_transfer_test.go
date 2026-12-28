@@ -936,3 +936,24 @@ func TestTransferSkillPrivateFolderWithPythonCacheCanBeRegranted(t *testing.T) {
 		t.Error("wrong disk state")
 	}
 }
+
+// A folder of the skill's name with other skills in it stays: the warning says so,
+// and nothing calls it a copy that another agent reads.
+func TestDeleteForEveryAgentNamesTheOtherFolderItLeaves(t *testing.T) {
+	for _, who := range []string{"claude", "claude,cursor"} {
+		_, root := transferEnv(t)
+		doc := func(name string) string { return "---\nname: " + name + "\ndescription: d\n---\n" }
+		put(t, filepath.Join(root, ".claude", "skills", "foo", "SKILL.md"), doc("foo"))
+		category := filepath.Join(root, ".cursor", "skills", "foo")
+		put(t, filepath.Join(category, "bar", "SKILL.md"), doc("bar"))
+		for _, yes := range [][]string{nil, {"--yes"}} {
+			code, stdout, stderr := runCLI(append([]string{"-p", "-a", who, "delete", "skills", "foo", "--all-agents"}, yes...)...)
+			if code != 0 || strings.Count(stderr, paths.Native(category)+"' was kept: ") != 1 || strings.Contains(stdout, "shared with other agents") {
+				t.Errorf("-a %s %v: exit %d\n%s%s", who, yes, code, stdout, stderr)
+			}
+		}
+		if gone(filepath.Join(category, "bar", "SKILL.md")) || !gone(filepath.Join(root, ".claude", "skills", "foo")) {
+			t.Errorf("-a %s: wrong disk state", who)
+		}
+	}
+}

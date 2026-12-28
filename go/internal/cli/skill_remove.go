@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -61,6 +62,12 @@ func deleteSkill(c *Context, cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	// A warning has named these: no other agent holds the skill there.
+	others := response.Others()
+	report := func(a removalAnswer) string {
+		a.Skipped = slices.DeleteFunc(slices.Clone(a.Skipped), func(p string) bool { return slices.Contains(others, p) })
+		return removalReport(name, a, preview, allAgents)
+	}
 	if c.AgentList {
 		view, err := response.Batch(name, preview)
 		if err != nil {
@@ -72,7 +79,7 @@ func deleteSkill(c *Context, cmd *cobra.Command, args []string) error {
 			if err := json.Unmarshal(row.Output, &answer); err != nil {
 				return err
 			}
-			texts[row.Agent] = removalReport(name, answer, preview, allAgents)
+			texts[row.Agent] = report(answer)
 		}
 		return emitAgentView(c, view, func(agent string) string { return texts[agent] })
 	}
@@ -83,7 +90,7 @@ func deleteSkill(c *Context, cmd *cobra.Command, args []string) error {
 	if c.JSON {
 		err = output.JSON(c.Stdout, payload)
 	} else {
-		_, err = fmt.Fprint(c.Stdout, removalReport(name, removalAnswer{payload.RemovalView, payload.Error}, preview, allAgents))
+		_, err = fmt.Fprint(c.Stdout, report(removalAnswer{payload.RemovalView, payload.Error}))
 	}
 	if err != nil {
 		return err

@@ -63,6 +63,17 @@ type RemovalResponse struct {
 	masterReclaimed, wouldReclaimMaster bool
 }
 
+// Others are the folders of the skill's name that stay as they are not that
+// skill, once each though every row sees them. They are among what is skipped.
+func (resp RemovalResponse) Others() (out []string) {
+	for _, row := range resp.Rows {
+		for _, other := range row.others {
+			out = addPath(out, other)
+		}
+	}
+	return out
+}
+
 func rowFrom(agent model.AgentType, out removalOutcome, dryRun bool) RemovalRow {
 	row := RemovalRow{Agent: agent, verdict: out.verdict, paths: out.plan.paths, skipped: out.plan.skipped, others: out.plan.others,
 		executed: out.executed, needsConfirm: out.plan.needsConfirm, stillReadFrom: out.plan.stillReadFrom}
@@ -485,13 +496,7 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 	}
 	done := func(out RemovalResponse) (RemovalResponse, error) {
 		out.Unreadable = t.unreadable
-		var others []string // once, though each row sees them
-		for _, row := range out.Rows {
-			for _, other := range row.others {
-				others = addPath(others, other)
-			}
-		}
-		for _, other := range others {
+		for _, other := range out.Others() {
 			r.Log.Warnf("'%s' was kept: it does not read as the skill '%s' (no SKILL.md of its own, one that cannot be read, "+
 				"or one that names another skill). If it is not needed, remove it yourself", paths.Native(other), name)
 		}
