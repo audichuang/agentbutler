@@ -598,3 +598,32 @@ func TestRepairSaysHowToLetGoOfATrackedFolder(t *testing.T) {
 	w.file(masterDemo + "/SKILL.md")
 	w.linksTo(sharedDemo, masterDemo)
 }
+
+// The command works whatever the project's folder is called.
+func TestTheUntrackCommandSurvivesTheShell(t *testing.T) {
+	for _, dir := range []string{"plain", "my project", "demo(2)", "a&b", "a>b", "it's", "it's (2)", "a;b"} {
+		t.Run(dir, func(t *testing.T) {
+			w := newRepairWorld(t)
+			w.root = w.at(dir)
+			w.mkdir(".claude")
+			w.skill(".agents/skills", "demo", "authored")
+			runGit(t, w.root, "init", "-q")
+			runGit(t, w.root, "add", "--", ".")
+			rows := w.plan("demo", true).rows
+			i := slices.IndexFunc(rows, func(row plannedReferrer) bool { return row.refuse == refuseGitTracked && row.action == actRefuse })
+			if i < 0 {
+				t.Fatalf("not refused: %+v", rows)
+			}
+			_, fix := refusalText(rows[i], "demo")
+			command := strings.Split(fix, "`")[1]
+			paste := exec.Command("/bin/sh", "-c", command)
+			paste.Dir = w.root
+			if out, err := paste.CombinedOutput(); err != nil {
+				t.Errorf("%s: %v: %s", command, err, out)
+			}
+			if files, _ := os.ReadDir(w.root); len(files) != 3 {
+				t.Error("made a file:", files)
+			}
+		})
+	}
+}

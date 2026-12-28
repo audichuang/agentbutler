@@ -469,7 +469,7 @@ func refusalText(row plannedReferrer, name string) (reason, fix string) {
 	case refuseGitTracked:
 		first := paths.Native(row.tracked[0])
 		tracked := "`git -C " + first + " rm -r --cached " + paths.Native(strings.Join(row.tracked, " ")) + "`"
-		if strings.Contains(strings.Join(row.tracked, ""), " ") {
+		if strings.ContainsAny(strings.Join(row.tracked, ""), " ()&;<>|'*?[]{}#") {
 			tracked = "`git -C \"" + first + "\" rm -r --cached \"" + paths.Native(strings.Join(row.tracked, "\" \"")) + "\"`"
 		}
 		return fmt.Sprintf("git tracks %s, so it is authored in place rather than installed — migrating would move it "+
