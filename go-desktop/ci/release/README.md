@@ -5,8 +5,8 @@
 
 | 步驟    | 做什麼                                                                                                                                                |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tests   | `go.yml`，和 Build 同時跑，讓 macOS 的 Build 先排上機器。其他測試在 PR 與每日排程跑，發版不等                                                         |
-| Build   | 先看版本格式與下表的 secret，缺任何一個就失敗並列出名稱。`main.go` 在各系統打包桌面版，同時由 `go/ci/build.sh`、`pack.sh` 交叉編譯 CLI 與 `aghub-api` |
+| Tests   | `go.yml`。`go/` 與 `go.yml` 內容相同的 commit 已經跑綠過（通常就是 PR）就跳過，否則和 Build 同時跑。其他測試在 PR 與每日排程跑，發版不等 |
+| Build   | 先看版本格式與下表的 secret，缺任何一個就失敗並列出名稱。`main.go` 在各系統打包桌面版；`go/ci/build.sh`、`pack.sh` 在另外兩台交叉編譯 CLI 與 `aghub-api` |
 | Sign    | `main.go -finish` 簽兩個更新檔、寫 `latest.json`、複製不帶版本的檔名；再產生 `SHA256SUMS`                                                             |
 | Check   | `check/` 看整組檔案：名稱、格式、CPU、版本、簽章、`latest.json`、`SHA256SUMS`、大小。要 7-Zip 24.01 以上                                              |
 | Start   | 和 Sign、Check 同時跑：`smoke.sh` 在六種系統解開壓縮檔、啟動 CLI 與 API；macOS 另驗 dmg 的簽章，Ubuntu 另裝 `.deb` 並開啟它與 AppImage 的視窗         |

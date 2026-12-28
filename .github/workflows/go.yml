@@ -2,7 +2,8 @@ name: Go
 
 # The Go port of aghub-cli. Parity is measured against a released Rust binary.
 
-# Not on pushes to main: the pull request ran it, a release runs it again.
+# Not on pushes to main: the pull request ran it. A release runs it only when no run
+# passed with the same go/ and go.yml (release-cli.yml): nothing else may count here.
 on:
     schedule:
         - cron: "17 18 * * *"
@@ -10,7 +11,7 @@ on:
         branches: ["main"]
         paths: ["go/**", ".github/workflows/go.yml"]
     workflow_dispatch:
-    # release-cli.yml runs the tests of the commit it releases.
+    # release-cli.yml, for a commit whose tests have not run.
     workflow_call:
 
 concurrency:
@@ -35,8 +36,9 @@ env:
     ORACLE_SHA256_MACOS: 7cfb5968a76cb0dad6c42c12327228a7dada504aa8702aa4e775a9a153257033
     ORACLE_SHA256_WINDOWS: cb735ff4f9ec8146e75504053f67220dfcd3741c90f97403f9716f9401f8a78b
 
-# No setup-go cache anywhere: the repo's 10GB cache quota is already contended
-# (docs/history/tooling.md#ci-cache-bloat) and this module builds quickly cold.
+# A setup-go cache only for the tests on Windows, where a cold build takes up to two
+# minutes of each machine: the repo has 10GB for caches
+# (docs/history/tooling.md#ci-cache-bloat) and elsewhere this module builds quickly.
 
 jobs:
     lint:
@@ -86,11 +88,8 @@ jobs:
                   git config --global core.autocrlf false
                   git config --global core.eol lf
                   git config --global core.longpaths true
-            - uses: actions/setup-go@v7
-              with:
-                  go-version: ${{ env.GO_VERSION }}
-                  cache: false
-            # docs/history/tooling.md#windows-test-speed
+            # docs/history/tooling.md#windows-test-speed. Ahead of the cache, whose
+            # many files it would scan.
             - name: Exclude test and build dirs from Windows Defender
               if: runner.os == 'Windows'
               shell: pwsh
@@ -102,6 +101,11 @@ jobs:
                   Add-MpPreference -ExclusionPath "$env:LOCALAPPDATA\go-build"
                   Add-MpPreference -ExclusionPath 'C:\Users'
                   exit 0
+            - uses: actions/setup-go@v7
+              with:
+                  go-version: ${{ env.GO_VERSION }}
+                  cache: ${{ runner.os == 'Windows' }}
+                  cache-dependency-path: go/go.sum
             - name: Fetch the Rust oracle
               shell: bash
               run: bash go/ci/fetch-oracle.sh "$RUNNER_TEMP/oracle"
@@ -134,7 +138,9 @@ jobs:
                   AGHUB_PARITY_REAL_HOME: ${{ runner.os == 'Windows' && '1' || '' }}
                   AGHUB_CI_PART: ${{ matrix.part }}
               # The blocked networks take 5 minutes on these two and have a workflow.
-              run: ${{ runner.os == 'Windows' && './ci/windows-profiles.ps1' || 'go run ./ci/paritygate' }} ${{ runner.os != 'Linux' && '-skip ^TestBlockedNetworks' || '' }}
+              # The memory of the server takes 3 on macOS, with nothing beside it: every
+              # day there, on a pull request on Linux.
+              run: ${{ runner.os == 'Windows' && './ci/windows-profiles.ps1' || 'go run ./ci/paritygate' }} ${{ runner.os != 'Linux' && format('-skip "^TestBlockedNetworks{0}"', runner.os == 'macOS' && github.event_name == 'pull_request' && '|^TestAPI(Sources)?Memory$' || '') || '' }}
             # The only place the native keyring backends run.
             - name: Native keyring, shared with the Rust build
               if: matrix.part == 'rest' || matrix.part == 'rest 1/2'

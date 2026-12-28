@@ -1,6 +1,6 @@
 # 桌面 App 的 Windows 實機測試
 
-workflow 是 `.github/workflows/go-desktop-e2e.yml`（每天、對 main 的 PR、手動；a11y 與 ARM 只在每天與手動）：build job 編一次（PR 只出 amd64 的執行檔，arm64 只檢查能編；每天與手動兩種都編），每個 suite × 映像一個 job，截圖與記錄存成 artifact `go-desktop-e2e-<suite>-<映像>`，保留 14 天。
+workflow 是 `.github/workflows/go-desktop-e2e.yml`（每天、對 main 的 PR、手動；a11y 與 ARM 只在每天與手動）：build job 在 Linux 上交叉編譯一次（PR 只出 amd64 的執行檔，arm64 只檢查能編；每天與手動兩種都編），每個 suite × 映像一個 job，截圖與記錄存成 artifact `go-desktop-e2e-<suite>-<映像>`，保留 14 天。
 App 跑內建的 Go server，資料是腳本在 runner 的家目錄裡現種的（`lib.ps1` 的 `SeedHome`）。
 suite `smoke` 是 `ci/windows-smoke.ps1`（不在 `env/` 底下，同樣用 `lib.ps1`），管系統匣、aghub://、開機啟動的命令列與視窗狀態。
 
