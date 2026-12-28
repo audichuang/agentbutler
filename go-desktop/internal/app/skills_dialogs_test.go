@@ -88,14 +88,15 @@ func (a actions) press(label string) {
 func (a actions) button(label string) {
 	a.t.Helper()
 	var at *ui.Rect
-	for _, n := range a.AccessAll() {
-		if n.Role == ui.RoleButton && n.Name == label && !n.Disabled {
-			at = &n.Bounds
+	// What the last press asked of the server may be what enables it.
+	a.until("button "+label, func() bool {
+		for _, n := range a.AccessAll() {
+			if n.Role == ui.RoleButton && n.Name == label && !n.Disabled {
+				at = &n.Bounds
+			}
 		}
-	}
-	if at == nil {
-		a.t.Fatalf("no button %q; shown %q", label, a.Texts())
-	}
+		return at != nil
+	})
 	a.ClickAt(at.Center())
 	a.settle()
 }

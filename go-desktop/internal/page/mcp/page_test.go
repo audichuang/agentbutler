@@ -809,6 +809,49 @@ func TestManageAgentsAsksBeforeLosingFields(t *testing.T) {
 	h.until("the write", func() bool { return len(b.sent()) == 1 })
 }
 
+// So does taking several at once, which only said how many.
+func TestBulkNamesWhatIsLost(t *testing.T) {
+	b := &backend{}
+	answer := 200
+	b.read = func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/mcps/native") {
+			return 0, "", false
+		}
+		if answer != 200 {
+			return answer, `{"error":"disk on fire"}`, true
+		}
+		return 200, `[{"agent":"claude","name":"github"},{"agent":"claude","name":"filesystem"},{"agent":"codex","name":"github"},{"agent":"claude","name":"playwright"}]`, true
+	}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	h.click("filesystem")
+	h.click(h.tr("manageAgents"))
+	h.tag("Claude Code")
+	h.click(h.tr("bulkAgentsApply"))
+	// Not playwright, which was not chosen, nor Codex, whose box was left alone.
+	h.shows(h.tr("bulkMcpAgentsConfirmRemoveBody", "count", 2) + "\n\ngithub, filesystem: " + h.tr("coverageRemoveOwnBody", "agent", "Claude Code"))
+	wantSent(t, b.sent())
+	h.button(h.tr("cancel"))
+
+	// Unread is not "nothing is lost": nothing is written then.
+	b.mu.Lock()
+	answer = 500
+	b.mu.Unlock()
+	h.click(h.tr("bulkAgentsApply"))
+	h.shows("disk on fire")
+	h.lacks(h.tr("bulkAgentsConfirmRemoveTitle"))
+	wantSent(t, b.sent())
+
+	b.mu.Lock()
+	answer = 200
+	b.mu.Unlock()
+	h.click(h.tr("bulkAgentsApply"))
+	h.shows(h.tr("bulkAgentsConfirmRemoveTitle"))
+	h.button(h.tr("bulkAgentsApply"))
+	h.until("the writes", func() bool { return len(b.sent()) == 2 })
+}
+
 // One row for two names hid what a removal or a rename would also touch.
 func TestOneRowPerName(t *testing.T) {
 	list := `[` + strings.Join([]string{
@@ -906,7 +949,7 @@ func TestBulk(t *testing.T) {
 	h.tag("Claude Code")
 	b.script(func(string) (int, string) { return 409, `{"error":"read from the shared master","code":"INVALID"}` })
 	h.click(h.tr("bulkAgentsApply"))
-	h.has(h.tr("bulkMcpAgentsConfirmRemoveBody", "count", 2))
+	h.shows(h.tr("bulkMcpAgentsConfirmRemoveBody", "count", 2))
 	wantSent(t, b.sent())
 	h.button(h.tr("bulkAgentsApply"))
 	h.shows(h.tr("bulkAgentsSomeFailed", "success", 0, "failed", 2))

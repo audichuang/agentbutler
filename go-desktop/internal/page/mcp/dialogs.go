@@ -6,7 +6,6 @@ import (
 	"context"
 	"maps"
 	"slices"
-	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -28,27 +27,6 @@ func newResults() *ui.Signal[map[string]result] {
 }
 
 func installScope(scope string) api.InstallScopeDto { return api.InstallScopeDto(scope) }
-
-// locator names the server a reconcile or a transfer starts from.
-func (v *view) locator(agent, name string) api.ResourceLocatorDto {
-	l := api.ResourceLocatorDto{Agent: agent, Scope: installScope(v.scope), Name: name}
-	if v.root != "" {
-		l.ProjectRoot = &v.root
-	}
-	return l
-}
-
-func (v *view) reconcileRequest(agent, name string, added, removed []string) api.ReconcileRequest {
-	confirm := true
-	req := api.ReconcileRequest{Source: v.locator(agent, name), Confirm: &confirm}
-	if len(added) > 0 {
-		req.Added = &added
-	}
-	if len(removed) > 0 {
-		req.Removed = &removed
-	}
-	return req
-}
 
 func outcomes(rows []api.OperationResultDto) map[string]result {
 	out := map[string]result{}
@@ -89,11 +67,11 @@ type dialog struct {
 func (v *view) newManage(group func() page.McpGroup) dialog {
 	t := v.e.T
 	open, applying := ui.NewSignal(false), ui.NewSignal(false)
-	asking, losing := ui.NewSignal(false), "" // the agents whose copy has more than the app shows
+	removal := page.NewRemoval(v.e, applying.Set)
 	results := newResults()
 	var target page.McpGroup
-	var checks map[string]*ui.Signal[bool]
 	var agents []api.AgentInfo
+	var choice *page.AgentChoice
 
 	installed := func() []string {
 		items := group().Items
@@ -108,34 +86,16 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 		}
 		return out
 	}
-	changes := func() (added, removed []string) {
-		has := installed()
-		for _, a := range agents {
-			if checks[a.ID].Get() && !slices.Contains(has, a.ID) {
-				added = append(added, a.ID)
-			}
-		}
-		// A holder without a checkbox (not usable) is left alone.
-		for _, id := range has {
-			if on := checks[id]; on != nil && !on.Get() {
-				removed = append(removed, id)
-			}
-		}
-		return added, removed
-	}
-	apply := func() {
-		added, removed := changes()
-		if applying.Peek() || len(added)+len(removed) == 0 {
-			return
-		}
-		source := target.Items[0]
-		req := v.reconcileRequest(orDefault(source.Agent, "claude"), source.Name, added, removed)
+	apply := func(added, removed []string) {
 		touched := append(slices.Clone(added), removed...)
 		results.Set(pendingResults(touched))
 		applying.Set(true)
+		source := target.Items[0]
 		var res api.OperationBatchResponse
 		var err error
-		v.run(func(ctx context.Context) { res, err = v.e.API.ReconcileMcp(ctx, req) }, func() {
+		v.run(func(ctx context.Context) {
+			res, err = v.place().Reconcile(ctx, v.e.API, orDefault(source.Agent, "claude"), source.Name, added, removed)
+		}, func() {
 			applying.Set(false)
 			switch {
 			case err != nil:
@@ -151,44 +111,17 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 		})
 	}
 	press := func() {
-		_, removed := changes()
-		if applying.Peek() || len(removed) == 0 {
-			apply()
+		d := choice.Diff()
+		if applying.Peek() || len(d.Added)+len(d.Removed) == 0 {
 			return
 		}
-		source := target.Items[0]
-		applying.Set(true)
-		go func() {
-			native, err := v.e.API.NativeMcps(context.Background(), v.scope, v.root)
-			v.e.Post(func() {
-				applying.Set(false)
-				if err != nil {
-					v.toast(kit.StatusDanger, v.why(err), "")
-					return
-				}
-				var names []string
-				for _, id := range removed {
-					if slices.Contains(native, api.Native{Agent: id, Name: source.Name}) {
-						names = append(names, v.agentName(&id))
-					}
-				}
-				if losing = strings.Join(names, ", "); losing != "" {
-					asking.Set(true)
-					return
-				}
-				apply()
-			})
-		}()
+		removal.Ask(v.place(), page.Taking(target.Items[0].Name, d.Removed), page.Question{}, func() { apply(d.Added, d.Removed) })
 	}
 	return dialog{
 		show: func() {
 			target = group()
 			agents = v.capableIn(v.scope, logic.SupportsMcp)
-			has := installed()
-			checks = map[string]*ui.Signal[bool]{}
-			for _, a := range agents {
-				checks[a.ID] = ui.NewSignal(slices.Contains(has, a.ID))
-			}
+			choice = page.NewAgentChoice(func() []api.AgentInfo { return agents }, installed)
 			results.Set(map[string]result{})
 			open.Set(true)
 		},
@@ -197,26 +130,11 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 				padded(0, func() {
 					agentRows(t.T("selectAgentsForMcp"), func() {
 						for _, a := range agents {
-							checked := checks[a.ID]
-							// A box never touched follows the server: left behind, it would
-							// remove what another program added.
-							ui.Watch(func() bool { return slices.Contains(installed(), a.ID) }, func(has, had bool) {
-								if checked.Peek() == had {
-									checked.Set(has)
-								}
-							})
-							v.agentRow(a, checked, applying.Get, func() result { return results.Get()[a.ID] }, func() string {
-								has := slices.Contains(installed(), a.ID)
-								switch {
-								case checked.Get() && !has:
-									return "adding"
-								case !checked.Get() && has:
-									return "removing"
-								case has:
-									return "installed"
-								}
-								return "unconfigured"
-							})
+							on := func() bool { return slices.Contains(choice.Diff().Selected, a.ID) }
+							checked := ui.NewSignal(on())
+							ui.Watch(on, func(now, _ bool) { checked.Set(now) })
+							v.agentRow(a, checked, applying.Get, func() result { return results.Get()[a.ID] }, func() string { return choice.Diff().Labels[a.ID] }).
+								OnChange(func() { choice.Toggle(a.ID, checked.Peek()) })
 						}
 					})
 				})
@@ -228,23 +146,12 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 						label = t.T("applying")
 					}
 					kit.Button(kit.Primary, kit.ButtonMd, "", label, press).Disabled(func() bool {
-						v.e.Version()
-						added, removed := changes()
-						return applying.Get() || len(added)+len(removed) == 0
+						d := choice.Diff()
+						return applying.Get() || len(d.Added)+len(d.Removed) == 0
 					})
 				})
 			})
-			kit.DynamicOn(asking.Get, func(on bool) {
-				if !on {
-					return
-				}
-				kit.AlertDialog(asking, kit.AlertOptions{
-					Title: t.T("coverageRemoveOwnTitle", "resource", target.Items[0].Name, "agent", losing),
-					Body:  t.T("coverageRemoveOwnBody", "agent", losing), Danger: true,
-					Cancel: t.T("cancel"), Confirm: t.T("remove"), Close: t.T("menu.close"),
-					OnConfirm: func() { asking.Set(false); apply() },
-				})
-			})
+			removal.View()
 		},
 	}
 }
@@ -280,7 +187,7 @@ func (v *view) newTransfer(group func() page.McpGroup) dialog {
 		if applying.Peek() || path == "" || len(agents) == 0 {
 			return
 		}
-		req := api.TransferRequest{Source: v.locator(orDefault(source.Agent, "claude"), source.Name)}
+		req := api.TransferRequest{Source: v.place().Locator(orDefault(source.Agent, "claude"), source.Name)}
 		for _, a := range agents {
 			to := api.TargetDto{Agent: a, Scope: installScope("global")}
 			if path != global {
@@ -340,7 +247,7 @@ func (v *view) newTransfer(group func() page.McpGroup) dialog {
 			q := there.State()
 			switch {
 			case q.Err != nil && !q.Fetching:
-				return state{why: reason(q.Err)}
+				return state{why: page.Reason(q.Err)}
 			case !q.HasData || q.Fetching && !applying.Get():
 				return state{loading: true}
 			}

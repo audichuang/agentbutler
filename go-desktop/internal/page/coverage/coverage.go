@@ -4,7 +4,6 @@ package coverage
 
 import (
 	"context"
-	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -50,21 +49,14 @@ type view struct {
 	e               *page.Env
 	scope           *ui.Signal[scope]
 	search, pending *ui.Signal[string]
-	asking          *ui.Signal[question]
+	removal         *page.Removal
 	skills          *page.Query[[]api.SkillResponse]
 	mcps            *page.Query[[]api.McpResponse] // nil in a project
 }
 
-// question is a removal that would take a copy no other agent has.
-type question struct {
-	Open  bool
-	Row   row
-	Agent string
-}
-
 // View makes the page.
 func View(e *page.Env, _ *ui.Route) {
-	v := &view{e: e, scope: ui.NewSignal(scope{Scope: "global"}), search: ui.NewSignal(""), pending: ui.NewSignal(""), asking: ui.NewSignal(question{})}
+	v := &view{e: e, scope: ui.NewSignal(scope{Scope: "global"}), search: ui.NewSignal(""), pending: ui.NewSignal("")}
 	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
 		v.header()
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Padding(kit.Space6), s.Align(s.Stretch)).Children(func() {
@@ -75,51 +67,26 @@ func View(e *page.Env, _ *ui.Route) {
 				if sc.Scope == "global" {
 					v.mcps = page.Use(e, query.McpList(e.API, "global", ""))
 				}
+				// Made anew with the scope, which drops what was asked in the last.
+				v.removal = page.NewRemoval(e, func(on bool) {
+					if !on {
+						v.pending.Set("")
+					}
+				})
 				v.body()
+				v.removal.View()
 			})
-		})
-	})
-	kit.DynamicOn(v.asking.Get, func(q question) {
-		if !q.Open {
-			return
-		}
-		open := ui.NewSignal(true)
-		ui.Watch(open.Get, func(is, _ bool) {
-			if !is {
-				v.asking.Set(question{})
-			}
-		})
-		name := e.Agents().Name(q.Agent)
-		kit.AlertDialog(open, kit.AlertOptions{
-			Title: e.T.T("coverageRemoveOwnTitle", "resource", q.Row.Name, "agent", name),
-			Body:  e.T.T("coverageRemoveOwnBody", "agent", name), Danger: true,
-			Cancel: e.T.T("cancel"), Confirm: e.T.T("remove"), Close: e.T.T("menu.close"),
-			OnConfirm: func() { v.asking.Set(question{}); v.write(q.Row, q.Agent) },
 		})
 	})
 }
 
-// own is whether taking r from the agent destroys text no other agent has: a
-// skill folder that is no link to the store, or a server set up differently.
-//
-// It reads the files again: what the list showed may be another program's old
-// text, and a copy that has become the agent's own would go unasked.
-func (v *view) own(r row, agent string, sc scope) (bool, error) {
-	if r.Kind == "skill" {
-		list, err := v.e.API.ListSkills(context.Background(), sc.Scope, sc.Root, false)
-		return slices.ContainsFunc(list, func(x api.SkillResponse) bool {
-			return x.Name == r.Name && deref(x.Agent) == agent && deref(x.CanonicalPath) == ""
-		}), err
+// place is where r is kept: servers are global only in this app.
+func (v *view) place(r row) page.Place {
+	if r.Kind == "mcp" {
+		return page.Place{Kind: r.Kind, Scope: "global"}
 	}
-	native, err := v.e.API.NativeMcps(context.Background(), "global", "")
-	if err != nil || slices.Contains(native, api.Native{Agent: agent, Name: r.Name}) {
-		return true, err
-	}
-	list, err := v.e.API.ListMcps(context.Background(), "global", "")
-	i := slices.IndexFunc(list, func(x api.McpResponse) bool { return x.Name == r.Name && deref(x.Agent) == agent })
-	return i >= 0 && !slices.ContainsFunc(list, func(x api.McpResponse) bool {
-		return x.Name == r.Name && deref(x.Agent) != agent && reflect.DeepEqual(x.Transport, list[i].Transport)
-	}), err
+	sc := v.scope.Peek()
+	return page.Place{Kind: r.Kind, Scope: sc.Scope, Root: sc.Root}
 }
 
 func (v *view) header() {
@@ -523,22 +490,7 @@ func (v *view) toggle(r row, agent, label string, installed bool) {
 			return
 		}
 		v.pending.Set(key)
-		sc := v.scope.Peek()
-		go func() {
-			own, err := v.own(r, agent, sc)
-			v.e.Post(func() {
-				v.pending.Set("")
-				switch {
-				case v.scope.Peek() != sc: // the user moved on
-				case err != nil: // unread is not shared: nothing is removed then
-					v.failed(err.Error())
-				case own:
-					v.asking.Set(question{true, r, agent})
-				default:
-					v.write(r, agent)
-				}
-			})
-		}()
+		v.removal.Ask(v.place(r), page.Taking(r.Name, []string{agent}), page.Question{}, func() { v.write(r, agent) })
 	})
 	b.Children(func() {
 		kit.DynamicOn(busy, func(busy bool) {
@@ -576,31 +528,10 @@ func (v *view) write(r row, agent string) {
 	case "noop":
 		return
 	}
-	sc := v.scope.Peek()
-	if r.Kind == "mcp" {
-		sc = scope{Scope: "global"}
-	}
-	yes := true
-	req := api.ReconcileRequest{
-		Source:  api.ResourceLocatorDto{Agent: plan.SourceAgent, Scope: api.InstallScopeDto(sc.Scope), Name: r.Name},
-		Confirm: &yes, // taking a cell away is the user asking to unlink it, see own
-	}
-	if sc.Root != "" {
-		req.Source.ProjectRoot = &sc.Root
-	}
-	if len(plan.Added) > 0 {
-		req.Added = &plan.Added
-	}
-	if len(plan.Removed) > 0 {
-		req.Removed = &plan.Removed
-	}
 	v.pending.Set(r.Kind + "\x00" + r.Name + "\x00" + agent)
-	send := v.e.API.ReconcileSkill
-	if r.Kind == "mcp" {
-		send = v.e.API.ReconcileMcp
-	}
+	at := v.place(r)
 	go func() {
-		result, err := send(context.Background(), req)
+		result, err := at.Reconcile(context.Background(), v.e.API, plan.SourceAgent, r.Name, plan.Added, plan.Removed)
 		v.e.Post(func() {
 			v.pending.Set("")
 			// Whatever it answered: a failure may have written part of it.

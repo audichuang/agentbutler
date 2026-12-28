@@ -59,8 +59,10 @@ func results(rows []api.OperationResultDto) map[string]agentState {
 
 type agentList struct {
 	agents   []api.AgentInfo
-	selected *ui.Signal[[]string]
-	states   states
+	selected func() []string
+	// change is given the checked ids after a press.
+	change func(next []string)
+	states states
 	// diff is the key under a name with no state: "adding", "removing",
 	// "alreadyAdded" or "unconfigured". It is followed.
 	diff func(id string) string
@@ -92,8 +94,9 @@ func (v *view) agentList(l agentList) {
 		s.PaddingTop(kit.Space4), s.Gap(kit.Space4+kit.Space0_5), s.Align(s.Stretch), s.NoShrink(true),
 	).Role(ui.RoleGroup).Label(l.name).Children(func() {
 		for _, a := range l.agents {
-			checked := ui.NewSignal(slices.Contains(l.selected.Peek(), a.ID))
-			ui.Watch(func() bool { return slices.Contains(l.selected.Get(), a.ID) }, func(on, _ bool) { checked.Set(on) })
+			on := func() bool { return slices.Contains(l.selected(), a.ID) }
+			checked := ui.NewSignal(ui.Untrack(on))
+			ui.Watch(on, func(now, _ bool) { checked.Set(now) })
 			locked := func() bool { return l.locked != nil && l.locked(a.ID) }
 			// HeroUI fades a disabled row's text once more.
 			faded := s.When(locked, s.Opacity(.5))
@@ -142,11 +145,11 @@ func (v *view) agentList(l agentList) {
 			row.DescribedBy(state)
 			row.Disabled(func() bool { return l.disabled() || locked() })
 			row.OnChange(func() {
-				ids := slices.DeleteFunc(slices.Clone(l.selected.Peek()), func(id string) bool { return id == a.ID })
+				ids := slices.DeleteFunc(slices.Clone(l.selected()), func(id string) bool { return id == a.ID })
 				if checked.Peek() {
 					ids = append(ids, a.ID)
 				}
-				l.selected.Set(ids)
+				l.change(ids)
 			})
 		}
 	})

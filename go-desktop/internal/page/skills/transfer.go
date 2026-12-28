@@ -103,9 +103,7 @@ func (d *Dialogs) Transfer(g page.SkillGroup, projectPath string) {
 				return
 			}
 			at, agents := chosen.Peek(), slices.Clone(selected.Peek())
-			req := api.TransferRequest{Source: api.ResourceLocatorDto{
-				Agent: agent, Scope: api.InstallScopeDto(from), ProjectRoot: ptr(root), Name: name,
-			}}
+			req := api.TransferRequest{Source: page.Place{Kind: "skill", Scope: from, Root: root}.Locator(agent, name)}
 			for _, id := range agents {
 				to := api.TargetDto{Agent: id, Scope: api.InstallScopeDtoGlobal}
 				if at != globalDestination {

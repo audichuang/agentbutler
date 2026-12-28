@@ -38,6 +38,8 @@ type view struct {
 	scope, root string
 }
 
+func (v *view) place() page.Place { return page.Place{Kind: "mcp", Scope: v.scope, Root: v.root} }
+
 // View shows the page.
 func View(e *page.Env, r *ui.Route) {
 	v := &view{
@@ -252,7 +254,7 @@ func (v *view) body() {
 func (v *view) staleNotice() {
 	why := func() string {
 		if q := v.mcps.State(); q.Err != nil && !q.Fetching {
-			return reason(q.Err)
+			return page.Reason(q.Err)
 		}
 		return ""
 	}

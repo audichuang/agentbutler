@@ -4,7 +4,6 @@ package skills
 
 import (
 	"context"
-	"maps"
 	"slices"
 
 	s "github.com/egoist/mygo/style"
@@ -48,9 +47,7 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 	}
 	primary := g.Items[0]
 	scope := sourceOf(primary)
-	// desired holds the boxes the user touched; the others stay as installed.
-	desired := ui.NewSignalFunc(map[string]bool{}, maps.Equal[map[string]bool, map[string]bool])
-	states, applying, confirm := newStates(), ui.NewSignal(false), ui.NewSignal(false)
+	states, applying := newStates(), ui.NewSignal(false)
 
 	has := func() []string {
 		// The page redraws when its lists are read again.
@@ -72,14 +69,7 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 		}
 		return out
 	}
-	ids := func() []string {
-		var out []string
-		for _, a := range usable() {
-			out = append(out, a.ID)
-		}
-		return out
-	}
-	diff := func() logic.SkillAgentDiff { return logic.ComputeSkillAgentDiff(ids(), has(), desired.Get()) }
+	choice := page.NewAgentChoice(usable, has)
 
 	d.show(func(open *ui.Signal[bool]) {
 		coverage := page.Use(e, query.SkillCoverage(e.API, scope, projectPath))
@@ -92,34 +82,21 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 			d.toast(kit.StatusDanger, t.T("manageAgentsAddThenRemove"))
 			return true
 		}
-		run := func() {
-			confirm.Set(false)
-			c := diff()
-			// The plan may have changed while the confirmation showed.
-			if !ready() || applying.Peek() || orphans(c) {
+		at := page.Place{Kind: "skill", Scope: scope, Root: projectPath}
+		run := func(c logic.SkillAgentDiff) {
+			// What is installed may have changed while the confirmation showed.
+			if orphans(c) {
 				return
 			}
-			yes := true
-			req := api.ReconcileRequest{
-				Source: api.ResourceLocatorDto{
-					Agent: "claude", Scope: api.InstallScopeDto(scope), ProjectRoot: ptr(projectPath), Name: primary.Name,
-				},
-				Confirm: &yes,
-			}
-			if a := deref(primary.Agent); a != "" {
-				req.Source.Agent = a
-			}
-			if len(c.Added) > 0 {
-				req.Added = &c.Added
-			}
-			if len(c.Removed) > 0 {
-				req.Removed = &c.Removed
+			source := deref(primary.Agent)
+			if source == "" {
+				source = "claude"
 			}
 			touched := append(slices.Clone(c.Added), c.Removed...)
 			applying.Set(true)
 			states.Set(each(touched, agentState{pending: true}))
 			go func() {
-				res, err := e.API.ReconcileSkill(context.Background(), req)
+				res, err := at.Reconcile(context.Background(), e.API, source, primary.Name, c.Added, c.Removed)
 				// A request that failed may have written part of its work.
 				e.Queries.SkillsWritten()
 				e.Post(func() {
@@ -134,15 +111,15 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 				})
 			}()
 		}
+		removal := page.NewRemoval(e, applying.Set)
 		apply := func() {
-			c := diff()
-			switch {
-			case len(c.Added)+len(c.Removed) == 0 || orphans(c):
-			case len(c.Removed) > 0:
-				confirm.Set(true)
-			default:
-				run()
+			c := choice.Diff()
+			if applying.Peek() || !ready() || len(c.Added)+len(c.Removed) == 0 || orphans(c) {
+				return
 			}
+			removal.Ask(at, page.Taking(primary.Name, c.Removed), page.Question{
+				Body: t.T("manageAgentsConfirmRemoveBody", "count", len(c.Removed)), Confirm: t.T("applyChanges"),
+			}, func() { run(c) })
 		}
 		kit.Modal(open, kit.ModalOptions{Title: t.T("manageAgents"), Width: dialogWidth, Close: t.T("menu.close")}, func() {
 			ui.Column().Style(bodyInset, s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true), s.When(applying.Get, s.Opacity(.5))).Children(func() {
@@ -158,29 +135,16 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 						d.loadFailed(coverage.State().Err, func() { coverage.Refetch() })
 					}
 				})
-				type shown struct {
-					agents []string
-					ready  bool
-				}
 				ui.Dynamic(func() {
 					d.agentList(agentList{
 						agents: usable(), states: states, coverage: coverageByAgent(coverage.State().Data),
 						name: t.T("selectAgentsForSkill"), empty: t.T("noTargetAgents"),
-						selected: func() []string { return diff().Selected },
+						selected: func() []string { return choice.Diff().Selected },
 						change: func(next []string) {
-							before, all := diff().Selected, ids()
-							after := logic.ChangeSharedSelection(before, next, coverageByAgent(coverage.State().Data), all)
-							// Only the boxes that flipped are remembered: a box
-							// never touched must not turn into a removal.
-							touched := maps.Clone(desired.Peek())
-							for _, id := range all {
-								if on := slices.Contains(after, id); on != slices.Contains(before, id) {
-									touched[id] = on
-								}
-							}
-							desired.Set(touched)
+							rows := coverageByAgent(coverage.State().Data)
+							choice.Check(logic.ChangeSharedSelection(choice.Diff().Selected, next, rows, page.AgentIDs(usable())))
 						},
-						diff:     func(id string) string { return diff().Labels[id] },
+						diff:     func(id string) string { return choice.Diff().Labels[id] },
 						disabled: func() bool { return applying.Get() || !ready() },
 					})
 				})
@@ -193,20 +157,12 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 					label = t.T("applying")
 				}
 				kit.Button(kit.Primary, kit.ButtonMd, "", label, apply).Disabled(func() bool {
-					c := diff()
+					c := choice.Diff()
 					return applying.Get() || !ready() || len(c.Added)+len(c.Removed) == 0
 				})
 			})
 		})
-		kit.DynamicOn(confirm.Get, func(asking bool) {
-			if !asking {
-				return
-			}
-			kit.AlertDialog(confirm, kit.AlertOptions{
-				Title: t.T("bulkAgentsConfirmRemoveTitle"), Body: t.T("manageAgentsConfirmRemoveBody", "count", len(diff().Removed)),
-				Width: 420, Danger: true, Cancel: t.T("cancel"), Confirm: t.T("applyChanges"), Close: t.T("menu.close"), OnConfirm: run,
-			})
-		})
+		removal.View()
 	})
 }
 

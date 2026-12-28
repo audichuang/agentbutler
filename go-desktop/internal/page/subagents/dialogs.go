@@ -6,7 +6,6 @@ package subagents
 import (
 	"context"
 	"slices"
-	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -41,14 +40,7 @@ func (v *view) batch(res api.OperationBatchResponse, applied string, close func(
 	v.danger(t.T("agentChangesFailed", "success", res.SuccessCount, "failed", res.FailedCount), "")
 }
 
-// locator names the item a reconcile or a transfer starts from.
-func (v *view) locator(item api.SubAgentResponse) api.ResourceLocatorDto {
-	l := api.ResourceLocatorDto{Agent: *item.Agent, Scope: api.InstallScopeDto(scopeOf(item)), Name: item.Name}
-	if v.root != "" {
-		l.ProjectRoot = &v.root
-	}
-	return l
-}
+func (v *view) place() page.Place { return page.Place{Kind: "sub-agent", Scope: v.scope, Root: v.root} }
 
 // globalDestination stands for the global scope among the projects to copy to;
 // no project has that path, which is absolute.
@@ -86,12 +78,12 @@ func missing(from, in []string) []string {
 
 func (v *view) manageDialog(key string) dialog {
 	t := v.e.T
-	open, asking := ui.NewSignal(false), ui.NewSignal(false)
-	var losing string // the agents whose file has more than the app shows
+	open, applying := ui.NewSignal(false), ui.NewSignal(false)
+	removal := page.NewRemoval(v.e, applying.Set)
 	type state struct {
-		selected *ui.Signal[[]string]
-		states   states
-		applying *ui.Signal[bool]
+		usable []api.AgentInfo
+		choice *page.AgentChoice
+		states states
 	}
 	var st state
 	current := func() []string {
@@ -101,39 +93,16 @@ func (v *view) manageDialog(key string) dialog {
 		}
 		return installed(g)
 	}
-	// changes are what Apply would do.
-	changes := func(st state) (add, remove []string) {
-		has, chosen := current(), st.selected.Get()
-		return missing(chosen, has), missing(has, chosen)
-	}
-	apply := func(st state) {
-		g, ok := v.data.Peek().group(key)
-		if !ok || g.primary().Agent == nil || st.applying.Peek() {
-			return
-		}
-		first := g.primary()
-		has := installed(g)
-		add, remove := missing(st.selected.Peek(), has), missing(has, st.selected.Peek())
+	apply := func(st state, first api.SubAgentResponse, add, remove []string) {
 		touched := append(slices.Clone(add), remove...)
-		st.applying.Set(true)
+		applying.Set(true)
 		st.states.Set(all(touched, agentState{status: pending}))
-		confirm := true // the user picked what to uninstall from in this dialog
-		req := api.ReconcileRequest{
-			Source:  v.locator(first),
-			Confirm: &confirm,
-		}
-		if len(add) > 0 {
-			req.Added = &add
-		}
-		if len(remove) > 0 {
-			req.Removed = &remove
-		}
 		go func() {
-			res, err := v.e.API.ReconcileSubAgent(context.Background(), req)
+			res, err := v.place().Reconcile(context.Background(), v.e.API, *first.Agent, first.Name, add, remove)
 			// A request that failed may have written part of its work.
 			v.reread()
 			v.e.Post(func() {
-				st.applying.Set(false)
+				applying.Set(false)
 				if err != nil {
 					v.danger(err.Error(), "")
 					st.states.Set(all(touched, agentState{refused, err.Error()}))
@@ -146,108 +115,59 @@ func (v *view) manageDialog(key string) dialog {
 	}
 	press := func(st state) {
 		g, ok := v.data.Peek().group(key)
-		if !ok || st.applying.Peek() {
+		if !ok || g.primary().Agent == nil || applying.Peek() {
 			return
 		}
-		remove := missing(installed(g), st.selected.Peek())
 		if why := v.twins(g.items); why != "" {
 			v.danger(why, "")
 			return
 		}
-		if len(remove) == 0 {
-			apply(st)
-			return
-		}
-		st.applying.Set(true)
-		go func() {
-			native, err := v.e.API.NativeSubAgents(context.Background(), scopeOf(g.primary()), v.root)
-			v.e.Post(func() {
-				st.applying.Set(false)
-				if err != nil {
-					v.danger(err.Error(), "")
-					return
-				}
-				var names []string
-				for _, id := range remove {
-					if slices.Contains(native, api.Native{Agent: id, Name: g.primary().Name}) {
-						names = append(names, v.e.Agents().Name(id))
-					}
-				}
-				if losing = strings.Join(names, ", "); losing != "" {
-					asking.Set(true)
-					return
-				}
-				apply(st)
-			})
-		}()
+		first, d := g.primary(), st.choice.Diff()
+		removal.Ask(v.place(), page.Taking(first.Name, d.Removed), page.Question{}, func() { apply(st, first, d.Added, d.Removed) })
 	}
 	show := func() {
-		g, ok := v.data.Peek().group(key)
-		if !ok {
+		if _, ok := v.data.Peek().group(key); !ok {
 			return
 		}
-		st = state{ui.NewSignalFunc(installed(g), slices.Equal[[]string]), newStates(), ui.NewSignal(false)}
+		usable := v.data.Peek().capable(v.scope)
+		st = state{usable, page.NewAgentChoice(func() []api.AgentInfo { return usable }, current), newStates()}
 		open.Set(true)
 	}
 	build := func() {
 		kit.Modal(open, kit.ModalOptions{Title: t.T("manageAgents"), Width: dialogWidth, Close: t.T("menu.close")}, func() {
 			st := st
-			usable := v.data.Peek().capable(v.scope)
-			// A box never touched follows the list: left behind, it would remove
-			// what another program added.
-			ui.WatchFunc(current, func(has, had []string) {
-				touched := func(id string) bool { return slices.Contains(st.selected.Peek(), id) != slices.Contains(had, id) }
-				next := slices.DeleteFunc(slices.Clone(st.selected.Peek()), func(id string) bool { return !touched(id) && !slices.Contains(has, id) })
-				for _, id := range has {
-					if !touched(id) && !slices.Contains(next, id) {
-						next = append(next, id)
-					}
-				}
-				st.selected.Set(next)
-			}, slices.Equal[[]string])
-			ui.Column().Style(bodyInset, s.Align(s.Stretch), s.NoShrink(true), s.When(st.applying.Get, s.Opacity(.5))).Children(func() {
+			ui.Column().Style(bodyInset, s.Align(s.Stretch), s.NoShrink(true), s.When(applying.Get, s.Opacity(.5))).Children(func() {
 				v.agentList(agentList{
-					agents: usable, selected: st.selected, states: st.states, disabled: st.applying.Get,
+					agents: st.usable, states: st.states, disabled: applying.Get,
+					selected: func() []string { return st.choice.Diff().Selected }, change: st.choice.Check,
 					name: t.T("selectAgentsForSubAgent"), empty: t.T("noTargetAgents"),
 					diff: func(id string) string {
-						switch chosen, has := slices.Contains(st.selected.Get(), id), slices.Contains(current(), id); {
-						case chosen && !has:
-							return "adding"
-						case !chosen && has:
-							return "removing"
-						case chosen:
+						switch label := st.choice.Diff().Labels[id]; label {
+						case "":
+							return "unconfigured"
+						case "installed":
 							return "alreadyAdded"
+						default:
+							return label
 						}
-						return "unconfigured"
 					},
 				})
 			})
 		}, func() {
 			st := st
-			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(st.applying.Get)
-			kit.DynamicOn(st.applying.Get, func(busy bool) {
+			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(applying.Get)
+			kit.DynamicOn(applying.Get, func(busy bool) {
 				label := t.T("applyChanges")
 				if busy {
 					label = t.T("applying")
 				}
 				kit.Button(kit.Primary, kit.ButtonMd, "", label, func() { press(st) }).Disabled(func() bool {
-					add, remove := changes(st)
-					return st.applying.Get() || len(add)+len(remove) == 0
+					d := st.choice.Diff()
+					return applying.Get() || len(d.Added)+len(d.Removed) == 0
 				})
 			})
 		})
-		kit.DynamicOn(asking.Get, func(on bool) {
-			g, ok := v.data.Peek().group(key)
-			if !on || !ok {
-				return
-			}
-			kit.AlertDialog(asking, kit.AlertOptions{
-				Title: t.T("coverageRemoveOwnTitle", "resource", g.primary().Name, "agent", losing),
-				Body:  t.T("coverageRemoveOwnBody", "agent", losing), Danger: true,
-				Cancel: t.T("cancel"), Confirm: t.T("remove"), Close: t.T("menu.close"),
-				OnConfirm: func() { asking.Set(false); apply(st) },
-			})
-		})
+		removal.View()
 	}
 	return dialog{show, build}
 }
@@ -313,7 +233,7 @@ func (v *view) transferDialog(key string) dialog {
 			return
 		}
 		path, agents := st.scope.Peek(), slices.Clone(st.selected.Peek())
-		req := api.TransferRequest{Source: v.locator(source)}
+		req := api.TransferRequest{Source: v.place().Locator(*source.Agent, source.Name)}
 		for _, agent := range agents {
 			to := api.TargetDto{Agent: agent, Scope: api.InstallScopeDtoGlobal}
 			if path != globalDestination {
@@ -473,7 +393,7 @@ func (v *view) destination(st *transferState, of string) {
 					default:
 						there := func(id string) bool { return slices.Contains(st.there(of), id) }
 						v.agentList(agentList{
-							agents: agents, selected: st.selected, states: st.states, disabled: st.applying.Get,
+							agents: agents, selected: st.selected.Get, change: st.selected.Set, states: st.states, disabled: st.applying.Get,
 							locked: there, name: heading, empty: t.T("noTargetAgents"),
 							diff: func(id string) string {
 								switch {

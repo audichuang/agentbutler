@@ -5,7 +5,6 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -382,14 +381,4 @@ func orDefault(p *string, fallback string) string {
 		return fallback
 	}
 	return *p
-}
-
-// firstError is the error of the first failed row.
-func firstError(results []api.OperationResultDto) error {
-	for _, r := range results {
-		if !r.Success && r.Error != nil {
-			return errors.New(r.Agent + ": " + *r.Error)
-		}
-	}
-	return nil
 }

@@ -5,7 +5,6 @@ package mcp
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -111,110 +110,29 @@ func (v *view) bulkDelete() (show, dialog func()) {
 
 func (v *view) bulkAgents() (show, dialog func()) {
 	t := v.e.T
-	open, applying, confirm := ui.NewSignal(false), ui.NewSignal(false), ui.NewSignal(false)
-	done := ui.NewSignal(0)
-	var resources []logic.InstalledSkill
+	open, of := ui.NewSignal(false), page.NewGroupAgents(v.e, v.place())
 	var agents []api.AgentInfo
-	var checks, initial = map[string]*ui.Signal[ui.CheckState]{}, map[string]ui.CheckState{}
-	stats := map[string]logic.GroupAgentStat{}
-
-	// plans make each server's agents match the boxes the user changed; the
-	// others are left as they are.
-	plans := func() []logic.SkillReconcilePlan {
-		var touched, desired []string
-		for _, a := range agents {
-			if now := checks[a.ID].Get(); now != initial[a.ID] {
-				touched = append(touched, a.ID)
-				if now == ui.CheckOn {
-					desired = append(desired, a.ID)
-				}
-			}
-		}
-		return logic.BuildReconcilePlans(resources, touched, desired)
-	}
-	removals := func(all []logic.SkillReconcilePlan) (n int) {
-		for _, p := range all {
-			if len(p.Removed) > 0 {
-				n++
-			}
-		}
-		return n
-	}
-	apply := func() {
-		confirm.Set(false)
-		all := plans()
-		done.Set(0)
-		applying.Set(true)
-		success, failed, first := 0, 0, ""
-		v.run(func(ctx context.Context) {
-			for i, p := range all {
-				res, err := v.e.API.ReconcileMcp(ctx, v.reconcileRequest(p.SourceAgent, p.Name, p.Added, p.Removed))
-				why := ""
-				switch {
-				case err != nil:
-					why = v.why(err)
-				case res.FailedCount > 0:
-					if e := firstError(res.Results); e != nil {
-						why = e.Error()
-					}
-				}
-				if err == nil && res.FailedCount == 0 {
-					success++
-				} else {
-					failed++
-				}
-				if first == "" {
-					first = why
-				}
-				v.e.Post(func() { done.Set(i + 1) })
-			}
-		}, func() {
-			applying.Set(false)
-			if failed == 0 {
-				v.toast(kit.StatusSuccess, t.T("bulkMcpAgentsDone", "count", success), "")
-			} else {
-				v.toast(kit.StatusDanger, t.T("bulkAgentsSomeFailed", "success", success, "failed", failed), first)
-			}
-			open.Set(false)
-		})
-	}
-	press := func() {
-		all := plans()
-		switch {
-		case applying.Peek() || len(all) == 0:
-		case removals(all) > 0:
-			confirm.Set(true)
-		default:
-			apply()
-		}
-	}
+	count := 0
 	show = func() {
-		resources = nil
+		var resources []logic.InstalledSkill
 		for _, g := range v.selected() {
 			r := logic.InstalledSkill{Name: g.Items[0].Name}
 			for _, m := range g.Items {
 				if deref(m.Agent) != "" {
-					r.Items = append(r.Items, logic.Install{Agent: *m.Agent})
+					r.Items = append(r.Items, logic.Install{Agent: *m.Agent, Source: v.scope})
 				}
 			}
 			resources = append(resources, r)
 		}
 		agents = v.capableIn(v.scope, nil)
-		ids := make([]string, len(agents))
-		for i, a := range agents {
-			ids[i] = a.ID
-		}
-		for _, stat := range logic.ComputeGroupAgentStats(resources, ids) {
-			state := map[string]ui.CheckState{"all": ui.CheckOn, "some": ui.CheckMixed, "none": ui.CheckOff}[stat.State]
-			stats[stat.AgentID], initial[stat.AgentID] = stat, state
-			checks[stat.AgentID] = ui.NewSignal(state)
-		}
+		count = len(resources)
+		of.Start(resources)
 		open.Set(true)
 	}
 	dialog = func() {
 		kit.Modal(open, kit.ModalOptions{Title: t.T("bulkManageMcpAgents"), Close: t.T("menu.close"), Width: dialogWidth}, func() {
 			padded(kit.Space3, func() {
-				ui.Text(t.T("bulkManageMcpAgentsHint", "count", len(resources)))
+				ui.Text(t.T("bulkManageMcpAgentsHint", "count", count))
 				if len(agents) == 0 {
 					ui.Text(t.T("noTargetAgents"))
 					return
@@ -222,38 +140,17 @@ func (v *view) bulkAgents() (show, dialog func()) {
 				ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 					for _, a := range agents {
 						ui.Row().Style(s.PaddingX(kit.Space2), s.PaddingY(kit.Space1_5), s.Gap(kit.Space3), s.Align(s.Center), s.Radius(kit.RadiusSm)).Children(func() {
-							box := kit.CheckboxMixed(checks[a.ID], a.DisplayName, kit.CheckOptions{Secondary: true})
-							box.Style(s.Grow(1)).Disabled(applying.Get)
-							kit.Text(fmt.Sprintf("%d/%d", stats[a.ID].Installed, stats[a.ID].Total), kit.TextXS, kit.LineXS, kit.Muted)
+							box := kit.CheckboxMixed(of.Box(a.ID), a.DisplayName, kit.CheckOptions{Secondary: true})
+							box.Style(s.Grow(1)).Disabled(of.Applying.Get)
+							kit.Text(of.Share(a.ID), kit.TextXS, kit.LineXS, kit.Muted)
 						})
 					}
 				})
 			})
 		}, func() {
-			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(applying.Get)
-			kit.DynamicOn(func() [2]int {
-				if !applying.Get() {
-					return [2]int{-1, 0}
-				}
-				return [2]int{done.Get(), 0}
-			}, func(now [2]int) {
-				label := t.T("bulkAgentsApply")
-				if now[0] >= 0 {
-					label = t.T("bulkAgentsApplying", "done", now[0], "total", len(plans()))
-				}
-				kit.Button(kit.Primary, kit.ButtonMd, "", label, press).Disabled(func() bool { return applying.Get() || len(plans()) == 0 })
-			})
+			of.Footer(open, func() []api.AgentInfo { return agents }, v.written)
 		})
-		kit.DynamicOn(confirm.Get, func(on bool) {
-			if !on {
-				return
-			}
-			kit.AlertDialog(confirm, kit.AlertOptions{
-				Title: t.T("bulkAgentsConfirmRemoveTitle"), Body: t.T("bulkMcpAgentsConfirmRemoveBody", "count", removals(plans())),
-				Width: 420, Danger: true, Cancel: t.T("cancel"), Confirm: t.T("bulkAgentsApply"), Close: t.T("menu.close"),
-				OnConfirm: apply,
-			})
-		})
+		of.View()
 	}
 	return show, dialog
 }

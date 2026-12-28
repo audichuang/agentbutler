@@ -74,6 +74,30 @@ func TestBulkManageRemovesOnlyOnceConfirmed(t *testing.T) {
 	a.until("the list read again", func() bool { return len(a.list.Names()) == 1 })
 }
 
+// Codex has a folder of its own: both dialogs only said how many they remove from.
+func TestRemovingAnOwnSkillIsNamed(t *testing.T) {
+	const own = `[{"name":"pdf","source":"global","agent":"claude","canonical_path":"/store/pdf/SKILL.md","enabled":true,"tools":[]},{"name":"pdf","source":"global","agent":"codex","enabled":true,"tools":[]}]`
+	for opener, c := range map[string]struct{ body, confirm string }{
+		"manageAgents":          {zh.T("manageAgentsConfirmRemoveBody", "count", 1), zh.T("applyChanges")},
+		"bulkManageGroupAgents": {zh.T("bulkAgentsConfirmRemoveBody", "count", 1), zh.T("bulkAgentsApply")},
+	} {
+		t.Run(opener, func(t *testing.T) {
+			a := openActions(t, nil, answer("GET", "agents/all/skills", own))
+			a.quiet()
+			a.press(zh.T(opener)) //keys: manageAgents bulkManageGroupAgents
+			a.tick("Codex")
+			a.button(c.confirm)
+			a.sees(c.body + "\n\npdf: " + zh.T("coverageRemoveOwnBody", "agent", "Codex"))
+			a.wroteNothing("before the confirmation")
+			a.button(zh.T("cancel"))
+			a.net.Set(refuse("GET", "agents/all/skills", "disk on fire"))
+			a.button(c.confirm)
+			a.sees("disk on fire")
+			a.wroteNothing("with the check unread")
+		})
+	}
+}
+
 func TestBulkManageSaysWhatFailed(t *testing.T) {
 	for _, c := range []struct{ name, body string }{
 		{"refused", ""},
