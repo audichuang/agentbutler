@@ -212,14 +212,11 @@ func containedFile(root, rel string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	inside := func(path string) bool {
-		return path == base || strings.HasPrefix(path, base+string(os.PathSeparator))
-	}
-	if resolved, err := paths.Canonicalize(joined); err != nil || !inside(resolved) {
+	if resolved, err := paths.Canonicalize(joined); err != nil || !paths.Within(resolved, base) {
 		return "", false
 	}
 	parent, err := paths.Canonicalize(filepath.Dir(joined))
-	if err != nil || !inside(parent) {
+	if err != nil || !paths.Within(parent, base) {
 		return "", false
 	}
 	return paths.Join(parent, filepath.Base(joined)), true

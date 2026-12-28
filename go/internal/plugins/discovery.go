@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -483,7 +482,7 @@ func (r *Registry) marketplaceRoots() []string {
 	}
 	seen := map[string]bool{}
 	return slices.DeleteFunc(roots, func(root string) bool {
-		key, err := filepath.EvalSymlinks(root)
+		key, err := paths.Canonicalize(root)
 		if err != nil {
 			key = root
 		}

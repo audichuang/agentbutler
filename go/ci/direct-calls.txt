@@ -1,0 +1,53 @@
+# Files that may call a function this module has its own form of. One per line:
+# the file, the function, the reason. TestNoWayAroundTheHouseFunctions (internal/paths)
+# says which form to use instead, and fails on a call or an entry too many.
+#
+# The house forms themselves.
+internal/atomicfile/atomicfile.go os.WriteFile # this is the house form
+internal/paths/canonical_darwin.go filepath.EvalSymlinks # this is the house form
+internal/paths/canonical_other.go filepath.EvalSymlinks # this is the house form
+internal/paths/rename_windows.go os.Rename # this is the house form
+internal/paths/system_other.go os.Rename # this is the house form
+internal/git/exec.go exec.CommandContext # this is the house form
+internal/plugins/git.go exec.CommandContext # sets git.Env
+internal/skills/shape_plan.go exec.CommandContext # sets git.Env
+internal/api/editor_other.go exec.Command # this is the house form
+internal/api/editor_windows.go exec.Command # this is the house form
+#
+# Moves a folder, which paths.Rename does not wait for, or a file to a free name.
+internal/manage/subagent.go os.Rename # to and from a tombstone
+internal/plugins/marketplace.go os.Rename # a folder
+internal/plugins/zipcopy.go os.Rename # a folder
+internal/selfupdate/selfupdate.go os.Rename # a running program is moved aside, not replaced
+internal/skills/link.go os.Rename # a folder
+internal/skills/removal.go os.Rename # a folder or link, to and from a free name
+internal/skills/rename.go os.Rename # a folder
+internal/skills/repair.go os.Rename # a folder or link, to a free name
+internal/skills/resync.go os.Rename # a folder
+internal/skills/sweep.go os.Rename # to a free name
+internal/skills/update_rename.go os.Rename # a folder
+#
+# Writes a file of our own, or one in a stage that is moved into place whole.
+internal/git/blobstore.go os.Rename # a cache: a failed move only costs a download
+internal/git/objects.go os.WriteFile # a new checkout
+internal/git/stage.go os.WriteFile # a stage
+internal/inference/credentials.go os.Rename # FileCredentials is for tests only
+internal/inference/credentials.go os.WriteFile # FileCredentials is for tests only
+internal/plugins/zipcopy.go os.WriteFile # a stage
+internal/skills/add.go os.WriteFile # a stage
+internal/skills/install_local.go os.WriteFile # a stage
+internal/skills/resync.go os.WriteFile # a stage
+#
+# Runs something other than git or an editor.
+internal/api/integrations.go exec.Command # flatpak info
+internal/api/skills_open.go exec.Command # the system's opener
+internal/cli/check.go exec.Command # git --version, in no repository
+internal/git/exec_other.go exec.Command # ps
+internal/git/exec_windows.go exec.Command # taskkill
+internal/git/proxy.go exec.CommandContext # scutil
+internal/plugins/claudecli.go exec.CommandContext # claude
+internal/remote/ssh.go exec.CommandContext # ssh
+internal/selfupdate/selfupdate.go exec.CommandContext # the new program, once
+internal/skills/link_windows.go exec.Command # mklink
+#
+internal/remote/hosts.go filepath.EvalSymlinks # ssh's own files, compared with each other

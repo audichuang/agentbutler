@@ -333,7 +333,7 @@ export async function cases(real, record, encode) {
 				out: encode(
 					sidebar
 						.resolveSidebarItems(items)
-						.map(({ icon, ...item }) => item),
+						.map(({ icon: _icon, ...item }) => item),
 				),
 			}),
 		);
@@ -559,7 +559,6 @@ export async function cases(real, record, encode) {
 	]);
 	run("skill-tags.allTags", [{ x: names }]);
 
-	const items2 = [["mcp"], []];
 	for (const sidebar of [
 		undefined,
 		[],

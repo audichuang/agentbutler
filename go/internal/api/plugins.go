@@ -6,9 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -717,27 +715,6 @@ func (r *request) installPath(p *plugins.Info, scope *string) (string, error) {
 		}
 	}
 	return "", badRequest("Plugin '" + p.ID.String() + "' is not installed for scope '" + *scope + "'")
-}
-
-// openFolder hands a folder to the desktop, as the Rust `open` crate does.
-func openFolder(path string) error {
-	launchers := [][]string{{"xdg-open"}, {"gio", "open"}, {"gnome-open"}, {"kde-open"}}
-	switch runtime.GOOS {
-	case "darwin":
-		launchers = [][]string{{"/usr/bin/open"}}
-	case "windows":
-		launchers = [][]string{{"explorer"}}
-	}
-	var err error
-	for _, launcher := range launchers {
-		err = exec.Command(launcher[0], append(launcher[1:], path)...).Run()
-		// Explorer exits 1 even when it opened the folder.
-		var exit *exec.ExitError
-		if err == nil || runtime.GOOS == "windows" && errors.As(err, &exit) {
-			return nil
-		}
-	}
-	return err
 }
 
 func openPluginFolder(r *request) (any, error) {
