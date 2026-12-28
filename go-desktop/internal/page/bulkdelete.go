@@ -217,11 +217,12 @@ func SkillsToDelete(groups []SkillGroup) []logic.DeleteGroup {
 	return out
 }
 
-// McpsToDelete are the groups of a list's servers.
+// McpsToDelete are the groups of a list's servers. The list's own key of one
+// changes as another that runs the same goes.
 func McpsToDelete(groups []McpGroup) []logic.DeleteGroup {
 	out := make([]logic.DeleteGroup, len(groups))
 	for i, g := range groups {
-		out[i] = logic.DeleteGroup{Key: g.Key, ResourceType: "mcp"}
+		out[i] = logic.DeleteGroup{Key: McpKey(g.Items[0].Name, g.Items[0].Transport), ResourceType: "mcp"}
 		for _, x := range g.Items {
 			out[i].Items = append(out[i].Items, logic.DeleteItem{Name: x.Name, Agent: text(x.Agent), Source: source(x.Source)})
 		}

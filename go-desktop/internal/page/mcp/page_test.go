@@ -1115,6 +1115,42 @@ func TestClosedManageWritesNothing(t *testing.T) {
 	}
 }
 
+// The first of two names that run the same has another key once it is alone.
+func TestBulkDeleteRetriesTheSecondOfTwoNames(t *testing.T) {
+	one := func(name string) string {
+		return `{"name":"` + name + `","enabled":true,"transport":{"type":"stdio","command":"node","args":["a"]},"source":"global","agent":"claude"}`
+	}
+	list := "[" + one("work") + "," + one("home") + "]"
+	b := &backend{}
+	b.read = func(r *http.Request) (int, string, bool) {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		return 200, list, strings.HasSuffix(r.URL.Path, "/agents/all/mcps")
+	}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("multiSelect"))
+	h.click("work")
+	h.click("home")
+	b.script(func(call string) (int, string) {
+		if strings.Contains(call, "/mcps/home") {
+			return 403, `{"error":"read only"}`
+		}
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		list = "[" + one("home") + "]"
+		return 200, "{}"
+	})
+	h.click(h.tr("deleteSelected"))
+	h.button(h.tr("deleteSelected"))
+	h.shows(h.tr("bulkDeleteFailedItems", "count", 1, "items", "home (claude): read only"))
+	h.pass(time.Second)
+	h.has(h.tr("bulkDeleteMcpConfirm", "count", 1))
+	b.script(nil)
+	h.button(h.tr("deleteSelected"))
+	h.pass(time.Second)
+	wantSent(t, b.sent(), "DELETE agents/claude/mcps/home?confirm=true&scope=global")
+}
+
 func (h harness) bulkAddsCodex() {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
