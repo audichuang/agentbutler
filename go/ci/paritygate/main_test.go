@@ -113,12 +113,16 @@ func TestShare(t *testing.T) {
 	}
 }
 
+// A slow package counts as its two halves.
 func TestPartsOfTheRestAreTheRest(t *testing.T) {
 	t.Chdir("../..")
 	rest, err := packages("rest", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
+	git := slices.IndexFunc(rest, func(pkg string) bool { return strings.HasSuffix(pkg, "/internal/git") })
+	rest = append(rest, rest[git]+" 2/2")
+	rest[git] += " 1/2"
 	var all []string
 	for _, part := range []string{"rest 1/3", "rest 2/3", "rest 3/3"} {
 		pkgs, err := packages(part, map[string]float64{"internal/git": 180})
@@ -145,7 +149,7 @@ func TestWeightsNameWhatExists(t *testing.T) {
 		t.Fatal(err)
 	}
 	var source strings.Builder
-	files, _ := filepath.Glob("../../internal/parity/*_test.go")
+	files, _ := filepath.Glob("../../internal/*/*_test.go")
 	for _, file := range files {
 		content, err := os.ReadFile(file)
 		if err != nil {

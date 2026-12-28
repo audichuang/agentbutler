@@ -220,7 +220,12 @@ func share(names []string, part string, weights map[string]float64) ([]string, e
 	return out, nil
 }
 
-// packages is what go test gets for a part that is not one of internal/parity.
+// halved is the seconds from which on a package is shared out in two halves, as it
+// would outlast every other part.
+const halved = 120
+
+// packages is what go test gets for a part that is not one of internal/parity:
+// packages, and "package 1/2" for half the tests of one.
 func packages(part string, weights map[string]float64) ([]string, error) {
 	if part == "" {
 		return []string{"./..."}, nil
@@ -230,11 +235,66 @@ func packages(part string, weights map[string]float64) ([]string, error) {
 		return nil, fmt.Errorf("go list: %w", err)
 	}
 	pkgs := slices.DeleteFunc(strings.Fields(string(out)), func(pkg string) bool { return strings.HasSuffix(pkg, parityPackage) })
-	if of := strings.TrimSpace(strings.TrimPrefix(part, "rest")); of != "" {
-		return share(pkgs, of, weights)
+	of := strings.TrimSpace(strings.TrimPrefix(part, "rest"))
+	if of == "" {
+		return pkgs, nil
 	}
-	return pkgs, nil
+	weights = maps.Clone(weights)
+	var items []string
+	for _, pkg := range pkgs {
+		_, name, _ := strings.Cut(pkg, "/go/")
+		if weights[name] < halved {
+			items = append(items, pkg)
+			continue
+		}
+		for _, half := range []string{" 1/2", " 2/2"} {
+			weights[name+half] = weights[name] / 2
+			items = append(items, pkg+half)
+		}
+	}
+	return share(items, of, weights)
 }
+
+// runPackages runs what packages names and writes the events.
+func runPackages(what []string, weights map[string]float64, flags []string, events io.Writer) error {
+	// -count=1: a cached result would not have run against this oracle.
+	args := append([]string{"test", "-count=1", "-timeout=" + timeout, "-json"}, flags...)
+	// Windows: several packages take turns on the one real profile.
+	if runtime.GOOS == "windows" && os.Getenv("AGHUB_PARITY_REAL_HOME") == "1" {
+		args = append(args, "-p=1")
+	}
+	var whole []string
+	var errs []error
+	run := func(more ...string) {
+		cmd := exec.Command("go", append(slices.Clone(args), more...)...)
+		cmd.Stdout, cmd.Stderr = events, os.Stderr
+		errs = append(errs, cmd.Run())
+	}
+	for _, item := range what {
+		pkg, half, ok := strings.Cut(item, " ")
+		if !ok {
+			whole = append(whole, pkg)
+			continue
+		}
+		out, err := exec.Command("go", "test", "-list", ".", pkg).CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("go test -list: %w\n%s", err, out)
+		}
+		names, err := share(testNames(string(out)), half, weights)
+		if err != nil {
+			return err
+		}
+		run("-run=^("+strings.Join(names, "|")+")$", pkg)
+	}
+	if len(whole) > 0 {
+		run(whole...)
+	}
+	return errors.Join(errs...)
+}
+
+// alone are the tests that nothing else runs beside: a busy machine moves the
+// garbage collections that decide the memory they measure.
+var alone = []string{"TestAPIMemory", "TestAPISourcesMemory"}
 
 // processes is how many of them run a machine's part of internal/parity: each
 // sandbox has a home of its own, and much of the time is spent waiting for locks.
@@ -280,45 +340,53 @@ func runParity(part string, weights map[string]float64, flags []string, events i
 		}
 		args = append(args, flag)
 	}
-	var wg sync.WaitGroup
 	var mu sync.Mutex
-	errs := make([]error, min(processes(), len(names)))
-	for n := range errs {
-		mine, err := share(names, fmt.Sprintf("%d/%d", n+1, len(errs)), weights)
+	run := func(names []string) error {
+		// A filter and not the parent of the tests, which would inherit that it
+		// ignores SIGINT.
+		tests := exec.Command(bin, append(slices.Clone(args), "-test.run=^("+strings.Join(names, "|")+")$")...)
+		tests.Dir = list.Dir
+		convert := exec.Command("go", "tool", "test2json", "-t", "-p", "github.com/audichuang/agentbutler/go"+parityPackage)
+		convert.Stderr = os.Stderr
+		said, err := tests.StdoutPipe()
+		tests.Stderr, convert.Stdin = tests.Stdout, said
+		converted, err2 := convert.StdoutPipe()
+		if err = errors.Join(err, err2); err == nil {
+			err = errors.Join(tests.Start(), convert.Start())
+		}
 		if err != nil {
 			return err
 		}
-		wg.Go(func() {
-			// A filter and not the parent of the tests, which would inherit that it
-			// ignores SIGINT.
-			tests := exec.Command(bin, append(slices.Clone(args), "-test.run=^("+strings.Join(mine, "|")+")$")...)
-			tests.Dir = list.Dir
-			convert := exec.Command("go", "tool", "test2json", "-t", "-p", "github.com/audichuang/agentbutler/go"+parityPackage)
-			convert.Stderr = os.Stderr
-			said, err := tests.StdoutPipe()
-			tests.Stderr, convert.Stdin = tests.Stdout, said
-			converted, err2 := convert.StdoutPipe()
-			if err = errors.Join(err, err2); err == nil {
-				err = errors.Join(tests.Start(), convert.Start())
-			}
+		for lines := bufio.NewReader(converted); ; {
+			line, err := lines.ReadBytes('\n')
+			mu.Lock()
+			events.Write(line)
+			mu.Unlock()
 			if err != nil {
-				errs[n] = err
-				return
+				break
 			}
-			for lines := bufio.NewReader(converted); ; {
-				line, err := lines.ReadBytes('\n')
-				mu.Lock()
-				events.Write(line)
-				mu.Unlock()
-				if err != nil {
-					break
-				}
-			}
-			errs[n] = errors.Join(convert.Wait(), tests.Wait())
-		})
+		}
+		return errors.Join(convert.Wait(), tests.Wait())
+	}
+	var errs []error
+	names = slices.DeleteFunc(names, func(name string) bool {
+		if slices.Contains(alone, name) {
+			errs = append(errs, run([]string{name}))
+			return true
+		}
+		return false
+	})
+	var wg sync.WaitGroup
+	side := make([]error, min(processes(), len(names)))
+	for n := range side {
+		mine, err := share(names, fmt.Sprintf("%d/%d", n+1, len(side)), weights)
+		if err != nil {
+			return err
+		}
+		wg.Go(func() { side[n] = run(mine) })
 	}
 	wg.Wait()
-	return errors.Join(errs...)
+	return errors.Join(append(errs, side...)...)
 }
 
 func run() error {
@@ -349,18 +417,9 @@ func run() error {
 			return
 		}
 		var what []string
-		if what, testErr = packages(part, weights); testErr != nil {
-			return
+		if what, testErr = packages(part, weights); testErr == nil {
+			testErr = runPackages(what, weights, os.Args[1:], events)
 		}
-		// -count=1: a cached result would not have run against this oracle.
-		args := []string{"test", "-count=1", "-timeout=" + timeout, "-json"}
-		// Windows: several packages take turns on the one real profile.
-		if runtime.GOOS == "windows" && os.Getenv("AGHUB_PARITY_REAL_HOME") == "1" {
-			args = append(args, "-p=1")
-		}
-		cmd := exec.Command("go", append(append(args, os.Args[1:]...), what...)...)
-		cmd.Stdout, cmd.Stderr = events, os.Stderr
-		testErr = cmd.Run()
 	}()
 	summary, gateErr := gate(reader, os.Stdout, allowed, part == "" || ofParity)
 	io.Copy(os.Stdout, reader) // the rest after a decode error, and the end of the tests

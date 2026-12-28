@@ -154,8 +154,8 @@ func TestSkillThatCannotBeCompared(t *testing.T) {
 			{guardSync + " -g --update --skill one", "", "one"},
 			{"source accept-rename one renamed -g", "", "renamed"},
 		} {
-			// The Rust build takes over a minute for each of these on Windows, this
-			// one 6 seconds: one command there, all of them on the other systems.
+			// One command on Windows, all of them on the other systems: each took over
+			// a minute there while testhome.Unrestrict ran icacls for every file. Now 8 s.
 			if once && c.args != "apply-update skills one -g" {
 				continue
 			}
