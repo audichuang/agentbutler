@@ -36,14 +36,16 @@ func TestLosing(t *testing.T) {
 		"a shared server":     {at("mcp"), map[string]string{"mcps/native": "[]", "all/mcps": "[" + server("claude", "a") + "," + server("codex", "a") + "]"}, []string{"claude"}, nil, false},
 		"set up differently":  {at("mcp"), map[string]string{"mcps/native": "[]", "all/mcps": "[" + server("claude", "mine") + "," + server("codex", "a") + "]"}, []string{"claude"}, []string{"claude"}, false},
 		// The other one that has it goes too.
-		"both of two alike":     {at("mcp"), map[string]string{"mcps/native": "[]", "all/mcps": "[" + server("claude", "a") + "," + server("codex", "a") + "," + server("gemini", "b") + "]"}, []string{"claude", "codex"}, []string{"claude", "codex"}, false},
-		"from everyone":         {at("mcp"), map[string]string{"mcps/native": "[]", "all/mcps": "[" + server("claude", "a") + "," + server("codex", "a") + "]"}, []string{"claude", "codex"}, nil, false},
-		"settings not shown":    {at("mcp"), map[string]string{"mcps/native": native, "all/mcps": "[" + server("claude", "a") + "," + server("codex", "a") + "]"}, []string{"claude", "codex"}, []string{"claude"}, false},
-		"native unread":         {at("mcp"), map[string]string{"all/mcps": "[]"}, []string{"claude"}, nil, true},
-		"servers unread":        {at("mcp"), map[string]string{"mcps/native": "[]"}, []string{"claude"}, nil, true},
-		"a sub-agent's own":     {at("sub-agent"), map[string]string{"sub-agents/native": native}, []string{"claude", "codex"}, []string{"claude"}, false},
-		"sub-agents not read":   {at("sub-agent"), nil, []string{"claude"}, nil, true},
-		"nothing of this place": {at("sub-agent"), map[string]string{"sub-agents/native": "[]"}, []string{"claude"}, nil, false},
+		"both of two alike":       {at("mcp"), map[string]string{"mcps/native": "[]", "all/mcps": "[" + server("claude", "a") + "," + server("codex", "a") + "," + server("gemini", "b") + "]"}, []string{"claude", "codex"}, []string{"claude", "codex"}, false},
+		"from everyone":           {at("mcp"), map[string]string{"mcps/native": "[]", "all/mcps": "[" + server("claude", "a") + "," + server("codex", "a") + "]"}, []string{"claude", "codex"}, nil, false},
+		"settings not shown":      {at("mcp"), map[string]string{"mcps/native": native, "all/mcps": "[" + server("claude", "a") + "," + server("codex", "a") + "]"}, []string{"claude", "codex"}, []string{"claude"}, false},
+		"native unread":           {at("mcp"), map[string]string{"all/mcps": "[]"}, []string{"claude"}, nil, true},
+		"servers unread":          {at("mcp"), map[string]string{"mcps/native": "[]"}, []string{"claude"}, nil, true},
+		"its config unread":       {at("mcp"), map[string]string{"mcps/native": "[]", "all/mcps": "[]", "mcps/unread": `[{"agent":"claude","path":"/p/.mcp.json","error":"line 2"}]`}, []string{"claude"}, nil, true},
+		"another's config unread": {at("mcp"), map[string]string{"mcps/native": "[]", "all/mcps": "[]", "mcps/unread": `[{"agent":"codex","path":"/p/.mcp.json","error":"line 2"}]`}, []string{"claude"}, nil, false},
+		"a sub-agent's own":       {at("sub-agent"), map[string]string{"sub-agents/native": native}, []string{"claude", "codex"}, []string{"claude"}, false},
+		"sub-agents not read":     {at("sub-agent"), nil, []string{"claude"}, nil, true},
+		"nothing of this place":   {at("sub-agent"), map[string]string{"sub-agents/native": "[]"}, []string{"claude"}, nil, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -51,6 +53,10 @@ func TestLosing(t *testing.T) {
 					t.Errorf("asked of another place: %s", r.URL)
 				}
 				w.Header().Set("Content-Type", "application/json")
+				if _, told := c.answers["mcps/unread"]; !told && strings.HasSuffix(r.URL.Path, "/mcps/unread") {
+					io.WriteString(w, "[]")
+					return
+				}
 				for path, body := range c.answers {
 					if strings.HasSuffix(r.URL.Path, path) {
 						io.WriteString(w, body)

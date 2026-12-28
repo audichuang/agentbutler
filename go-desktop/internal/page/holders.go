@@ -87,6 +87,19 @@ func Losing(ctx context.Context, c *api.Client, at Place, taken []api.Native) ([
 		return nil, err
 	}
 	list, err := c.ListMcps(ctx, at.Scope, at.Root)
+	if err != nil {
+		return nil, err
+	}
+	// Both leave out a config that cannot be read, and answer all the same.
+	unread, err := c.UnreadMcps(ctx, at.Scope, at.Root)
+	if err != nil {
+		return nil, err
+	}
+	for _, u := range unread {
+		if slices.ContainsFunc(taken, func(x api.Native) bool { return x.Agent == u.Agent }) {
+			return nil, errors.New(u.Path + ": " + u.Error)
+		}
+	}
 	return keep(func(x api.Native) bool {
 		if slices.Contains(native, x) {
 			return true
@@ -100,7 +113,7 @@ func Losing(ctx context.Context, c *api.Client, at Place, taken []api.Native) ([
 			}
 		}
 		return i >= 0 && stays && !same
-	}), err
+	}), nil
 }
 
 // Question is what a dialog asks before any removal, and the button that says

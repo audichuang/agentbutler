@@ -1115,6 +1115,34 @@ func TestClosedManageWritesNothing(t *testing.T) {
 	}
 }
 
+// The server leaves a config it cannot read out of both lists, with a 200.
+func TestAnUnreadConfigIsNotNothingLost(t *testing.T) {
+	b := &backend{}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click("github")
+	h.click(h.tr("addToAgent"))
+	b.mu.Lock()
+	b.read = func(r *http.Request) (int, string, bool) {
+		switch path := r.URL.Path; {
+		case strings.HasSuffix(path, "/mcps/native"):
+			return 200, "[]", true
+		case strings.HasSuffix(path, "/mcps/unread"):
+			return 200, `[{"agent":"codex","path":"/Users/demo/.codex/config.toml","error":"line 2"}]`, true
+		case strings.HasSuffix(path, "/agents/all/mcps"):
+			return 200, `[{"name":"github","enabled":true,"transport":{"type":"stdio","command":"npx"},"source":"global","agent":"claude"}]`, true
+		}
+		return 0, "", false
+	}
+	b.mu.Unlock()
+	h.tag("Codex")
+	h.click(h.tr("applyChanges"))
+	h.shows("/Users/demo/.codex/config.toml: line 2")
+	h.pass(time.Second)
+	if got := b.sent(); len(got) != 0 {
+		t.Errorf("with Codex's config unread it sent %q", got)
+	}
+}
+
 // The first of two names that run the same has another key once it is alone.
 func TestBulkDeleteRetriesTheSecondOfTwoNames(t *testing.T) {
 	one := func(name string) string {
