@@ -72,8 +72,11 @@ for program in $programs; do
         echo "$name does not run the program it is given"
         exit 1
     fi
-    run "$work/agentbutler" "$program" >"$work/$name.log" 2>&1 || true
-    if ! grep '^test result: ' "$work/$name.log"; then
+    # gnome-keyring-daemon has died under several clients at once: these take turns.
+    run "$work/agentbutler" "$program" --skip inference_ >"$work/$name.log" 2>&1 || true
+    JOBS=1 run "$work/agentbutler" "$program" inference_ >>"$work/$name.log" 2>&1 || true
+    grep '^test result: ' "$work/$name.log" || true
+    if [ "$(grep -c '^test result: ' "$work/$name.log")" -ne 2 ]; then
         tail -n 40 "$work/$name.log"
         exit 1
     fi
