@@ -22,6 +22,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/load"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/plugins"
 	"github.com/audichuang/agentbutler/go/internal/settings"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
@@ -42,16 +43,12 @@ var hintLines = map[string]string{
 		"`agentbutler {scope} transfer skill --from-agent {from} --name {name} --to {to}`",
 }
 
-// Names and sources come from other people's repositories, and a hint is made to
-// be pasted into a shell.
-var pasteSafe = skills.PasteSafe
-
 // hintLine fills in the line of kind from word, value pairs. It is "" when a
 // value could do harm in a shell.
 func hintLine(kind string, pairs ...string) string {
 	line := hintLines[kind]
 	for i := 0; i < len(pairs); i += 2 {
-		if value := pairs[i+1]; pairs[i] != "scope" && !pasteSafe.MatchString(value) {
+		if value := pairs[i+1]; pairs[i] != "scope" && !paste.Plain(value) {
 			return ""
 		}
 		line = strings.ReplaceAll(line, "{"+pairs[i]+"}", pairs[i+1])
@@ -173,7 +170,7 @@ func skillsHint(c *Context) string {
 		for _, s := range a.Skills {
 			// Codex ships skills of its own in .system: nothing to share.
 			own := s.SourcePath != nil && strings.Contains(filepath.ToSlash(*s.SourcePath), "/.system/")
-			if holders[s.Name] != 1 || own || !pasteSafe.MatchString(s.Name) {
+			if holders[s.Name] != 1 || own || !paste.Plain(s.Name) {
 				continue
 			}
 			project := s.Source != nil && *s.Source == model.SourceProject

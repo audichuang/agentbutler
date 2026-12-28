@@ -15,6 +15,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/settings"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
@@ -928,7 +929,7 @@ func (r Remover) verifyRemovalShape(name string) error {
 			list = " (the skills directory of " + strings.Join(agentsOf, ", ") + ")"
 		}
 		return model.Unsupported("Cannot remove skill '" + name + "': " + label + " at " + paths.Native(path) + list + " — " + detail +
-			". Run `agentbutler repair " + name + "` first; deleting now could destroy content aghub cannot recover.")
+			". Run `" + paste.Repair(name) + "` first; deleting now could destroy content aghub cannot recover.")
 	}
 	return nil
 }

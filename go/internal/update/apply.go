@@ -385,7 +385,7 @@ func (d Deps) ApplyLockedFrom(m skills.Mutation, sourceGroup *string, names []st
 		}
 		folders[p.source] = append(folders[p.source], Folder{Path: p.folder})
 	}
-	d.ByHand.Flags = ImportFlags(true, m)
+	d.ByHand.Consent(true, m)
 	for _, sr := range order {
 		var named []string
 		for _, p := range work {
@@ -393,7 +393,7 @@ func (d Deps) ApplyLockedFrom(m skills.Mutation, sourceGroup *string, names []st
 				named = append(named, out[p.row].Name)
 			}
 		}
-		d.ByHand.Action = ImportAction(false, true, named)
+		d.ByHand.Install, d.ByHand.Update, d.ByHand.Names = false, true, named
 		tree, err := d.open(sr, folders[sr], false)
 		groups[sr] = &group{tree, err}
 		if tree != nil {

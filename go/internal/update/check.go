@@ -241,7 +241,7 @@ func (d Deps) checkGroup(sr SourceRef, members []Entry, token string, fetching *
 			names = append(names, m.Name)
 		}
 	}
-	d.ByHand.Action = ImportAction(false, true, names)
+	d.ByHand.Install, d.ByHand.Update, d.ByHand.Names = false, true, names
 	repo := d.repository()
 	defer repo.Close()
 	all := func(status, reason string) []Result {

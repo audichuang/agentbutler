@@ -40,6 +40,7 @@ store name in output and filesystem snapshots before comparison.
 - `internal/skills` discovery, link shapes and the health report
 - `internal/update` which installed skills differ from their source (`check`, `source list`,
   `source diff`); one source is fetched at a time to stay in the memory budget
+- `internal/paste` every command line a message tells people to run, with the one rule of quoting names
 - `internal/settings` which agents are managed, and whether the CLI gives hints (`agents.json`)
 - `internal/audit` static checks of a skill folder for known warning signs (Go only, see below)
 - `internal/inference` the provider inventory, a SQLite database shared with the Rust build (its
@@ -563,6 +564,9 @@ These messages of Rust name a command that fails or does not help; the parity te
 - `doctor --verify-links`, a slot with a link to elsewhere or a real directory: `repair`, which sync cannot do.
 - `repair`: the `source sync` it names has its scope, `--install-missing` and `--yes`; after moving an agent's
   own copy aside it says how that agent gets the skill back.
+- Every command with a name, a source or a ref in it (`internal/paste`): with spaces it is in double quotes, and what
+  could do something in a shell becomes `<NAME>`, `<SOURCE>` or `<REF>`. Rust prints it as it is, so the
+  `repair My Skill` and `accept-rename My Skill Your Skill` it names are usage errors.
 - Adding a skill whose Master exists: Rust names `aghub update`, which is no command; the text is the same, so nothing needs refreshing.
 - A repository that is not there: Rust says "Transport handshake failed", as for a network fault.
 

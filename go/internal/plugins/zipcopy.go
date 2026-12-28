@@ -24,6 +24,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/git"
 	"github.com/audichuang/agentbutler/go/internal/jsonc"
 	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
@@ -484,13 +485,9 @@ func (f *fetcher) failure(r repo, name string, zipErr error) error {
 	then := byHand(r, name)
 	switch f.req.Op {
 	case OpAdd:
-		source := r.Slug
-		if r.Ref != "" {
-			source += "#" + r.Ref
-		}
-		then = download(r) + "\n  agentbutler plugin marketplace add " + source + scope + " --archive <file.zip>"
+		then = download(r) + "\n  " + paste.AddMarketplace(r.Slug, r.Ref, scope)
 	case OpInstall:
-		then += "\n  agentbutler plugin install " + f.req.ID.String() + scope
+		then += "\n  " + paste.InstallPlugin(f.req.ID.String(), scope)
 	}
 	address, _ := git.DownloadURL(r.source())
 	blocked := &git.Blocked{Source: "https://github.com/" + r.Slug, Ref: r.Ref, Marketplace: name, Download: address}
@@ -508,7 +505,7 @@ func download(r repo) string {
 
 // byHand is how to bring a repository's ZIP into the marketplace name.
 func byHand(r repo, name string) string {
-	return download(r) + "\n  agentbutler plugin marketplace update " + name + " --archive <file.zip>"
+	return download(r) + "\n  " + paste.UpdateMarketplace(name)
 }
 
 // gitReason is the line of git's output that says what happened.

@@ -10,10 +10,13 @@ import (
 	"testing"
 
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/settings"
 )
 
 var commandLine = regexp.MustCompile("`([^`]+)`")
+
+var shellWord = regexp.MustCompile(`"[^"]*"|\S+`)
 
 // parse runs every command line of a hint through the parser.
 func parse(t *testing.T, hint string) {
@@ -23,7 +26,10 @@ func parse(t *testing.T, hint string) {
 		t.Errorf("no command, more than a line or an unfilled word: %q", hint)
 	}
 	for _, line := range lines {
-		words := strings.Fields(line[1])
+		words := shellWord.FindAllString(strings.ReplaceAll(line[1], "<-g|-p>", "-g"), -1)
+		for i, word := range words {
+			words[i] = strings.Trim(word, `"`)
+		}
 		a := &app{stdout: io.Discard, stderr: io.Discard}
 		root := a.newRoot()
 		args, _, err := a.precheck(root, words[1:])
@@ -62,6 +68,57 @@ func TestEveryHintIsARealCommand(t *testing.T) {
 	for _, bad := range []string{"a;b", "$(x)", "a b", "-x", "\x1b[2J", ""} {
 		if line := hintLine("oneAgent", "scope", "-g", "from", "claude", "name", bad, "to", "codex"); line != "" {
 			t.Errorf("%q can be pasted: %s", bad, line)
+		}
+	}
+}
+
+// Every command that a message tells people to run, for names and sources of
+// other people: it is a real command, and nothing in it does harm in a shell.
+func TestEveryPastedCommandIsRealAndHarmless(t *testing.T) {
+	isolate(t)
+	for value, want := range map[string]string{
+		"pdf": "pdf", "a.b_c-d": "a.b_c-d", "技能": "技能", "My Skill": `"My Skill"`, "https://git.example/~me/r": `"https://git.example/~me/r"`,
+		"": "", "-x": "", " a": "", "~a": "", "a;b": "", "$(x)": "", "a|b": "", "a&b": "", "a>b": "", "`x`": "", `a"b`: "", "a'b": "",
+		"a\\b": "", "a,b": "", "a*": "", "a\nb": "", "a!b": "", "\x1b[2J": "", "a\u202eb": "",
+	} {
+		ref := value
+		sync := paste.Sync{Source: value, Archive: true, Ref: &ref, Install: true, Update: true, Names: []string{value, value},
+			Yes: true, OverwriteEdits: true, AcceptFindings: true}
+		withScope := sync
+		withScope.Global = "-p -a claude,codex"
+		for line, placeholders := range map[string][]string{
+			paste.Repair(value):                                 {"<NAME>"},
+			paste.AcceptRename(value, value):                    {"<NAME>", "<NEW_NAME>"},
+			paste.DeleteSkill(value):                            {"<NAME>"},
+			paste.UpdateSkill(value):                            {"<NAME>"},
+			paste.OverwriteEdits("-g", value):                   {"<NAME>"},
+			sync.String():                                       {"<SOURCE>", "<REF>", "<NAME>", "<NAME>"},
+			withScope.String():                                  {"<SOURCE>", "<REF>", "<NAME>", "<NAME>"},
+			paste.AddMarketplace(value, "", " --scope project"): {"<SOURCE>"},
+			paste.UpdateMarketplace(value):                      {"<NAME>"},
+			paste.InstallPlugin(value, ""):                      {"<PLUGIN>"},
+		} {
+			parse(t, "`"+line+"`")
+			rest := line
+			for _, placeholder := range placeholders {
+				if want != "" {
+					placeholder = want
+				}
+				before, after, found := strings.Cut(rest, " "+placeholder)
+				if !found {
+					t.Errorf("%q: %s lacks %s", value, line, placeholder)
+				}
+				rest = before + after
+			}
+			rest = strings.NewReplacer("<-g|-p>", "", "<file.zip>", "").Replace(rest)
+			if strings.ContainsAny(rest, "<>|;&$`\"'\\\n") || value == "" && strings.Contains(line, "  ") {
+				t.Errorf("%q can do harm: %s", value, line)
+			}
+		}
+	}
+	for ref, want := range map[string]string{"": " o/r ", "v1": " o/r#v1 ", "a;b": " <SOURCE> "} {
+		if got := paste.AddMarketplace("o/r", ref, ""); !strings.Contains(got, want) {
+			t.Errorf("%q: %s", ref, got)
 		}
 	}
 }

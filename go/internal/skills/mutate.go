@@ -6,6 +6,7 @@ import (
 
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
@@ -26,9 +27,9 @@ type Mutation struct {
 	// Judged, when set, is the content that yes is about, per skill, as the
 	// refusals gave it.
 	Judged map[string]string
-	// UpdateFrom is the arguments of the `source sync` that updates, when it reads
-	// something else than what the lock names, for OverwriteCommand.
-	UpdateFrom string
+	// UpdateFrom is the `source sync` that updates, when it reads something else
+	// than what the lock names, for OverwriteCommand.
+	UpdateFrom *paste.Sync
 }
 
 // Recover puts back, or clears away, what a killed run left in scope. A write

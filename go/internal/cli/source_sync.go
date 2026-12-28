@@ -16,6 +16,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/load"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/settings"
 	"github.com/audichuang/agentbutler/go/internal/skills"
@@ -54,25 +55,12 @@ type syncOptions struct {
 	consent             func(skills.Mutation) skills.Mutation
 }
 
-// updateFrom is Mutation.UpdateFrom: "" when apply-update would read the same.
-func (o syncOptions) updateFrom(source string) string {
+// updateFrom is Mutation.UpdateFrom: nil when apply-update would read the same.
+func (o syncOptions) updateFrom(source string) *paste.Sync {
 	if o.ref == nil && o.archive == nil {
-		return ""
+		return nil
 	}
-	safe := func(value, placeholder string) string {
-		if skills.PasteSafe.MatchString(value) {
-			return value
-		}
-		return placeholder
-	}
-	out := safe(source, "<SOURCE>")
-	if o.archive != nil {
-		out += " --archive <file.zip>"
-	}
-	if o.ref != nil {
-		out += " --ref " + safe(*o.ref, "<REF>")
-	}
-	return out
+	return &paste.Sync{Source: source, Archive: o.archive != nil, Ref: o.ref}
 }
 
 func syncRun(c *Context, cmd *cobra.Command, source string) error {
@@ -188,7 +176,8 @@ func syncSource(c *Context, o syncOptions) error {
 	shown := git.RedactSourceCredentials(o.source)
 	m.UpdateFrom = o.updateFrom(shown)
 	deps := updateDeps(c)
-	deps.ByHand.Action, deps.ByHand.Flags = update.ImportAction(o.install, o.update, o.names), update.ImportFlags(o.do, m)
+	deps.ByHand.Install, deps.ByHand.Update, deps.ByHand.Names = o.install, o.update, o.names
+	deps.ByHand.Consent(o.do, m)
 	if o.archive != nil {
 		deps = deps.FromArchive(*o.archive, false)
 	}

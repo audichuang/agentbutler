@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skill"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
@@ -35,13 +36,7 @@ const installedHashKey = "installedHash"
 // aghub rewrote it, so that no content matches.
 const editedMark = "edited"
 
-var (
-	sha256Hex = regexp.MustCompile("^[0-9a-f]{64}$")
-	// PasteSafe is a value that a shell takes as one plain word: they come from
-	// other people's repositories, and a command line is made to be pasted.
-	PasteSafe  = regexp.MustCompile("^[A-Za-z0-9_][A-Za-z0-9._:/@+-]*$")
-	quotedSafe = regexp.MustCompile("^[A-Za-z0-9_][A-Za-z0-9._:/@+ -]*$")
-)
+var sha256Hex = regexp.MustCompile("^[0-9a-f]{64}$")
 
 // OverwriteCommand is the command line that updates name in spite of its edits.
 func (m Mutation) OverwriteCommand(name string) string {
@@ -49,17 +44,12 @@ func (m Mutation) OverwriteCommand(name string) string {
 	if m.Scope.ProjectRoot != "" {
 		flag = "-p"
 	}
-	switch {
-	case PasteSafe.MatchString(name):
-	case quotedSafe.MatchString(name):
-		name = "\"" + name + "\""
-	default:
-		name = "<NAME>"
+	if m.UpdateFrom == nil {
+		return paste.OverwriteEdits(flag, name)
 	}
-	if m.UpdateFrom != "" {
-		return "agentbutler " + flag + " source sync " + m.UpdateFrom + " --update --skill " + name + " --yes --overwrite-edits"
-	}
-	return "agentbutler " + flag + " apply-update skills " + name + " --yes --overwrite-edits"
+	s := *m.UpdateFrom
+	s.Global, s.Update, s.Names, s.Yes, s.OverwriteEdits = flag, true, []string{name}, true, true
+	return s.String()
 }
 
 // Uncompared is why one of dirs, found edited, could not be compared at all, ""

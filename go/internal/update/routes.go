@@ -4,7 +4,6 @@ package update
 // around, what already failed for a host, and what to say when all did.
 
 import (
-	"cmp"
 	"errors"
 	"net/url"
 	"strings"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/audichuang/agentbutler/go/internal/git"
 	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
@@ -134,44 +134,16 @@ func gitOrZip[T any](r *Repository, source git.SourceRef, auth *git.Credentials,
 	return out, gitErr, r.everyRouteFailed(source, restErr, gitErr, zipErr)
 }
 
-// ByHand is what the user wanted, in the words of the command that does it from a
-// ZIP they downloaded: "source sync <url> --archive <file.zip>".
+// ByHand is what the user wanted, as the command that does it from a ZIP they
+// downloaded.
 type ByHand struct {
-	Global string // -g or -p and -a, "" when not known
-	Action string // "" only shows what the ZIP offers
-	Flags  string // what the user said yes to
-	None   bool   // that command cannot do it
+	paste.Sync
+	None bool // that command cannot do it
 }
 
-// skillFlag names one skill in Action.
-func skillFlag(name string) string {
-	if !skills.PasteSafe.MatchString(name) {
-		name = "<NAME>"
-	}
-	return " --skill " + name
-}
-
-// ImportAction is the Action of a source sync with these flags.
-func ImportAction(install, update bool, names []string) string {
-	action := setFlags([]bool{install, update}, " --install-missing", " --update")
-	for _, name := range names {
-		action += skillFlag(name)
-	}
-	return action
-}
-
-// ImportFlags is the Flags of a command that writes if yes, as m.
-func ImportFlags(yes bool, m skills.Mutation) string {
-	return setFlags([]bool{yes, m.OverwriteEdits, m.AcceptFindings}, " --yes", " --overwrite-edits", " --accept-findings")
-}
-
-func setFlags(set []bool, flags ...string) (out string) {
-	for i, flag := range flags {
-		if set[i] {
-			out += flag
-		}
-	}
-	return out
+// Consent has the command say yes to what m does.
+func (b *ByHand) Consent(yes bool, m skills.Mutation) {
+	b.Yes, b.OverwriteEdits, b.AcceptFindings = yes, m.OverwriteEdits, m.AcceptFindings
 }
 
 // everyRouteFailed says what was tried and how to get the skills anyway.
@@ -214,12 +186,9 @@ func (r *Repository) everyRouteFailed(source git.SourceRef, restErr, gitErr, zip
 	if r.ByHand.None {
 		b.WriteString("\nA downloaded ZIP cannot do this: try again on a network where one of these works.")
 	} else {
-		b.WriteString("\n" + where + ", then run:\n  agentbutler " + cmp.Or(r.ByHand.Global, "<-g|-p>") + " source sync " +
-			strings.TrimSuffix(source.URL, ".git") + " --archive <file.zip>")
-		if source.Ref != nil {
-			b.WriteString(" --ref " + *source.Ref)
-		}
-		b.WriteString(r.ByHand.Action + r.ByHand.Flags)
+		sync := r.ByHand.Sync
+		sync.Source, sync.Archive, sync.Ref = strings.TrimSuffix(source.URL, ".git"), true, source.Ref
+		b.WriteString("\n" + where + ", then run:\n  " + sync.String())
 	}
 	r.observe(blocked)
 	return &FetchError{Detail: git.RedactURLUserinfo(b.String()), Blocked: blocked, Network: ofTheNetwork(gitErr)}

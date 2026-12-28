@@ -150,8 +150,8 @@ The distinctions that change what you do next:
   suppresses conformant rows entirely, so their absence proves nothing either.
   Confirm health with `doctor --verify-links`, not with this field.
 - `refused` is a DECISION: the next run repeats it. Its `fix` is a HINT, not
-  something to paste blind — it can be prose, can carry `<source>` / `<agent>`
-  placeholders, and does not always spell the binary as `agentbutler`.
+  something to paste blind — it can be prose, can carry `<source>` / `<agent>` /
+  `<NAME>` placeholders (the last for a name that a shell would not take as one word), and does not always spell the binary as `agentbutler`.
 - `failed` is any per-skill error, not only an OS write failure, so it is not
   reliably transient either — read `reason`.
 - Exit code is 1 for either.

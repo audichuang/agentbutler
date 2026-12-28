@@ -10,6 +10,7 @@ import (
 
 	"github.com/audichuang/agentbutler/go/internal/git"
 	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skills"
 	"github.com/audichuang/agentbutler/go/internal/update"
@@ -146,7 +147,7 @@ func applyOutdated(c *Context, cmd *cobra.Command, yes bool) error {
 	}
 	judged, refused := map[string]string{}, map[string]string{}
 	deps := updateDeps(c)
-	deps.ByHand.Flags = update.ImportFlags(yes, m)
+	deps.ByHand.Consent(yes, m)
 	if !yes {
 		held := sync.OnceValue(scan)
 		deps.Preflight = func(r skills.Resync) error {
@@ -183,8 +184,8 @@ func applyOutdated(c *Context, cmd *cobra.Command, yes bool) error {
 			fmt.Fprint(c.Stdout, "kept: "+keptLine(k.Name, k.Uncompared, k.Overwrite))
 		}
 		for _, r := range report.Renamed {
-			fmt.Fprintf(c.Stdout, "skipped: %s was renamed upstream to '%s' — run `agentbutler source accept-rename %s %s`\n",
-				r.Name, r.NewName, r.Name, r.NewName)
+			fmt.Fprintf(c.Stdout, "skipped: %s was renamed upstream to '%s' — run `%s`\n",
+				r.Name, r.NewName, paste.AcceptRename(r.Name, r.NewName))
 		}
 		for _, u := range report.Uncheckable {
 			fmt.Fprintf(c.Stdout, "could not check: %s (%s)\n", u.Name, u.Reason)
