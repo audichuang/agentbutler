@@ -6,3 +6,5 @@ fourth_review_name_only_decisions_stay_closed # its last case adds an existing n
 readd_existing_skill_reports_already_installed_and_keeps_disk_content # the same row
 accept_rename_preview_validates_lock_and_honours_json # it previews a new name that its source does not have: "接受改名的預覽，新名稱不在來源裡"
 delete_real_dir_git_tracked_is_refused_untracked_allowed # an explicit delete does not ask git: "Deleting a skill that git tracks in a shared folder", go/README.md
+delete_all_agents_real_dir_git_tracked_is_refused # the same row
+delete_help_reflects_shared_location_doc # its help says that git keeps a skill from being deleted: the same row
