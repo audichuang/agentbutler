@@ -153,11 +153,25 @@ func candidateEntries(dir, name, safe string) ([]string, bool) {
 func listedEntries(out []string, dir, name string) ([]string, bool) {
 	found, unlisted := partialSkills(dir)
 	for _, s := range found {
-		if entry, ok := discoveredEntry(s); ok && s.Name == name {
+		switch entry, ok := discoveredEntry(s); {
+		case !ok || s.Name != name:
+		case misspelled(entry, dir):
+			unlisted = true
+		default:
 			out = addPath(out, entry)
 		}
 	}
 	return out, unlisted
+}
+
+// misspelled reports that entry may not be where the skill is: discovery writes
+// what is not UTF-8 in a name as U+FFFD, which another folder can be called.
+// The part up to one of dirs did not come from there.
+func misspelled(entry string, dirs ...string) bool {
+	return strings.Contains(entry, "\uFFFD") && !slices.ContainsFunc(dirs, func(dir string) bool {
+		rest, ok := paths.StripPrefix(entry, dir)
+		return ok && !strings.Contains(rest, "\uFFFD")
+	})
 }
 
 // ── does the removal take anything away? ────────────────────────────────────
@@ -616,6 +630,10 @@ func (r Remover) planCopy(s model.Skill, safe string, dirs, unmanaged, roots []s
 
 	target := Root(s)
 	if target == "" || !paths.Exists(target) {
+		return plan
+	}
+	if misspelled(target, dirs...) {
+		plan.skipped = []string{target}
 		return plan
 	}
 	kind, link := r.keepReason(target, dirs, s.Name, requested)

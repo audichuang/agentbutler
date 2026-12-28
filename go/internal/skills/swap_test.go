@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -321,5 +322,73 @@ func TestRenameLeavesWhatReplacedTheOldLink(t *testing.T) {
 				t.Error("refused, and something changed")
 			}
 		})
+	}
+}
+
+// A path that is not UTF-8 is shown with replacement characters, which is the
+// name of another folder. Only Linux has such names.
+func TestRenameOfAFolderWhoseNameIsNotUTF8(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		return // no such names elsewhere
+	}
+	for name, overwrite := range map[string]bool{"as installed": false, "--overwrite-edits": true} {
+		t.Run(name, func(t *testing.T) {
+			r, root := project(t)
+			r.OverwriteEdits = overwrite
+			dir := filepath.Join(root, ".claude", "skills")
+			raw := writeSkill(t, dir+"/\xff", "old-skill")
+			other := dir + "/\uFFFD"
+			writeSkill(t, other, "other")
+			err := renameIn(t, r, root)
+			t.Log("rename:", err)
+			if !there(other) {
+				t.Error("deleted the other skill")
+			}
+			if err == nil && there(raw) {
+				t.Error("said to be renamed, and the old one is still there")
+			}
+			if err != nil && (!there(raw) || there(filepath.Join(dir, "new-skill"))) {
+				t.Error("refused, and something changed")
+			}
+		})
+	}
+}
+
+// A delete meets the same two names.
+func TestDeleteOfAFolderWhoseNameIsNotUTF8(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		return // no such names elsewhere
+	}
+	for name, request := range map[string]RemovalRequest{"one agent": of(model.Claude), "all": everyone(model.Claude)} {
+		t.Run(name, func(t *testing.T) {
+			r, root := project(t)
+			dir := filepath.Join(root, ".claude", "skills")
+			raw := writeSkill(t, dir+"/\xff", "foo")
+			other := writeSkill(t, dir+"/\uFFFD", "other")
+			request.Name = "foo"
+			resp, err := r.Remove(request)
+			t.Log("delete:", err)
+			if !there(other) || !there(raw) {
+				t.Error("deleted a folder nobody named")
+			}
+			if err == nil && !slices.ContainsFunc(resp.Rows, func(row RemovalRow) bool { return row.Err != nil || len(row.stillReadFrom) > 0 }) {
+				t.Errorf("nothing says that it stays: %+v", resp.Rows)
+			}
+		})
+	}
+}
+
+// A replacement character in the way to the skills folder is a name like others.
+func TestAReplacementCharacterAboveTheSkillsIsNoObstacle(t *testing.T) {
+	_, root := project(t)
+	root = filepath.Join(root, "a\uFFFDb")
+	r := removerFor(root)
+	own := writeSkill(t, slot(root, "claude", "old-skill"), "old-skill")
+	if err := renameIn(t, r, root); err != nil || there(own) {
+		t.Error("rename:", err)
+	}
+	remove(t, r, "new-skill", everyone(model.Claude))
+	if there(slot(root, "claude", "new-skill")) {
+		t.Error("delete left it")
 	}
 }
