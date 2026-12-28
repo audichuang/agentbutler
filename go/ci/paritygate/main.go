@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -159,6 +160,20 @@ func testNames(list string) []string {
 		}
 	}
 	return names
+}
+
+// unskipped leaves out the tests that a -skip of flags takes whole: they would hold
+// a place in a part. One that also names subtests is left to the test program.
+func unskipped(names, flags []string) ([]string, error) {
+	i := slices.Index(flags, "-skip")
+	if i < 0 || i+1 == len(flags) || strings.Contains(flags[i+1], "/") {
+		return names, nil
+	}
+	skip, err := regexp.Compile(flags[i+1])
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(names, skip.MatchString), nil
 }
 
 // parseWeights reads "name windows elsewhere" lines, the seconds that a test of
@@ -330,8 +345,11 @@ func runParity(part string, weights map[string]float64, flags []string, events i
 	if err != nil {
 		return fmt.Errorf("-test.list: %w\n%s", err, out)
 	}
-	names, err := share(testNames(string(out)), part, weights)
+	names, err := unskipped(testNames(string(out)), flags)
 	if err != nil {
+		return err
+	}
+	if names, err = share(names, part, weights); err != nil {
 		return err
 	}
 	args := []string{"-test.v=test2json", "-test.paniconexit0", "-test.timeout=" + timeout}
