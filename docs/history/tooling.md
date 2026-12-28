@@ -351,18 +351,39 @@ again what the pull request had just run, and strict Windows, the input methods 
 accessibility ran each time. Since then a pull request takes 12 minutes and the
 release of 0.1.8 took 12.
 
-- Tests are split over machines, since on Windows they share one real profile. The
-  account has 20 slots, 5 of them macOS: more parts than that only queue.
+- Tests are split over machines by the seconds in `go/ci/parity-weights.txt`. The
+  account has 20 slots, 5 of them macOS: more parts than that only queue, so the
+  second halving (below) had to make the work itself smaller.
 - Moved to a schedule, not dropped. In this repository the input methods never
   failed in 24 runs, though they did in the old one; strict Windows did find
   faults, so it still runs on pull requests that touch paths, atomic writes or locks.
-- The parity cases with over 10000 files took 80 seconds each on Windows. That is
-  the Rust build, over 70 of them; the Go build takes 6. One command runs there.
+- The parity cases with over 10000 files took 80 seconds each on Windows, so one
+  command runs there. It was not the Rust build, as this page once said, but
+  `testhome.Unrestrict`: an `icacls` process of 10 ms for each file. It asks for
+  the ACL first since, and the case takes 8 to 12 seconds.
 - The runner of that part twice ended without a log, once as "lost communication
   with the server", past the timeout of `go test`. The cause was not found; it has
   not come back since those cases were cut.
 - gnome-keyring-daemon died under several clients in 2 of about 50 runs of the Rust
   CLI tests: those that store credentials take turns.
+
+The same day a second pass went from 12 minutes to about 6, with the same tests:
+
+- Each machine runs four test processes, as most of the time went on waiting for
+  locks. On Windows each is an administrator of its own with a real profile
+  (`go/ci/windows-profiles.ps1`): 6 machines, where one profile would need about 11.
+  A scheduled task starts them, since `Start-Process -Credential` gives a token
+  without the administrator's rights.
+- `uishots` draws in four processes, as the toolkit keeps global state. A scene must
+  not count on what one before it left: five files did, and 10 pictures were wrong.
+- The window's smoke test is a suite of `go-desktop-e2e.yml`, on the exe built there.
+  A pull request only compiles for arm64. A manual run takes the daily matrix.
+- Rust builds its dependencies optimized even in dev: 228 seconds cold, 72
+  without that. The Rust CLI tests keep theirs in a cache of 258 MB, one per pin.
+- `go tool test2json` as the parent of a test makes it ignore SIGINT: filter only.
+
+Rejected: compiling the Windows tests on Linux first. It saves 90 to 160 seconds a
+machine but puts a stage before all of them.
 
 Rejected: golangci-lint. Of 75 old fixes without a test, 20 groups of its rules
 found next to none that `go vet` does not, and gave over a thousand warnings on

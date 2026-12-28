@@ -72,8 +72,9 @@ A pull request runs what takes minutes. The slow rest runs on `main` by schedule
 strict Windows, blocked networks, accessibility and Windows on ARM every day,
 Chinese input every week (over an hour, not stuck). A red one opens an issue: a bug
 to fix first. A job of a pull request that takes over about 10 minutes is split
-(`AGHUB_CI_PART`) or moved to the schedule, end-to-end suites first; a new schedule
-is also listed in `scheduled-failure.yml`. [Why](docs/history/tooling.md#go-ci-wall-time).
+(`AGHUB_CI_PART`; a slow new test gets a line in `go/ci/parity-weights.txt`) or moved
+to the schedule, end-to-end suites first; a new schedule is also listed in
+`scheduled-failure.yml`. [Why](docs/history/tooling.md#go-ci-wall-time).
 
 ## Issues, pull requests, releases
 
