@@ -1104,6 +1104,10 @@ func take(planned, roots []string, setAside func(string) (parked, error)) *taken
 	return t
 }
 
+// hop is where link itself led, not the end of its chain: a junction made in its
+// place has to lead there.
+func (t *taken) hop(link string) string { return resolved(t.texts[link], link) }
+
 // putBack undoes the removal. A folder that cannot be put back is kept and named.
 func (t *taken) putBack(log output.Log) {
 	// The last one first: it can hold one that was moved before it.
@@ -1122,7 +1126,7 @@ func (t *taken) putBack(log output.Log) {
 		if !t.gone[path] {
 			continue
 		}
-		if err := createLink(t.texts[path], t.leads[path], path); err != nil {
+		if err := createLink(t.texts[path], t.hop(path), path); err != nil {
 			log.Warnf("failed to put back the link '%s' to '%s': %s", paths.Native(path), t.texts[path], model.IOMessage(err))
 		}
 	}
@@ -1148,7 +1152,7 @@ func (t *taken) drop() (removed, skipped []string, failed []removalFailure) {
 		} else if paths.Exists(path) {
 			// It stays, so its links do too, and the next delete finds it by them.
 			for link, target := range leads {
-				if gone[link] && paths.Within(target, p.real) && createLink(t.texts[link], target, link) == nil {
+				if gone[link] && paths.Within(target, p.real) && createLink(t.texts[link], t.hop(link), link) == nil {
 					gone[link], stays[link] = false, true
 				}
 			}

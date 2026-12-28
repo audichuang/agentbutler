@@ -412,3 +412,23 @@ func TestRenameTakesTheLinksOutsideADisabledAgentsChain(t *testing.T) {
 		t.Error("cursor lacks the new name")
 	}
 }
+
+// Without the privilege for a symlink createLink makes a junction to its second
+// argument: it has to be where the link itself led, not the end of the chain.
+func TestPutBackHandsTheLinksOwnTarget(t *testing.T) {
+	r, root := project(t)
+	held(t, root, "old-skill", "claude")
+	claude, kiro, gone := slot(root, "claude", "old-skill"), slot(root, "kiro", "old-skill"), slot(root, "cursor", "old-skill")
+	link(t, claude, kiro)
+	link(t, filepath.Join(root, "unplugged"), gone)
+	plan, _, roots := r.planRename("old-skill")
+	took := take(plan.paths, roots, moveAside)
+	if len(took.failed) > 0 || len(took.leads) != 3 {
+		t.Fatalf("%+v", took)
+	}
+	for link, want := range map[string]string{kiro: claude, gone: filepath.Join(root, "unplugged")} {
+		if got := took.hop(link); got != want {
+			t.Errorf("%s: a junction would lead to %s, the link led to %s", link, got, want)
+		}
+	}
+}
