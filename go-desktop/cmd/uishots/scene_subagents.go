@@ -80,7 +80,20 @@ func init() {
 	press := func(key string) step {
 		return at1(tr.T(key), ui.RoleButton) //keys: createSubAgent editSubAgent save deleteSubAgent addToAgent applyChanges transfer
 	}
-	pick := func(agent string) step { return at1(agent, ui.RoleListItem, ui.RoleCheckBox) }
+	// pick waits for the agent: the targets of a transfer are read once its scope
+	// is chosen.
+	pick := func(agent string) step {
+		return func(tt *ui.Tester) error {
+			for range 800 {
+				if _, err := node(tt, agent, ui.RoleListItem, ui.RoleCheckBox); err == nil {
+					break
+				}
+				tt.Advance(50 * time.Millisecond)
+				time.Sleep(10 * time.Millisecond)
+			}
+			return at1(agent, ui.RoleListItem, ui.RoleCheckBox)(tt)
+		}
+	}
 	fill := func(key, text string) step {
 		return func(tt *ui.Tester) error {
 			if err := at1(tr.T(key), ui.RoleTextField)(tt); err != nil { //keys: subAgentName subAgentDescription subAgentInstruction
