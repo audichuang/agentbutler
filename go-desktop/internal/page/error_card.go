@@ -11,6 +11,7 @@ import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 )
 
@@ -32,6 +33,11 @@ func ErrorCard(kind, title, why string, actions func()) {
 
 // Reason drops the method and URL net/http puts around why nothing answered.
 func Reason(err error) string {
+	// It may have worked, which only its own words say.
+	var late *api.TimeoutError
+	if errors.As(err, &late) {
+		return strings.TrimSuffix(late.Error(), ": "+late.Method+" "+late.URL)
+	}
 	var u *url.Error
 	if errors.As(err, &u) {
 		return u.Err.Error()

@@ -31,7 +31,7 @@ func (e *Env) Switch(id string) {
 
 // Serve reads the current connection from client.
 func (e *Env) Serve(client *api.Client) {
-	client.AskZIP = e.askZIP
+	client.AskZIP, client.Worded = e.askZIP, e.Why
 	e.API = client
 	e.roster.Close()
 	e.detected.Close()

@@ -1,9 +1,11 @@
 package page_test
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -109,4 +111,13 @@ func TestAgentChoiceFollowsWhatWasLeftAlone(t *testing.T) {
 	c.Toggle("codex", false)
 	installed.Set([]string{"codex", "gemini", "hidden"})
 	expect("codex unchecked", nil, []string{"codex"})
+}
+
+// A write that timed out may have worked, which net/http's own words leave out.
+func TestReasonOfATimeout(t *testing.T) {
+	const at = "http://x/skills?token=secret"
+	late := &api.TimeoutError{Method: "POST", URL: at, Err: &url.Error{Op: "Post", URL: at, Err: context.DeadlineExceeded}}
+	if got := page.Reason(late); got != "Request timed out" {
+		t.Errorf("says %q", got)
+	}
 }

@@ -1187,3 +1187,16 @@ func (h harness) bulkAddsCodex() {
 	h.tag("Codex")
 	h.click(h.tr("bulkAgentsApply"))
 }
+
+func TestARemoteRefusalIsWorded(t *testing.T) {
+	refuse := func(string) (int, string) {
+		return 409, `{"error":"pass --agents claude,codex","code":"SHARED_FILE"}`
+	}
+	h := open(t, "/mcp", &backend{}, stub.Options{}, nil)
+	remote := &backend{write: refuse}
+	h.moveTo(remote)
+	h.Settle(t)
+	h.bulkAddsCodex()
+	h.shows(h.tr("bulkAgentsSomeFailed", "success", 0, "failed", 1))
+	h.has(h.tr("sharedFile"))
+}
