@@ -1,4 +1,5 @@
-# Runs TestStrictOldGit with a git from 2016.
+# Runs strict tests with $AGHUB_STRICT_OLD_GIT set, a git from 2016 that TestStrictOldGit takes.
+param([string]$Tests = '^TestStrictOldGit$')
 $ErrorActionPreference = 'Stop'
 $archive = Join-Path $env:RUNNER_TEMP 'PortableGit-2.7.0.exe'
 curl.exe -fsSL --retry 3 -o $archive 'https://github.com/git-for-windows/git/releases/download/v2.7.0.windows.1/PortableGit-2.7.0-64-bit.7z.exe'
@@ -10,5 +11,5 @@ $old = Join-Path $env:RUNNER_TEMP 'old-git'
 if ($LASTEXITCODE -ne 0) { throw 'extract failed' }
 $env:AGHUB_STRICT_OLD_GIT = "$old\cmd"
 Set-Location (Split-Path $PSScriptRoot)
-go test -count=1 -tags strict -v -run '^TestStrictOldGit$' ./internal/parity
+go test -count=1 -tags strict -timeout 50m -v -run $Tests ./internal/parity
 exit $LASTEXITCODE

@@ -40,10 +40,15 @@ env:
     ORACLE_SHA256_WINDOWS: cb735ff4f9ec8146e75504053f67220dfcd3741c90f97403f9716f9401f8a78b
 
 jobs:
+    # Three machines: the tests and the two parts of the lab each take minutes.
     windows:
-        name: Company Windows PC
+        name: Company Windows PC (${{ matrix.part }})
         runs-on: windows-latest
         timeout-minutes: 45
+        strategy:
+            fail-fast: false
+            matrix:
+                part: [tests, skills, plugins]
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-go@v7
@@ -51,13 +56,15 @@ jobs:
                   go-version: ${{ env.GO_VERSION }}
                   cache: false
             - name: Windows' HTTP stack and PAC scripts
+              if: matrix.part == 'tests'
               working-directory: go
               run: go test -count=1 -v -run 'TestWinHTTP|TestPACScript|TestProxyRefusal|TestSystemProxy' ./internal/git
             - name: Fetch the Rust oracle
+              if: matrix.part == 'tests'
               shell: bash
               run: bash go/ci/fetch-oracle.sh "$RUNNER_TEMP/oracle"
-            # Before the lab, which leaves files in the real profile.
             - name: Fake github.com behind a blocking proxy
+              if: matrix.part == 'tests'
               working-directory: go
               shell: bash
               env:
@@ -65,13 +72,13 @@ jobs:
                   AGHUB_PARITY_REAL_HOME: "1"
               run: go test -count=1 -v -run 'BlockedNetworks|TestHelp/source|TestHelp/doctor' ./internal/parity
             - name: The claude program, before its network is closed
-              if: "!cancelled()"
+              if: matrix.part != 'tests'
               shell: bash
               run: npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/claude" @anthropic-ai/claude-code
             - name: Install, check and update behind a firewall and a proxy
-              if: "!cancelled()"
+              if: matrix.part != 'tests'
               shell: pwsh
-              run: ./go/ci/windows-network.ps1
+              run: ./go/ci/windows-network.ps1 -Part ${{ matrix.part }}
 
     unix:
         name: Blocked git (${{ matrix.os }})

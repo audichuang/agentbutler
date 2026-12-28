@@ -11,6 +11,9 @@
 # It changes the firewall, the certificate store and the proxy settings, and writes to
 # the real profile, so it runs in CI only. The runner's own agent stays reachable: the
 # firewall rules name programs, and the proxy lets every host but GitHub's pass.
+#
+# -Part plugins runs the scenarios named "Plugins...", skills all the others.
+param([Parameter(Mandatory)][ValidateSet('skills', 'plugins')][string]$Part)
 $ErrorActionPreference = 'Stop'
 if ($env:CI -ne 'true' -or -not $IsWindows) { throw 'changes the firewall and the system proxy: Windows CI runners only' }
 
@@ -337,6 +340,7 @@ function Test-PluginLifecycle([switch]$NoGit, [string]$broke) {
 $script:results = @()
 
 function Test-Scenario([string]$name, [scriptblock]$body) {
+    if ($name -ne 'The lab holds' -and ($name -like 'Plugins*') -ne ($Part -eq 'plugins')) { return }
     Write-Host "::group::$name"
     $script:commands = @()
     $clock = [Diagnostics.Stopwatch]::StartNew()
