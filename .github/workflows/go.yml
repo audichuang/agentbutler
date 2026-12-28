@@ -3,7 +3,7 @@ name: Go
 # The Go port of aghub-cli. Parity is measured against a released Rust binary.
 
 # Not on pushes to main: the pull request ran it. A release runs it only when no run
-# passed with the same go/ and go.yml (release-cli.yml): nothing else may count here.
+# passed with the same go/ and go.yml (release-cli.yml), so nothing else may count here.
 on:
     schedule:
         - cron: "17 18 * * *"
@@ -11,8 +11,12 @@ on:
         branches: ["main"]
         paths: ["go/**", ".github/workflows/go.yml"]
     workflow_dispatch:
-    # release-cli.yml, for a commit whose tests have not run.
+    # release-cli.yml: all of it, or what a pull request leaves out.
     workflow_call:
+        inputs:
+            memory_only:
+                type: boolean
+                required: true
 
 concurrency:
     # Not github.workflow, which is the caller's name in a call.
@@ -43,6 +47,7 @@ env:
 jobs:
     lint:
         name: Lint
+        if: "!inputs.memory_only"
         runs-on: ubuntu-latest
         timeout-minutes: 15
         steps:
@@ -56,6 +61,7 @@ jobs:
 
     test:
         name: Test (${{ matrix.os }}${{ matrix.part && format(', {0}', matrix.part) }})
+        if: "!inputs.memory_only"
         runs-on: ${{ matrix.os }}
         timeout-minutes: 45
         # For the build of the Rust aghub-api.
@@ -138,9 +144,8 @@ jobs:
                   AGHUB_PARITY_REAL_HOME: ${{ runner.os == 'Windows' && '1' || '' }}
                   AGHUB_CI_PART: ${{ matrix.part }}
               # The blocked networks take 5 minutes on these two and have a workflow.
-              # The memory of the server takes 3 on macOS, with nothing beside it: every
-              # day there, on a pull request on Linux.
-              run: ${{ runner.os == 'Windows' && './ci/windows-profiles.ps1' || 'go run ./ci/paritygate' }} ${{ runner.os != 'Linux' && format('-skip "^TestBlockedNetworks{0}"', runner.os == 'macOS' && github.event_name == 'pull_request' && '|^TestAPI(Sources)?Memory$' || '') || '' }}
+              # On macOS the memory of the server has a job, below.
+              run: ${{ runner.os == 'Windows' && './ci/windows-profiles.ps1' || 'go run ./ci/paritygate' }} ${{ runner.os != 'Linux' && format('-skip "^TestBlockedNetworks{0}"', runner.os == 'macOS' && '|^TestAPI(Sources)?Memory$' || '') || '' }}
             # The only place the native keyring backends run.
             - name: Native keyring, shared with the Rust build
               if: matrix.part == 'rest' || matrix.part == 'rest 1/2'
@@ -152,6 +157,7 @@ jobs:
     # The Rust CLI's own tests, run against the Go build.
     rust-cli-tests:
         name: Rust CLI tests
+        if: "!inputs.memory_only"
         runs-on: ubuntu-latest
         timeout-minutes: 45
         env:
@@ -186,7 +192,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                # The other two take twice as long: every day, not on a pull request.
+                # The other two take twice as long: every day and before a release.
                 os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
         steps:
             - uses: actions/checkout@v6
@@ -202,10 +208,36 @@ jobs:
               env:
                   AGHUB_ORACLE: ${{ runner.temp }}/oracle/aghub-cli${{ runner.os == 'Windows' && '.exe' || '' }}
                   AGHUB_PARITY_REAL_HOME: ${{ runner.os == 'Windows' && '1' || '' }}
-              run: go run ./ci/memory
+              run: go run ./ci/memory ${{ inputs.memory_only && '-go' || '' }}
+
+    # Nothing runs beside it: on the three cores of this runner the server peaked at 56
+    # MB of the 64 allowed with company, at 50 to 54 alone. Linux has four, stays at 51
+    # and runs these with the other tests, on a pull request too.
+    server-memory:
+        name: Memory of the server (macos-latest)
+        if: github.event_name != 'pull_request'
+        runs-on: macos-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v6
+            - uses: actions/setup-go@v7
+              with:
+                  go-version: ${{ env.GO_VERSION }}
+                  cache: false
+            - name: Fetch the Rust oracle
+              run: bash go/ci/fetch-oracle.sh "$RUNNER_TEMP/oracle"
+            - name: Both tests, and that they ran
+              working-directory: go
+              env:
+                  AGHUB_ORACLE: ${{ runner.temp }}/oracle/aghub-cli
+              run: |
+                  set -o pipefail
+                  go test -count=1 -v -run '^TestAPI(Sources)?Memory$' ./internal/parity | tee "$RUNNER_TEMP/memory.log"
+                  test "$(grep -c '^--- PASS: ' "$RUNNER_TEMP/memory.log")" = 2
 
     windows-shell:
         name: Windows shells
+        if: "!inputs.memory_only"
         runs-on: windows-latest
         timeout-minutes: 20
         steps:
@@ -226,6 +258,7 @@ jobs:
 
     build:
         name: Cross-compile
+        if: "!inputs.memory_only"
         runs-on: ubuntu-latest
         timeout-minutes: 15
         steps:

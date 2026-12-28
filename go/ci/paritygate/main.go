@@ -307,11 +307,6 @@ func runPackages(what []string, weights map[string]float64, flags []string, even
 	return errors.Join(errs...)
 }
 
-// alone are the tests that nothing else runs beside on macOS: on the three cores of
-// its runner the server peaked at 56 MB of the 64 allowed, at 50 to 54 by itself.
-// Linux has four and stays at 51.
-var alone = []string{"TestAPIMemory", "TestAPISourcesMemory"}
-
 // processes is how many of them run a machine's part of internal/parity: each
 // sandbox has a home of its own, and much of the time is spent waiting for locks.
 // On Windows the home is the user's: go/ci/windows-profiles.ps1 has one gate per user.
@@ -387,14 +382,6 @@ func runParity(part string, weights map[string]float64, flags []string, events i
 		}
 		return errors.Join(convert.Wait(), tests.Wait())
 	}
-	var errs []error
-	names = slices.DeleteFunc(names, func(name string) bool {
-		if runtime.GOOS == "darwin" && slices.Contains(alone, name) {
-			errs = append(errs, run([]string{name}))
-			return true
-		}
-		return false
-	})
 	var wg sync.WaitGroup
 	side := make([]error, min(processes(), len(names)))
 	for n := range side {
@@ -405,7 +392,7 @@ func runParity(part string, weights map[string]float64, flags []string, events i
 		wg.Go(func() { side[n] = run(mine) })
 	}
 	wg.Wait()
-	return errors.Join(append(errs, side...)...)
+	return errors.Join(side...)
 }
 
 func run() error {

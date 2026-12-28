@@ -1,8 +1,8 @@
 # Seconds that slow packages, the slow tests of internal/parity and those of the
 # packages that ci/paritygate halves take in a run of go.yml: on Windows, and on
-# macOS. They only balance the parts: a test that is not here runs too. Heavier than
-# they are: TestAPIMemory and TestAPISourcesMemory, as nothing runs beside them on
-# macOS, and TestBlockedNetworks, which runs on Linux only and is its longest.
+# macOS. They only balance the parts: a test that is not here runs too. TestAPIMemory,
+# TestAPISourcesMemory and TestBlockedNetworks run in the parts of Linux only; the last
+# is heavier here than it is, as the longest.
 internal/api 14 11
 internal/cli 18 16
 internal/format 11 18
@@ -20,13 +20,13 @@ TestAPIBusyLock 40 20
 TestAPIGuardInstalls 12 5
 TestAPIGuardSkillsInstalledByRust 13 4
 TestAPIGuardUpdates 8 4
-TestAPIMemory 1 200
+TestAPIMemory 1 57
 TestAPIPlugins 9 4
 TestAPIProviders 7 1
 TestAPIRenameKeepsUpdates 14 7
 TestAPISkills 11 6
 TestAPISources 140 40
-TestAPISourcesMemory 1 300
+TestAPISourcesMemory 1 24
 TestAPIUpdateKilledInTheSwap 5 1
 TestAPIWithoutSecrets 6 2
 TestAPIYesIsToWhatWasShown 45 31

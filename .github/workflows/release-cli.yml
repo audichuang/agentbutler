@@ -1,8 +1,8 @@
 name: Release
 
 # A tag v* releases agentbutler and the desktop app, both of the tag's version: the
-# tests of that commit unless they passed before, the files of go-release.yml, then
-# one GitHub release. A tag
+# tests of that commit (what passed before with the same code is not run again), the
+# files of go-release.yml, then one GitHub release. A tag
 # with a hyphen (v0.2.0-rc.1) is a prerelease and never "latest", so neither the
 # app's updater nor self-update takes it.
 
@@ -59,8 +59,9 @@ jobs:
     tests:
         name: Tests
         needs: tag
-        if: needs.tag.outputs.tested == ''
         uses: ./.github/workflows/go.yml
+        with:
+            memory_only: ${{ needs.tag.outputs.tested != '' }}
 
     # Ahead of the tests, which take all five macOS runners: its build once waited
     # four minutes for one. It looks at the version itself.
@@ -74,11 +75,7 @@ jobs:
 
     publish:
         name: Publish
-        needs: [tag, tests, release]
-        # Skipped tests would skip this too.
-        if: >-
-            ${{ !cancelled() && needs.tag.result == 'success' && needs.release.result == 'success' &&
-            (needs.tests.result == 'success' || (needs.tests.result == 'skipped' && needs.tag.outputs.tested != '')) }}
+        needs: [tests, release]
         runs-on: ubuntu-latest
         timeout-minutes: 10
         permissions:

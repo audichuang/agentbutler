@@ -3,7 +3,8 @@
 // --outdated --yes` against 13 sources served from this process, over git and
 // over GitHub REST with an empty cache, and against a 100 MB repository ZIP, for the Go build and, when AGHUB_ORACLE
 // is set, the released Rust binary. It fails when the Go build exceeds the budget.
-// Run it from the module root: go run ./ci/memory
+// Run it from the module root: go run ./ci/memory. With -go it leaves out the Rust
+// binary, whose numbers are only for comparison and take half the time.
 //
 // Rust takes its certificate roots from the OS, and only Linux lets a variable
 // (SSL_CERT_FILE) add one, so its REST numbers exist on Linux alone.
@@ -16,6 +17,7 @@ package main
 import (
 	"bufio"
 	"crypto/rand"
+	"flag"
 	"fmt"
 	"io"
 	"log"
@@ -39,6 +41,8 @@ const (
 
 func main() {
 	log.SetFlags(0)
+	goOnly := flag.Bool("go", false, "measure the Go build only")
+	flag.Parse()
 	root, err := os.MkdirTemp("", "aghub-memory")
 	check(err)
 	// The sandbox is removed on the way out; a failure keeps it for a look.
@@ -62,7 +66,9 @@ func main() {
 	bins, restBins := []build{{"go", goBin}}, []build{{"go", restBin}}
 	// The Windows oracle takes the home from the OS, so only a disposable runner
 	// may run it (the parity tests' rule).
-	if oracle := os.Getenv("AGHUB_ORACLE"); oracle != "" && (runtime.GOOS != "windows" || os.Getenv("AGHUB_PARITY_REAL_HOME") == "1") {
+	if *goOnly {
+		// The budget is all that fails.
+	} else if oracle := os.Getenv("AGHUB_ORACLE"); oracle != "" && (runtime.GOOS != "windows" || os.Getenv("AGHUB_PARITY_REAL_HOME") == "1") {
 		bins = append(bins, build{"rust", oracle})
 		if runtime.GOOS == "linux" {
 			restBins = append(restBins, build{"rust", oracle})
