@@ -181,10 +181,13 @@ func init() {
 	}
 	add("sync-scanned", nil, nil, press(t.T("syncFromSource")), press(t.T("scanRepo")), away)
 	add("sync-error", nil, with(refused("POST", "skills/git/scan", "repository not found")), press(t.T("syncFromSource")), press(t.T("scanRepo")), shows("repository not found"))
-	add("migrate-row", nil, with(preview))
-	add("migrate", nil, with(preview), press(t.T("skillLayoutPreviewMigration")))
-	add("withheld-row", nil, with(withheld))
-	add("withheld", nil, with(withheld), press(t.T("withheldSkillsReview")))
+	more := press(t.T("showMore", "count", 1))
+	add("hints", nil, with(preview, withheld))
+	add("migrate-row", nil, with(preview), more)
+	add("migrate", nil, with(preview), more, press(t.T("skillLayoutPreviewMigration")))
+	add("migrate-details", nil, with(preview), more, press(t.T("skillLayoutPreviewMigration")), press(t.T("details")))
+	add("withheld-row", nil, with(withheld), more)
+	add("withheld", nil, with(withheld), more, press(t.T("withheldSkillsReview")))
 	long := answer("GET", "agents/all/skills", "long.skills")
 	scenes = append(scenes, scene{name: "skills-long-names", at: "/skills", prefs: seed(nil, long)})
 	// The sidecar of the scheduled check; only the installed app reads the

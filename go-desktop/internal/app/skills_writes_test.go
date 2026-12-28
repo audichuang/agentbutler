@@ -195,6 +195,7 @@ func TestWithheldFails(t *testing.T) {
 		refuse("DELETE", "skills/old-report", "still in use"),
 	)
 	a.quiet()
+	a.press(zh.T("showMore", "count", 1))
 	a.press(zh.T("withheldSkillsReview"))
 	a.press("old-report Claude Code")
 	a.button(zh.T("withheldSkillsGrant"))

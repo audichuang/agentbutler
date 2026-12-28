@@ -82,6 +82,7 @@ type Model struct {
 	// lastCheckFile is what the scheduled CLI check writes; "" reads none.
 	lastCheckFile string
 	hints         logic.Hints
+	allHints      *ui.Signal[bool] // shows every hint, not only the first
 	// wantUpdates shows the row of updates though it was dismissed, and
 	// onceShown waits for the page; both come from the overview.
 	wantUpdates bool

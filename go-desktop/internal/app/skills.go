@@ -54,6 +54,7 @@ func (m *Model) skillsPage(r *ui.Route) {
 	kit.DynamicOn(scope, func(k scopeKey) {
 		// A checked name does not carry over to another data root.
 		m.sel, m.multi = page.NewSelection(), ui.NewSignal(false)
+		m.allHints = ui.NewSignal(false)
 		m.bind(k)
 		// Only an update check, not a reload of the list, offers the hint.
 		ui.Watch(m.hintDue, func(due, _ bool) {

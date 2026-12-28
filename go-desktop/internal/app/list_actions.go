@@ -273,19 +273,16 @@ func (m *Model) statusRows() {
 		facts = append(facts, fact{id: "updates", icon: "ArrowPath", color: kit.Accent, text: m.t.T("backgroundCheckFoundUpdates", "count", n), button: m.t.T("refreshSkills"), press: m.refreshSkills, pressed: m.refreshing || m.checking || m.loadingSkills})
 	}
 	if n := len(m.repairs); n > 0 && m.hints.Shows("repair") {
-		hint := "skillLayoutMissingLinksRowHint"
-		switch {
-		case !slices.ContainsFunc(m.repairs, func(r api.RepairReportDto) bool { return !logic.IsBlocked(r) }):
+		hint := "skillLayoutOutdatedRowHint"
+		if !slices.ContainsFunc(m.repairs, func(r api.RepairReportDto) bool { return !logic.IsBlocked(r) }) {
 			hint = "skillLayoutNeedsReviewHint"
-		case logic.MigrationSummary(m.repairs).Migrating > 0:
-			hint = "skillLayoutOutdatedRowHint"
 		}
-		text := m.t.T(hint, "count", n) //keys: skillLayoutMissingLinksRowHint skillLayoutNeedsReviewHint skillLayoutOutdatedRowHint
-		facts = append(facts, fact{id: "repair", icon: "ExclamationTriangle", color: kit.Warning, text: text, button: m.t.T("skillLayoutPreviewMigration"),
+		text := m.t.T(hint, "count", n) //keys: skillLayoutNeedsReviewHint skillLayoutOutdatedRowHint
+		facts = append(facts, fact{id: "repair", icon: "Info", color: kit.Accent, text: text, button: m.t.T("skillLayoutPreviewMigration"),
 			press: func() { m.dialogs.Migrate(m.scope.scope, m.scope.path) }})
 	}
 	if m.withheld > 0 {
-		facts = append(facts, fact{icon: "ExclamationTriangle", color: kit.Warning, text: m.t.T("withheldSkillsRow", "count", m.withheld), button: m.t.T("withheldSkillsReview"),
+		facts = append(facts, fact{icon: "Info", color: kit.Accent, text: m.t.T("withheldSkillsRow", "count", m.withheld), button: m.t.T("withheldSkillsReview"),
 			press: func() { m.dialogs.Withheld(m.scope.scope, m.scope.path) }})
 	}
 	// What is wrong goes before what could be better, and one of those is
@@ -322,6 +319,11 @@ func (m *Model) statusRows() {
 	if len(facts) == 0 {
 		return
 	}
+	// One thing at a time: a stack of them reads as something being broken.
+	total, all := len(facts), m.allHints.Get()
+	if !all {
+		facts = facts[:1]
+	}
 	ui.Column().Style(
 		s.MarginX(kit.Space3), s.MarginBottom(kit.Space2), s.Align(s.Stretch), s.NoShrink(true),
 		s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.BorderWidth(1), s.BorderColor(kit.Separator),
@@ -357,14 +359,20 @@ func (m *Model) statusRows() {
 				}
 			})
 		}
+		if total > 1 {
+			label := m.t.T("showMore", "count", total-1)
+			if all {
+				label = m.t.T("showLess")
+			}
+			kit.Button(kit.Ghost, kit.ButtonSm, "", label, func() { m.allHints.Set(!all) })
+		}
 	})
 }
 
 // dismissHint hides the hint for good; the switch in the settings brings it
 // back.
 func (m *Model) dismissHint(id string) {
-	next := m.hints
-	next.Dismissed = append(slices.Clone(next.Dismissed), id)
+	next := m.hints.Dismiss(id)
 	if err := m.env.Store.Set(logic.HintsKey, next); err != nil {
 		m.env.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: err.Error()})
 		return

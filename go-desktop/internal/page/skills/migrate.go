@@ -24,6 +24,7 @@ type migration struct {
 	ran, done   bool
 	names       []string // what the button sends; nil is one bulk run
 	count       int
+	left        int // what could still be run, ticked or not
 }
 
 // Migrate previews moving the skills of scope to the new layout, and does it.
@@ -33,6 +34,8 @@ func (d *Dialogs) Migrate(scope, projectPath string) {
 	result := ui.NewSignalFunc[*api.RepairResponse](nil, nil)
 	// picked is nil until a box is unticked: everything.
 	picked := ui.NewSignalFunc[[]string](nil, nil)
+	// Paths, link counts and commands show only when asked for.
+	detailed := ui.NewSignal(false)
 
 	d.show(func(open *ui.Signal[bool]) {
 		preview := page.Use(e, query.RepairPreview(e.API, scope, projectPath))
@@ -46,6 +49,7 @@ func (d *Dialogs) Migrate(scope, projectPath string) {
 			}
 			// Always from what is outstanding: a narrowed re-run must not widen.
 			m.names, m.count = logic.RepairScope(m.rows, last, picked.Get())
+			_, m.left = logic.RepairScope(m.rows, last, nil)
 			return m
 		}
 		isPicked := func(name string) bool {
@@ -100,7 +104,7 @@ func (d *Dialogs) Migrate(scope, projectPath string) {
 				})
 			}()
 		}
-		kit.IconModal(open, kit.ModalOptions{Title: t.T("skillLayoutMigrateTitle"), Width: dialogWidth, Close: t.T("menu.close")}, "ArrowPath", kit.Warning, func() {
+		kit.IconModal(open, kit.ModalOptions{Title: t.T("skillLayoutMigrateTitle"), Width: dialogWidth, Close: t.T("menu.close")}, "ArrowPath", kit.Accent, func() {
 			ui.Column().Style(bodyInset, s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 				kit.Text(t.T("skillLayoutMigrateExplain"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginBottom(kit.Space3))
 				ui.Dynamic(func() {
@@ -111,26 +115,45 @@ func (d *Dialogs) Migrate(scope, projectPath string) {
 						return
 					}
 					m := model()
-					d.migrationSummary(m, isPicked)
+					if len(m.rows) == 0 && !m.ran && st.HasData {
+						kit.Text(t.T("skillLayoutNothingToMigrate"), kit.TextSm, kit.LineSm, kit.Foreground)
+						return
+					}
+					details := detailed.Get()
+					if details {
+						d.migrationSummary(m, isPicked)
+					}
 					ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 						for _, row := range m.shown {
-							d.migrationRow(row, m.done, isPicked, toggle)
+							d.migrationRow(row, m.done, details, isPicked, toggle)
 						}
 					})
+					if len(m.shown) > 0 {
+						label := t.T("details")
+						if details {
+							label = t.T("showLess")
+						}
+						kit.Button(kit.Ghost, kit.ButtonSm, "", label, func() { detailed.Set(!details) }).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Space2))
+					}
 				})
 			})
 		}, func() {
-			kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
+			// "" is nothing left to run, which leaves only closing.
 			kit.DynamicOn(func() string {
 				m := model()
 				switch {
+				case m.left == 0 && !pending.Get():
+					return ""
 				case m.ran:
 					return t.T("skillLayoutRunAgain", "count", m.count)
-				case logic.MigrationSummary(m.rows).Migrating > 0:
-					return t.T("skillLayoutApplyN", "count", m.count)
 				}
-				return t.T("skillLayoutLinkN", "count", m.count)
+				return t.T("skillLayoutApplyN", "count", m.count)
 			}, func(label string) {
+				if label == "" {
+					kit.Button(kit.Secondary, 44, "", t.T("done"), func() { open.Set(false) })
+					return
+				}
+				kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
 				kit.PendingButton(kit.Primary, 44, "", label, pending.Get, run).Style(s.MinWidth(140)).
 					Disabled(func() bool { return pending.Get() || model().count == 0 })
 			})
@@ -178,7 +201,7 @@ func (d *Dialogs) migrationSummary(m migration, isPicked func(string) bool) {
 	})
 }
 
-func (d *Dialogs) migrationRow(row api.RepairReportDto, done bool, isPicked func(string) bool, toggle func(string)) {
+func (d *Dialogs) migrationRow(row api.RepairReportDto, done, details bool, isPicked func(string) bool, toggle func(string)) {
 	t := d.e.T
 	key := "skillRepairOutcome_" + row.Outcome
 	if done {
@@ -186,7 +209,8 @@ func (d *Dialogs) migrationRow(row api.RepairReportDto, done bool, isPicked func
 	}
 	outcome := t.T(key) //keys: skillRepairOutcome_conformant skillRepairOutcome_migrated skillRepairOutcome_relinked skillRepairOutcome_reconciled skillRepairOutcome_tidied skillRepairOutcome_refused skillRepairOutcome_failed skillRepairOutcome_done_conformant skillRepairOutcome_done_migrated skillRepairOutcome_done_relinked skillRepairOutcome_done_reconciled skillRepairOutcome_done_tidied skillRepairOutcome_done_refused skillRepairOutcome_done_failed
 	facts := logic.MigrationRowFacts(row)
-	if facts.Refused {
+	// A failure is news and says why at once; a refusal changed nothing.
+	if facts.Refused && (details || row.Outcome == "failed") {
 		ui.Column().Style(s.Padding(kit.Space3), s.Radius(kit.RadiusSm), s.BorderWidth(1), s.BorderColor(kit.Danger.Alpha(.3)), s.Align(s.Stretch)).Children(func() {
 			ui.Row().Style(s.Gap(kit.Space2), s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
 				// HeroUI's modal body is muted, and the names set no color of their own.
@@ -206,12 +230,18 @@ func (d *Dialogs) migrationRow(row api.RepairReportDto, done bool, isPicked func
 		return
 	}
 	ui.Row().Style(s.Padding(kit.Space1, kit.Space1), s.Gap(kit.Space3), s.Align(s.Center)).Children(func() {
-		if !done {
+		if !done && !facts.Refused {
 			box := ui.NewSignal(isPicked(row.Name))
 			kit.Checkbox(box, "", kit.CheckOptions{}).Label(row.Name).OnChange(func() { toggle(row.Name) }).
 				Style(s.AlignSelf(s.Center))
 		}
 		kit.Line(row.Name, kit.TextSm, kit.LineSm, kit.Muted).Style(s.Grow(1), s.Basis(s.Px(0)))
+		if !details {
+			if done || facts.Refused {
+				kit.Line(outcome, kit.TextXS, kit.LineXS, kit.Muted).Style(s.NoShrink(true))
+			}
+			return
+		}
 		text := outcome
 		if facts.LinkCount > 0 {
 			text += " · " + t.T("skillLayoutRowLinks", "count", facts.LinkCount)
