@@ -117,6 +117,7 @@ func TestGuardEditedSkills(t *testing.T) {
 	w.remove(names...)
 	w.scanSource()
 	w.until("the skills installed", func() bool { return exists(master(names[0])) && exists(master(names[1])) && exists(master(names[2])) })
+	w.wait(tr.T("done"), ui.RoleButton) // what is edited before is recorded as installed
 	w.edit("edit-a")
 	w.edit("edit-b")
 	for _, n := range names {
@@ -313,6 +314,7 @@ func TestGuardSourcePanel(t *testing.T) {
 	w.remove("ren-old", "ren-new", "ren-kept", "ren-risky")
 	w.scanSource()
 	w.until("the skills installed", func() bool { return exists(master("ren-old")) && exists(master("ren-kept")) })
+	w.wait(tr.T("done"), ui.RoleButton) // what is edited before is recorded as installed
 	w.edit("ren-old")
 	w.edit("ren-kept")
 	// The same folder under a new name is a rename.
