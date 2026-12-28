@@ -1,7 +1,7 @@
 # Delete, clean up and rename
 
 The removal-side branches `SKILL.md` routes to. `delete` previews unless
-`--yes`; `delete skills --help` restates the `kept` / `git rm` / `--all-agents`
+`--yes`; `delete skills --help` restates the `kept` / `--all-agents`
 rules in short.
 
 ## Contents
@@ -45,12 +45,10 @@ readers. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
   <id>` (see `agents list`), unlink exactly the listed entries, or name the
   holders (`reconcile skill --remove a,b`, or the desktop delete dialog's "also
   remove these agents' links") — naming is the consent. Do not widen to `-a all`.
-- **A real directory that git TRACKS in a shared slot** is refused (exit 1) by
-  single-agent and `--all-agents` delete alike, as is one git cannot answer for
-  (git missing, unusable repository, `dubious ownership`, or a probe over its
-  10 s limit). The refusal prints the exact `git rm -r --cached <path>`; untrack
-  deliberately, or keep authoring it there. `reconcile --remove` and the desktop
-  dialogs apply the same rule.
+- **Git does not protect a skill from a delete.** A real directory that git
+  tracks goes like any other; git is not asked and the index is not touched, so
+  the files show as deleted in `git status`. Check for uncommitted work there
+  before `--yes`. Only `source accept-rename` and `repair` keep such a directory.
 - A real directory inside `.agentbutler` is never deleted by a single-agent delete.
 
 A real directory has no Master behind it, so deleting it deletes the content and

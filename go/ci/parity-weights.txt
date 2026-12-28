@@ -39,6 +39,7 @@ TestCommentedConfigs 21 5
 TestConfigWritesWhileLocked 1 11
 TestCredentialFillGivesUp 7 5
 TestDeleteAMasterThatStays 6 3
+TestDeleteTakesWhatGitTracks 5 12
 TestDownloadEndsAStallLongBeforeItsTime 16 17
 TestDownloadOnAThrottledLineIsSlowNotStalled 20 20
 TestEditedSkillThatCannotBeHashedIsKept 18 17
@@ -66,6 +67,7 @@ TestOracleZip 18 9
 TestPluginUsageErrors 10 3
 TestPluginWrites 13 11
 TestPlugins 80 14
+TestPreviewRefusesWhatYesRefuses 20 9
 TestPreviewsRefuseWhatTheWriteRefuses 41 20
 TestRecoverUpdateKilledBeforeTheLock 5 4
 TestRecoverUpdateKilledInTheSwap 5 6

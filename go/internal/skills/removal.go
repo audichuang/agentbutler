@@ -290,6 +290,21 @@ func untrackHint(path string) string {
 		path + "` (and commit that), then delete again"
 }
 
+// gitKeeps says why a rename leaves a real folder of a shared store alone: git
+// tracks it, or cannot tell. "" when it may go.
+func (r Remover) gitKeeps(dir string) string {
+	if info, err := os.Lstat(dir); err != nil || !info.IsDir() || !r.universalMaster(dir) {
+		return ""
+	}
+	switch gitTracked(dir) {
+	case gitYes:
+		return untrackHint(dir)
+	case gitUndecided:
+		return gitUndecidedHint(dir)
+	}
+	return ""
+}
+
 func gitUndecidedHint(path string) string {
 	return "could not tell whether git tracks " + paths.Native(path) + " (git missing, unusable repository or timed out), so deleting it is refused; " +
 		"fix git for that repository and delete again, or remove the directory yourself"
@@ -303,39 +318,10 @@ const (
 	keepNone keepKind = iota
 	keepMaster
 	keepReferrer
-	keepGitTracked
-	keepGitUnknown
 )
-
-func gitKeepHint(kind keepKind, path string) (string, bool) {
-	switch kind {
-	case keepGitTracked:
-		return untrackHint(path), true
-	case keepGitUnknown:
-		return gitUndecidedHint(path), true
-	}
-	return "", false
-}
 
 func (r Remover) universalMaster(dir string) bool {
 	return containedIn(dir, storeRoots(r.root()), true)
-}
-
-// sharedSlotGitKeep keeps a real directory in a shared store that git tracks.
-func (r Remover) sharedSlotGitKeep(dir string) keepKind {
-	if !r.universalMaster(dir) {
-		return keepNone
-	}
-	if info, err := os.Lstat(dir); err != nil || !info.IsDir() {
-		return keepNone
-	}
-	switch gitTracked(dir) {
-	case gitYes:
-		return keepGitTracked
-	case gitUndecided:
-		return keepGitUnknown
-	}
-	return keepNone
 }
 
 // linkOwnedByRequested: the link sits in a requested agent's private directory,
@@ -391,7 +377,7 @@ func (r Remover) keepReason(dir string, dirs []string, name string, requested []
 	if len(requested) == 0 && r.universalMaster(dir) {
 		return keepMaster, ""
 	}
-	return r.sharedSlotGitKeep(dir), ""
+	return keepNone, ""
 }
 
 // ── planning ────────────────────────────────────────────────────────────────
@@ -609,11 +595,7 @@ func pushContained(path string, roots []string, plan *removalPlan) {
 func (r Remover) planCopy(s model.Skill, safe string, dirs, unmanaged, roots []string, allAgents bool,
 	requested []model.AgentType) removalPlan {
 	if allAgents {
-		plan := r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) { return candidateEntries(dir, s.Name, safe) })
-		for _, hint := range plan.hints {
-			r.Log.Warnf("%s", hint)
-		}
-		return plan
+		return r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) { return candidateEntries(dir, s.Name, safe) })
 	}
 	var plan removalPlan
 
@@ -636,11 +618,6 @@ func (r Remover) planCopy(s model.Skill, safe string, dirs, unmanaged, roots []s
 			r.Log.Warnf("keeping %s: %s still references it", paths.Native(target), paths.Native(link))
 			plan.skipped = append(plan.skipped, target)
 		}
-	default:
-		plan.masterKept = true
-		hint, _ := gitKeepHint(kind, target)
-		r.Log.Warnf("%s", hint)
-		plan.skipped = append(plan.skipped, target)
 	}
 	return plan
 }
@@ -661,11 +638,6 @@ func (r Remover) planCopies(dirs, unmanaged, roots []string, entriesOf func(dir 
 			if !paths.Exists(entry) || has(plan.paths, entry) {
 				continue
 			}
-			if hint, ok := gitKeepHint(r.sharedSlotGitKeep(entry), entry); ok {
-				plan.hints = append(plan.hints, hint)
-				plan.skipped = append(plan.skipped, entry)
-				continue
-			}
 			pushContained(entry, roots, &plan)
 		}
 	}
@@ -674,13 +646,20 @@ func (r Remover) planCopies(dirs, unmanaged, roots []string, entriesOf func(dir 
 
 // planRename is what a rename takes of the old name everywhere: its copies, and
 // the Master with the links to it. Unlike a delete it leaves other content in the
-// folder of that name alone, and from a project it reaches the global stores too,
-// as in Rust.
+// folder of that name alone, and what git tracks: nobody asked to lose that. From a
+// project it reaches the global stores too, as in Rust.
 func (r Remover) planRename(name string) (plan removalPlan, master string, roots []string) {
 	dirs := AgentSkillDirs(r.Scope)
 	roots = allowedRoots(dirs, r.root())
 	unmanaged := r.unmanagedDirs(dirs, nil)
 	plan = r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) { return listedEntries(nil, dir, name) })
+	plan.paths = slices.DeleteFunc(plan.paths, func(path string) bool {
+		hint := r.gitKeeps(path)
+		if hint != "" {
+			plan.hints, plan.skipped = append(plan.hints, hint), append(plan.skipped, path)
+		}
+		return hint != ""
+	})
 	if master, _ = storedMaster(name, r.Scope); master == "" {
 		return plan, "", roots // or not proven to be this skill
 	}
@@ -728,8 +707,7 @@ type verdict struct {
 	kind   verdictKind
 	held   []string // what a kept skill is still read from
 	reason string   // why a removal is refused
-	cause  string   // "git" or "shared", and the path it was refused for
-	path   string
+	path   string   // and for which path
 }
 
 func (v verdict) masterKept() bool { return v.kind == verdictKept || v.kind == verdictRefused }
@@ -766,25 +744,9 @@ func (r Remover) evaluate(plan *removalPlan, name string, readDirs, prior, dirs 
 
 	if blocks {
 		where := paths.Native(strings.Join(still, ", "))
-		hint, hinted := "", ""
-		for _, path := range append(slices.Clone(effect.survivors), plan.skipped...) {
-			var kind keepKind
-			if allAgents {
-				kind = r.sharedSlotGitKeep(path)
-			} else {
-				kind, _ = r.keepReason(path, dirs, name, requested)
-			}
-			if h, ok := gitKeepHint(kind, path); ok {
-				hint, hinted = h, path
-				break
-			}
-		}
 		var reason string
 		if allAgents {
-			reason = hint
-			if reason == "" {
-				reason = "skill still discoverable afterwards in: " + where
-			}
+			reason = "skill still discoverable afterwards in: " + where
 			var held []string
 			for _, path := range still {
 				if slices.ContainsFunc(unmanaged, func(dir string) bool { return paths.Within(path, dir) }) {
@@ -796,13 +758,9 @@ func (r Remover) evaluate(plan *removalPlan, name string, readDirs, prior, dirs 
 					". Re-enable those agents or unlink these entries yourself, then retry"
 			}
 		} else {
-			switch {
-			case hint != "":
-				reason = hint
-			case where == "":
-				reason = "skill it reads from a location shared with other agents"
-			default:
-				reason = "skill it reads from a location shared with other agents; it is still served to this agent from: " + where
+			reason = "skill it reads from a location shared with other agents"
+			if where != "" {
+				reason += "; it is still served to this agent from: " + where
 			}
 			var outside []string
 			for _, path := range append(slices.Clone(effect.survivors), plan.skipped...) {
@@ -819,12 +777,9 @@ func (r Remover) evaluate(plan *removalPlan, name string, readDirs, prior, dirs 
 		}
 		plan.masterKept = true
 		plan.stillReadFrom = still
-		refused := verdict{kind: verdictRefused, reason: reason, cause: "git", path: hinted}
-		if hint == "" {
-			refused.cause = "shared"
-			if len(still) > 0 {
-				refused.path = still[0]
-			}
+		refused := verdict{kind: verdictRefused, reason: reason}
+		if len(still) > 0 {
+			refused.path = still[0]
 		}
 		return refused
 	}
@@ -857,14 +812,13 @@ func (r Remover) refusedError(v verdict, allAgents bool, agent model.AgentType, 
 	var path *string
 	if v.path != "" {
 		path = &v.path
-		if v.cause == "shared" {
-			readers = r.SharedReaders(v.path, requested)
-		}
+		readers = r.SharedReaders(v.path, requested)
 	}
+	kind := "shared"
 	err := model.Unsupported("Cannot " + operation + " " + v.reason + " for " + string(agent) + " agent")
 	for _, id := range rejected {
 		err.Rejected = append(err.Rejected, model.RejectedTarget{Agent: string(id), Reason: v.reason,
-			Kind: &v.cause, Path: path, Readers: readers})
+			Kind: &kind, Path: path, Readers: readers})
 	}
 	return err
 }

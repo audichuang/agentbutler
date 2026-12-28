@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/audichuang/agentbutler/go/internal/agents"
@@ -197,7 +198,8 @@ func TestSettleReportsASkippedPathAsPartial(t *testing.T) {
 	}
 }
 
-func TestGitTrackedCopyIsKept(t *testing.T) {
+// Only a rename asks git: a delete takes the folder.
+func TestGitTrackedCopyIsKeptByARename(t *testing.T) {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("no git")
 	}
@@ -211,17 +213,19 @@ func TestGitTrackedCopyIsKept(t *testing.T) {
 		}
 	}
 	git(root, "init", "-q")
-	everyone := model.AllAgents
-	if kind, _ := r.keepReason(slot, nil, "s", everyone); kind != keepNone {
-		t.Errorf("untracked: kept as %d", kind)
+	if hint := r.gitKeeps(slot); hint != "" {
+		t.Error("untracked: ", hint)
 	}
 	git(root, "add", "--", ".agents/skills/s/SKILL.md")
 	// The probe must not follow the caller's repository.
 	other := tempDir(t)
 	git(other, "init", "-q")
 	t.Setenv("GIT_DIR", filepath.Join(other, ".git"))
-	if kind, _ := r.keepReason(slot, nil, "s", everyone); kind != keepGitTracked {
-		t.Errorf("tracked: kept as %d", kind)
+	if hint := r.gitKeeps(slot); !strings.Contains(hint, "is tracked by git") {
+		t.Error("tracked: ", hint)
+	}
+	if kind, _ := r.keepReason(slot, nil, "s", model.AllAgents); kind != keepNone {
+		t.Errorf("a delete keeps it as %d", kind)
 	}
 }
 

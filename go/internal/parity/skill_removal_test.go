@@ -122,8 +122,8 @@ func TestSkillRemovals(t *testing.T) {
 		{name: "unreadable settings", fixture: all(onlyClaude, settings("{")), steps: every("delete skills a")},
 		{name: "unreadable settings with a list", fixture: all(held, settings("{")), steps: append(append(every("-a claude,cursor delete skills a"),
 			every("-a claude delete skills b")...), every("delete skills a --all-agents")...)},
-		{name: "unreadable settings and a refused commit", fixture: all(projectGit(true), settings("{")),
-			steps: every("-p -a codex delete skills s --all-agents")},
+		{name: "unreadable settings and a refused commit", fixture: all(held, settings("{"),
+			func(s *sandbox) { s.mkdir(s.at("home/.kiro/skills")) }, skillReadOnly("home/.kiro/skills", 0o000)), steps: every("delete skills a --all-agents")},
 		{name: "private copy", fixture: put("home/.claude/skills/old/SKILL.md", manifest("old")), steps: every("delete skills old")},
 		{name: "private copy all agents", fixture: put("home/.claude/skills/old/SKILL.md", manifest("old")),
 			steps: every("delete skills old --all-agents")},
@@ -211,11 +211,8 @@ func TestSkillRemovals(t *testing.T) {
 		{name: "project", fixture: all(inProjectDir, put("proj/.agentbutler/a/SKILL.md", manifest("a")), link("proj/.agentbutler/a", "proj/.claude/skills/a"),
 			put("proj/skills-lock.json", `{"version":1,"skills":{"a":{"source":"o/r","sourceType":"github","computedHash":"x"},"gone":{"source":"o/r","sourceType":"github","computedHash":"y"}}}`)),
 			steps: every("-p delete skills a")},
-		{name: "project copy tracked by git", fixture: projectGit(true), steps: append(every("-p -a codex delete skills s"),
-			every("-p -a codex delete skills s --all-agents")...)},
+		// Tracked by git, or where git cannot tell, is in TestDeleteTakesWhatGitTracks.
 		{name: "project copy untracked", fixture: projectGit(false), steps: every("-p -a codex delete skills s --all-agents")},
-		{name: "project copy in a broken repository", fixture: all(inProjectDir, put("proj/.agents/skills/s/SKILL.md", manifest("s")),
-			put("proj/.git", "not a gitfile\n")), steps: every("-p -a codex delete skills s --all-agents")},
 
 		{name: "prune lock", fixture: held, steps: []skillStep{
 			run("prune-lock --json"), run("prune-lock"), run("-v prune-lock --yes --dry-run"), run("-v prune-lock --yes"),

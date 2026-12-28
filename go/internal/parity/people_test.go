@@ -32,6 +32,12 @@ func ownName(out string) string {
 // Advice of the oracle's that does not work when it is followed, in this build's words.
 var (
 	ownAdvice = strings.NewReplacer(
+		// Here a delete does not ask git: TestDeleteTakesWhatGitTracks.
+		"skills root), a symlink from an agent outside the request still points at it, or git tracks the real directory in the shared slot "+
+			"(untrack it first with `git rm -r --cached <path>`; `--all-agents` refuses it too, and so does a directory git cannot be asked about).",
+		"skills root), or a symlink from an agent outside the request still points at it.",
+		" A real directory in a shared slot that git tracks (or cannot be asked about) is also kept; untrack it first with "+
+			"`git rm -r --cached <path>` (--all-agents refuses it too).", "",
 		" (use `aghub update` to refresh content)", "",
 		"run `agentbutler prune-lock` to clear", "get a skill back with `agentbutler <-g|-p> source sync <source> --skill <name> --install-missing --yes`, "+
 			"or run `agentbutler prune-lock` to forget it; agents' links to it then stay, to be removed by hand",
