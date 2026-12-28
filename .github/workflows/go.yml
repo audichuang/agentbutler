@@ -83,10 +83,11 @@ jobs:
                     - { os: macos-latest, part: 2/2 }
                     - { os: windows-latest, part: rest 1/2 }
                     - { os: windows-latest, part: rest 2/2 }
-                    - { os: windows-latest, part: 1/4 }
-                    - { os: windows-latest, part: 2/4 }
-                    - { os: windows-latest, part: 3/4 }
-                    - { os: windows-latest, part: 4/4 }
+                    - { os: windows-latest, part: 1/5 }
+                    - { os: windows-latest, part: 2/5 }
+                    - { os: windows-latest, part: 3/5 }
+                    - { os: windows-latest, part: 4/5 }
+                    - { os: windows-latest, part: 5/5 }
         steps:
             - uses: actions/checkout@v6
             - name: Normalize git config

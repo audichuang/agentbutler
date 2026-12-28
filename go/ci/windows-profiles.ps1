@@ -65,7 +65,8 @@ $runs = foreach ($n in 1..$users) {
     $name = "runnerparity$n"
     New-LocalUser -Name $name -Password (ConvertTo-SecureString $password -AsPlainText -Force) -PasswordNeverExpires | Out-Null
     Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $name # Administrators
-    $mine = "$rest$(($part - 1) * $users + $n)/$($of * $users)"
+    # The first parts have the slowest tests: one of them to each machine.
+    $mine = "$rest$($part + ($n - 1) * $of)/$($of * $users)"
     $log = Join-Path $root "$n.log"
     New-Item $log | Out-Null
     $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\cmd.exe" `
@@ -75,6 +76,7 @@ $runs = foreach ($n in 1..$users) {
     [pscustomobject]@{ Part = $mine; Task = $name; Log = $log; Seen = 0 }
 }
 
+"users ready after $([int]([DateTime]::Now - (Get-Process -Id $PID).StartTime).TotalSeconds) s"
 Receive-Job $build -Wait
 New-Item (Join-Path $root 'built') | Out-Null
 "built after $([int]([DateTime]::Now - (Get-Process -Id $PID).StartTime).TotalSeconds) s"
