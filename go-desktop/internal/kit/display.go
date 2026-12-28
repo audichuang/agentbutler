@@ -85,35 +85,6 @@ func AvatarImage(name string, size float32, src func() ui.ImageSource, fallback 
 	return a
 }
 
-// Logo is the 16 DIP mark of an inference provider beside its name: the
-// picture src gives, nothing until it comes, with its colors inverted in dark
-// as the app's dark:invert has them. The name says it, so it has none.
-//
-// shortcut: a bitmap keeps its colors in dark; every logo the app has is an
-// SVG.
-func Logo(src func() ui.ImageSource) ui.Element {
-	const size = Space4
-	c := ui.Current()
-	box := ui.Box().Style(s.Width(size), s.Height(size), s.NoShrink(true)).AccessHidden(true)
-	box.Children(func() {
-		ui.Image(func() ui.ImageSource {
-			svg, ok := src().(*ui.SVG)
-			if !ok || !c.Theme().Dark {
-				return src()
-			}
-			// Drawn large enough for a zoomed window on a 2x screen.
-			img := svg.Image(size*4, size*4, nil)
-			for i := 0; i < len(img.Pix); i += 4 {
-				for j := range 3 { // premultiplied, so the inverse is of the alpha
-					img.Pix[i+j] = img.Pix[i+3] - img.Pix[i+j]
-				}
-			}
-			return ui.NewBitmap(img)
-		}).Style(s.Width(size), s.Height(size))
-	})
-	return box
-}
-
 // HSeparator is HeroUI's horizontal Separator.
 func HSeparator() ui.Element {
 	return ui.Box().Style(s.Height(1), s.AlignSelf(s.Stretch), s.NoShrink(true), s.Background(Separator)).Role(ui.RoleSeparator)

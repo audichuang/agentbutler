@@ -7,7 +7,6 @@ internal/api 14 11
 internal/cli 18 16
 internal/format 11 18
 internal/git 181 113
-internal/inference 8 3
 internal/plugins 77 72
 internal/remote 1 71
 internal/skill 167 71
@@ -22,7 +21,6 @@ TestAPIGuardSkillsInstalledByRust 13 4
 TestAPIGuardUpdates 8 4
 TestAPIMemory 1 57
 TestAPIPlugins 9 4
-TestAPIProviders 7 1
 TestAPIRenameKeepsUpdates 14 7
 TestAPISkills 11 6
 TestAPISources 140 40
@@ -52,12 +50,6 @@ TestGuardPreviewOfAnUpdate 5 2
 TestGuardReportsNameEditedSkills 4 5
 TestHangingGit 14 12
 TestHelp 18 5
-TestInference 20 30
-TestInferenceDelete 13 7
-TestInferenceLocked 16 21
-TestInferenceLooseColumns 22 19
-TestInferenceTrace 8 7
-TestInferenceUsageErrors 12 4
 TestMCPPathsMatchOracle 4 4
 TestMemoryDoesNotGrowWithSources 16 8
 TestOracleFrontmatter 53 23

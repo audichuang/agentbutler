@@ -62,7 +62,6 @@ type SidebarEntry struct {
 // SidebarEntries lists every item in its default order.
 var SidebarEntries = []SidebarEntry{
 	{"mcp", "mcpServers", "/mcp", "nav-mcp"},
-	{"inferenceProviders", "inferenceProviders", "/inference-providers", ""},
 	{"skills", "skills", "/skills", "nav-skills"},
 	{"coverage", "coverage", "/coverage", ""},
 	{"skillsSh", "skillsSh", "/skills-sh", "nav-market"},

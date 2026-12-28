@@ -7,8 +7,8 @@ Scope flags (-g / -p / --all) are mutually exclusive and may appear before or af
                 add/update/delete/enable/disable, transfer, reconcile,
                 coverage, apply-update and `source sync`.
 
-`inference` and `plugin` manage a shared store, not per-scope agent config, so
-they ignore the scope flags entirely.
+`plugin` manages a shared store, not per-scope agent config, so it ignores the
+scope flags entirely.
 
 Output:
   Human-readable by default; --json emits the machine-readable shape.

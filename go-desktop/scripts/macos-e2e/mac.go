@@ -33,7 +33,7 @@ var scenarios = []scenario{
 
 const store = "Library/Application Support/com.audichuang.agentbutler/store.json"
 
-var pages = []string{"Skills", "MCP Servers", "Coverage", "skills.sh", "Sub-agents", "Claude Code Plugins", "Inference Providers", "Settings"}
+var pages = []string{"Skills", "MCP Servers", "Coverage", "skills.sh", "Sub-agents", "Claude Code Plugins", "Settings"}
 
 // The first menu is titled by the bundle's name.
 const appMenu = process

@@ -15,14 +15,6 @@ func port(value string, invalid bool) ui.Element {
 	}).Invalid(func() bool { return invalid }).Element
 }
 
-func secret() ui.Element {
-	group, in := kit.InputGroup(ui.NewSignal("secret"), func() {
-		kit.IconOnly(kit.Ghost, kit.ButtonSm, "Eye", "Show", func() {})
-	})
-	in.Password(true).Placeholder("Enter API key").Label("API key")
-	return group.Element
-}
-
 func required(label string, control func() ui.Element) func() {
 	return func() {
 		kit.Field(label, kit.FieldOptions{Error: func() string { return "Required" }}, control)
@@ -36,12 +28,8 @@ func extras() {
 	at(c(2), 24, 192, func() { port("22", false) })
 	at(c(0), 76, 192, func() { port("65535", false) })
 	at(c(1), 76, 192, func() { port("", true) })
-	at(c(0), 128, 248, func() { secret() })
-	at(c(1), 128, 248, func() { secret() })
 	at(c(2), 128, 192, func() { port("22", true) })
 	at(c(0), 440, 192, required("Port", func() ui.Element { return port("", false) }))
-	at(c(1), 440, 248, required("API key", secret))
-	at(c(2), 440, 248, required("API key", secret))
 	for col := range 3 {
 		at(c(col), 184, 0, func() {
 			kit.Link("Generate token", func() {}).Style(

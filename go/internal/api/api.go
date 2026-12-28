@@ -20,15 +20,11 @@ import (
 
 	"github.com/audichuang/agentbutler/go/internal/keyring"
 	"github.com/audichuang/agentbutler/go/internal/output"
-	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // Config is what a server serves with. The zero value is the real thing.
 type Config struct {
-	// AppDataDir is where the inference providers live, "" = paths.AppDataDir().
-	// The agent selection is always read from the shared root, as in Rust.
-	AppDataDir string
-	Log        io.Writer // request lines and warnings, nil = none
+	Log io.Writer // request lines and warnings, nil = none
 	// Keyring opens the credential store, nil = the OS one.
 	Keyring func() (keyring.Keyring, error)
 	// MarketBaseURL is the skills registry, "" = https://skills.sh/api/.
@@ -49,9 +45,6 @@ type server struct {
 func Handler(cfg Config) http.Handler { return newServer(cfg) }
 
 func newServer(cfg Config) *server {
-	if cfg.AppDataDir == "" {
-		cfg.AppDataDir = paths.AppDataDir()
-	}
 	if cfg.Keyring == nil {
 		cfg.Keyring = keyring.Open
 	}

@@ -180,8 +180,6 @@ jobs:
               with:
                   path: rust-cli-target
                   key: rust-cli-tests-${{ steps.rust.outputs.cachekey }}-${{ hashFiles('go/ci/rust.pin') }}
-            - name: A keyring for the tests that store credentials
-              run: bash scripts/ci-apt-install.sh gnome-keyring dbus
             - name: crates/cli/tests at go/ci/rust.pin
               run: bash go/ci/rust-cli-tests.sh
 

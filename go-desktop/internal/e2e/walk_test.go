@@ -80,7 +80,7 @@ func TestEveryPageFiveRounds(t *testing.T) {
 
 	// Each page and a text only its data has; skills.sh shows its featured list.
 	pages := []struct{ path, marker string }{
-		{"/skills", "walk-00"}, {"/mcp", "walk-server"}, {"/inference-providers", "Claude Code"},
+		{"/skills", "walk-00"}, {"/mcp", "walk-server"},
 		{"/coverage", "walk-00"}, {"/skills-sh", ""}, {"/sub-agents", "walker"}, {"/cc-plugins", "sample"},
 		{"/projects/" + added.ID, "in-project"},
 		{"/settings?tab=appearance", ""}, {"/settings?tab=agents", "OpenAI Codex"}, {"/settings?tab=integrations", "VS Code"},

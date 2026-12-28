@@ -606,3 +606,10 @@ func TestSerializeKeepsTheRestOfTheFile(t *testing.T) {
 		})
 	}
 }
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}

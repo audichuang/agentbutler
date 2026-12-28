@@ -12,9 +12,6 @@ import (
 func TestTitlesShowTheFocusRing(t *testing.T) {
 	for name, view := range map[string]func(){
 		"Accordion": func() { Accordion("title", "", ui.NewSignal(false), nil) },
-		"QuietAccordion": func() {
-			QuietAccordion([]FoldItem{{Title: "title", Open: ui.NewSignal(false), Body: func() {}}})
-		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			tt := newTester(t, on(view))

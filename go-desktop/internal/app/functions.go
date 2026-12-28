@@ -39,13 +39,12 @@ func (m *Model) functions(addProject func()) []function {
 		return m.onSkills(func() { m.openPanel(mode) })
 	}
 	words := map[string]string{
-		"mcp":                "tool server connect context7 json 工具 伺服器 連接 連線 服务器 连接",
-		"inferenceProviders": "api key model llm openai endpoint base url 金鑰 模型 供應商 密钥 供应商",
-		"skills":             "skill list prompt installed skill.md 清單 已安裝 列表 已安装",
-		"coverage":           "matrix table missing share copy give agent 表格 矩陣 缺少 共用 分享 給 覆蓋 矩阵 共享 给 覆盖",
-		"skillsSh":           "market marketplace store find discover download install 市集 商店 搜尋 尋找 下載 安裝 市场 搜索 寻找 下载 安装",
-		"subAgents":          "subagent assistant role reviewer 助手 角色 子代理",
-		"plugins":            "plugin extension marketplace claude 外掛 擴充 市集 插件 扩展",
+		"mcp":       "tool server connect context7 json 工具 伺服器 連接 連線 服务器 连接",
+		"skills":    "skill list prompt installed skill.md 清單 已安裝 列表 已安装",
+		"coverage":  "matrix table missing share copy give agent 表格 矩陣 缺少 共用 分享 給 覆蓋 矩阵 共享 给 覆盖",
+		"skillsSh":  "market marketplace store find discover download install 市集 商店 搜尋 尋找 下載 安裝 市场 搜索 寻找 下载 安装",
+		"subAgents": "subagent assistant role reviewer 助手 角色 子代理",
+		"plugins":   "plugin extension marketplace claude 外掛 擴充 市集 插件 扩展",
 	}
 	var out []function
 	for _, x := range logic.SidebarEntries {

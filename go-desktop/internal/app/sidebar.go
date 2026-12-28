@@ -17,7 +17,7 @@ import (
 )
 
 var sidebarIcons = map[string]string{
-	"mcp": "Server", "inferenceProviders": "Key", "skills": "BookOpen", "coverage": "TableCells",
+	"mcp": "Server", "skills": "BookOpen", "coverage": "TableCells",
 	"skillsSh": "SquaresPlus", "subAgents": "CpuChip", "plugins": "PuzzlePiece",
 }
 

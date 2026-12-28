@@ -142,8 +142,8 @@ func AcquireOptional(op string, scopes ...Scope) (*Guard, error) {
 	return guard, err
 }
 
-// AcquireConfig is Acquire for a write of an agent's own config file, or of the
-// providers behind it, in the project at root or globally if that is "". A
+// AcquireConfig is Acquire for a write of an agent's own config file, in the
+// project at root or globally if that is "". A
 // project root can be $HOME, where a project write is the global file, so a
 // global write takes both. A failure is one a surface can show.
 func AcquireConfig(op, root string) (*Guard, error) {

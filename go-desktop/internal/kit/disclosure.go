@@ -42,14 +42,6 @@ func PlainAccordion(items []FoldItem) ui.Element {
 	return folds(items, foldLook{hover: Foreground.Alpha(.03), line: Separator, icon: "ChevronDownOutline", up: "ChevronUpOutline"})
 }
 
-// QuietAccordion is a PlainAccordion without lines (hideSeparator), whose
-// titles show no hover, as the app has it for the models of a provider; its
-// background and corners go on the result. Unlike the app's they keep the focus
-// ring, without which the keyboard is lost.
-func QuietAccordion(items []FoldItem) ui.Element {
-	return folds(items, foldLook{icon: "SelectChevron", up: "SelectChevronUp"})
-}
-
 func folds(items []FoldItem, look foldLook) ui.Element {
 	col := ui.Column().Style(s.NoShrink(true), s.Align(s.Stretch))
 	col.Children(func() {

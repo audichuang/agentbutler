@@ -203,31 +203,6 @@ func grouped(value string) string {
 	return string(out)
 }
 
-// InputGroup is HeroUI's secondary InputGroup, an input with what suffix
-// makes at its end, as a button that shows a password. It returns the group,
-// which takes Invalid, and the input, which takes the rest.
-func InputGroup(value *ui.Signal[string], suffix func()) (GroupElement, *ui.TextInputElement) {
-	focused := ui.NewSignal(false)
-	group := ui.Row().Style(
-		s.MinHeight(36), s.Align(s.Center), s.Radius(RadiusField), s.Background(Default),
-		s.Hover(s.Background(DefaultHover)),
-		// The ring shows for the input's focus, not the suffix's.
-		s.When(focused.Get, s.Background(Default), s.Hover(s.Background(Default)), s.Shadow(s.BoxShadow{Spread: 2, Color: Accent})),
-	)
-	var in *ui.TextInputElement
-	group.Children(func() {
-		in = ui.TextInputBase(value)
-		in.FocusRing(false).Style(
-			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.SingleLine(true), s.PaddingLeft(Space3), s.PaddingY(Space2),
-			s.FontSize(TextSm), s.FixedLineHeight(LineSm), s.TextColor(Foreground), s.PlaceholderColor(Muted),
-		)
-		in.OnFocus(focused.Set)
-		submits(in)
-		ui.Row().Style(s.PaddingLeft(Space3), s.NoShrink(true)).Children(suffix)
-	})
-	return GroupElement{group}, in
-}
-
 // ScrollShadow is HeroUI's ScrollShadow with the scroll bar hidden: what body
 // makes scrolls, fading over size DIPs at an edge that has more past it.
 func ScrollShadow(size float32, body func()) ui.Element {

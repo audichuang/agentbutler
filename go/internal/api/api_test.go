@@ -87,7 +87,7 @@ func testServer(t *testing.T, ring *fakeRing) (*server, *bytes.Buffer) {
 	}
 	log := &bytes.Buffer{}
 	return newServer(Config{
-		AppDataDir: t.TempDir(), Log: log, MarketBaseURL: "http://127.0.0.1:1/",
+		Log: log, MarketBaseURL: "http://127.0.0.1:1/",
 		Keyring: func() (keyring.Keyring, error) { return ring, nil },
 	}), log
 }
@@ -477,6 +477,19 @@ func TestShortFolder(t *testing.T) {
 	for path, short := range want {
 		if got := shortFolder(path); got != short {
 			t.Errorf("%q -> %q, want %q", path, got, short)
+		}
+	}
+}
+
+// A desktop app of before still asks for the providers: it gets the answer of any
+// path that does not exist.
+func TestInferenceRoutesAreGone(t *testing.T) {
+	s, _ := testServer(t, nil)
+	wantCode, nowhere := call(s, "GET", "/nowhere", "")
+	for _, path := range []string{"/inference/providers", "/inference/presets", "/inference/agents/codex/state"} {
+		want := strings.Replace(nowhere, "/nowhere", path, 1)
+		if code, body := call(s, "GET", path, ""); code != http.StatusNotFound || code != wantCode || body != want {
+			t.Errorf("%s: %d %s, want %d %s", path, code, body, wantCode, want)
 		}
 	}
 }

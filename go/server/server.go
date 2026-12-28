@@ -26,9 +26,8 @@ import (
 // Options configures a server. The zero value binds a free port and uses the
 // shared app data directory.
 type Options struct {
-	Port       uint16    // 0 = a free one, see Server.Port
-	AppDataDir string    // inference providers only; "" = the shared one
-	Log        io.Writer // request lines and warnings, nil = none
+	Port uint16    // 0 = a free one, see Server.Port
+	Log  io.Writer // request lines and warnings, nil = none
 	// Keyring opens the credential store, nil = the OS one. A test gives its
 	// own or NoKeyring, so as not to reach the user's.
 	Keyring func() (Keyring, error)
@@ -65,7 +64,7 @@ func Start(ctx context.Context, o Options) (*Server, error) {
 	}
 	s := &Server{
 		http: &http.Server{
-			Handler: api.Handler(api.Config{AppDataDir: o.AppDataDir, Log: o.Log, Keyring: o.Keyring}),
+			Handler: api.Handler(api.Config{Log: o.Log, Keyring: o.Keyring}),
 			// "OPTIONS *" is a route that does not exist, as in Rust.
 			DisableGeneralOptionsHandler: true,
 			ReadHeaderTimeout:            30 * time.Second,

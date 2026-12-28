@@ -16,11 +16,7 @@ let log = [];
 globalThis.fetch = async (request) => {
 	const url = new URL(request.url);
 	const text = await request.text();
-	const reply =
-		url.pathname.endsWith("/inference/providers") &&
-		request.method === "GET"
-			? [{ latin_name: "my p", models: ["a", "b"] }]
-			: {};
+	const reply = {};
 	log.push({
 		method: request.method,
 		path: url.pathname.replace("/api/v1/", ""),
@@ -384,81 +380,6 @@ const binding = { source: "o/r", credentialId: null };
 await add("BindSource", [binding], () => api.credentials.bindSource(binding));
 await add("DeleteCredential", ["id1"], () => api.credentials.delete("id1"));
 
-const inf = api.inferenceProviders;
-await add("ListProviders", [], () => inf.list());
-await add("ListProviderPresets", [], () => inf.listPresets());
-await add("ListAgentProviders", ["opencode"], () => inf.listOpenCode());
-await add("ListAgentProviders", ["codex"], () => inf.listCodex());
-await add("CodexState", [], () => inf.getCodexState());
-await add("ClaudeState", [], () => inf.getClaudeState());
-await add("ClearAgentState", ["codex"], () => inf.clearCodexState());
-await add("ClearAgentState", ["claude"], () => inf.clearClaudeState());
-await add("ProviderPassword", ["my p/1"], () => inf.getPassword("my p/1"));
-const create = {
-	latin_name: "p",
-	display_name: "P",
-	format: "anthropic",
-	api_base_url: "u",
-	preset: null,
-	api_key: "k",
-	models: [],
-};
-await add("CreateProvider", [create], () => inf.create(create));
-const keep = {
-	latin_name: null,
-	display_name: "P",
-	format: null,
-	api_base_url: null,
-	api_key: null,
-	models: null,
-};
-await add("UpdateProvider", ["p", keep], () => inf.update("p", keep));
-await add("UpdateProvider", ["p", { ...keep, preset: "x", models: [] }], () =>
-	inf.update("p", { ...keep, preset: "x", models: [] }),
-);
-await add("DeleteProvider", ["my p"], () => inf.delete("my p"));
-const agentProvider = { inference_provider_id: "i" };
-await add("CreateAgentProvider", ["opencode", agentProvider], () =>
-	inf.createOpenCode(agentProvider),
-);
-await add("CreateAgentProvider", ["codex", agentProvider], () =>
-	inf.createCodex(agentProvider),
-);
-await add("CreateAgentProvider", ["claude", agentProvider], () =>
-	inf.createClaude(agentProvider),
-);
-const change = { name: null, api_key: "k" };
-await add("UpdateAgentProvider", ["opencode", "a b", change], () =>
-	inf.updateOpenCode("a b", change),
-);
-await add("UpdateAgentProvider", ["codex", "c", change], () =>
-	inf.updateCodex("c", change),
-);
-await add("UpdateClaudeProvider", ["c", change], () =>
-	inf.updateClaude("c", change),
-);
-for (const [agent, sync, drop] of [
-	["opencode", inf.syncOpenCode, inf.deleteOpenCode],
-	["codex", inf.syncCodex, inf.deleteCodex],
-	["claude", inf.syncClaude, inf.deleteClaude],
-]) {
-	await add("SyncAgentProvider", [agent, "i d"], () => sync("i d"));
-	await add("DeleteAgentProvider", [agent, "i d"], () => drop("i d"));
-}
-const profile = { profile_id: "x" };
-await add("UpdateCodexActiveProfile", [profile], () =>
-	inf.updateCodexActiveProfile(profile),
-);
-const provider = { provider_id: "x" };
-await add("UpdateCodexProfileProvider", ["a b", provider], () =>
-	inf.updateCodexProfileProvider("a b", provider),
-);
-await add("CreateModel", ["my p", "c"], () => inf.createModel("my p", "c"));
-await add("UpdateModel", ["my p", "a", "z"], () =>
-	inf.updateModel("my p", "a", "z"),
-);
-await add("DeleteModel", ["my p", "b"], () => inf.deleteModel("my p", "b"));
-
 const plugins = api.plugins;
 await add("ListPlugins", [], () => plugins.list());
 await add("PluginDetail", ["a@m"], () => plugins.detail("a@m"));
@@ -550,7 +471,9 @@ for (const names of [undefined, ["b", "a"], []]) {
 	);
 }
 
+// Inference providers are not in this build (go/README.md).
 const missed = Object.entries(raw)
+	.filter(([group]) => group !== "inferenceProviders")
 	.flatMap(([group, methods]) =>
 		Object.keys(methods).map((name) => group + "." + name),
 	)

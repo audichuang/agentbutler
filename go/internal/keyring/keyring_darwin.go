@@ -166,12 +166,3 @@ func (keychain) Delete(service, user string) error {
 	}
 	return nil
 }
-
-func DebugStore() string {
-	return fmt.Sprintf("Store { vendor: %q, id: %q, domain: User }",
-		"macOS Keychain Store, https://crates.io/crates/apple-native-keyring-store", "Keychain Storage, "+instantiated("1.0.2"))
-}
-
-func DebugEntry(service, user string) string {
-	return fmt.Sprintf("Cred { domain: User, service: %q, account: %q }", service, user)
-}

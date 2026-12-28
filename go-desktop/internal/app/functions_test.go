@@ -78,7 +78,7 @@ func TestEveryPageHasAFunction(t *testing.T) {
 		}
 		return true
 	})
-	if pages < 10 || tabs < 5 {
+	if pages < 9 || tabs < 5 {
 		t.Fatalf("read %d pages and %d tabs", pages, tabs)
 	}
 	for _, lang := range []string{"en", "zh-Hans", "zh-Hant"} {

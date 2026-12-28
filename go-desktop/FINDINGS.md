@@ -265,12 +265,6 @@ Windows 的安裝程式附 `agentbutler`（見「附帶的 CLI」）；macOS、L
 | 專案                          | 編輯伺服器時再點同一列，表單保留（關掉並丟失輸入）                                                                                                                 |                                                                                               |
 | 專案                          | 批次刪除查不到持有者：顯示原因並停用刪除                                                                                                                           |                                                                                               |
 | 專案                          | 子代理的「編輯」按鈕可以用（按了沒反應）                                                                                                                           |                                                                                               |
-| 推理                          | 供應商清單、Agent 面板、preset、Agent 清單讀取失敗：原因與重試（空清單或只剩「官方」使用中）；重讀失敗保留舊資料                                                   |                                                                                               |
-| 推理                          | 找同步目標失敗會顯示（沒有提示）                                                                                                                                   |                                                                                               |
-| 推理                          | 儲存失敗捲到頂端讓錯誤看得到；重開對話框不留上次的錯誤與選擇                                                                                                       |                                                                                               |
-| 推理                          | 儲存中切走，完成後不把畫面拉回來；刪除失敗也重讀（伺服器可能做了一半）                                                                                             |                                                                                               |
-| 推理                          | 錯誤訊息引用到的 API key 遮成「••••」；顯示中的 key 不放進 tooltip                                                                                                 |                                                                                               |
-| 推理                          | 寫死的英文 Show/Hide 無障礙名稱改用語系檔；官網連結只開 http(s)                                                                                                    |                                                                                               |
 | 技能、外掛                    | 沒有路徑連得到來源：各路徑原因、開下載頁、匯入下載的 ZIP 接續原本的動作（只有 CLI 的 `--archive`）                                                                 | `page.TestBlockedSourceOffersTheZIP`、`api.TestBlockedRequestsRunAgainFromTheChosenZIP`       |
 | 技能、外掛                    | 選過的 ZIP 只用在同一個來源的同一個分支，各分支分開問；要預設分支卻選到以別的分支命名的 ZIP 會拒絕（CLI 只警告）                                                   | `e2e.TestAZIPServesOnlyItsOwnBranch`                                                          |
 | 設定                          | 「網路檢查」卡，複製的內容去掉帳密與使用者名稱（只有 `doctor --network`）                                                                                          | `settings.TestNetworkCheckShowsTheReportAndCopiesTheShareableOne`                             |
@@ -283,7 +277,7 @@ Windows 的安裝程式附 `agentbutler`（見「附帶的 CLI」）；macOS、L
 還不一樣、不是刻意的：
 
 - 外掛清單搜尋沒照 Fuse 分數排序（`plugins/list.go`）。
-- MCP、子代理等頁用 `kit.PendingButton`／`kit.AlertDialog` 的 `Pending`，送出中換成轉圈；推理頁照 React 保留文字。
+- MCP、子代理等頁用 `kit.PendingButton`／`kit.AlertDialog` 的 `Pending`，送出中換成轉圈。
 - `kit.IconButton` 的 tooltip 靠左對齊按鈕（React 置中），重新整理鈕除外。
 - 日誌輪轉的數字欄沒有瀏覽器的上下箭頭。
 - 搜尋框清除鈕的無障礙名稱寫死英文 `Clear search`（`kit.go`）。
@@ -341,7 +335,6 @@ Go 版伺服器照 Rust 行為、app 裡看得到的兩個：
 - `POST /plugins/marketplaces/<name>/update` 一律更新全部市集；註解說 Claude CLI 不收名稱，但 `marketplace_update`
   本來就收 `Option<&str>`（沒有驗證 CLI 本身）。
 - `PUT sub-agents/{name}` 改名後回傳舊的 `source_path`。
-- 刪除推理供應商時伺服器先移除 Agent 的引用再刪供應商，中途失敗可能只做一半。
 
 ## Windows 實機測出的 MyGo 缺陷（可回報上游，尚未回報）
 
@@ -372,18 +365,18 @@ Go 版伺服器照 Rust 行為、app 裡看得到的兩個：
 | ListBox               | `ListBox`（單選、多選、打字找選項）、`FollowListBox`（`selectionBehavior="replace"`，焦點到哪選到哪）、`TagGroup`                                                                                    |
 | 勾選、開關、切換鈕    | `Checkbox`、`CheckboxMixed`、`CheckboxGroup`、`CheckboxRow`（代理清單的整列勾選）、`Switch`、`ToggleGroup`、`ToggleGroupSurface`                                                                     |
 | Tabs、Table           | `Tabs`、`Table`                                                                                                                                                                                      |
-| Chip、Avatar 等       | `StatusChip`、`Avatar`、`AvatarImage`（圖片加 fallback）、`Logo`（供應商標誌，深色反相）、`HSeparator`、`VSeparator`、`Spinner`、`SpinnerColor`                                                      |
+| Chip、Avatar 等       | `StatusChip`、`Avatar`、`AvatarImage`（圖片加 fallback）、`HSeparator`、`VSeparator`、`Spinner`、`SpinnerColor`                                                                                      |
 | Alert、空狀態、錯誤   | `Notice`、`Empty`、`ErrorState`                                                                                                                                                                      |
 | 覆蓋層                | `Modal`、`AlertDialog`、`Dropdown`（分組標題、分隔線、勾選項）、`Toasts`／`Toast`                                                                                                                    |
-| NumberField 等        | `NumberField`、`InputGroup`、`Link`、`ScrollShadow`、`SecondarySurface`                                                                                                                              |
+| NumberField 等        | `NumberField`、`Link`、`ScrollShadow`、`SecondarySurface`                                                                                                                                            |
 | Card                  | `Card`、`CardHeader`、`CardTitle`、`CardDescription`、`CardContent`、`CardFooter`                                                                                                                    |
-| Accordion、Disclosure | `AccordionGroup`（surface 卡片）、`PlainAccordion`（無底色）、`QuietAccordion`（`hideSeparator`）、`Disclosure`；`FoldItem.Head` 自訂標題列                                                          |
+| Accordion、Disclosure | `AccordionGroup`（surface 卡片）、`PlainAccordion`（無底色）、`Disclosure`；`FoldItem.Head` 自訂標題列                                                                                               |
 | 其他                  | `KeyValueEditor`、`FloatingBar`                                                                                                                                                                      |
 
 原型頁面仍用舊的 `Select`（系統選單）、`Accordion`、`Alert`，簽名沒動；新頁面用上表。
 `ListBox`、`TagGroup`、`SelectBox` 的選項在建立時固定，非同步資料要包 `ui.DynamicOn`；`SelectBox` 的 `Search.Match` 例外，會跟著訊號重算。
 
-`Form(body, submit)` 對應 `<form onSubmit>`：在裡面的 `Input`、`SearchField`、`NumberField`、`InputGroup`、`Checkbox`、`Switch` 按 Enter
+`Form(body, submit)` 對應 `<form onSubmit>`：在裡面的 `Input`、`SearchField`、`NumberField`、`Checkbox`、`Switch` 按 Enter
 會送出，`TextArea`、select、一般按鈕不會，組字中不會。送出鈕要接同一個函式；鈕停用時瀏覽器不送出，頁面的 submit 要自己先擋。
 目前假設只有一個視窗。
 
@@ -412,7 +405,7 @@ MyGo 的坑（改元件前看）：
 - `s.LightDark(a, a)` 回傳一般色，`Pair()` 給零值；拿去混色會變透明或灰。
 - `DrawOver` 只在那個元素自己重畫時更新：焦點環要畫在拿焦點的元素上，不能畫在它的子元素。
 - `s.Invalid`、`s.Focused` 等狀態只收常數、不能互相套；後面的狀態蓋前面的（Invalid 蓋 Focused）。
-- 對一組元件呼叫 `Invalid`，狀態會落在裡面的輸入框，外框的 `s.Invalid` 永遠不生效。所以 `NumberField`、`InputGroup` 回傳
+- 對一組元件呼叫 `Invalid`，狀態會落在裡面的輸入框，外框的 `s.Invalid` 永遠不生效。所以 `NumberField` 回傳
   `GroupElement`：單獨用時呼叫它自己的 `Invalid(func() bool)`，放進 `Field` 時傳 `.Element`，兩種都會畫紅框。
 - `Selected()` 會畫主題的選取底色，自訂外觀用 `AccessSelected`。
 

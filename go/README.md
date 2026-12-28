@@ -53,13 +53,19 @@ shipping roster is tested in `internal/api`, `internal/cli` and `internal/skills
 - `internal/paste` every command line a message tells people to run, with the one rule of quoting names
 - `internal/settings` which agents are managed, and whether the CLI gives hints (`agents.json`)
 - `internal/audit` static checks of a skill folder for known warning signs (Go only, see below)
-- `internal/inference` the provider inventory, a SQLite database shared with the Rust build (its
-  migrations are byte copies of `crates/inference/migrations`)
 - `internal/keyring` the native keyring backends, items laid out as the Rust build's; their tests
   write to the real keyring and run only in CI (`ci/native-keyring.sh`)
 - `internal/remote` aghub-api on other machines over the system's ssh, for the desktop app, which
   reaches it through `remote`
 - `internal/parity` differential tests
+
+## Inference providers
+
+Rust's `inference` command, its `/api/v1/inference` routes and the page in the desktop app are not here,
+on purpose: this build manages skills, MCP servers, sub-agents and plugins. The word is an unknown
+command (exit 2) and the routes answer 404. What aghub 2.x stored stays as it is: its provider database,
+the API keys in the system keyring and the entries it wrote into the configs of Claude Code, Codex and
+OpenCode, so an agent bound to a provider keeps working and an aghub beside this build still manages it.
 
 ## audit
 
@@ -467,7 +473,6 @@ Where the Go build differs from Rust on purpose when a write is in the way:
 | Skill lock file, Windows: a reader or scanner has it open               | fails at once, "os error 5"                          | waits up to 2 s, then the same error                                                    |
 | Project files past MAX_PATH, Windows                                    | "os error 3" for sub-agents and `skills-lock.json`   | written                                                                                 |
 | `agents.json`, several processes at once                                | one fixed temp name and no lock: writes are lost     | own temp names under the mutation lock                                                  |
-| `inference delete` while `config.toml` is in use                        | the Codex binding is gone, the config is not         | both stay, so it can be run again                                                       |
 | `check --online` when git cannot run                                    | (has git built in)                                   | a warning on stderr says to install git                                                 |
 
 After a run that was killed, met a full disk or could not delete, Rust needs repairs by hand where

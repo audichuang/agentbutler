@@ -26,7 +26,7 @@ func TestRoutes(t *testing.T) {
 	// page. What the pages show is for their own tests, so that porting one
 	// needs no edit here.
 	for _, path := range []string{
-		"/mcp?server=github", "/inference-providers", "/sub-agents", "/coverage", "/cc-plugins",
+		"/mcp?server=github", "/sub-agents", "/coverage", "/cc-plugins",
 		"/settings?tab=skills", "/skills-sh", "/skills-sh/search?q=pdf",
 	} {
 		at(path, path)
@@ -35,6 +35,7 @@ func TestRoutes(t *testing.T) {
 	// The default is the first page the sidebar shows, as in the React app.
 	at("/", "/mcp")
 	at("/nowhere", "/mcp")
+	at("/inference-providers", "/mcp") // a page of before
 	at("/skills?skill=docx", "/skills?skill=docx")
 	if m.Selected() != "docx" || !tt.HasText("anthropics/skills") {
 		t.Errorf("?skill= selected %q", m.Selected())

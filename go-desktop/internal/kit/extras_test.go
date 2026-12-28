@@ -201,23 +201,6 @@ func TestLink(t *testing.T) {
 	}
 }
 
-func TestInputGroup(t *testing.T) {
-	value, shown := ui.NewSignal(""), 0
-	tt := newTester(t, func() {
-		_, in := InputGroup(value, func() { Button(Ghost, ButtonSm, "", "Show", func() { shown++ }) })
-		in.Label("Key")
-	})
-	focus(t, tt, "Key")
-	tt.Type("sk")
-	tt.Advance(time.Second)
-	press(tt, ui.KeyTab)
-	wantFocus(t, tt, "Show", "Tab")
-	press(tt, ui.KeyEnter)
-	if value.Peek() != "sk" || shown != 1 {
-		t.Errorf("value %q, suffix pressed %d times", value.Peek(), shown)
-	}
-}
-
 func TestScrollShadow(t *testing.T) {
 	state := ui.NewScrollState()
 	tt := newTester(t, func() {

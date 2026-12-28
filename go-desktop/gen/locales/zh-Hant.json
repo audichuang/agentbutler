@@ -59,7 +59,6 @@
 	"hintsDescription": "在技能清單上方提醒你有更新、連結壞了，或接下來可以做什麼。重新打開後，關掉過的提示會再出現。",
 	"functions": {
 		"mcp": "新增和修改代理使用的 MCP 伺服器。",
-		"inferenceProviders": "設定代理使用的模型服務和 API Key。",
 		"skills": "檢視、修改和刪除你有的技能。",
 		"coverage": "看哪個代理有哪些技能，也能分給其他代理。",
 		"skillsSh": "找別人分享的技能來安裝。",

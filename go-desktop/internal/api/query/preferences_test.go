@@ -110,7 +110,7 @@ func TestPreferenceChangesShowAndSave(t *testing.T) {
 	savedTags, _ := s.SkillTags()
 	for _, pair := range [][2]any{
 		{savedMCPs, []string{"m"}}, {mcps.State().Data, savedMCPs},
-		{savedSidebar[1].ID, "skills"}, {sidebar.State().Data, savedSidebar},
+		{savedSidebar[0].ID, "skills"}, {sidebar.State().Data, savedSidebar},
 		{savedEditor.CodeEditor, "zed"}, {editor.State().Data, savedEditor},
 		{savedTags, logic.SkillTags{"x": {"t"}}}, {tags.State().Data, savedTags},
 	} {

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/audichuang/agentbutler/go/internal/inference"
 	"github.com/audichuang/agentbutler/go/internal/keyring"
 )
 
@@ -57,15 +56,13 @@ func TestNativeSharedWithRustMacOS(t *testing.T) {
 	if keychain == "" {
 		t.Fatal("AGHUB_TEST_KEYCHAIN is not set")
 	}
-	oracle := rust(t)
-	keys := &inference.NativeCredentials{}
-	account := func(id string) string { return "provider:" + id + ":api_key" }
+	oracle, ring := rust(t), openRing(t)
 
 	// Created items: the same class and attributes.
 	rustID := oracle.add("fromrust", "sk-rust")
 	goID := "go-created"
-	oracle.cleanup(goID)
-	if err := keys.SetAPIKey(goID, "sk-go"); err != nil {
+	cleanup(t, goID)
+	if err := ring.Set(service, account(goID), "sk-go"); err != nil {
 		t.Fatal(err)
 	}
 	attributes := func(id string) string {
@@ -77,33 +74,29 @@ func TestNativeSharedWithRustMacOS(t *testing.T) {
 		t.Errorf("item attributes differ\n--- oracle\n%s\n--- go\n%s", want, got)
 	}
 
-	// A shared item: a provider row without a key, then an item open to both.
-	store := inference.Store{Dir: oracle.dataDir, Credentials: inference.FileCredentials{Path: t.TempDir() + "/keys.json"}}
-	p := create(t, store, inference.Input{LatinName: "shared", DisplayName: "s", Format: inference.Anthropic, APIBaseURL: "u", APIKey: "placeholder"})
-	oracle.cleanup(p.ID)
-	security(t, "add-generic-password", "-A", "-s", service, "-a", account(p.ID), "-w", "seed", keychain)
+	// A shared item: a provider the oracle knows, then in place of its item one
+	// open to both.
+	shared := oracle.add("shared", "placeholder")
+	security(t, "delete-generic-password", "-s", service, "-a", account(shared), keychain)
+	security(t, "add-generic-password", "-A", "-s", service, "-a", account(shared), "-w", "seed", keychain)
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
 	partitions := strings.Join([]string{"apple-tool:", "apple:", "unsigned:", partition(t, self), partition(t, os.Getenv("AGHUB_ORACLE"))}, ",")
-	security(t, "set-generic-password-partition-list", "-S", partitions, "-s", service, "-a", account(p.ID), "-k", password, keychain)
+	security(t, "set-generic-password-partition-list", "-S", partitions, "-s", service, "-a", account(shared), "-k", password, keychain)
 
-	oracle.run(nil, "inference", "update", p.ID, "--api-key", "sk-written-by-rust")
-	if got, found, err := keys.APIKey(p.ID); err != nil || got != "sk-written-by-rust" {
-		t.Fatalf("Go read %q found=%v %v", got, found, err)
+	oracle.run(nil, "inference", "update", shared, "--api-key", "sk-written-by-rust")
+	if got, err := ring.Get(service, account(shared)); err != nil || got != "sk-written-by-rust" {
+		t.Fatalf("Go read %q %v", got, err)
 	}
-	if err := keys.SetAPIKey(p.ID, "sk-written-by-go"); err != nil {
+	if err := ring.Set(service, account(shared), "sk-written-by-go"); err != nil {
 		t.Fatal(err)
 	}
-	if got := security(t, "find-generic-password", "-w", "-s", service, "-a", account(p.ID), keychain); got != "sk-written-by-go" {
+	if got := security(t, "find-generic-password", "-w", "-s", service, "-a", account(shared), keychain); got != "sk-written-by-go" {
 		t.Fatalf("the item holds %q", got)
 	}
-	if got := oracle.run(nil, "inference", "key", p.ID); !strings.Contains(got, "stored=true") {
+	if got := oracle.run(nil, "inference", "key", shared); !strings.Contains(got, "stored=true") {
 		t.Fatalf("the oracle does not read Go's key: %s", got)
 	}
-	oracle.oracleKeeps(p.ID, "sk-written-by-go", func() string {
-		return security(t, "find-generic-password", "-w", "-s", service, "-a", account(p.ID), keychain)
-	})
-	sameTrace(t, oracle, p.ID)
 }

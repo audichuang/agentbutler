@@ -92,7 +92,7 @@ func TestCases(t *testing.T) {
 	// Argument and scope handling shared by all commands.
 	for _, args := range []string{
 		"-a bogus get skills --json", "-a bogus get skills", "--agent=bogus coverage", "-ag coverage",
-		"-g -p coverage", "-g -p coverage --json", "-p --all inference list",
+		"-g -p coverage", "-g -p coverage --json", "-p --all plugin list",
 		"coverage --all --json", "-a CLAUDE coverage --all", "-a jb coverage --all", "-a=claude coverage --all --json",
 		"-a a,b coverage --json", "-a claude,codex coverage --json", "-a claude,claude describe mcps x --json",
 		"-a all,codex get skills --json", "-a , get skills --json",
@@ -116,7 +116,6 @@ func TestCases(t *testing.T) {
 		"-a claude -a codex coverage", "-a -g coverage", "-a --json coverage", "--json=true coverage",
 		"--global=false coverage", "transfer skill --name x", "transfer skill --from-agent nope --name x --to codex",
 		"reconcile skill --from-agent claude --name x --add codex,bogus", "plugin install x --scope bogus",
-		"inference add --format nope --latin-name a --display-name b --api-base-url c",
 		// a flag may repeat across levels; the deeper value wins
 		"-g coverage -g", "-a claude coverage -a codex", "-a bogus coverage -a claude", "-a claude coverage -a bogus",
 		"coverage --", "-a all coverage",
@@ -172,8 +171,8 @@ func TestCases(t *testing.T) {
 		"check --write-result=a --write-result", "add --name x -g", "add --universal", "add --universa",
 		"add skills -u a -c b --name x", "add mcps --timeout=-5", "add mcps --timeout=", "add mcps --timeout 99999999999999999999",
 		"apply-update skills --outdated x -g", "apply-update", "apply-update -y --json=1", "transfer skill",
-		"transfer skill --to", "transfer skill --to a,b", "source accept-rename --yes a", "inference add --latin-name x -g",
-		"inference add --format BAD", "reconcile skill --add codex,,x", "plugin install x --scope glob",
+		"transfer skill --to", "transfer skill --to a,b", "source accept-rename --yes a",
+		"reconcile skill --add codex,,x", "plugin install x --scope glob",
 		"plugin install --scope=", "coverage -v --json=1", "-v --json=1 coverage", "-g --version=1", "-g=1 coverage",
 		"-a x -a y coverage --nope", "-a x -a y coverage", "get bogus --nope", "get bogus -g", "describe -a -- skills",
 		"-ga codex get skills --json", "-vga codex coverage --json", "get skills -a=", "-a= coverage", "-a a -a b source", "-a a -a b get",

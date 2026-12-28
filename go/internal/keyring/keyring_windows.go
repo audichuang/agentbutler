@@ -162,12 +162,3 @@ func (manager) Delete(service, user string) error {
 	}
 	return nil
 }
-
-func DebugStore() string {
-	return fmt.Sprintf("Store { vendor: %q, id: %q, delimiters: [\"\", \".\", \"\"], service_no_divider: false }",
-		"Windows Credential Manager, https://crates.io/crates/windows-native-keyring-store", instantiated("1.1.0"))
-}
-
-func DebugEntry(service, user string) string {
-	return fmt.Sprintf("Cred { target_name: %q, specifiers: Some((%q, %q)), persistence: Enterprise }", user+"."+service, service, user)
-}

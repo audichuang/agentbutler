@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 )
@@ -66,5 +67,20 @@ func TestInstallFromASilentSourceTimesOut(t *testing.T) {
 	case <-closed:
 	case <-time.After(10 * time.Second):
 		t.Fatal("git still holds the connection")
+	}
+}
+
+// expect runs one request and checks the status and that the body holds every
+// part of want.
+func expect(t *testing.T, s *server, method, path, body string, status int, want ...string) {
+	t.Helper()
+	code, got := call(s, method, path, body)
+	if code != status {
+		t.Fatalf("%s %s: %d %s, want %d", method, path, code, got, status)
+	}
+	for _, part := range want {
+		if !strings.Contains(got, part) {
+			t.Errorf("%s %s: %s\nlacks %s", method, path, got, part)
+		}
 	}
 }

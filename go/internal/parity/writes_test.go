@@ -14,7 +14,6 @@ import (
 	"testing"
 
 	"github.com/audichuang/agentbutler/go/internal/agents"
-	"github.com/audichuang/agentbutler/go/internal/inference"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
@@ -60,12 +59,6 @@ func (s *sandbox) writeTree() string {
 			if path == filepath.Join(s.Root, "bin") {
 				return filepath.SkipDir
 			}
-			// A connection the server has yet to close leaves these, and they
-			// vanish while being listed.
-			if name := entry.Name(); strings.HasPrefix(name, inference.FileName) &&
-				(strings.HasSuffix(name, "-wal") || strings.HasSuffix(name, "-shm")) {
-				return nil
-			}
 			info, err := entry.Info()
 			if err != nil {
 				return err
@@ -80,10 +73,6 @@ func (s *sandbox) writeTree() string {
 				line += " => " + s.normalize(target)
 			case info.Mode().IsRegular():
 				content, _ := os.ReadFile(path)
-				// Anything that is not a database is compared by its bytes.
-				if strings.HasPrefix(entry.Name(), inference.FileName) && strings.HasPrefix(string(content), "SQLite format 3") {
-					content = []byte(databaseRows(s.t, path))
-				}
 				line += " " + strings.ReplaceAll(s.normalize(string(content)), "\n", treeBreak)
 			}
 			lines = append(lines, strings.ReplaceAll(line, s.normalize(s.Home), "<HOME>"))

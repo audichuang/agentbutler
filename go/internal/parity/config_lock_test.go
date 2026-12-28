@@ -13,8 +13,8 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
-// Two aghub processes that change one file of the user's, or one provider, at
-// the same time both get their change in, which the Rust build does not promise.
+// Two aghub processes that change one file of the user's at the same time both
+// get their change in, which the Rust build does not promise.
 
 // whileAsking repeats calls against url until run is done.
 func whileAsking(t *testing.T, s *sandbox, url string, calls []apiCall, run func()) {
@@ -51,12 +51,12 @@ func fileText(t *testing.T, path string) string {
 func TestCodexConfigKeepsBothWriters(t *testing.T) {
 	s := apiSandbox(t, tempBase(t), "g")
 	defer s.wipe()
-	unbackedAgents(s)
+	s.write(filepath.Join(s.Home, ".codex", "config.toml"), "model = \"o3\"\n\n[mcp_servers.build]\ncommand = \"make\"\n")
 	url, _ := startAPI(t, s, goBin, "0")
 	const n = 15
 	whileAsking(t, s, url, []apiCall{
-		send("PUT "+codexAPI+"/profiles/work/provider", `{"provider_id":"acme"}`),
-		send("PUT "+codexAPI+"/profiles/work/provider", `{"provider_id":"inline"}`),
+		send("POST /agents/codex/mcps/build/disable", ""),
+		send("POST /agents/codex/mcps/build/enable", ""),
 	}, func() {
 		for i := range n {
 			if r := s.exec(goBin, line(fmt.Sprintf("-a codex add mcps -n srv%d --command run", i))...); r.code != 0 {
@@ -75,11 +75,16 @@ func TestCodexConfigKeepsBothWriters(t *testing.T) {
 func TestClaudeSettingsKeepBothWriters(t *testing.T) {
 	s := apiSandbox(t, tempBase(t), "g")
 	defer s.wipe()
-	pluginHome(nil)(s)
-	provider, _ := startAPI(t, s, goBin, "0")
+	install := filepath.ToSlash(s.Home) + "/.claude/plugins/cache/mk/kit/1.2.3"
+	pluginHome(map[string][]reply{"plugin list --json": {{Out: encode([]obj{
+		installed("kit@mk", "user", true, install), installed("two@mk", "user", true, install),
+	})}}})(s)
+	other, _ := startAPI(t, s, goBin, "0")
 	plugin, _ := startAPI(t, s, goBin, "0")
 	path := filepath.Join(s.Home, ".claude", "settings.json")
-	whileAsking(t, s, provider, []apiCall{send("DELETE "+claudeAPI+"/state", "")}, func() {
+	whileAsking(t, s, other, []apiCall{
+		send("POST /plugins/config", `{"plugin_id":"two@mk","config":"{\"z\":\"two\"}"}`), send("DELETE /plugins/config?plugin_id=two%40mk", ""),
+	}, func() {
 		for i := range 30 {
 			a := ask(t, s, plugin, send("POST /plugins/config", fmt.Sprintf(`{"plugin_id":"kit@mk","config":"{\"z\":\"try%d\"}"}`, i)))
 			if text := fileText(t, path); a.status != 200 || !strings.Contains(text, fmt.Sprintf(`"try%d"`, i)) {
@@ -89,39 +94,11 @@ func TestClaudeSettingsKeepBothWriters(t *testing.T) {
 	})
 }
 
-// Update reads the whole row and writes it back.
-func TestProviderKeepsBothUpdates(t *testing.T) {
-	s := newSandbox(t, tempBase(t), "g")
-	defer s.wipe()
-	goDB(s)
-	sqlite(s, seedRows...)
-	for i := range 10 {
-		fields := map[string]string{
-			"display-name": fmt.Sprintf("Name%d", i), "api-base-url": fmt.Sprintf("https://u%d.example", i), "preset": fmt.Sprintf("preset%d", i),
-		}
-		var all sync.WaitGroup
-		for name, value := range fields {
-			all.Go(func() {
-				if r := s.exec(goBin, "inference", "update", idA, "--"+name, value); r.code != 0 {
-					t.Error(r)
-				}
-			})
-		}
-		all.Wait()
-		got := s.exec(goBin, "inference", "get", idA, "--json").stdout
-		for name, value := range fields {
-			if !strings.Contains(got, `"`+value+`"`) {
-				t.Errorf("round %d: %s was set and is lost\n%s", i, name, got)
-			}
-		}
-	}
-}
-
 // claudeLog is the fake claude's record of being asked for the plugins.
 var claudeLog = regexp.MustCompile(`(?m)^<ROOT>/claude/log .*\n`)
 
 // Where another process holds the mutation lock, which Rust does not look at
-// for these files, the write is refused and changes nothing.
+// for the first two files, the write is refused and changes nothing.
 func TestConfigWritesWhileLocked(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("one home per write, but Windows has the one real profile")
@@ -129,41 +106,20 @@ func TestConfigWritesWhileLocked(t *testing.T) {
 	base := tempBase(t)
 	state := filepath.Join(base, "state")
 	t.Setenv("XDG_STATE_HOME", state)
-	bind := `{"inference_provider_id":"` + idA + `"}`
 	calls := []apiCall{
-		send("PUT "+codexAPI+"/profile", `{"profile_id":"work"}`),
-		send("PUT "+codexAPI+"/profiles/work/provider", `{"provider_id":"acme"}`),
-		send("DELETE "+codexAPI+"/state", ""),
-		send("POST "+codexAPI+"/providers", bind),
-		send("DELETE "+codexAPI+"/providers/acme", ""),
-		send("POST "+codexAPI+"/providers/acme/sync", ""),
-		send("POST "+opencodeAPI, bind),
-		send("PUT "+opencodeAPI+"/acme", `{"name":"Renamed"}`),
-		send("DELETE "+opencodeAPI+"/env", ""),
-		send("POST "+opencodeAPI+"/acme/sync", ""),
-		send("POST "+claudeAPI+"/providers", bind),
-		send("DELETE "+claudeAPI+"/state", ""),
-		send("DELETE "+claudeAPI+"/providers/x", ""),
-		send("PUT "+claudeAPI+"/providers/x", `{"api_key":"sk-new"}`),
-		send("POST "+claudeAPI+"/providers/x/sync", ""),
-		send("PUT /inference/providers/acme", `{"display_name":"New"}`),
-		send("DELETE /inference/providers/acme", ""),
 		send("POST /plugins/config", `{"plugin_id":"kit@mk","config":"{}"}`),
 		send("DELETE /plugins/config?plugin_id=kit%40mk", ""),
 		send("PUT /agents/disabled", `{"agents":["codex"]}`),
 	}
 	commands := []string{
-		"inference update " + idA + " --display-name New --json", "inference delete " + idA + " --yes --json", "agents disable zed --json",
+		"agents disable zed --json", "-a codex add mcps -n a -c run --json", "-a opencode add mcps -n a -c run --json",
 	}
 	var sides []*sandbox
 	scopes := []lock.Scope{lock.Global}
 	for i := range len(calls) + len(commands) {
 		s := apiSandbox(t, base, fmt.Sprint("g", i))
 		s.Vars["XDG_STATE_HOME"] = state
-		unbackedAgents(s)
 		pluginHome(nil)(s)
-		goDB(s)
-		sqlite(s, seedRows...)
 		sides = append(sides, s)
 		scopes = append(scopes, lock.Project(s.Home))
 	}
@@ -201,4 +157,27 @@ func TestConfigWritesWhileLocked(t *testing.T) {
 		})
 	}
 	all.Wait()
+}
+
+// A full disk leaves the old config whole, and nothing beside it.
+func TestConfigDiskFull(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("unix only")
+	}
+	big := `{"mcpServers":{"old":{"command":"old"}},"history":"` + strings.Repeat("l", 6<<20) + `"}`
+	s := newSandbox(t, tempBase(t), "g")
+	path := filepath.Join(s.Home, ".claude.json")
+	s.write(path, big)
+	s.Vars[asCLI] = oracleVersion
+	// 4096 blocks are 2 or 4 MiB, by shell: short of the config.
+	r := s.exec("/bin/sh", "-c", `trap "" XFSZ; ulimit -f 4096; exec "$@"`, "sh", goBin, "update", "mcps", "old", "-c", "other")
+	if r.code != 1 || r.stdout != "" || !strings.Contains(r.stderr, "File too large (os error 27)") {
+		t.Errorf("%+v", r)
+	}
+	if left := fileText(t, path); left != big {
+		t.Errorf("%d of %d bytes are left", len(left), len(big))
+	}
+	if beside, err := filepath.Glob(filepath.Join(s.Home, ".claude.json*")); err != nil || len(beside) != 1 {
+		t.Errorf("beside the config: %v, %v", beside, err)
+	}
 }

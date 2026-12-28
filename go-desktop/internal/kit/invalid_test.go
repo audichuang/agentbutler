@@ -17,11 +17,6 @@ func TestInvalidOutline(t *testing.T) {
 	port := func() GroupElement {
 		return NumberField(ui.NewSignal("22"), 1, 65535, NumberOptions{Name: "Name", Decrease: "Less", Increase: "More"})
 	}
-	key := func() GroupElement {
-		group, in := InputGroup(ui.NewSignal("sk"), func() { Button(Ghost, ButtonSm, "", "Show", nil) })
-		in.Label("Name")
-		return group
-	}
 	// field puts the control itself at top, 24 under the label's top.
 	field := func(control func() ui.Element) func(*ui.Signal[bool]) {
 		return func(bad *ui.Signal[bool]) {
@@ -35,9 +30,7 @@ func TestInvalidOutline(t *testing.T) {
 	}
 	for name, view := range map[string]func(*ui.Signal[bool]){
 		"NumberField":          func(bad *ui.Signal[bool]) { port().Invalid(bad.Get) },
-		"InputGroup":           func(bad *ui.Signal[bool]) { key().Invalid(bad.Get) },
 		"NumberField in Field": field(func() ui.Element { return port().Element }),
-		"InputGroup in Field":  field(func() ui.Element { return key().Element }),
 		"Input in Field":       field(func() ui.Element { return Input(ui.NewSignal(""), false).Element }),
 		"TextArea in Field":    field(func() ui.Element { return TextArea(ui.NewSignal(""), 2, true).Element }),
 		"SelectBox in Field": field(func() ui.Element {

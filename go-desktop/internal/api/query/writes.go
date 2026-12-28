@@ -5,11 +5,7 @@ package query
 // returns. None of them waits for a refetch: a stuck or offline source must not
 // hold up the write that triggered it.
 
-import (
-	"slices"
-
-	"github.com/audichuang/agentbutler/go-desktop/internal/api"
-)
+import ()
 
 var (
 	skills       = Key{"skills"}
@@ -24,7 +20,6 @@ var (
 	updateChecks = Key{"skills", "check-updates"}
 	sources      = Key{"skills", "sources"}
 	credentials  = Key{"credentials"}
-	providers    = Key{"inference-providers"}
 	plugins      = Key{"plugins"}
 )
 
@@ -118,31 +113,6 @@ func (c *Client) CredentialsChanged() {
 	c.Refetch(credentials)
 	c.Refetch(sources)
 	c.RefetchAfterWrite(updateChecks)
-}
-
-// ProvidersChanged follows creating and updating a provider, and any change to
-// its models.
-func (c *Client) ProvidersChanged() { c.Invalidate(providers, true) }
-
-// ProviderDeleted takes the provider off the list without waiting for the
-// refetch.
-func (c *Client) ProviderDeleted(latinName string) {
-	Edit(c, Key{"inference-providers", "list"}, func(list []api.InferenceProviderResponse) []api.InferenceProviderResponse {
-		return slices.DeleteFunc(slices.Clone(list), func(p api.InferenceProviderResponse) bool { return p.LatinName == latinName })
-	})
-	c.ProvidersChanged()
-}
-
-// AgentProviderChanged follows a write to what agent ("opencode", "codex" or
-// "claude") has configured, its state included.
-func (c *Client) AgentProviderChanged(agent string) {
-	c.Invalidate(Key{"inference-providers", "agent", agent}, true)
-}
-
-// ClaudeProviderUpdated also changes the provider list.
-func (c *Client) ClaudeProviderUpdated() {
-	c.AgentProviderChanged("claude")
-	c.Invalidate(Key{"inference-providers", "list"}, true)
 }
 
 // PluginsWritten follows install and update.

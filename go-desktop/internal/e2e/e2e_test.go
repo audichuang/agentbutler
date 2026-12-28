@@ -746,15 +746,6 @@ func TestMissingToolsAreSaid(t *testing.T) {
 	if !exists("/opt/homebrew/bin/claude") && !exists("/usr/local/bin/claude") {
 		w.sees("claude CLI not found")
 	}
-	w.go_("/inference-providers")
-	w.click(tr.T("createInferenceProvider"))
-	w.fill("Display Name", "Probe")
-	w.fill("Provider ID", "probe")
-	w.fill("API Base URL", "https://api.example.invalid/v1")
-	w.fill("API Key", "not-a-real-key")
-	w.fill("模型名稱", "probe-model")
-	w.button(tr.T("create"))
-	w.sees(tr.T("keychainUnavailable"))
 	w.go_("/settings?tab=integrations")
 	w.sees(tr.T("keychainUnavailable"))
 }

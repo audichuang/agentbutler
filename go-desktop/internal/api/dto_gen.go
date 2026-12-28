@@ -57,46 +57,6 @@ type AgentOpResultResponse struct {
 	Error  *string `json:"error,omitzero"`
 }
 
-type AgentProviderCredentialDto struct {
-	Type string  `json:"type"`
-	Name string  `json:"name,omitzero"`
-	ID   *string `json:"id,omitzero"`
-}
-
-type AgentProviderMatchedInferenceProviderResponse struct {
-	ID          string `json:"id"`
-	LatinName   string `json:"latin_name"`
-	DisplayName string `json:"display_name"`
-	ModelCount  int64  `json:"model_count"`
-}
-
-type AgentProviderModelResponse struct {
-	ID   string  `json:"id"`
-	Name *string `json:"name"`
-}
-
-type AgentProviderResponse struct {
-	ID                       string                                         `json:"id"`
-	SourceProviderID         *string                                        `json:"source_provider_id"`
-	Name                     string                                         `json:"name"`
-	Format                   *InferenceProviderFormatDto                    `json:"format"`
-	APIBaseURL               *string                                        `json:"api_base_url"`
-	Credential               AgentProviderCredentialDto                     `json:"credential"`
-	Models                   []AgentProviderModelResponse                   `json:"models"`
-	Source                   AgentProviderSourceDto                         `json:"source"`
-	MatchedInferenceProvider *AgentProviderMatchedInferenceProviderResponse `json:"matched_inference_provider"`
-}
-
-type AgentProviderSourceDto string
-
-const (
-	AgentProviderSourceDtoClosedSlot       AgentProviderSourceDto = "closed_slot"
-	AgentProviderSourceDtoBuiltIn          AgentProviderSourceDto = "built_in"
-	AgentProviderSourceDtoCustom           AgentProviderSourceDto = "custom"
-	AgentProviderSourceDtoStoredCredential AgentProviderSourceDto = "stored_credential"
-	AgentProviderSourceDtoExternal         AgentProviderSourceDto = "external"
-)
-
 type AgentSkillCoverageDto struct {
 	ID         string   `json:"id"`
 	Scope      string   `json:"scope"`
@@ -407,11 +367,6 @@ type CheckSkillUpdatesResponse struct {
 	HealError *SkillHealErrorResponse `json:"healError,omitzero"`
 }
 
-type ClaudeProviderStateResponse struct {
-	Providers        []AgentProviderResponse `json:"providers"`
-	ActiveProviderID string                  `json:"active_provider_id"`
-}
-
 type CodeEditorType string
 
 const (
@@ -432,21 +387,6 @@ const (
 	CodeEditorTypeVsCodium       CodeEditorType = "vs_codium"
 )
 
-type CodexProfileResponse struct {
-	ID                 string  `json:"id"`
-	Name               string  `json:"name"`
-	IsDefault          bool    `json:"is_default"`
-	IsActive           bool    `json:"is_active"`
-	SelectedProviderID string  `json:"selected_provider_id"`
-	Model              *string `json:"model"`
-}
-
-type CodexProviderStateResponse struct {
-	ActiveProfileID string                  `json:"active_profile_id"`
-	Profiles        []CodexProfileResponse  `json:"profiles"`
-	Providers       []AgentProviderResponse `json:"providers"`
-}
-
 type ConfigSource string
 
 const (
@@ -454,23 +394,9 @@ const (
 	ConfigSourceProject ConfigSource = "project"
 )
 
-type CreateAgentProviderRequest struct {
-	InferenceProviderID string `json:"inference_provider_id"`
-}
-
 type CreateCredentialRequest struct {
 	Name  string `json:"name"`
 	Token string `json:"token"`
-}
-
-type CreateInferenceProviderRequest struct {
-	LatinName   string                     `json:"latin_name"`
-	DisplayName string                     `json:"display_name"`
-	Format      InferenceProviderFormatDto `json:"format"`
-	APIBaseURL  string                     `json:"api_base_url"`
-	Preset      *string                    `json:"preset"`
-	APIKey      string                     `json:"api_key"`
-	Models      *[]string                  `json:"models"`
 }
 
 type CreateMcpRequest struct {
@@ -670,41 +596,6 @@ type ImportSkillRequest struct {
 	Name           *string           `json:"name,omitzero"`
 	AcceptFindings bool              `json:"accept_findings,omitzero"`
 	Judged         map[string]string `json:"judged,omitzero"`
-}
-
-type InferenceProviderFormatDto string
-
-const (
-	InferenceProviderFormatDtoAnthropic         InferenceProviderFormatDto = "anthropic"
-	InferenceProviderFormatDtoOpenaiCompletions InferenceProviderFormatDto = "openai_completions"
-	InferenceProviderFormatDtoOpenaiResponses   InferenceProviderFormatDto = "openai_responses"
-)
-
-type InferenceProviderPasswordResponse struct {
-	LatinName string `json:"latin_name"`
-	APIKey    string `json:"api_key"`
-}
-
-type InferenceProviderPresetResponse struct {
-	ID          string                     `json:"id"`
-	Name        string                     `json:"name"`
-	APIBaseURL  string                     `json:"api_base_url"`
-	Format      InferenceProviderFormatDto `json:"format"`
-	Models      []string                   `json:"models"`
-	Logo        string                     `json:"logo"`
-	Homepage    *string                    `json:"homepage,omitzero"`
-	Description *string                    `json:"description,omitzero"`
-}
-
-type InferenceProviderResponse struct {
-	ID           string                     `json:"id"`
-	LatinName    string                     `json:"latin_name"`
-	DisplayName  string                     `json:"display_name"`
-	Format       InferenceProviderFormatDto `json:"format"`
-	APIBaseURL   string                     `json:"api_base_url"`
-	Preset       *string                    `json:"preset"`
-	MaskedAPIKey string                     `json:"masked_api_key"`
-	Models       []string                   `json:"models"`
 }
 
 type InstallScopeDto string
@@ -1088,35 +979,6 @@ type TransportDto struct {
 	Timeout *int64             `json:"timeout"`
 	URL     string             `json:"url,omitzero"`
 	Headers *map[string]string `json:"headers,omitzero"`
-}
-
-type UpdateAgentProviderRequest struct {
-	Name   *string `json:"name"`
-	APIKey *string `json:"api_key"`
-}
-
-type UpdateClaudeProviderRequest struct {
-	APIBaseURL *string `json:"api_base_url"`
-	APIKey     *string `json:"api_key"`
-	Model      *string `json:"model"`
-}
-
-type UpdateCodexActiveProfileRequest struct {
-	ProfileID string `json:"profile_id"`
-}
-
-type UpdateCodexProfileProviderRequest struct {
-	ProviderID string `json:"provider_id"`
-}
-
-type UpdateInferenceProviderRequest struct {
-	LatinName   *string                     `json:"latin_name"`
-	DisplayName *string                     `json:"display_name"`
-	Format      *InferenceProviderFormatDto `json:"format"`
-	APIBaseURL  *string                     `json:"api_base_url"`
-	Preset      **string                    `json:"preset,omitzero"`
-	APIKey      *string                     `json:"api_key"`
-	Models      *[]string                   `json:"models"`
 }
 
 type UpdateMcpRequest struct {

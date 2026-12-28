@@ -20,7 +20,11 @@ for (const file of readdirSync(dir).sort()) {
 		true,
 	);
 	for (const node of source.statements) {
-		if (ts.isTypeAliasDeclaration(node))
+		// Inference providers are not in this build (go/README.md).
+		if (
+			ts.isTypeAliasDeclaration(node) &&
+			!/Provider|^(Update)?Codex\w*Profile/.test(node.name.text)
+		)
 			aliases.set(node.name.text, node.type);
 	}
 }

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -51,5 +52,17 @@ func TestSimilar(t *testing.T) {
 		if got := similar(c.word, c.candidates); !slices.Equal(got, c.want) {
 			t.Errorf("similar(%q) = %q, want %q", c.word, got, c.want)
 		}
+	}
+}
+
+// A stored provider stays with the aghub that made it: here the word is no
+// command, and no help names it.
+func TestInferenceIsNoCommand(t *testing.T) {
+	code, _, stderr := runCLI("inference", "list")
+	if code != 2 || !strings.Contains(stderr, "unrecognized subcommand 'inference'") {
+		t.Errorf("exit %d: %s", code, stderr)
+	}
+	if _, help, _ := runCLI("--help"); !strings.Contains(help, "plugin") || strings.Contains(help, "inference") {
+		t.Errorf("--help: %s", help)
 	}
 }

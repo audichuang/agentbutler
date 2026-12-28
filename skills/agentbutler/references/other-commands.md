@@ -1,7 +1,7 @@
 # `agentbutler` other commands
 
 The parts of the CLI that `SKILL.md` does not route: MCP servers, sub-agents,
-Claude Code plugins, inference providers, `skill-usage`, `audit` and `self-update`. Syntax is in
+Claude Code plugins, `skill-usage`, `audit` and `self-update`. Syntax is in
 `agentbutler <command> --help`; this file carries only scope, preview and traps.
 
 ## Contents
@@ -10,7 +10,6 @@ Claude Code plugins, inference providers, `skill-usage`, `audit` and `self-updat
 - [Sub-agents](#sub-agents)
 - [`transfer` and `reconcile` (MCP, sub-agent)](#transfer-and-reconcile-mcp-sub-agent)
 - [`plugin`](#plugin)
-- [`inference`](#inference)
 - [`skill-usage`](#skill-usage)
 - [`audit`](#audit)
 - [`self-update`](#self-update)
@@ -85,18 +84,6 @@ Claude Code plugins and marketplaces (`list`, `install`, `uninstall`, `update`,
   itself; as a last resort `marketplace add <owner/repo> --archive <file.zip>`
   and `marketplace update <name> --archive <file.zip>` take a ZIP downloaded in a
   browser. An error names the ZIP that is missing and the commands to run.
-
-## `inference`
-
-Provider inventory (`list`, `get`, `add`, `update`, `delete`, `key`) plus keyring
-API keys. Ignores scope.
-
-- `add` resolves the key from `--api-key <KEY>`, else `--api-key -` (stdin),
-  else `$AGHUB_INFERENCE_API_KEY`; stdin is read only for an explicit `-`.
-- `update --api-key -` stores a LITERAL `-`: stdin is honoured on `add` only.
-  Pass the key explicitly on `update`.
-- `delete` needs `--yes`. `key` prints a masked preview, never the raw key.
-- Bindings and routing are desktop/API only; there is no `inference bind`.
 
 ## `skill-usage`
 

@@ -222,11 +222,3 @@ func BackgroundUpdateNews(last *LastSkillCheck, appChecked time.Time) int {
 	}
 	return last.UpdateAvailable
 }
-
-// ValidProviderID keeps current while a provider has it.
-func ValidProviderID(current string, ids []string, fallback string) string {
-	if slices.Contains(ids, current) {
-		return current
-	}
-	return fallback
-}

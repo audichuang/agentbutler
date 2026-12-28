@@ -421,7 +421,7 @@ func check(t *testing.T, c parityCase) {
 	}
 	want := one("o", oracleBin)
 	got := one("g", goBin)
-	want.stdout, want.stderr = redacted(want.stdout), redacted(want.stderr)
+	want.stdout, want.stderr = withoutInference.Replace(redacted(want.stdout)), withoutInference.Replace(redacted(want.stderr))
 	got.stdout, got.stderr = withoutGoOnly(t, want.stdout, got.stdout), withoutGoOnly(t, want.stderr, got.stderr)
 	if c.widened {
 		want.stdout, got.stdout = columns.ReplaceAllString(want.stdout, "$1  "), columns.ReplaceAllString(got.stdout, "$1  ")

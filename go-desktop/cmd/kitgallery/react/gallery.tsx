@@ -4,7 +4,6 @@ import {
 	ArrowPathIcon,
 	BookOpenIcon,
 	ComputerDesktopIcon,
-	EyeIcon,
 	MoonIcon,
 	PlusIcon,
 	ServerIcon,
@@ -37,7 +36,6 @@ import {
 	Form,
 	Header,
 	Input,
-	InputGroup,
 	Label,
 	Link,
 	ListBox,
@@ -1190,24 +1188,6 @@ function Port(props: { value?: number; invalid?: boolean }) {
 	);
 }
 
-function Secret() {
-	return (
-		<InputGroup className="w-full" variant="secondary">
-			<InputGroup.Input
-				type="password"
-				aria-label="API key"
-				placeholder="Enter API key"
-				defaultValue="secret"
-			/>
-			<InputGroup.Suffix className="pr-0">
-				<Button isIconOnly aria-label="Show" size="sm" variant="ghost">
-					<EyeIcon className="size-4" />
-				</Button>
-			</InputGroup.Suffix>
-		</InputGroup>
-	);
-}
-
 function RequiredPort() {
 	return (
 		<NumberField className="w-full" minValue={1} maxValue={65535} isInvalid>
@@ -1219,21 +1199,6 @@ function RequiredPort() {
 			</NumberField.Group>
 			<FieldError>Required</FieldError>
 		</NumberField>
-	);
-}
-
-function RequiredSecret() {
-	return (
-		<TextField
-			className="w-full"
-			defaultValue="secret"
-			variant="secondary"
-			isInvalid
-		>
-			<Label>API key</Label>
-			<Secret />
-			<FieldError>Required</FieldError>
-		</TextField>
 	);
 }
 
@@ -1264,12 +1229,6 @@ function Extras() {
 			<At x={c(1)} y={76} w={192}>
 				<Port invalid />
 			</At>
-			<At x={c(0)} y={128} w={248}>
-				<Secret />
-			</At>
-			<At x={c(1)} y={128} w={248} force="hover" on=".input-group">
-				<Secret />
-			</At>
 			<At
 				x={c(2)}
 				y={128}
@@ -1281,12 +1240,6 @@ function Extras() {
 			</At>
 			<At x={c(0)} y={440} w={192}>
 				<RequiredPort />
-			</At>
-			<At x={c(1)} y={440} w={248}>
-				<RequiredSecret />
-			</At>
-			<At x={c(2)} y={440} w={248} force="focus" on=".input-group">
-				<RequiredSecret />
 			</At>
 			<At x={c(0)} y={184}>
 				<TokenLink />
@@ -1502,44 +1455,11 @@ function PluginFolds({ open }: { open: string[] }) {
 	);
 }
 
-function ModelFolds() {
-	return (
-		<Accordion
-			allowsMultipleExpanded
-			defaultExpandedKeys={["GPT"]}
-			hideSeparator
-			className="rounded-lg bg-surface-secondary"
-		>
-			{["GPT", "Other"].map((title) => (
-				<Accordion.Item key={title} id={title}>
-					<Accordion.Heading>
-						<Accordion.Trigger className="hover:bg-transparent focus:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:outline-none">
-							<span className="flex-1 text-left font-medium">
-								{title}
-							</span>
-							<span className="mx-2 text-xs text-muted">
-								4 models
-							</span>
-							<Accordion.Indicator />
-						</Accordion.Trigger>
-					</Accordion.Heading>
-					<Accordion.Panel>
-						<Accordion.Body>No models yet.</Accordion.Body>
-					</Accordion.Panel>
-				</Accordion.Item>
-			))}
-		</Accordion>
-	);
-}
-
 function Accordions() {
 	return (
 		<>
 			<At x={24} y={24} w={360}>
 				<PluginFolds open={["anthropics/skills"]} />
-			</At>
-			<At x={416} y={24} w={420}>
-				<ModelFolds />
 			</At>
 			<At x={24} y={360} w={360} force="focus" on=".accordion__trigger">
 				<PluginFolds open={[]} />
@@ -1551,25 +1471,7 @@ function Accordions() {
 // The same markup is in lists.go.
 const photo =
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40"><path fill="#d97757" d="M0 0h40v40H0z"/><path fill="#2456a6" d="M0 20h40v20H0z"/></svg>';
-const mark =
-	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M2 2h20v20H2z"/><path fill="#d97757" d="M8 8h8v8H8z"/></svg>';
 const url = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
-
-function Mark({ src }: { src: string }) {
-	return (
-		<Avatar
-			className="size-4 shrink-0 rounded-none bg-transparent"
-			aria-hidden
-		>
-			<Avatar.Image
-				alt=""
-				className="size-4 rounded-none object-contain dark:invert"
-				src={src}
-			/>
-			<Avatar.Fallback className="size-4 rounded-none bg-transparent" />
-		</Avatar>
-	);
-}
 
 function AgentRow(props: {
 	name: string;
@@ -1690,12 +1592,6 @@ function Lists() {
 			<At x={96} y={192}>
 				<Avatar size="lg" />
 			</At>
-			<At x={168} y={208}>
-				<Mark src={url(mark)} />
-			</At>
-			<At x={208} y={208}>
-				<Mark src="" />
-			</At>
 			<At x={296} y={196}>
 				<Filter />
 			</At>
@@ -1775,7 +1671,6 @@ function PresetSelect(props: {
 				<Select.Value>
 					{props.chosen ? (
 						<span className="flex min-w-0 items-center gap-2">
-							<Mark src={url(mark)} />
 							<span className="truncate">Cerebras</span>
 						</span>
 					) : (
@@ -1826,7 +1721,6 @@ function PresetSelect(props: {
 								>
 									<div className="flex min-w-0 flex-1 items-center justify-between gap-3">
 										<div className="flex min-w-0 items-center gap-2">
-											<Mark src={url(mark)} />
 											<div className="min-w-0 grid gap-0.5">
 												<span className="truncate">
 													{p.name}
@@ -1941,7 +1835,6 @@ function LiveForms() {
 				<Field area />
 				<Search />
 				<Port />
-				<Secret />
 				<Box label="Include" />
 				<Toggle label="Autostart" />
 				<Button type="button">Other</Button>

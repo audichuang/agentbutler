@@ -5,9 +5,6 @@ package keyring
 
 import (
 	"errors"
-	"fmt"
-	"strconv"
-	"time"
 	"unicode/utf8"
 )
 
@@ -46,11 +43,4 @@ func text(secret []byte) (string, error) {
 		return "", errBadEncoding
 	}
 	return string(secret), nil
-}
-
-// instantiated is the store id in the Rust crates' debug output: DebugStore and
-// DebugEntry are what they print for a store and an entry.
-func instantiated(crateVersion string) string {
-	now := strconv.FormatFloat(float64(time.Now().UnixNano())/1e9, 'f', -1, 64)
-	return fmt.Sprintf("Crate version %s, Instantiated at %s", crateVersion, now)
 }

@@ -86,13 +86,10 @@ func TestRefusedConnection(t *testing.T) {
 }
 
 func TestBodies(t *testing.T) {
-	var none *string
 	for _, c := range []struct {
 		body any
 		want string
 	}{
-		// null clears a provider's preset, a missing member leaves it.
-		{UpdateInferenceProviderRequest{Preset: &none}, `{"latin_name":null,"display_name":null,"format":null,"api_base_url":null,"preset":null,"api_key":null,"models":null}`},
 		{SetDisabledAgentsRequest{}, `{"agents":[]}`},
 		{map[string]string{"a": "<&>"}, `{"a":"<&>"}`},
 	} {

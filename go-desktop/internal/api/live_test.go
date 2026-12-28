@@ -87,10 +87,6 @@ func TestLive(t *testing.T) {
 	check("delete sub-agent", c.DeleteSubAgent(ctx, "live-sub", "claude", "global", ""))
 
 	read("editors", func() (any, error) { return c.ListCodeEditors(ctx) })
-	read("providers", func() (any, error) { return c.ListProviders(ctx) })
-	read("presets", func() (any, error) { return c.ListProviderPresets(ctx) })
-	read("claude state", func() (any, error) { return c.ClaudeState(ctx) })
-	read("codex state", func() (any, error) { return c.CodexState(ctx) })
 	// An isolated home may have no plugin manager; only a refused answer is ok.
 	if _, err := c.ListPlugins(ctx); err != nil && !IsStatus(err, 500) {
 		t.Error("plugins:", err)

@@ -65,8 +65,11 @@ function encode(value) {
 	if (typeof value === "number" && !Number.isFinite(value)) throw SKIP;
 	if (value === undefined || value === null) return null;
 	if (typeof value !== "object") return value;
+	// The sidebar's inference providers are not in this build (go/README.md).
 	if (value instanceof Set || Array.isArray(value))
-		return [...value].map(encode);
+		return [...value]
+			.filter((v) => v?.id !== "inferenceProviders")
+			.map(encode);
 	if (value instanceof Map) return encode(Object.fromEntries(value));
 	if (value instanceof Date) return value.toISOString();
 	if (value instanceof Error) throw SKIP;

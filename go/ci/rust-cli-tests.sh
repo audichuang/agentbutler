@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Runs the Rust CLI's own tests, crates/cli/tests of the checkout of
 # rust-repo.sh, against the Go build.
-#   go/ci/rust-cli-tests.sh          here: needs cargo, go and git, on Linux or macOS,
-#                                    on Linux also dbus-run-session and gnome-keyring-daemon
+#   go/ci/rust-cli-tests.sh          here: needs cargo, go and git, on Linux or macOS
 #   go/ci/rust-cli-tests.sh <host>   the same in a copy of this checkout over ssh, removed
 #                                    afterwards; it goes under $AGHUB_REMOTE_DIR (/tmp)
 # Fails unless exactly the tests in rust-cli-tests-known.txt fail.
@@ -19,17 +18,6 @@ if [ $# -gt 0 ]; then
         done | rsync -a --from0 --files-from=- ./ "$host:$dir/src/"
     # A login shell, for the PATH that has cargo and go.
     ssh -n "$host" "cd '$dir' && mkdir tmp && TMPDIR='$dir/tmp' bash -lc 'bash src/go/ci/rust-cli-tests.sh'"
-    exit
-fi
-
-# The tests store credentials. On Linux they get a session bus and a keyring of
-# their own, or they would write to the real one, or find none on a CI runner.
-if [ "$(uname -s)" = Linux ] && [ -z "${AGHUB_THROWAWAY_KEYRING:-}" ]; then
-    AGHUB_THROWAWAY_KEYRING=$(mktemp -d)
-    export AGHUB_THROWAWAY_KEYRING
-    trap 'rm -rf "$AGHUB_THROWAWAY_KEYRING"' EXIT
-    dbus-run-session -- bash -c 'printf ci | XDG_DATA_HOME=$AGHUB_THROWAWAY_KEYRING gnome-keyring-daemon --unlock \
-        --components=secrets --control-directory="$AGHUB_THROWAWAY_KEYRING/control" >/dev/null && exec bash go/ci/rust-cli-tests.sh'
     exit
 fi
 
@@ -75,7 +63,6 @@ fi
 path=$(dirname "$(command -v git)"):/usr/bin:/bin
 run() { # cli program args...
     (cd "$rust/crates/cli" && env -i PATH="$path" HOME="$work/home" TMPDIR="$work/tmp" \
-        ${DBUS_SESSION_BUS_ADDRESS:+"DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"} \
         "CARGO_BIN_EXE_aghub-cli=$1" "$2" --test-threads "${JOBS:-6}" "${@:3}")
 }
 
@@ -88,11 +75,10 @@ for program in $programs; do
         echo "$name does not run the program it is given"
         exit 1
     fi
-    # gnome-keyring-daemon has died under several clients at once: these take turns.
+    # The inference_* tests are about a command this build does not have (go/README.md).
     run "$work/agentbutler" "$program" --skip inference_ >"$work/$name.log" 2>&1 || true
-    JOBS=1 run "$work/agentbutler" "$program" inference_ >>"$work/$name.log" 2>&1 || true
     grep '^test result: ' "$work/$name.log" || true
-    if [ "$(grep -c '^test result: ' "$work/$name.log")" -ne 2 ]; then
+    if [ "$(grep -c '^test result: ' "$work/$name.log")" -ne 1 ]; then
         tail -n 40 "$work/$name.log"
         exit 1
     fi

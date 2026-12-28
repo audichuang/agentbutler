@@ -11,12 +11,8 @@ windows internal/parity TestCases/coverage_emoji_HOME # the oracle ignores HOME
 windows internal/skill/lock TestRustIO/atomic_write_json_preserves_existing_mode # Windows has no unix mode bits
 windows internal/skill/lock TestRustLocal/modify_local_lock_refuses_to_overwrite_an_unreadable_lock # chmod 0 does not stop reads on Windows
 #
-# Intentional difference, not skips: TestInferenceMaskedWords holds the usage
-# errors where the Rust build quotes an unexpected word, which may be a mistyped
-# API key. The Go build prints *** there, and the test compares the rest.
-#
 # Intentional difference, not skips: TestConfigWritesWhileLocked and
-# TestAPIBusyLock hold that writes of providers, plugin settings and agents.json
+# TestAPIBusyLock hold that writes of plugin settings and agents.json
 # take the mutation lock. While another aghub process has it for longer than 10 s
 # they answer SKILL_MUTATION_LOCK_BUSY (409, exit 1) and change nothing; Rust
 # writes and may lose the other change. Where $HOME is reached through a link,
@@ -27,14 +23,9 @@ windows internal/skill/lock TestRustLocal/modify_local_lock_refuses_to_overwrite
 # rewrites the oracle's text for it; --json fields that are real paths and all
 # files are compared as they are.
 #
-# TestInference's "no keyring" cases are not skips: they are only generated on
-# Linux, the one OS where a variable can make the keyring certainly unreachable.
-#
 # HTTP parity.
 darwin internal/parity TestAPI/no_keychain # only Linux can make the keyring certainly unreachable
 windows internal/parity TestAPI/no_keychain # only Linux can make the keyring certainly unreachable
-darwin internal/parity TestAPIProviders/providers_without_a_keychain # only Linux can make the keyring certainly unreachable
-windows internal/parity TestAPIProviders/providers_without_a_keychain # only Linux can make the keyring certainly unreachable
 windows internal/parity TestAPIPlugins/a_plugin_skill_opens_in_an_editor # the fake editor is a shell script
 windows internal/parity TestAPI/an_editor_on_PATH # the fake editor is a shell script
 windows internal/parity TestAPI/a_project_root_ending_in_a_space # Windows drops the space
@@ -43,7 +34,7 @@ windows internal/parity TestAPISourceDiffKeyringReason # only Linux can make the
 darwin internal/parity TestAPIScanWithoutKeyring # only Linux can make the keyring certainly unreachable
 windows internal/parity TestAPIScanWithoutKeyring # only Linux can make the keyring certainly unreachable
 windows internal/parity TestAPIShutdownAndBind # Windows has no SIGTERM to send
-windows internal/parity TestInferenceDeleteDiskFull # no file size limit to fake a full disk with
+windows internal/parity TestConfigDiskFull # no file size limit to fake a full disk with
 #
 # Windows arguments are UTF-16, so none of them can hold a stray byte.
 windows internal/parity TestCases/not_UTF-8_0 # arguments are UTF-16
@@ -62,7 +53,6 @@ windows internal/parity TestPluginWrites/not_UTF-8_marketplace_add_x_--sparse # 
 windows internal/parity TestPluginWrites/not_UTF-8_marketplace_remove # arguments are UTF-16
 windows internal/parity TestPluginWrites/not_UTF-8_marketplace_update # arguments are UTF-16
 windows internal/parity TestPluginWrites/validate_not_UTF-8 # arguments are UTF-16
-windows internal/parity TestInferenceURIDataDir # ':' and '?' are not allowed in a directory name
 #
 # These write to the real credential store, so only ci/native-keyring.sh runs them.
 linux internal/keyring TestNativeRoundTrip # runs in the native keyring step
@@ -127,7 +117,6 @@ windows-nosymlink internal/parity TestWriteScenarios/dangling_mcp_config_link # 
 windows-nosymlink internal/plugins TestUpdateSettingsReadOnlyTarget/file # needs a file symlink
 windows-nosymlink internal/plugins TestUpdateSettingsReadOnlyTarget/file_and_folder # needs a file symlink
 windows-nosymlink internal/skills TestRenameInAProjectReachedThroughALink # needs a symlink
-windows-nosymlink internal/parity TestInferenceDelete/symlinked_configs # needs a file symlink
 windows-nosymlink internal/parity TestSkillUpdates/linked_manifest_stays_a_link # needs a file symlink
 windows-nosymlink internal/parity TestWriteScenarios/sub-agent_behind_a_link # needs a file symlink
 windows-nosymlink internal/parity TestWriteScenarios/symlinked_mcp_config_keeps_its_mode # needs a file symlink

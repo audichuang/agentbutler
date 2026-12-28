@@ -1,25 +1,17 @@
 package keyring_test
 
 import (
-	"bytes"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
-	"path/filepath"
-	"regexp"
 	"runtime"
-	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	gocli "github.com/audichuang/agentbutler/go/internal/cli"
-	"github.com/audichuang/agentbutler/go/internal/inference"
 	"github.com/audichuang/agentbutler/go/internal/keyring"
-	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // These tests write to the OS keyring. ci/native-keyring.sh runs them on
@@ -35,16 +27,26 @@ func native(t *testing.T) {
 	disallowPrompts(t)
 }
 
+// The API keys of Rust's providers, the one thing its CLI keeps in a keyring. This
+// build has no such command: here they only stand for an item that Rust writes.
 const service = "aghub.inference_provider"
 
-func TestNativeRoundTrip(t *testing.T) {
-	native(t)
+func account(id string) string { return "provider:" + id + ":api_key" }
+
+func openRing(t *testing.T) keyring.Keyring {
+	t.Helper()
 	ring, err := keyring.Open()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer ring.Close()
-	user := "provider:go-roundtrip:api_key"
+	t.Cleanup(ring.Close)
+	return ring
+}
+
+func TestNativeRoundTrip(t *testing.T) {
+	native(t)
+	ring := openRing(t)
+	user := account("go-roundtrip")
 	if _, err := ring.Get(service, user); !errors.Is(err, keyring.ErrNotFound) {
 		t.Fatalf("get of a missing item: %v", err)
 	}
@@ -62,24 +64,6 @@ func TestNativeRoundTrip(t *testing.T) {
 	if err := ring.Delete(service, user); !errors.Is(err, keyring.ErrNotFound) {
 		t.Fatalf("second delete: %v", err)
 	}
-}
-
-// create stores a provider under a throwaway home, where its lock file goes. Only
-// for this call: the macOS keychain is found through HOME.
-func create(t *testing.T, store inference.Store, in inference.Input) inference.Provider {
-	t.Helper()
-	elsewhere := t.TempDir()
-	defer func(on bool) { paths.FoldersFromEnv = on }(paths.FoldersFromEnv)
-	paths.FoldersFromEnv = true
-	for _, key := range []string{"HOME", "USERPROFILE"} {
-		defer os.Setenv(key, os.Getenv(key))
-		os.Setenv(key, elsewhere)
-	}
-	p, err := store.Create(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return p
 }
 
 type cli struct {
@@ -114,70 +98,17 @@ func (c cli) add(name, key string) string {
 	c.t.Helper()
 	out := c.run([]string{"AGHUB_INFERENCE_API_KEY=" + key},
 		"inference", "add", "--latin-name", name, "--display-name", name, "--format", "anthropic", "--api-base-url", "u", "--json")
-	var provider inference.Provider
-	if err := json.Unmarshal([]byte(out), &provider); err != nil {
+	var provider struct{ ID string }
+	if err := json.Unmarshal([]byte(out), &provider); err != nil || provider.ID == "" {
 		c.t.Fatal(err, out)
 	}
-	c.cleanup(provider.ID)
+	cleanup(c.t, provider.ID)
 	return provider.ID
 }
 
-func (c cli) cleanup(id string) {
-	c.t.Cleanup(func() { (&inference.NativeCredentials{}).DeleteAPIKey(id) })
-}
-
-// oracleKeeps proves the oracle reads key exactly. It never prints a key, but an
-// update whose row write fails puts back the one it read.
-func (c cli) oracleKeeps(id, key string, read func() string) {
-	c.t.Helper()
-	db, err := sql.Open("sqlite", filepath.Join(c.dataDir, inference.FileName))
-	if err != nil {
-		c.t.Fatal(err)
-	}
-	defer db.Close()
-	if _, err := db.Exec("CREATE TRIGGER boom BEFORE UPDATE ON inference_providers BEGIN SELECT RAISE(ABORT, 'boom'); END"); err != nil {
-		c.t.Fatal(err)
-	}
-	defer db.Exec("DROP TRIGGER boom")
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, os.Getenv("AGHUB_ORACLE"), "inference", "update", id, "--api-key", "never-kept")
-	cmd.Env = append(os.Environ(), "AGHUB_DATA_DIR="+c.dataDir)
-	// A database error means the keyring read and write both went through.
-	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "boom") || strings.Contains(string(out), "rollback") {
-		c.t.Fatalf("oracle update: %v: %s", err, out)
-	}
-	if got := read(); got != key {
-		c.t.Fatalf("the oracle restored %q, want %q", got, key)
-	}
-}
-
-// sameTrace compares what `-v inference key` logs in both builds, once each is
-// allowed to read the item. zbus logs its own internals, which Go does not have.
-func sameTrace(t *testing.T, oracle cli, id string) {
-	t.Helper()
-	variable := regexp.MustCompile(`elapsed=\S+ elapsed_secs=\S+|Instantiated at [0-9.]+`)
-	ours := regexp.MustCompile(`credential store|entry|^# summary`)
-	trace := func(out string) (lines []string) {
-		for _, line := range strings.Split(strings.ReplaceAll(out, "\r\n", "\n"), "\n") {
-			if ours.MatchString(line) {
-				lines = append(lines, variable.ReplaceAllString(line, "<...>"))
-			} else if line != "" {
-				t.Log("not compared: ", line)
-			}
-		}
-		return lines
-	}
-	args := []string{"-v", "inference", "key", id}
-	want := trace(oracle.run(nil, args...))
-	t.Setenv("AGHUB_DATA_DIR", oracle.dataDir)
-	var stdout, stderr bytes.Buffer
-	if code := gocli.Run(args, &stdout, &stderr); code != 0 {
-		t.Fatalf("exit %d: %s", code, &stderr)
-	}
-	if got := trace(stderr.String()); !slices.Equal(got, want) {
-		t.Errorf("-v differs\n--- oracle\n%s\n--- go\n%s", strings.Join(want, "\n"), strings.Join(got, "\n"))
-	}
+func cleanup(t *testing.T, id string) {
+	ring := openRing(t)
+	t.Cleanup(func() { ring.Delete(service, account(id)) })
 }
 
 // Both directions on Linux and Windows. macOS asks the user before one program
@@ -187,15 +118,20 @@ func TestNativeSharedWithRust(t *testing.T) {
 	if runtime.GOOS == "darwin" {
 		t.Skip("see TestNativeSharedWithRustMacOS")
 	}
-	oracle := rust(t)
-	keys := &inference.NativeCredentials{}
+	oracle, ring := rust(t), openRing(t)
 	read := func(id string) string {
 		t.Helper()
-		key, found, err := keys.APIKey(id)
-		if err != nil || !found {
-			t.Fatalf("read %s: found=%v %v", id, found, err)
+		key, err := ring.Get(service, account(id))
+		if err != nil {
+			t.Fatalf("read %s: %v", id, err)
 		}
 		return key
+	}
+	write := func(id, key string) {
+		t.Helper()
+		if err := ring.Set(service, account(id), key); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	const secret = "sk-rust-金鑰-🚀-0123456789"
@@ -204,24 +140,26 @@ func TestNativeSharedWithRust(t *testing.T) {
 		t.Fatalf("Go read %q of the oracle's key", got)
 	}
 
-	store := inference.Store{Dir: oracle.dataDir, Credentials: keys}
-	p := create(t, store, inference.Input{LatinName: "fromgo", DisplayName: "g", Format: inference.Anthropic, APIBaseURL: "u", APIKey: secret})
-	oracle.cleanup(p.ID)
-	if got := oracle.run(nil, "inference", "key", p.ID); !strings.Contains(got, "stored=true") {
-		t.Fatalf("the oracle does not read Go's key: %s", got)
-	}
-	sameLayout(t, id, p.ID)
-	oracle.oracleKeeps(p.ID, secret, func() string { return read(p.ID) })
-	sameTrace(t, oracle, p.ID)
-
-	// The oracle overwrites the item Go created, not a second one.
-	oracle.run(nil, "inference", "update", p.ID, "--api-key", "replaced-by-rust")
-	if got := read(p.ID); got != "replaced-by-rust" {
-		t.Fatalf("after the oracle's update Go reads %q", got)
-	}
-	if err := keys.SetAPIKey(id, "replaced-by-go"); err != nil {
+	// An item Go creates, for a provider the oracle knows.
+	ours := oracle.add("fromgo", "placeholder")
+	if err := ring.Delete(service, account(ours)); err != nil {
 		t.Fatal(err)
 	}
+	if got := oracle.run(nil, "inference", "key", ours); !strings.Contains(got, "stored=false") {
+		t.Fatalf("the oracle still finds the deleted key: %s", got)
+	}
+	write(ours, secret)
+	if got := oracle.run(nil, "inference", "key", ours); !strings.Contains(got, "stored=true") {
+		t.Fatalf("the oracle does not read Go's key: %s", got)
+	}
+	sameLayout(t, id, ours)
+
+	// The oracle overwrites the item Go created, not a second one.
+	oracle.run(nil, "inference", "update", ours, "--api-key", "replaced-by-rust")
+	if got := read(ours); got != "replaced-by-rust" {
+		t.Fatalf("after the oracle's update Go reads %q", got)
+	}
+	write(id, "replaced-by-go")
 	oracle.run(nil, "inference", "update", id, "--api-key", "rust-again")
 	if got := read(id); got != "rust-again" {
 		t.Fatalf("Go reads %q", got)

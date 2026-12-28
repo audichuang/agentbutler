@@ -59,8 +59,6 @@ var scopePolicies = map[string]*scopePolicy{
 	"source sync": sourceSyncScope, "source accept-rename": acceptRenameScope,
 
 	"agents list": scopeFree, "agents enable": scopeFree, "agents disable": scopeFree,
-	"inference list": scopeFree, "inference get": scopeFree, "inference add": scopeFree,
-	"inference update": scopeFree, "inference delete": scopeFree, "inference key": scopeFree,
 	"plugin list": scopeFree, "plugin install": scopeFree, "plugin uninstall": scopeFree,
 	"plugin update": scopeFree, "plugin enable": scopeFree, "plugin disable": scopeFree,
 	"plugin prune": scopeFree, "plugin validate": scopeFree,

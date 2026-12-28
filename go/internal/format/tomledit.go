@@ -1,12 +1,10 @@
 package format
 
-// A TOML document that can be edited in place, as the Rust crate toml_edit
-// does: comments, spacing, key order and spellings of everything not assigned
-// to come back out as they were read. Grammar and duplicate-key errors are
-// DecodeTOML's, which are the ones toml_edit words.
+// A TOML document with the place of every key and value in its source, so that
+// keep_toml.go can edit one and leave the rest as it was read. Inline tables and
+// arrays are edited here and written back as the Rust crate toml_edit does.
 
 import (
-	"cmp"
 	"errors"
 	"math"
 	"slices"
@@ -41,7 +39,6 @@ type TOMLTable struct {
 	implicit bool // never written as a header of its own
 	dotted   bool
 	inline   bool
-	position int // order of the header in the source, 0 for none
 	decor    tomlDecor
 	at       tomlSpan // the header line, or the inline table
 	// Only inline tables:
@@ -56,7 +53,7 @@ type tomlEditValue struct {
 	decor         tomlDecor
 	at            tomlSpan
 	repr          string
-	scalar        any // string or bool; nil for the other kinds
+	scalar        any // string; nil for the other kinds
 	isArray       bool
 	elements      []any // *tomlEditValue or *TOMLTable
 	trailing      string
@@ -65,9 +62,8 @@ type tomlEditValue struct {
 
 // TOMLDocument is a parsed file; Root is its top-level table.
 type TOMLDocument struct {
-	Root     *TOMLTable
-	trailing string
-	keys     []tomlKeyPlace
+	Root *TOMLTable
+	keys []tomlKeyPlace
 }
 
 // tomlKeyPlace is one key as written, which may be a part of a dotted one: the
@@ -76,12 +72,6 @@ type tomlKeyPlace struct {
 	path     []string
 	from, to int
 }
-
-// NewTOMLDocument is an empty document.
-func NewTOMLDocument() *TOMLDocument { return &TOMLDocument{Root: &TOMLTable{}} }
-
-// NewTOMLTable is an empty [header] table.
-func NewTOMLTable() *TOMLTable { return &TOMLTable{} }
 
 func (t *TOMLTable) index(key string) int {
 	return slices.IndexFunc(t.pairs, func(p *tomlPair) bool { return p.key.name == key })
@@ -100,30 +90,6 @@ func (t *TOMLTable) Has(key string) bool { return t.index(key) >= 0 }
 // IsEmpty reports whether the table has no keys.
 func (t *TOMLTable) IsEmpty() bool { return len(t.pairs) == 0 }
 
-// Keys lists the keys in order.
-func (t *TOMLTable) Keys() []string {
-	keys := make([]string, len(t.pairs))
-	for i, p := range t.pairs {
-		keys[i] = p.key.name
-	}
-	return keys
-}
-
-// Table is the value of key if it is a table that is not inline.
-func (t *TOMLTable) Table(key string) (*TOMLTable, bool) {
-	table, ok := t.item(key).(*TOMLTable)
-	if !ok || table.inline {
-		return nil, false
-	}
-	return table, true
-}
-
-// TableLike is Table that accepts inline tables too.
-func (t *TOMLTable) TableLike(key string) (*TOMLTable, bool) {
-	table, ok := t.item(key).(*TOMLTable)
-	return table, ok
-}
-
 // String is the value of key if it is a string.
 func (t *TOMLTable) String(key string) (string, bool) {
 	v, ok := t.item(key).(*tomlEditValue)
@@ -134,47 +100,6 @@ func (t *TOMLTable) String(key string) (string, bool) {
 	return s, ok
 }
 
-// Bool is the value of key if it is a boolean.
-func (t *TOMLTable) Bool(key string) (value, ok bool) {
-	if v, isValue := t.item(key).(*tomlEditValue); isValue {
-		value, ok = v.scalar.(bool)
-	}
-	return value, ok
-}
-
-// set replaces the item of key, keeping the key as it was written.
-func (t *TOMLTable) set(key string, item any) {
-	if i := t.index(key); i >= 0 {
-		t.pairs[i].item = item
-		return
-	}
-	t.pairs = append(t.pairs, &tomlPair{tomlEditKey{name: key}, item})
-}
-
-// SetString assigns a string; the new value has no comment of its own.
-func (t *TOMLTable) SetString(key, value string) {
-	t.set(key, &tomlEditValue{repr: tomlString(value), scalar: value})
-}
-
-// SetBool assigns a boolean.
-func (t *TOMLTable) SetBool(key string, value bool) {
-	t.set(key, &tomlEditValue{repr: strconv.FormatBool(value), scalar: value})
-}
-
-// SetTable assigns a table, keeping the key as it was written (Index assignment
-// in toml_edit).
-func (t *TOMLTable) SetTable(key string, table *TOMLTable) { t.set(key, table) }
-
-// Insert is toml_edit's Table::insert: unlike SetTable it also resets how an
-// existing key was written.
-func (t *TOMLTable) Insert(key string, table *TOMLTable) {
-	if i := t.index(key); i >= 0 {
-		t.pairs[i] = &tomlPair{tomlEditKey{name: key}, table}
-		return
-	}
-	t.set(key, table)
-}
-
 // Remove drops key with the comments above it.
 func (t *TOMLTable) Remove(key string) {
 	if i := t.index(key); i >= 0 {
@@ -182,30 +107,7 @@ func (t *TOMLTable) Remove(key string) {
 	}
 }
 
-// Clear drops every key.
-func (t *TOMLTable) Clear() { t.pairs = nil }
-
-// Clone is a deep enough copy: editing it leaves t alone.
-func (t *TOMLTable) Clone() *TOMLTable {
-	c := *t
-	c.pairs = make([]*tomlPair, len(t.pairs))
-	for i, p := range t.pairs {
-		pair := *p
-		if table, ok := pair.item.(*TOMLTable); ok {
-			pair.item = table.Clone()
-		}
-		c.pairs[i] = &pair
-	}
-	return &c
-}
-
-// ParseTOMLDocument reads content for editing.
-func ParseTOMLDocument(content string) (*TOMLDocument, error) {
-	return parseTOMLDocument(content, false)
-}
-
-// parseTOMLDocument keeps carriage returns if keepCR is set; toml_edit drops them.
-func parseTOMLDocument(content string, keepCR bool) (doc *TOMLDocument, err error) {
+func parseTOMLDocument(content string) (doc *TOMLDocument, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			e, ok := r.(tomlError)
@@ -219,7 +121,7 @@ func parseTOMLDocument(content string, keepCR bool) (doc *TOMLDocument, err erro
 	check.document()
 	check.build()
 	// The document is valid from here on.
-	w := &tomlWalker{src: content, toks: check.toks, keepCR: keepCR}
+	w := &tomlWalker{src: content, toks: check.toks}
 	return w.document(), nil
 }
 
@@ -227,18 +129,12 @@ type tomlWalker struct {
 	src    string
 	toks   []tomlToken
 	i      int
-	keepCR bool
 	path   []string // of the table being read
 	places []tomlKeyPlace
 }
 
-func noCR(s string) string { return strings.ReplaceAll(s, "\r", "") }
-
 func (w *tomlWalker) text(from, to int) *string {
 	s := w.src[from:to]
-	if !w.keepCR {
-		s = noCR(s)
-	}
 	return &s
 }
 
@@ -256,9 +152,9 @@ func (w *tomlWalker) space(lines bool) {
 	}
 }
 
-// endLine returns the blanks and comment after from, and where the next line
+// endLine skips the blanks and comment here and returns where the next line
 // starts.
-func (w *tomlWalker) endLine(from int) (*string, int) {
+func (w *tomlWalker) endLine() int {
 	for w.kind() == tkWhitespace || w.kind() == tkComment {
 		w.i++
 	}
@@ -268,7 +164,7 @@ func (w *tomlWalker) endLine(from int) (*string, int) {
 		next = t.end
 		w.i++
 	}
-	return w.text(from, t.start), next
+	return next
 }
 
 // keys reads a dotted key, with the blanks around its dots, and adds it to path.
@@ -299,7 +195,7 @@ func (w *tomlWalker) keys() (keys []tomlEditKey, end int) {
 
 func (w *tomlWalker) document() *TOMLDocument {
 	root := &TOMLTable{}
-	current, header, array, position := root, []tomlEditKey(nil), false, 0
+	current, header, array := root, []tomlEditKey(nil), false
 	finish := func() {
 		if header == nil {
 			return
@@ -327,25 +223,21 @@ func (w *tomlWalker) document() *TOMLDocument {
 		switch t.kind {
 		case tkEOF:
 			finish()
-			return &TOMLDocument{Root: root, trailing: *w.text(next, len(w.src)), keys: w.places}
+			return &TOMLDocument{Root: root, keys: w.places}
 		case tkLBracket:
 			finish()
-			prefix := w.text(next, t.start)
 			w.i++
 			if array = w.kind() == tkLBracket; array {
 				w.i++
 			}
-			open := w.toks[w.i].start
 			w.space(false)
-			inner := w.text(open, w.toks[w.i].start)
 			w.path = nil
-			keys, end := w.keys()
+			keys, _ := w.keys()
 			w.space(false)
-			closing := w.take()
+			w.take()
 			if array {
-				closing = w.take()
+				w.take()
 			}
-			keys[len(keys)-1].leaf = tomlDecor{inner, w.text(end, closing.start-btoi(array))}
 			table := &TOMLTable{}
 			if !array {
 				parent := descendEdit(root, keys[:len(keys)-1], false)
@@ -355,40 +247,27 @@ func (w *tomlWalker) document() *TOMLDocument {
 					parent.Remove(name)
 				}
 			}
-			position++
-			var suffix *string
-			at := tomlSpan{lo: next, from: t.start}
-			suffix, next = w.endLine(closing.end)
-			at.to = next
-			table.at, table.decor = at, tomlDecor{prefix, suffix}
-			table.implicit, table.dotted, table.position = false, false, position
+			table.at = tomlSpan{lo: next, from: t.start}
+			next = w.endLine()
+			table.at.to = next
+			table.implicit, table.dotted = false, false
 			current, header = table, keys
 		default:
-			prefix, table := w.text(next, t.start), w.path
-			keys, end := w.keys()
+			table := w.path
+			keys, _ := w.keys()
 			w.space(false)
 			equals := w.take()
-			keys[len(keys)-1].leaf = tomlDecor{prefix, w.text(end, equals.start)}
 			w.space(false)
-			value, valueEnd := w.value(equals.end)
+			value, _ := w.value(equals.end)
 			w.path = table
-			var suffix *string
 			at := tomlSpan{lo: next, from: t.start}
-			suffix, next = w.endLine(valueEnd)
+			next = w.endLine()
 			at.to = next
 			keys[len(keys)-1].at = at
-			setSuffix(value, suffix)
 			parent := descendEdit(current, keys[:len(keys)-1], true)
 			parent.pairs = append(parent.pairs, &tomlPair{keys[len(keys)-1], value})
 		}
 	}
-}
-
-func btoi(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 func setSuffix(value any, suffix *string) {
@@ -443,7 +322,7 @@ func (w *tomlWalker) value(before int) (value any, end int) {
 		raw := w.src[t.start:end]
 		v := &tomlEditValue{repr: raw, at: tomlSpan{from: t.start, to: end}}
 		switch x := decodeTOMLScalar(t.kind, raw, t.start).(type) {
-		case string, bool:
+		case string:
 			v.scalar = x
 		case tomlInteger:
 			if _, err := strconv.ParseInt(x.text, x.radix, 64); err != nil {
@@ -652,73 +531,4 @@ func writeValue(b *strings.Builder, value any, before, after string) {
 		b.WriteByte('}')
 		decorated(b, v.decor.suffix, after)
 	}
-}
-
-type tomlSection struct {
-	position int
-	table    *TOMLTable
-	path     []*tomlEditKey
-	array    bool
-}
-
-// String writes the document as toml_edit displays it.
-func (d *TOMLDocument) String() string {
-	var sections []tomlSection
-	last := 0
-	var visit func(t *TOMLTable, path []*tomlEditKey, array bool)
-	visit = func(t *TOMLTable, path []*tomlEditKey, array bool) {
-		if !t.dotted {
-			// A table made by an edit goes after the one visited before it.
-			last = cmp.Or(t.position, last)
-			sections = append(sections, tomlSection{last, t, path, array})
-		}
-		for _, p := range t.pairs {
-			switch x := p.item.(type) {
-			case *TOMLTable:
-				if !x.inline {
-					visit(x, append(slices.Clip(path), &p.key), false)
-				}
-			case *tomlTableList:
-				for _, table := range x.tables {
-					visit(table, append(slices.Clip(path), &p.key), true)
-				}
-			}
-		}
-	}
-	visit(d.Root, nil, false)
-	slices.SortStableFunc(sections, func(a, b tomlSection) int {
-		return cmp.Or(btoi(len(a.path) > 0)-btoi(len(b.path) > 0), a.position-b.position)
-	})
-	var b strings.Builder
-	first := true
-	for _, s := range sections {
-		lines := s.table.lines(nil, nil)
-		switch {
-		case len(s.path) == 0:
-			first = len(lines) == 0
-		case s.array || !s.table.implicit || len(lines) > 0:
-			before := "\n"
-			if first {
-				before, first = "", false
-			}
-			opening, closing := "[", "]"
-			if s.array {
-				opening, closing = "[[", "]]"
-			}
-			decorated(&b, s.table.decor.prefix, before)
-			b.WriteString(opening)
-			writeKeys(&b, s.path, s.path[len(s.path)-1].leaf, "", "")
-			b.WriteString(closing)
-			decorated(&b, s.table.decor.suffix, "")
-			b.WriteByte('\n')
-		}
-		for _, line := range lines {
-			writeKeys(&b, line.keys, line.keys[len(line.keys)-1].leaf, "", " ")
-			b.WriteByte('=')
-			writeValue(&b, line.value, " ", "")
-			b.WriteByte('\n')
-		}
-	}
-	b.WriteString(d.trailing)
-	return b.String()
 }

@@ -192,29 +192,6 @@ func SourceBindings(a *api.Client) Options[[]api.SourceCredentialBindingResponse
 	return simple(Key{"credentials", "source-bindings"}, 0, a.ListSourceBindings)
 }
 
-func Providers(a *api.Client) Options[[]api.InferenceProviderResponse] {
-	return simple(Key{"inference-providers", "list"}, listStale, a.ListProviders)
-}
-
-func ProviderPresets(a *api.Client) Options[[]api.InferenceProviderPresetResponse] {
-	return simple(Key{"inference-providers", "presets"}, time.Hour, a.ListProviderPresets)
-}
-
-// AgentProviders is what opencode or codex has configured.
-func AgentProviders(a *api.Client, agent string) Options[[]api.AgentProviderResponse] {
-	return simple(Key{"inference-providers", "agent", agent}, listStale, func(ctx context.Context) ([]api.AgentProviderResponse, error) {
-		return a.ListAgentProviders(ctx, agent)
-	})
-}
-
-func CodexState(a *api.Client) Options[api.CodexProviderStateResponse] {
-	return simple(Key{"inference-providers", "agent", "codex", "state"}, listStale, a.CodexState)
-}
-
-func ClaudeState(a *api.Client) Options[api.ClaudeProviderStateResponse] {
-	return simple(Key{"inference-providers", "agent", "claude", "state"}, listStale, a.ClaudeState)
-}
-
 func CodeEditors(a *api.Client) Options[[]api.ToolInfoDto] {
 	return simple(Key{"integrations", "code-editors"}, 0, a.ListCodeEditors)
 }

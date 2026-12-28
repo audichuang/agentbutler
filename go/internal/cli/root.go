@@ -190,7 +190,7 @@ func (a *app) newRoot() *cobra.Command {
 		a.getCmd(), a.withSkills(a.addCmd(), addSkill), a.withSkills(a.updateCmd(), updateSkill), a.deleteCmd(), a.disableCmd(),
 		a.enableCmd(), a.describeCmd(), a.checkCmd(), a.applyUpdateCmd(),
 		a.pruneLockCmd(), a.repairCmd(), a.pluginCmd(), a.sourceCmd(),
-		a.inferenceCmd(), a.agentsCmd(), a.transferCmd(), a.reconcileCmd(),
+		a.agentsCmd(), a.transferCmd(), a.reconcileCmd(),
 		a.coverageCmd(), a.doctorCmd(), a.skillUsageCmd(), a.auditCmd(), a.selfUpdateCmd(),
 	)
 	root.SetHelpFunc(func(cmd *cobra.Command, _ []string) {

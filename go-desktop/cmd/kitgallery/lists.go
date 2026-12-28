@@ -12,7 +12,6 @@ import (
 // The same markup is in gallery.tsx.
 var (
 	photo = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40"><path fill="#d97757" d="M0 0h40v40H0z"/><path fill="#2456a6" d="M0 20h40v20H0z"/></svg>`))
-	mark  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M2 2h20v20H2z"/><path fill="#d97757" d="M8 8h8v8H8z"/></svg>`))
 )
 
 func picture(svg *ui.SVG) func() ui.ImageSource {
@@ -44,20 +43,6 @@ func pluginFolds(open bool) {
 
 func accordions() {
 	at(24, 24, 360, func() { pluginFolds(true) })
-	at(416, 24, 420, func() {
-		var items []kit.FoldItem
-		for _, title := range []string{"GPT", "Other"} {
-			items = append(items, kit.FoldItem{
-				Title: title, Open: ui.NewSignal(title == "GPT"),
-				Head: func() {
-					kit.Line(title, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
-					kit.Text("4 models", kit.TextXS, kit.LineXS, kit.Muted)
-				},
-				Body: func() { ui.Text("No models yet.") },
-			})
-		}
-		kit.QuietAccordion(items).Style(s.Background(kit.SurfaceSecondary), s.Radius(kit.Radius))
-	})
 	at(24, 360, 360, func() { pluginFolds(false) })
 }
 
@@ -101,8 +86,6 @@ func lists() {
 	at(568, 296, 280, func() { agentRow("Codex", false, false, accent) })
 	at(24, 192, 0, func() { kit.AvatarImage("egoist", kit.AvatarLg, picture(photo), nil) })
 	at(96, 192, 0, func() { kit.AvatarImage("egoist", kit.AvatarLg, picture(nil), nil) })
-	at(168, 208, 0, func() { kit.Logo(picture(mark)) })
-	at(208, 208, 0, func() { kit.Logo(picture(nil)) })
 	at(296, 196, 0, func() {
 		kit.ToggleGroupSurface(ui.NewSignal(0), "Filter", []kit.ToggleItem{{Label: "All"}, {Label: "Enabled"}, {Label: "Disabled"}})
 	})
@@ -157,9 +140,6 @@ func presetSelect(chosen string, loading bool) {
 		Name:      func(id string) string { return presetOf(id).name },
 		Value: func(id string) {
 			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center), s.MinWidth(s.Px(0))).Children(func() {
-				if id != "none" {
-					kit.Logo(picture(mark))
-				}
 				text(presetOf(id))
 			})
 		},
@@ -170,7 +150,6 @@ func presetSelect(chosen string, loading bool) {
 				return
 			}
 			ui.Row().Style(s.Grow(1), s.MinWidth(s.Px(0)), s.Align(s.Center), s.Gap(kit.Space2)).Children(func() {
-				kit.Logo(picture(mark))
 				ui.Column().Style(s.Grow(1), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5)).Children(func() {
 					text(p)
 					if p.about != "" {

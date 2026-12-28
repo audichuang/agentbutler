@@ -20,6 +20,11 @@ const desktop = path.resolve(process.argv[2] ?? "../rust/crates/desktop");
 const out = path.resolve(process.argv[3] ?? "internal/assets");
 const load = (file) => import(pathToFileURL(path.join(desktop, file)).href);
 
+// Inference providers are not in this build (go/README.md): their strings, and
+// those only their page shows.
+const gone =
+	/provider|inference|^(active|codexActiveProfile|codexNoProfiles|codexProfileUpdateError|codexUseForActiveProfile|codingAgents|noCodingAgentsMatch|saveWithoutAgentSync|showConfigFolder(Failed)?)$/i;
+
 mkdirSync(path.join(out, "locales"), { recursive: true });
 for (const lang of ["en", "zh-Hans", "zh-Hant"]) {
 	// The app's own name in place of the React app's; aghub-api and
@@ -29,6 +34,7 @@ for (const lang of ["en", "zh-Hans", "zh-Hant"]) {
 			.replaceAll(".aghub", ".agentbutler")
 			.replace(/(?<![.\w])[Aa]ghub(?!-|:\/\/|\w)/g, "AgentButler"),
 	);
+	for (const key of Object.keys(table)) if (gone.test(key)) delete table[key];
 	// The strings of what only the native app has.
 	const own = readFileSync(
 		new URL(`locales/${lang}.json`, import.meta.url),

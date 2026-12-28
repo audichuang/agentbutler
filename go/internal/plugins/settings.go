@@ -114,8 +114,7 @@ func (s Settings) save(path string) error {
 	return nil
 }
 
-// UpdateSettings rewrites pluginConfig atomically, under the mutation lock: the
-// providers of Claude Code are in the same file.
+// UpdateSettings rewrites pluginConfig atomically, under the mutation lock.
 func UpdateSettings(path string, log output.Log, mutate func(config *jsonc.Object)) error {
 	held, err := lock.AcquireConfig("plugin config write", "")
 	if err != nil {

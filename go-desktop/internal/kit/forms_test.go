@@ -199,8 +199,6 @@ func TestFormSubmit(t *testing.T) {
 				TextArea(notes, 3, false).Label("Notes")
 				SearchField(ui.NewSignal(""), "Search")
 				NumberField(port, 1, 9000, NumberOptions{Name: "Port", Increase: "Up", Decrease: "Down"})
-				_, key := InputGroup(ui.NewSignal(""), func() { Button(Ghost, ButtonSm, "", "Show", nil) })
-				key.Label("API key")
 				Checkbox(check, "Include", CheckOptions{})
 				Switch(ui.NewSignal(false), "Autostart")
 				SelectBox(ui.NewSignal("a"), []string{"a", "b"}, SelectOptions{}).Label("Agent")
@@ -209,7 +207,7 @@ func TestFormSubmit(t *testing.T) {
 		})
 		Input(ui.NewSignal(""), false).Label("Elsewhere")
 	})
-	for i, name := range []string{"Name", "Search", "Port", "API key", "Include", "Autostart"} {
+	for i, name := range []string{"Name", "Search", "Port", "Include", "Autostart"} {
 		if name == "Port" { // its name is the group's too
 			focus(t, tt, "Search")
 			press(tt, ui.KeyTab)

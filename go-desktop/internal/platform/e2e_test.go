@@ -76,7 +76,7 @@ func TestEveryEntryShowsItsPage(t *testing.T) {
 		appearance  = "選擇你偏好的配色方案"
 	)
 	markers := map[string]string{
-		"mcp": "context7", "inferenceProviders": "https://api.openai.com/v1", "skills": "anthropics/skills",
+		"mcp": "context7", "skills": "anthropics/skills",
 		"coverage": "cursor-only", "skillsSh": "algorithmic-art", "subAgents": "code-reviewer",
 		"plugins": "obra/superpowers-marketplace",
 	}

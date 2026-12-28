@@ -17,7 +17,7 @@ func TestStartAndStop(t *testing.T) {
 	}
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
-	s, err := Start(ctx, Options{AppDataDir: t.TempDir()})
+	s, err := Start(ctx, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -29,7 +29,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/audichuang/agentbutler/go/internal/inference"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
@@ -63,10 +62,6 @@ func strictWorld(s *sandbox) {
 	}
 	lockGlobal(s, entries...)
 	projectLock(s, entries...)
-	goDB(s)
-	sqlite(s, seedRows...)
-	s.Vars["AGHUB_TEST_CREDENTIAL_FILE"] = filepath.Join(s.Root, "keys.json")
-	s.write(filepath.Join(s.Root, "keys.json"), `{"`+idA+`":"sk-old-123456789"}`)
 }
 
 type strictWrite struct {
@@ -94,7 +89,7 @@ func strictWrites(t *testing.T) []strictWrite {
 		"-a codex add mcps -n new -c run", "-a codex disable mcps old", "@add mcps -p -n new -c run",
 		"-a claude add sub-agents -n two -d d --instruction x", "-a claude update sub-agents one -d changed",
 		"-a claude delete sub-agents one --yes", "@-a claude update sub-agents one -p -d changed", "-a claude transfer skill --from-agent claude --name kept --to codex",
-		"prune-lock --yes", "agents disable codex", "inference update " + idA + " --display-name Changed", "inference delete " + idA + " --yes",
+		"prune-lock --yes", "agents disable codex",
 	} {
 		out = append(out, strictWrite{args: args, fixture: strictWorld})
 	}
@@ -178,10 +173,9 @@ func (b *bench) run(args string) (int, string) {
 }
 
 // What an interrupted write may leave beside the files it was writing.
-var strictLeftover = regexp.MustCompile(`\.tmp|\.lock-aghub-|\.db-|staging|\.aghub-|quarantine|[/\\]tmp[/\\]`)
+var strictLeftover = regexp.MustCompile(`\.tmp|\.lock-aghub-|staging|\.aghub-|quarantine|[/\\]tmp[/\\]`)
 
-// files is what an agent or aghub would read in the sandbox, by path. The key
-// file is the tests' own store, which is not written safely.
+// files is what an agent or aghub would read in the sandbox, by path.
 func (b *bench) files() map[string]string {
 	b.t.Helper()
 	out := map[string]string{}
@@ -198,9 +192,7 @@ func (b *bench) files() map[string]string {
 			case d.Type()&(fs.ModeSymlink|fs.ModeIrregular) != 0:
 				target, _ := os.Readlink(path)
 				out[name] = "-> " + target
-			case d.IsDir(), d.Name() == "keys.json", d.Name() == ".aghub-mutation.lock", strings.Contains(path, ".db-"):
-			case d.Name() == inference.FileName:
-				out[name] = databaseRows(b.t, path)
+			case d.IsDir(), d.Name() == ".aghub-mutation.lock":
 			default:
 				content, err := os.ReadFile(path)
 				if err != nil {
@@ -278,9 +270,6 @@ func (b *bench) finishes(what string) {
 
 func eachStrict(t *testing.T, base func(*testing.T) string, do func(*testing.T, *bench)) {
 	for _, w := range strictWrites(t) {
-		if os.Getenv("AGHUB_STRICT_RUST") != "" && strings.HasPrefix(w.args, "inference") {
-			continue // it would reach the real keyring
-		}
 		t.Run(w.args, func(t *testing.T) { do(t, newBench(t, w, base(t))) })
 	}
 }
@@ -390,9 +379,6 @@ func TestStrictObstacles(t *testing.T) {
 					remove()
 				}
 				testhome.Unrestrict(restricted)
-				if folder := filepath.Dir(restricted); folder != b.s.Home {
-					testhome.Unrestrict(folder) // SQLite gives its side files the same mode
-				}
 				b.intact(what)
 				if code == 0 && len(changed(b.after, b.files())) > 0 && !strings.Contains(said, "failed") && !strings.Contains(said, "warning: ") {
 					t.Errorf("%s: exit 0 but unfinished: %s", what, said)
@@ -442,7 +428,7 @@ func fill(t *testing.T, path string, free int) (release func()) {
 	}
 }
 
-var strictDiskFull = regexp.MustCompile(`os error (28|112)\b|disk is full|disk I/O error|unable to open database file`)
+var strictDiskFull = regexp.MustCompile(`os error (28|112)\b|disk is full`)
 
 // TestStrictDiskFull leaves each command a little more room until it succeeds.
 // On Windows the home cannot be on the small volume, so only the commands whose

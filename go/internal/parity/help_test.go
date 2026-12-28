@@ -24,6 +24,15 @@ var goOnlyText = []struct{ after, added string }{
 	{"this OVERWRITES local edits to them", " if you add --overwrite-edits, and keeps edited skills otherwise"},
 }
 
+// withoutInference takes the command this build does not have (go/README.md) out
+// of the oracle's root help and its lists of subcommands.
+var withoutInference = strings.NewReplacer(
+	"  inference     Manage the inference provider inventory (LLM endpoints + keys)\n", "",
+	"`inference` and `plugin` manage a shared store, not per-scope agent config, so\nthey ignore the scope flags entirely.",
+	"`plugin` manages a shared store, not per-scope agent config, so it ignores the\nscope flags entirely.",
+	"source, inference, agents", "source, agents",
+)
+
 // withoutGoOnly takes goOnlyText out of what the Go build printed.
 func withoutGoOnly(t *testing.T, want, got string) string {
 	t.Helper()
@@ -136,13 +145,14 @@ func TestHelp(t *testing.T) {
 			return
 		}
 		for _, name := range commandName.FindAllStringSubmatch(section[1], -1) {
-			if name[1] != "help" { // "help help" is among the cases below
+			// "help help" is among the cases below.
+			if name[1] != "help" && name[1] != "inference" {
 				walk(append(path[:len(path):len(path)], name[1]))
 			}
 		}
 	}
 	walk(nil)
-	if seen < 50 {
+	if seen < 45 {
 		t.Errorf("only %d commands found in the oracle's help", seen)
 	}
 
@@ -163,7 +173,7 @@ func TestHelp(t *testing.T) {
 		"coverage --help -h", "-a bogus coverage -h", "-- -h", "coverage -- -h",
 		"add skills --command a --url b -h", "add skills --timeout x -h", "help help help",
 		"help help coverage", "help skill-usage x", "help -g", "update skills -h", "update bogus x -h",
-		"agents enable a b -h", "agents enable -h a b", "inference add --format zz -h", "get --help=",
+		"agents enable a b -h", "agents enable -h a b", "get --help=",
 		"check skills --write-result= -h", "help -- coverage", "agents --help list", "agents -h list",
 		"plugin install --scope bogus -h", "source diff --online -h",
 	} {

@@ -30,8 +30,6 @@ internal/skills/update_rename.go os.Rename # a folder
 internal/git/blobstore.go os.Rename # a cache: a failed move only costs a download
 internal/git/objects.go os.WriteFile # a new checkout
 internal/git/stage.go os.WriteFile # a stage
-internal/inference/credentials.go os.Rename # FileCredentials is for tests only
-internal/inference/credentials.go os.WriteFile # FileCredentials is for tests only
 internal/plugins/zipcopy.go os.WriteFile # a stage
 internal/skills/add.go os.WriteFile # a stage
 internal/skills/install_local.go os.WriteFile # a stage

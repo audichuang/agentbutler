@@ -38,7 +38,7 @@ func entriesByName(v any) map[string]any {
 }
 
 func editTOML(old, servers []model.McpServer, original, rewritten string) (string, bool) {
-	doc, err := parseTOMLDocument(original, true)
+	doc, err := parseTOMLDocument(original)
 	if err != nil {
 		return "", false
 	}
@@ -85,7 +85,7 @@ func editTOML(old, servers []model.McpServer, original, rewritten string) (strin
 
 // renameTOML gives a server another name in place, wherever it is written.
 func renameTOML(original, from, to string) (string, bool) {
-	doc, err := parseTOMLDocument(original, true)
+	doc, err := parseTOMLDocument(original)
 	if err != nil {
 		return "", false
 	}

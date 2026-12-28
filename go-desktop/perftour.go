@@ -99,7 +99,7 @@ func walk(out string, w *mygo.Window, model func() *app.Model) {
 	}
 	memory("skills page")
 
-	pages := []string{"/skills", "/mcp", "/inference-providers", "/coverage", "/skills-sh", "/sub-agents", "/cc-plugins",
+	pages := []string{"/skills", "/mcp", "/coverage", "/skills-sh", "/sub-agents", "/cc-plugins",
 		"/settings?tab=appearance", "/settings?tab=agents", "/settings?tab=integrations", "/settings?tab=logs", "/settings?tab=application"}
 	if at := os.Getenv("AGHUB_TOUR_PROJECT"); at != "" {
 		var id string

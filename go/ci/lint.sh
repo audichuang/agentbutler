@@ -7,10 +7,9 @@ if [ -n "$unformatted" ]; then
     printf 'gofmt needed:\n%s\n' "$unformatted" >&2
     exit 1
 fi
-# Side by side, and with the dependencies built unoptimized: vet only wants their
-# types, and a few huge ones (modernc.org/libc) keep one processor busy.
+# Side by side.
 vet() { # <os>
-    GOOS=$1 go vet -gcflags='all=-N -l' ./... && GOOS=$1 go vet -gcflags='all=-N -l' -tags strict ./internal/parity
+    GOOS=$1 go vet ./... && GOOS=$1 go vet -tags strict ./internal/parity
 }
 vet linux & linux=$!
 vet darwin & darwin=$!

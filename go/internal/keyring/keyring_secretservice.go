@@ -368,12 +368,3 @@ func (s *secretService) Delete(service, user string) error {
 	}
 	return nil
 }
-
-func DebugStore() string {
-	return fmt.Sprintf("Store { vendor: %q, id: %q }",
-		"Secret Service store, https://crates.io/crates/zbus-secret-service-keyring-store", instantiated("1.0.1"))
-}
-
-func DebugEntry(service, user string) string {
-	return fmt.Sprintf("Specifier { label: %q, target: None, service: %q, user: %q }", "keyring:"+user+"@"+service, service, user)
-}

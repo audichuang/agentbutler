@@ -222,7 +222,7 @@ func TestMigrationsAreTheApps(t *testing.T) {
 	same(t, stored(t, path), `{"version":7,"projects":[],"integrationPreferences":{},
 		"starredSkills":[],"starredMcps":[],
 		"onboardingProgress":{"hasSeenWelcome":false,"completedTours":{"productMap":false,"projectWorkflow":false}},
-		"sidebarItems":[{"id":"mcp","visible":true},{"id":"inferenceProviders","visible":true},{"id":"skills","visible":true},
+		"sidebarItems":[{"id":"mcp","visible":true},{"id":"skills","visible":true},
 			{"id":"coverage","visible":true},{"id":"skillsSh","visible":true},{"id":"subAgents","visible":true},{"id":"plugins","visible":true}]}`)
 
 	s, path = open(t, `{"version":6,"projects":[{"id":"1"}],"sidebarItems":[{"id":"sources","visible":true},{"id":"mcp","visible":false}]}`)
@@ -294,4 +294,28 @@ func TestFirstLaunchSelectsDetectedDefaults(t *testing.T) {
 		return &logic.ServerSelection{Configured: true, Agents: []string{"codex"}}, nil
 	}
 	check("codex")
+}
+
+// The page of the inference providers is gone: a sidebar saved with it keeps the
+// order and the hidden pages of the rest, and the file its other settings.
+func TestASidebarSavedWithARemovedPage(t *testing.T) {
+	s, path := open(t, `{"version":7,"theme":"dark","sidebarItems":[{"id":"inferenceProviders","visible":true},{"id":"plugins","visible":true},
+		{"id":"mcp","visible":false},{"id":"skills","visible":true},{"id":"coverage","visible":false},{"id":"skillsSh","visible":true},{"id":"subAgents","visible":true}]}`)
+	if err := s.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	const want = `[{"id":"plugins","visible":true},{"id":"mcp","visible":false},{"id":"skills","visible":true},
+		{"id":"coverage","visible":false},{"id":"skillsSh","visible":true},{"id":"subAgents","visible":true}]`
+	items, err := s.SidebarItems()
+	if err != nil {
+		t.Fatal(err)
+	}
+	same(t, items, want)
+	if href := logic.DefaultSidebarHref(items); href != "/cc-plugins" {
+		t.Errorf("the app opens on %s", href)
+	}
+	if err := s.SaveSidebarItems(items); err != nil {
+		t.Fatal(err)
+	}
+	same(t, stored(t, path), `{"version":7,"theme":"dark","sidebarItems":`+want+"}")
 }

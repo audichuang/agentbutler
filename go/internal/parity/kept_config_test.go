@@ -146,7 +146,7 @@ func TestTreeDiffStillFails(t *testing.T) {
 		{"lost key", "update mcps a", old, rust, "[mcp_servers.a]\ncommand = \"b\"\n", false},
 		{"lost server", "update mcps a", old, rust, "x = 1\n", false},
 		{"unreadable", "update mcps a", old, rust, "x = \n", false},
-		{"another command", "inference bind", old, rust, strings.Replace(old, "\"a\"", "\"b\"", 1), false},
+		{"another command", "agents enable", old, rust, strings.Replace(old, "\"a\"", "\"b\"", 1), false},
 		{"nothing to keep", "update mcps a", "[mcp_servers.a]\ncommand = \"a\"\n", "[mcp_servers.a]\ncommand = \"b\"\n", "[mcp_servers.a]\ncommand = 'b'\n", false},
 	} {
 		diff := treeDiff(c.command, trees{file(c.before), file(c.want)}, trees{file(c.before), file(c.got)})

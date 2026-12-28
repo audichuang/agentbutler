@@ -23,7 +23,7 @@ Where to read next:
   [install and update](references/install-update.md)
 - Revoke, delete, clean up leftovers, accept a rename →
   [delete and rename](references/delete-rename.md)
-- MCP servers, sub-agents, plugins, inference, `skill-usage`, `agents` →
+- MCP servers, sub-agents, plugins, `skill-usage`, `agents` →
   [other commands](references/other-commands.md)
 
 ## The storage model
