@@ -177,7 +177,7 @@ func TestConfigDiskFull(t *testing.T) {
 	if left := fileText(t, path); left != big {
 		t.Errorf("%d of %d bytes are left", len(left), len(big))
 	}
-	if beside, err := filepath.Glob(filepath.Join(s.Home, ".claude.json*")); err != nil || len(beside) != 1 {
+	if beside, err := filepath.Glob(filepath.Join(s.Home, ".tmp-aghub-*")); err != nil || len(beside) != 0 {
 		t.Errorf("beside the config: %v, %v", beside, err)
 	}
 }

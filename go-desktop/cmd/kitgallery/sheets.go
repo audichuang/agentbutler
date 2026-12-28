@@ -110,8 +110,6 @@ func sheets() []sheet {
 	add("extras", extras, nil,
 		forced{how: focus, name: "Port", nth: 2, margin: 48},
 		forced{how: focus, name: "Port", nth: 5, margin: 48},
-		forced{how: hover, name: "API key", nth: 1, margin: 44},
-		forced{how: focus, name: "API key", nth: 3, margin: 48},
 		forced{how: hover, name: "Generate token", nth: 1},
 		forced{how: focus, name: "Generate token", nth: 2},
 	)

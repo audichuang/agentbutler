@@ -96,4 +96,9 @@ while read -r test; do
     echo "in rust-cli-tests-known.txt, but it did not fail: $test"
     status=1
 done < <(comm -13 "$work/failed" "$work/known")
+# Only the last assertion of agent_facing_message_and_flag_fixes is about `inference`.
+if ! grep -q 'the failure must name the missing key' "$work"/*.log; then
+    echo "agent_facing_message_and_flag_fixes failed before its part about inference"
+    status=1
+fi
 exit $status
