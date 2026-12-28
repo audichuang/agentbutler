@@ -16,6 +16,8 @@ var (
 // Plain reports a value that every shell takes as one word, as it is.
 func Plain(value string) bool { return plain.MatchString(value) }
 
+// word is value as one word, or <PLACEHOLDER>, in quotes: a shell would take the
+// brackets for a redirection.
 func word(value, placeholder string) string {
 	switch {
 	case Plain(value):
@@ -23,17 +25,17 @@ func word(value, placeholder string) string {
 	case quoted.MatchString(value):
 		return `"` + value + `"`
 	}
-	return placeholder
+	return `"<` + placeholder + `>"`
 }
 
-func name(value string) string { return word(value, "<NAME>") }
+func name(value string) string { return word(value, "NAME") }
 
 // Repair previews the repair of a skill.
 func Repair(skill string) string { return "agentbutler repair " + name(skill) }
 
 // AcceptRename previews the rename of a skill.
 func AcceptRename(from, to string) string {
-	return "agentbutler source accept-rename " + name(from) + " " + word(to, "<NEW_NAME>")
+	return "agentbutler source accept-rename " + name(from) + " " + word(to, "NEW_NAME")
 }
 
 // DeleteSkill deletes a skill.
@@ -60,7 +62,7 @@ type Sync struct {
 }
 
 func (s Sync) String() string {
-	out := "agentbutler " + cmp.Or(s.Global, "<-g|-p>") + " source sync " + word(s.Source, "<SOURCE>")
+	out := "agentbutler " + cmp.Or(s.Global, "<-g|-p>") + " source sync " + word(s.Source, "SOURCE")
 	flag := func(set bool, text string) {
 		if set {
 			out += text
@@ -68,7 +70,7 @@ func (s Sync) String() string {
 	}
 	flag(s.Archive, " --archive <file.zip>")
 	if s.Ref != nil {
-		out += " --ref " + word(*s.Ref, "<REF>")
+		out += " --ref " + word(*s.Ref, "REF")
 	}
 	flag(s.Install, " --install-missing")
 	flag(s.Update, " --update")
@@ -84,10 +86,10 @@ func (s Sync) String() string {
 // AddMarketplace adds a marketplace of plugins from a downloaded ZIP. scope is ""
 // or a flag, as in InstallPlugin.
 func AddMarketplace(source, ref, scope string) string {
-	out := word(source, "<SOURCE>")
+	out := word(source, "SOURCE")
 	if ref != "" {
 		if out += "#" + ref; !Plain(source) || !Plain(ref) {
-			out = "<SOURCE>"
+			out = word("", "SOURCE")
 		}
 	}
 	return "agentbutler plugin marketplace add " + out + scope + " --archive <file.zip>"
@@ -100,5 +102,5 @@ func UpdateMarketplace(marketplace string) string {
 
 // InstallPlugin installs a plugin, named as plugin@marketplace.
 func InstallPlugin(id, scope string) string {
-	return "agentbutler plugin install " + word(id, "<PLUGIN>") + scope
+	return "agentbutler plugin install " + word(id, "PLUGIN") + scope
 }

@@ -282,7 +282,7 @@ func TestContentWithWarningSigns(t *testing.T) {
 }
 
 func TestOverwriteCommandIsSafeToPaste(t *testing.T) {
-	for name, want := range map[string]string{"a": " a ", "My Skill": " \"My Skill\" ", "a; rm": " <NAME> ", "$(x)": " <NAME> ", "-x": " <NAME> "} {
+	for name, want := range map[string]string{"a": " a ", "My Skill": " \"My Skill\" ", "a; rm": ` "<NAME>" `, "$(x)": ` "<NAME>" `, "-x": ` "<NAME>" `} {
 		if got := (skills.Mutation{}).OverwriteCommand(name); !strings.Contains(got, "-g apply-update skills"+want+"--yes --overwrite-edits") {
 			t.Errorf("%q: %s", name, got)
 		}

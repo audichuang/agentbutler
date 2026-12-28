@@ -568,7 +568,7 @@ These messages of Rust name a command that fails or does not help; the parity te
 - `repair`: the `source sync` it names has its scope, `--install-missing` and `--yes`; after moving an agent's
   own copy aside it says how that agent gets the skill back.
 - Every command with a name, a source or a ref in it (`internal/paste`): with spaces it is in double quotes, and what
-  could do something in a shell becomes `<NAME>`, `<SOURCE>` or `<REF>`. Rust prints it as it is, so the
+  could do something in a shell becomes `"<NAME>"`, `"<SOURCE>"` or `"<REF>"`, quoted so that it is no redirection either. Rust prints it as it is, so the
   `repair My Skill` and `accept-rename My Skill Your Skill` it names are usage errors.
 - Adding a skill whose Master exists: Rust names `aghub update`, which is no command; the text is the same, so nothing needs refreshing.
 - A repository that is not there: Rust says "Transport handshake failed", as for a network fault.

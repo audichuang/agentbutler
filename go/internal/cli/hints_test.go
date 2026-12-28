@@ -87,16 +87,16 @@ func TestEveryPastedCommandIsRealAndHarmless(t *testing.T) {
 		withScope := sync
 		withScope.Global = "-p -a claude,codex"
 		for line, placeholders := range map[string][]string{
-			paste.Repair(value):                                 {"<NAME>"},
-			paste.AcceptRename(value, value):                    {"<NAME>", "<NEW_NAME>"},
-			paste.DeleteSkill(value):                            {"<NAME>"},
-			paste.UpdateSkill(value):                            {"<NAME>"},
-			paste.OverwriteEdits("-g", value):                   {"<NAME>"},
-			sync.String():                                       {"<SOURCE>", "<REF>", "<NAME>", "<NAME>"},
-			withScope.String():                                  {"<SOURCE>", "<REF>", "<NAME>", "<NAME>"},
-			paste.AddMarketplace(value, "", " --scope project"): {"<SOURCE>"},
-			paste.UpdateMarketplace(value):                      {"<NAME>"},
-			paste.InstallPlugin(value, ""):                      {"<PLUGIN>"},
+			paste.Repair(value):                                 {`"<NAME>"`},
+			paste.AcceptRename(value, value):                    {`"<NAME>"`, `"<NEW_NAME>"`},
+			paste.DeleteSkill(value):                            {`"<NAME>"`},
+			paste.UpdateSkill(value):                            {`"<NAME>"`},
+			paste.OverwriteEdits("-g", value):                   {`"<NAME>"`},
+			sync.String():                                       {`"<SOURCE>"`, `"<REF>"`, `"<NAME>"`, `"<NAME>"`},
+			withScope.String():                                  {`"<SOURCE>"`, `"<REF>"`, `"<NAME>"`, `"<NAME>"`},
+			paste.AddMarketplace(value, "", " --scope project"): {`"<SOURCE>"`},
+			paste.UpdateMarketplace(value):                      {`"<NAME>"`},
+			paste.InstallPlugin(value, ""):                      {`"<PLUGIN>"`},
 		} {
 			parse(t, "`"+line+"`")
 			rest := line
@@ -116,7 +116,7 @@ func TestEveryPastedCommandIsRealAndHarmless(t *testing.T) {
 			}
 		}
 	}
-	for ref, want := range map[string]string{"": " o/r ", "v1": " o/r#v1 ", "a;b": " <SOURCE> "} {
+	for ref, want := range map[string]string{"": " o/r ", "v1": " o/r#v1 ", "a;b": ` "<SOURCE>" `} {
 		if got := paste.AddMarketplace("o/r", ref, ""); !strings.Contains(got, want) {
 			t.Errorf("%q: %s", ref, got)
 		}
