@@ -5,7 +5,7 @@
 // Its arguments go to go test, as in -skip; $AGHUB_CI_SKIPS names further kinds
 // of skips ("windows-nosymlink") that apply besides the GOOS. $AGHUB_CI_PART
 // splits the run over machines: "1/3" is a third of the tests of internal/parity,
-// "rest" every other package.
+// "rest" every other package, "rest 1/2" half of those.
 package main
 
 import (
@@ -124,17 +124,22 @@ func gate(events io.Reader, log io.Writer, allowed map[string]bool, parity bool)
 	return summary, nil
 }
 
-// share is every of-th name of the output of go test -list, from the part-th on.
-func share(list, part string) ([]string, error) {
-	var i, of int
-	if _, err := fmt.Sscanf(part, "%d/%d", &i, &of); err != nil || i < 1 || i > of {
-		return nil, fmt.Errorf("AGHUB_CI_PART=%q is neither `rest` nor like `1/3`", part)
-	}
+// testNames are the tests in the output of go test -list.
+func testNames(list string) []string {
 	var names []string
 	for _, line := range strings.Fields(list) {
 		if strings.HasPrefix(line, "Test") || strings.HasPrefix(line, "Fuzz") || strings.HasPrefix(line, "Example") {
 			names = append(names, line)
 		}
+	}
+	return names
+}
+
+// share is every of-th name, from the part-th on.
+func share(names []string, part string) ([]string, error) {
+	var i, of int
+	if _, err := fmt.Sscanf(part, "%d/%d", &i, &of); err != nil || i < 1 || i > of {
+		return nil, fmt.Errorf("AGHUB_CI_PART=%q is not like `1/3`, `rest` or `rest 1/2`", part)
 	}
 	// By hash: tests named alike are the slow ones next to each other.
 	slices.SortFunc(names, func(a, b string) int {
@@ -145,28 +150,32 @@ func share(list, part string) ([]string, error) {
 		out = append(out, names[n])
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("part %s of %d tests is empty", part, len(names))
+		return nil, fmt.Errorf("part %s of %d is empty", part, len(names))
 	}
 	return out, nil
 }
 
 // selection is what go test gets for a part: its packages, after a -run.
 func selection(part string) ([]string, error) {
-	switch part {
-	case "":
+	if part == "" {
 		return []string{"./..."}, nil
-	case "rest":
+	}
+	if of, ok := strings.CutPrefix(part, "rest"); ok {
 		out, err := exec.Command("go", "list", "./...").Output()
 		if err != nil {
 			return nil, fmt.Errorf("go list: %w", err)
 		}
-		return slices.DeleteFunc(strings.Fields(string(out)), func(pkg string) bool { return strings.HasSuffix(pkg, parityPackage) }), nil
+		pkgs := slices.DeleteFunc(strings.Fields(string(out)), func(pkg string) bool { return strings.HasSuffix(pkg, parityPackage) })
+		if of == "" {
+			return pkgs, nil
+		}
+		return share(pkgs, strings.TrimSpace(of))
 	}
 	out, err := exec.Command("go", "test", "-list", ".", "."+parityPackage).CombinedOutput()
 	if err != nil {
 		return nil, fmt.Errorf("go test -list: %w\n%s", err, out)
 	}
-	names, err := share(string(out), part)
+	names, err := share(testNames(string(out)), part)
 	if err != nil {
 		return nil, err
 	}
@@ -205,7 +214,7 @@ func run() error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	summary, gateErr := gate(stdout, os.Stdout, allowed, part != "rest")
+	summary, gateErr := gate(stdout, os.Stdout, allowed, !strings.HasPrefix(part, "rest"))
 	io.Copy(os.Stdout, stdout) // drain, so Wait cannot block after a decode error
 	testErr := cmd.Wait()
 

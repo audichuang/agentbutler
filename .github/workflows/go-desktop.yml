@@ -5,9 +5,8 @@ name: Go desktop
 # ci.yml.
 
 on:
-    push:
-        branches: ["main"]
-        paths: ["go-desktop/**", "go/**", ".github/workflows/go-desktop.yml"]
+    schedule:
+        - cron: "17 21 * * *"
     pull_request:
         branches: ["main"]
         paths: ["go-desktop/**", "go/**", ".github/workflows/go-desktop.yml"]
@@ -107,7 +106,7 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                scale: ["1", "1.5"]
+                scale: ${{ fromJSON(github.event_name == 'pull_request' && '["1"]' || '["1","1.5"]') }}
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-go@v7

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -151,6 +152,11 @@ func TestSkillThatCannotBeCompared(t *testing.T) {
 			{guardSync + " -g --update --skill one", "", "one"},
 			{"source accept-rename one renamed -g", "", "renamed"},
 		} {
+			// With Defender on, each of these takes a minute and a half, once over
+			// 20: one command there, all of them on the other systems.
+			if name == "over 10000 files" && runtime.GOOS == "windows" && c.args != "apply-update skills one -g" {
+				continue
+			}
 			t.Run(name+" "+c.args, func(t *testing.T) {
 				fixedDefect(t, seed, func(s *sandbox, bin string) string {
 					runs := []string{" --yes", " --yes --json"}

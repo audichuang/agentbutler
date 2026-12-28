@@ -6,10 +6,8 @@ name: Go desktop on Windows
 # covers: go-desktop/ci/env/README.md. go-desktop.yml has the headless tests.
 
 on:
-    push:
-        branches: ["main"]
-        paths:
-            ["go-desktop/**", "go/**", ".github/workflows/go-desktop-e2e.yml"]
+    schedule:
+        - cron: "17 22 * * *"
     pull_request:
         branches: ["main"]
         paths:
@@ -76,9 +74,14 @@ jobs:
             fail-fast: false
             # The arm64 build gives UI Automation no rectangles, so what needs
             # positions runs on that image with the x64 build too.
+            # A pull request runs the ones of 3 minutes, the daily run all.
             matrix:
                 include: >-
-                    ${{ fromJSON(inputs.matrix || '[
+                    ${{ fromJSON(inputs.matrix || (github.event_name == 'pull_request' && '[
+                    {"os":"windows-2025","suite":"flows","exe":"native"},
+                    {"os":"windows-2025","suite":"display","exe":"native"},
+                    {"os":"windows-2025","suite":"lifecycle","exe":"native"},
+                    {"os":"windows-2025","suite":"schedule","exe":"native"}]') || '[
                     {"os":"windows-2025","suite":"flows","exe":"native"},
                     {"os":"windows-2025","suite":"a11y","exe":"native"},
                     {"os":"windows-2025","suite":"display","exe":"native"},

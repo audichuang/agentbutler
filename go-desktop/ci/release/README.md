@@ -5,7 +5,7 @@
 
 | 步驟    | 做什麼                                                                                                                 |
 | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Tests   | `go.yml`、`go-windows-strict.yml`、`go-windows-network.yml`                                                            |
+| Tests   | `go.yml`，和 Build 同時跑。其他測試在 PR 與每日排程跑，發版不等                                                        |
 | Secrets | 下表的 secret 缺任何一個就失敗並列出名稱，什麼都不建                                                                   |
 | Build   | `main.go` 在各系統打包桌面版；`go/ci/build.sh`、`pack.sh` 交叉編譯 CLI 與 `aghub-api`                                  |
 | Sign    | `main.go -finish` 簽兩個更新檔、寫 `latest.json`、複製不帶版本的檔名；再產生 `SHA256SUMS`                              |
