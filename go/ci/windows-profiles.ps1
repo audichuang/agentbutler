@@ -18,10 +18,11 @@ if (-not $rest) { $env:AGHUB_PARITY_BINARY = Join-Path $root 'parity.test.exe' }
 # packages at once would each do all of it, so the rest is compiled here too.
 $build = Start-ThreadJob -ArgumentList (Get-Location).Path, $root {
     param($go, $root)
-    go build -C $go -o "$root\paritygate.exe" ./ci/paritygate
+    # As text: what go says on stderr, a download too, would be an error of the job.
+    go build -C $go -o "$root\paritygate.exe" ./ci/paritygate 2>&1 | ForEach-Object { "$_" }
     if ($LASTEXITCODE -eq 0) {
-        if ($env:AGHUB_PARITY_BINARY) { go test -C $go -c -o $env:AGHUB_PARITY_BINARY ./internal/parity }
-        else { go build -C $go ./... }
+        if ($env:AGHUB_PARITY_BINARY) { go test -C $go -c -o $env:AGHUB_PARITY_BINARY ./internal/parity 2>&1 | ForEach-Object { "$_" } }
+        else { go build -C $go ./... 2>&1 | ForEach-Object { "$_" } }
     }
     if ($LASTEXITCODE -ne 0) { throw 'the build failed' }
 }
