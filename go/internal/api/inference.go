@@ -180,7 +180,7 @@ func deleteProvider(r *request) (any, error) {
 		return nil, err
 	}
 	// Detaches every agent first, so none keeps pointing at a removed provider.
-	if _, err := inference.DeleteProviderCascade(store, p); err != nil {
+	if _, err := inference.DeleteProviderCascade(store, p.ID); err != nil {
 		return nil, r.inferenceFailure(err)
 	}
 	return noContent{}, nil
@@ -210,20 +210,13 @@ func noKey(p inference.Provider) string {
 	return "inference provider '" + p.DisplayName + "' has no stored API key"
 }
 
-// keyedProvider is the provider a create body names, with its key.
-func (r *request) keyedProvider(store inference.Store, id string) (inference.Provider, string, error) {
-	p, err := store.Get(id)
-	if err != nil {
-		return p, "", r.inferenceFailure(err)
+// bindFailure turns ErrNoStoredKey into 422 MISSING_CREDENTIAL and passes
+// everything else to inferenceFailure.
+func (r *request) bindFailure(p inference.Provider, err error) error {
+	if errors.Is(err, inference.ErrNoStoredKey) {
+		return fail(http.StatusUnprocessableEntity, "MISSING_CREDENTIAL", noKey(p))
 	}
-	key, found, err := store.APIKey(p.ID)
-	if err != nil {
-		return p, "", r.inferenceFailure(err)
-	}
-	if !found {
-		return p, "", fail(http.StatusUnprocessableEntity, "MISSING_CREDENTIAL", noKey(p))
-	}
-	return p, key, nil
+	return r.inferenceFailure(err)
 }
 
 // ── what the agent routes answer ────────────────────────────────────────────
@@ -348,17 +341,13 @@ func createOpenCode(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, key, err := r.keyedProvider(r.inventory(), str(body, "inference_provider_id"))
-	if err != nil {
-		return nil, err
-	}
 	adapter, err := inference.GlobalOpenCode()
 	if err != nil {
 		return nil, r.inferenceFailure(err)
 	}
-	b, err := adapter.AddInventoryProvider(p, key)
+	b, p, err := adapter.BindProvider(r.inventory(), str(body, "inference_provider_id"))
 	if err != nil {
-		return nil, r.inferenceFailure(err)
+		return nil, r.bindFailure(p, err)
 	}
 	return created{view(b, nil)}, nil
 }
@@ -471,14 +460,10 @@ func createCodex(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, key, err := r.keyedProvider(r.inventory(), str(body, "inference_provider_id"))
-	if err != nil {
-		return nil, err
-	}
 	return r.codex(func(adapter inference.Codex, store inference.Store) (any, error) {
-		b, err := adapter.BindAndActivate(store, p, key)
+		b, p, err := adapter.BindAndActivate(store, str(body, "inference_provider_id"))
 		if err != nil {
-			return nil, r.inferenceFailure(err)
+			return nil, r.bindFailure(p, err)
 		}
 		return created{view(b, &p)}, nil
 	})
@@ -600,14 +585,10 @@ func createClaude(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, key, err := r.keyedProvider(r.inventory(), str(body, "inference_provider_id"))
-	if err != nil {
-		return nil, err
-	}
 	return r.claude(func(adapter inference.Claude, store inference.Store) (any, error) {
-		b, err := adapter.AddBinding(store, p, key, true)
+		b, p, err := adapter.BindAndActivate(store, str(body, "inference_provider_id"))
 		if err != nil {
-			return nil, r.inferenceFailure(err)
+			return nil, r.bindFailure(p, err)
 		}
 		return created{view(b, &p)}, nil
 	})
@@ -632,11 +613,8 @@ func updateClaude(r *request) (any, error) {
 func syncClaude(r *request) (any, error) {
 	return r.claude(func(adapter inference.Claude, store inference.Store) (any, error) {
 		b, p, err := adapter.ResyncBinding(store, r.params["id"])
-		if errors.Is(err, inference.ErrNoStoredKey) {
-			return nil, fail(http.StatusUnprocessableEntity, "MISSING_CREDENTIAL", noKey(p))
-		}
 		if err != nil {
-			return nil, r.inferenceFailure(err)
+			return nil, r.bindFailure(p, err)
 		}
 		return view(b, &p), nil
 	})

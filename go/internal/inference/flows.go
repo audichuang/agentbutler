@@ -101,6 +101,43 @@ func resync(
 	return none, Provider{}, ErrNoAgentProvider
 }
 
+// keyedProvider reads a provider and its stored API key. The provider is
+// returned alongside ErrNoStoredKey when no key is stored.
+func (s Store) keyedProvider(id string) (Provider, string, error) {
+	p, err := s.Get(id)
+	if err != nil {
+		return Provider{}, "", err
+	}
+	key, found, err := s.Credentials.APIKey(p.ID)
+	if err != nil {
+		return p, "", err
+	}
+	if !found {
+		return p, "", ErrNoStoredKey
+	}
+	return p, key, nil
+}
+
+// BindProvider writes an inventory provider to opencode.json and auth.json
+// under the mutation lock. The provider is returned with ErrNoStoredKey.
+func (a OpenCode) BindProvider(store Store, providerID string) (AgentBinding, Provider, error) {
+	held, err := lock.AcquireConfig(writeOp, "")
+	if err != nil {
+		return AgentBinding{}, Provider{}, err
+	}
+	defer held.Release()
+	p, key, err := store.keyedProvider(providerID)
+	if err != nil {
+		return AgentBinding{}, p, err
+	}
+	id, err := cleanRouteID(p.LatinName)
+	if err != nil {
+		return AgentBinding{}, p, err
+	}
+	b, err := a.addProvider(id, p, key)
+	return b, p, err
+}
+
 // Resync rewrites OpenCode's entry from the inventory.
 func (a OpenCode) Resync(store Store, id string) (AgentBinding, Provider, error) {
 	held, err := lock.AcquireConfig(writeOp, "")
@@ -116,7 +153,7 @@ func (a OpenCode) Resync(store Store, id string) (AgentBinding, Provider, error)
 	if err != nil {
 		return AgentBinding{}, Provider{}, err
 	}
-	return resync(state.Providers, id, inventory, a.APIKey, a.AddProvider)
+	return resync(state.Providers, id, inventory, a.APIKey, a.addProvider)
 }
 
 // Resync rewrites Codex's entry from the inventory.
@@ -135,22 +172,62 @@ func (a Codex) Resync(store Store, id string) (AgentBinding, Provider, error) {
 		return AgentBinding{}, Provider{}, err
 	}
 	return resync(state.Providers, id, inventory,
-		func(id string) (string, bool, error) { return a.APIKey(store, id) }, a.AddProvider)
+		func(id string) (string, bool, error) { return a.APIKey(store, id) }, a.addProvider)
 }
 
-// BindAndActivate adds a provider of the inventory and selects it.
-func (a Codex) BindAndActivate(store Store, provider Provider, apiKey string) (AgentBinding, error) {
+// BindAndActivate adds a provider of the inventory and selects it under the
+// mutation lock. The provider is returned with ErrNoStoredKey.
+func (a Codex) BindAndActivate(store Store, providerID string) (AgentBinding, Provider, error) {
 	held, err := lock.AcquireConfig(writeOp, "")
 	if err != nil {
-		return AgentBinding{}, err
+		return AgentBinding{}, Provider{}, err
 	}
 	defer held.Release()
-	b, err := a.AddInventoryProvider(store, provider, apiKey)
+	p, key, err := store.keyedProvider(providerID)
 	if err != nil {
-		return AgentBinding{}, err
+		return AgentBinding{}, p, err
+	}
+	b, err := a.addInventoryProvider(store, p, key)
+	if err != nil {
+		return AgentBinding{}, p, err
 	}
 	_, err = a.SetActiveProvider(store, b.ID)
-	return b, err
+	return b, p, err
+}
+
+// BindAndActivate binds an inventory provider to Claude and activates it in
+// settings.json under the mutation lock. The provider is returned with
+// ErrNoStoredKey.
+func (a Claude) BindAndActivate(store Store, providerID string) (AgentBinding, Provider, error) {
+	return a.bind(store, providerID, true)
+}
+
+func (a Claude) bind(store Store, providerID string, setActive bool) (AgentBinding, Provider, error) {
+	held, err := lock.AcquireConfig(writeOp, "")
+	if err != nil {
+		return AgentBinding{}, Provider{}, err
+	}
+	defer held.Release()
+	p, key, err := store.keyedProvider(providerID)
+	if err != nil {
+		return AgentBinding{}, p, err
+	}
+	var model *string
+	if len(p.Models) > 0 {
+		model = &p.Models[0]
+	}
+	row, err := store.createBinding(claudeID, p.ID, model)
+	if err != nil {
+		return AgentBinding{}, p, err
+	}
+	if setActive {
+		if err := a.syncActiveBinding(p, key, model); err != nil {
+			store.deleteBinding(claudeID, row.ID)
+			return AgentBinding{}, p, err
+		}
+	}
+	b, err := store.BindingFromRow(row)
+	return b, p, err
 }
 
 // RekeyAndActivate stores a new key for the provider behind a binding, if one is
@@ -216,11 +293,11 @@ func (a Claude) ResyncBinding(store Store, bindingID string) (AgentBinding, Prov
 			return none, p, ErrNoStoredKey
 		}
 	}
-	if row, err = store.UpdateBinding(claudeID, bindingID, model); err != nil {
+	if row, err = store.updateBinding(claudeID, bindingID, model); err != nil {
 		return none, p, err
 	}
 	if active == bindingID {
-		if err := a.SyncActiveBinding(p, key, model); err != nil {
+		if err := a.syncActiveBinding(p, key, model); err != nil {
 			return none, p, err
 		}
 	}

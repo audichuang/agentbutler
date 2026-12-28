@@ -10,8 +10,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/audichuang/agentbutler/go/internal/inference"
 	"github.com/audichuang/agentbutler/go/internal/keyring"
+	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
 
 // The routes that need a key, which no release build of Rust can be run against
@@ -213,5 +216,148 @@ func TestFetchedPresets(t *testing.T) {
 	}{{"{}", 200}, {"nonsense", 200}, {answer, 500}} {
 		answer, status = c.answer, c.status
 		expect(t, s, "GET", "/inference/presets", "", 200, `{"id":"302ai",`)
+	}
+}
+
+func TestBindWaitsForLock(t *testing.T) {
+	const (
+		oldKey = "sk-old-111111111"
+		newKey = "sk-new-222222222"
+	)
+	agents := []struct {
+		name  string
+		path  string
+		files []string
+	}{
+		{"opencode", "/inference/agents/opencode/providers", []string{"opencode/opencode.json", "opencode/auth.json"}},
+		{"codex", "/inference/agents/codex/providers", []string{".codex/config.toml"}},
+		{"claude", "/inference/agents/claude/providers", []string{".claude/settings.json"}},
+	}
+
+	ringReads := func(r *fakeRing) int {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		return r.reads
+	}
+	readFiles := func(t *testing.T, paths []string) string {
+		t.Helper()
+		var b strings.Builder
+		for _, p := range paths {
+			b.WriteString(homeFile(t, p))
+		}
+		return b.String()
+	}
+
+	for _, ag := range agents {
+		for _, action := range []string{"rekey", "delete"} {
+			t.Run(ag.name+"/"+action, func(t *testing.T) {
+				ring := &fakeRing{entries: map[string]string{}}
+				s, log := testServer(t, ring)
+				body := strings.Replace(newProvider, "sk-first-123456789", oldKey, 1)
+				created := expect(t, s, "POST", "/inference/providers", body, http.StatusCreated)
+				id := idIn(created)
+				bindBody := `{"inference_provider_id":"` + id + `"}`
+
+				held, err := lock.AcquireConfig("test-bind-race", "")
+				if err != nil {
+					t.Fatal(err)
+				}
+				beforeReads := ringReads(ring)
+				type result struct {
+					code int
+					body string
+				}
+				done := make(chan result, 1)
+				go func() {
+					code, resp := call(s, "POST", ag.path, bindBody)
+					done <- result{code, resp}
+				}()
+
+				// Give the bind goroutine time to reach the lock; with the lock held,
+				// it must not read the keyring before acquiring the lock.
+				deadline := time.Now().Add(80 * time.Millisecond)
+				for time.Now().Before(deadline) {
+					if ringReads(ring) > beforeReads {
+						break
+					}
+					time.Sleep(5 * time.Millisecond)
+				}
+				if ringReads(ring) != beforeReads {
+					held.Release()
+					<-done
+					t.Fatal("bind read the keyring before acquiring the mutation lock")
+				}
+
+				if action == "rekey" {
+					expect(t, s, "PUT", "/inference/providers/acme", `{"api_key":"`+newKey+`"}`, http.StatusOK)
+				} else {
+					expect(t, s, "DELETE", "/inference/providers/acme", "", http.StatusNoContent)
+				}
+				held.Release()
+
+				res := <-done
+				contents := readFiles(t, ag.files)
+				if strings.Contains(log.String(), oldKey) || strings.Contains(log.String(), newKey) {
+					t.Fatal("a stored API key leaked into the server log")
+				}
+				if action == "rekey" {
+					if res.code != http.StatusCreated {
+						t.Fatalf("bind after rekey: status %d (%s), want 201", res.code, res.body)
+					}
+					if strings.Contains(contents, oldKey) {
+						t.Fatal("agent config contains the stale pre-lock API key")
+					}
+					if !strings.Contains(contents, newKey) {
+						t.Fatal("agent config does not contain the replacement API key")
+					}
+				} else {
+					if res.code != http.StatusNotFound || !strings.Contains(res.body, `"code":"RESOURCE_NOT_FOUND"`) {
+						t.Fatalf("bind after delete: status %d (%s), want 404 RESOURCE_NOT_FOUND", res.code, res.body)
+					}
+					if strings.Contains(contents, oldKey) || strings.Contains(contents, "acme") || strings.Contains(contents, "a.example") {
+						t.Fatal("deleted provider left an orphan entry or key in agent config")
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestBindErrorAnswers(t *testing.T) {
+	ring := &fakeRing{entries: map[string]string{}}
+	s, _ := testServer(t, ring)
+	created := expect(t, s, "POST", "/inference/providers", newProvider, http.StatusCreated)
+	id := idIn(created)
+
+	// UNIQUE conflict on latin_name stays 409 RESOURCE_EXISTS.
+	expect(t, s, "POST", "/inference/providers", newProvider, http.StatusConflict,
+		`"code":"RESOURCE_EXISTS"`, `"error":"provider already exists: acme"`)
+
+	paths := []string{
+		"/inference/agents/opencode/providers",
+		"/inference/agents/codex/providers",
+		"/inference/agents/claude/providers",
+	}
+
+	// Unknown provider stays 404 RESOURCE_NOT_FOUND with the exact message.
+	for _, p := range paths {
+		expect(t, s, "POST", p, `{"inference_provider_id":"nope"}`, http.StatusNotFound,
+			`"code":"RESOURCE_NOT_FOUND"`, `"error":"provider not found: nope"`)
+	}
+
+	// Missing API key stays 422 MISSING_CREDENTIAL with the exact message.
+	delete(ring.entries, "provider:"+id+":api_key")
+	agent := `{"inference_provider_id":"` + id + `"}`
+	for _, p := range paths {
+		expect(t, s, "POST", p, agent, http.StatusUnprocessableEntity,
+			`"code":"MISSING_CREDENTIAL"`, `"error":"inference provider 'Acme' has no stored API key"`)
+	}
+
+	// Busy mutation lock maps to 409 SKILL_MUTATION_LOCK_BUSY.
+	r := &request{server: s}
+	busy := lock.Coded(&lock.Error{Kind: lock.KindWouldBlock, Msg: "mutation lock busy"})
+	status, body := errorReply(r.bindFailure(inference.Provider{}, busy))
+	if status != http.StatusConflict || body.Code != "SKILL_MUTATION_LOCK_BUSY" || body.Error != "mutation lock busy" {
+		t.Fatalf("busy lock reply = %d %+v", status, body)
 	}
 }

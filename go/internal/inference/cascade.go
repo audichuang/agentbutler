@@ -52,14 +52,14 @@ func removeOpenCodeReferences(provider Provider, key string, adapter OpenCode) e
 	return nil
 }
 
-// DeleteProviderReferences removes Claude's, then Codex's, then OpenCode's
-// references. The first error stops it; a done step detached an agent from a
-// provider about to go, and a retry continues.
+// deleteProviderReferences removes Claude's, then Codex's, then OpenCode's
+// references. The caller holds the mutation lock. The first error stops it; a
+// done step detached an agent from a provider about to go, and a retry continues.
 //
 // Rust leaves the key in Claude's settings once another model was picked there,
 // and in Codex tables that have no binding; both are removed here as OpenCode's
 // entries are, by address and key.
-func DeleteProviderReferences(store Store, provider Provider, claude Claude, codex Codex, openCode OpenCode) error {
+func deleteProviderReferences(store Store, provider Provider, claude Claude, codex Codex, openCode OpenCode) error {
 	bound, err := bindingsOf(store, claudeID, provider.ID)
 	if err != nil {
 		return err
@@ -76,7 +76,7 @@ func DeleteProviderReferences(store Store, provider Provider, claude Claude, cod
 	if stored {
 		if err := claude.removeLeftover(store, provider, key, bound); err != nil {
 			for _, row := range bound { // for a retry to know the bound models
-				store.UpsertBinding(row)
+				store.upsertBinding(row)
 			}
 			return err
 		}
@@ -109,13 +109,18 @@ func unreadable(path, key string, err error) error {
 	return nil
 }
 
-// DeleteProviderCascade removes the references, then the row and its key.
-func DeleteProviderCascade(store Store, provider Provider) (Provider, error) {
+// DeleteProviderCascade reads the provider under the mutation lock, removes the
+// references, then deletes the row and its key.
+func DeleteProviderCascade(store Store, id string) (Provider, error) {
 	held, err := lock.AcquireConfig(writeOp, "")
 	if err != nil {
 		return Provider{}, err
 	}
 	defer held.Release()
+	provider, err := store.Get(id)
+	if err != nil {
+		return Provider{}, err
+	}
 	// First of all: an unreachable keyring must leave everything as it was.
 	if _, _, err := store.APIKey(provider.ID); err != nil {
 		return Provider{}, err
@@ -132,7 +137,7 @@ func DeleteProviderCascade(store Store, provider Provider) (Provider, error) {
 	if err != nil {
 		return Provider{}, err
 	}
-	if err := DeleteProviderReferences(store, provider, claude, codex, openCode); err != nil {
+	if err := deleteProviderReferences(store, provider, claude, codex, openCode); err != nil {
 		return Provider{}, err
 	}
 	return store.Delete(provider.ID)

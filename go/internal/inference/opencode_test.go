@@ -60,7 +60,7 @@ func TestOpenCodeLoadDetectsEnvKey(t *testing.T) {
 
 func TestOpenCodeAddWritesConfigAndAuth(t *testing.T) {
 	a := openCodeAt(t, "", "")
-	b := must[AgentBinding](t)(a.AddProvider("openrouter", completionsProvider(routerURL), "sk-test"))
+	b := must[AgentBinding](t)(a.addProvider("openrouter", completionsProvider(routerURL), "sk-test"))
 	if b.ID != "openrouter" {
 		t.Fatalf("binding = %+v", b)
 	}
@@ -84,7 +84,7 @@ func TestOpenCodeBaseURL(t *testing.T) {
 		"https://api.example.com/a/../v2/?q=a b": "https://api.example.com/v2/?q=a%20b",
 	} {
 		a := openCodeAt(t, "", "")
-		must[AgentBinding](t)(a.AddProvider("tuzi", completionsProvider(url), "sk-test"))
+		must[AgentBinding](t)(a.addProvider("tuzi", completionsProvider(url), "sk-test"))
 		wantMember(t, a.ConfigPath, want, "provider", "tuzi", "options", "baseURL")
 	}
 }
@@ -103,7 +103,7 @@ func TestOpenCodeAddKeepsComments(t *testing.T) {
 		// logged in from opencode
 		"existing": { "type": "api", "key": "old" }
 	}`)
-	must[AgentBinding](t)(a.AddProvider("openrouter", completionsProvider(routerURL), "sk-test"))
+	must[AgentBinding](t)(a.addProvider("openrouter", completionsProvider(routerURL), "sk-test"))
 	config := text(t, a.ConfigPath)
 	if !strings.Contains(config, "// user-managed defaults") || !strings.Contains(config, "// keep endpoint note") || strings.Contains(config, `"apiKey"`) {
 		t.Fatalf("config = %s", config)
@@ -117,7 +117,7 @@ func TestOpenCodeAddKeepsComments(t *testing.T) {
 
 func TestOpenCodeUpdateProvider(t *testing.T) {
 	a := openCodeAt(t, "", "")
-	must[AgentBinding](t)(a.AddProvider("openrouter", completionsProvider(routerURL), "sk-old"))
+	must[AgentBinding](t)(a.addProvider("openrouter", completionsProvider(routerURL), "sk-old"))
 	b := must[AgentBinding](t)(a.UpdateProvider("openrouter", ptr("OpenRouter Team"), ptr("sk-new")))
 	if b.Name != "OpenRouter Team" {
 		t.Fatalf("binding = %+v", b)
@@ -160,19 +160,19 @@ func TestOpenCodeSaveKeepsInlineKey(t *testing.T) {
 	if state.Providers[0].Credential.Type != InlineCredential {
 		t.Fatalf("credential = %+v", state.Providers[0].Credential)
 	}
-	noError(t, a.SaveProviders(state))
+	noError(t, a.saveProviders(state))
 	wantMember(t, a.ConfigPath, "inline-key", "provider", "local", "options", "apiKey")
 }
 
 func TestOpenCodeSaveLeavesAuthOnlyUnconfigured(t *testing.T) {
 	a := openCodeAt(t, "", `{ "github-copilot": { "type": "oauth", "access": "a", "refresh": "r", "expires": 1 } }`)
-	noError(t, a.SaveProviders(must[AgentState](t)(a.LoadProviders())))
+	noError(t, a.saveProviders(must[AgentState](t)(a.LoadProviders())))
 	wantMember(t, a.ConfigPath, nil, "provider")
 }
 
 func TestOpenCodeRemoveProvider(t *testing.T) {
 	a := openCodeAt(t, "", "")
-	must[AgentBinding](t)(a.AddProvider("openrouter", completionsProvider(routerURL), "sk-test"))
+	must[AgentBinding](t)(a.addProvider("openrouter", completionsProvider(routerURL), "sk-test"))
 	removed := must[AgentBinding](t)(a.RemoveProvider("openrouter"))
 	state := must[AgentState](t)(a.LoadProviders())
 	if removed.ID != "openrouter" || len(state.Providers) != 0 {

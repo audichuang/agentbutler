@@ -28,12 +28,12 @@ func seedCascade(t *testing.T) cascadeFixture {
 func (f cascadeFixture) bind(t *testing.T, agents ...string) {
 	t.Helper()
 	for _, agent := range agents {
-		must[Binding](t)(f.store.CreateBinding(agent, f.provider.ID, nil))
+		must[Binding](t)(f.store.createBinding(agent, f.provider.ID, nil))
 	}
 }
 
 func (f cascadeFixture) references() error {
-	return DeleteProviderReferences(f.store, f.provider, f.claude, f.codex, f.openCode)
+	return deleteProviderReferences(f.store, f.provider, f.claude, f.codex, f.openCode)
 }
 
 func (f cascadeFixture) bindings(t *testing.T, agent string) int {
@@ -53,7 +53,8 @@ func TestCascadeRemovesBindingsAndIsIdempotent(t *testing.T) {
 
 func TestCascadeRemovesMatchingOpenCodeProvider(t *testing.T) {
 	f := seedCascade(t)
-	must[AgentBinding](t)(f.openCode.AddInventoryProvider(NormalizeInventoryProvider(f.provider), "secret"))
+	_, _, err := f.openCode.BindProvider(f.store, f.provider.ID)
+	noError(t, err)
 	noError(t, f.references())
 	if left := must[AgentState](t)(f.openCode.LoadProviders()).Providers; len(left) != 0 {
 		t.Fatalf("left = %+v", left)
@@ -86,7 +87,8 @@ func TestCascadeStopsAtTheFirstError(t *testing.T) {
 // Claude is the one step that restores its row when the config write fails.
 func TestClaudeRemovalRestoresRowWhenWriteFails(t *testing.T) {
 	f := seedCascade(t)
-	b := must[AgentBinding](t)(f.claude.AddBinding(f.store, f.provider, "secret", true))
+	b, _, err := f.claude.BindAndActivate(f.store, f.provider.ID)
+	noError(t, err)
 	before := text(t, f.claude.ConfigPath)
 	noError(t, os.Chmod(f.claude.ConfigPath, 0o400))
 	t.Cleanup(func() { os.Chmod(f.claude.ConfigPath, 0o600) })
@@ -115,7 +117,7 @@ func TestCascadeFailsClosedWithoutCredentials(t *testing.T) {
 	f.bind(t, "claude")
 	s := f.store
 	s.Credentials = brokenKeys{f.keys}
-	if _, err := DeleteProviderCascade(s, f.provider); err == nil || err.Error() != "backend down" {
+	if _, err := DeleteProviderCascade(s, f.provider.ID); err == nil || err.Error() != "backend down" {
 		t.Fatalf("err = %v", err)
 	}
 	if f.bindings(t, "claude") != 1 {

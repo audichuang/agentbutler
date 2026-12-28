@@ -23,13 +23,14 @@ func TestByteOrderMark(t *testing.T) {
 	claude := Claude{filepath.Join(dir, "settings.json")}
 	put(t, claude.ConfigPath, mark+`{"theme":"dark"}`)
 	p := anthropicProvider(t, s, "acme", "https://x.example", "secret")
-	binding := must[AgentBinding](t)(claude.AddBinding(s, p, "secret", true))
+	binding, _, err := claude.BindAndActivate(s, p.ID)
+	noError(t, err)
 	if got := marked(claude.ConfigPath); !strings.Contains(got, "secret") || !strings.Contains(got, "dark") {
 		t.Errorf("settings.json: %s", got)
 	}
 
 	open := openCodeAt(t, mark+"{\n  // mine\n  \"theme\": \"x\"\n}\n", mark+"{}")
-	must[AgentBinding](t)(open.AddProvider("acme", completionsProvider("https://x.example"), "secret"))
+	must[AgentBinding](t)(open.addProvider("acme", completionsProvider("https://x.example"), "secret"))
 	if got := marked(open.ConfigPath); !strings.Contains(got, "// mine") || !strings.Contains(marked(open.AuthPath), "secret") {
 		t.Errorf("opencode.json: %s", got)
 	}
@@ -40,7 +41,7 @@ func TestByteOrderMark(t *testing.T) {
 
 	// The deletion that takes only the key out of settings.json.
 	put(t, claude.ConfigPath, mark+`{"theme":"dark","env":{"ANTHROPIC_BASE_URL":"https://x.example","ANTHROPIC_AUTH_TOKEN":"secret"}}`)
-	must[Binding](t)(s.DeleteBinding(claudeID, binding.ID))
+	must[Binding](t)(s.deleteBinding(claudeID, binding.ID))
 	noError(t, claude.removeLeftover(s, p, "secret", nil))
 	if got := marked(claude.ConfigPath); got != mark+`{"theme":"dark"}` {
 		t.Errorf("settings.json: %s", got)

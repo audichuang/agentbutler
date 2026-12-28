@@ -30,13 +30,13 @@ func TestCascadeRemovesTypedAddress(t *testing.T) {
 			s, _ := storeAt(dir)
 			p := must[Provider](t)(s.Create(Input{LatinName: "acme", DisplayName: "acme", Format: c.format,
 				APIBaseURL: c.stored, APIKey: "secret"}))
-			must[Binding](t)(s.CreateBinding(claudeID, p.ID, nil))
+			must[Binding](t)(s.createBinding(claudeID, p.ID, nil))
 			claude := Claude{filepath.Join(dir, "claude.json")}
 			put(t, claude.ConfigPath, `{"env":{"ANTHROPIC_BASE_URL":"`+c.typed+`","ANTHROPIC_AUTH_TOKEN":"`+c.key+`"}}`)
 			openCode := OpenCode{filepath.Join(dir, "opencode.json"), filepath.Join(dir, "auth.json")}
 			put(t, openCode.ConfigPath, `{"provider":{"typed":{"options":{"baseURL":"`+c.typed+`","apiKey":"`+c.key+`"}}}}`)
 
-			noError(t, DeleteProviderReferences(s, p, claude, NewCodex(filepath.Join(dir, "config.toml")), openCode))
+			noError(t, deleteProviderReferences(s, p, claude, NewCodex(filepath.Join(dir, "config.toml")), openCode))
 			if removed := member(t, claude.ConfigPath, "env") == nil; removed != c.removed {
 				t.Errorf("claude removed = %v: %s", removed, text(t, claude.ConfigPath))
 			}
@@ -55,7 +55,7 @@ func TestCascadeLeavesTheExactOwner(t *testing.T) {
 	add := func(name, url string) Provider {
 		p := must[Provider](t)(s.Create(Input{LatinName: name, DisplayName: name, Format: OpenAIResponses,
 			APIBaseURL: url, APIKey: "secret"}))
-		must[Binding](t)(s.CreateBinding(claudeID, p.ID, nil))
+		must[Binding](t)(s.createBinding(claudeID, p.ID, nil))
 		return p
 	}
 	leaving := add("leaving", "https://x.example/v1")
@@ -63,7 +63,7 @@ func TestCascadeLeavesTheExactOwner(t *testing.T) {
 	claude := Claude{filepath.Join(dir, "claude.json")}
 	settings := `{"env":{"ANTHROPIC_BASE_URL":"https://x.example","ANTHROPIC_AUTH_TOKEN":"secret"}}`
 	put(t, claude.ConfigPath, settings)
-	noError(t, DeleteProviderReferences(s, leaving, claude, NewCodex(filepath.Join(dir, "config.toml")),
+	noError(t, deleteProviderReferences(s, leaving, claude, NewCodex(filepath.Join(dir, "config.toml")),
 		OpenCode{filepath.Join(dir, "opencode.json"), filepath.Join(dir, "auth.json")}))
 	if got := text(t, claude.ConfigPath); got != settings {
 		t.Errorf("settings = %s", got)
@@ -85,12 +85,12 @@ func TestCascadeSweepFailureCanBeRetried(t *testing.T) {
 			s, _ := storeAt(dir)
 			p := must[Provider](t)(s.Create(Input{LatinName: "acme", DisplayName: "acme", Format: OpenAIResponses,
 				APIBaseURL: "https://x.example", APIKey: "secret"}))
-			must[Binding](t)(s.CreateBinding(claudeID, p.ID, ptr("bound")))
+			must[Binding](t)(s.createBinding(claudeID, p.ID, ptr("bound")))
 			path := filepath.Join(dir, file.file)
 			put(t, path, file.content)
 			noError(t, os.Chmod(path, 0o400))
 			remove := func() error {
-				return DeleteProviderReferences(s, p, Claude{filepath.Join(dir, "claude.json")}, NewCodex(filepath.Join(dir, "config.toml")),
+				return deleteProviderReferences(s, p, Claude{filepath.Join(dir, "claude.json")}, NewCodex(filepath.Join(dir, "config.toml")),
 					OpenCode{filepath.Join(dir, "opencode.json"), filepath.Join(dir, "auth.json")})
 			}
 			if err := remove(); err == nil || text(t, path) != file.content {
@@ -142,7 +142,7 @@ func TestCascadeKeepsCodexBytes(t *testing.T) {
 				APIBaseURL: "https://x.example", APIKey: "secret"}))
 			codex := NewCodex(filepath.Join(dir, "config.toml"))
 			put(t, codex.ConfigPath, c.before)
-			noError(t, DeleteProviderReferences(s, p, Claude{filepath.Join(dir, "claude.json")}, codex,
+			noError(t, deleteProviderReferences(s, p, Claude{filepath.Join(dir, "claude.json")}, codex,
 				OpenCode{filepath.Join(dir, "opencode.json"), filepath.Join(dir, "auth.json")}))
 			if got := text(t, codex.ConfigPath); got != c.after {
 				t.Errorf("got  %q\nwant %q", got, c.after)

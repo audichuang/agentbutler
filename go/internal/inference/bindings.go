@@ -86,13 +86,15 @@ func (s Store) Binding(agentID, id string) (Binding, error) {
 
 const insertBinding = "INSERT INTO agent_provider_bindings (id, agent_id, inference_provider_id, model) VALUES (?, ?, ?, ?)"
 
-// CreateBinding binds an existing provider under a new id.
-func (s Store) CreateBinding(agentID, providerID string, model *string) (Binding, error) {
+// createBinding binds an existing provider under a new id. The caller holds the
+// mutation lock.
+func (s Store) createBinding(agentID, providerID string, model *string) (Binding, error) {
 	return s.bind(insertBinding, Binding{newID(), agentID, providerID, model})
 }
 
-// UpsertBinding creates b, or replaces the agent's binding of the same id.
-func (s Store) UpsertBinding(b Binding) (Binding, error) {
+// upsertBinding creates b, or replaces the agent's binding of the same id. The
+// caller holds the mutation lock.
+func (s Store) upsertBinding(b Binding) (Binding, error) {
 	return s.bind(insertBinding+" ON CONFLICT(agent_id, id) DO UPDATE SET inference_provider_id = excluded.inference_provider_id, "+
 		"model = excluded.model, updated_at = datetime('now')", b)
 }
@@ -112,8 +114,9 @@ func (s Store) bind(statement string, b Binding) (Binding, error) {
 	return b, nil
 }
 
-// UpdateBinding sets a binding's model; nil clears it.
-func (s Store) UpdateBinding(agentID, id string, model *string) (Binding, error) {
+// updateBinding sets a binding's model; nil clears it. The caller holds the
+// mutation lock.
+func (s Store) updateBinding(agentID, id string, model *string) (Binding, error) {
 	db, err := s.open()
 	if err != nil {
 		return Binding{}, err
@@ -130,8 +133,9 @@ func (s Store) UpdateBinding(agentID, id string, model *string) (Binding, error)
 	return b, nil
 }
 
-// DeleteBinding removes a binding and returns it.
-func (s Store) DeleteBinding(agentID, id string) (Binding, error) {
+// deleteBinding removes a binding and returns it. The caller holds the mutation
+// lock.
+func (s Store) deleteBinding(agentID, id string) (Binding, error) {
 	db, err := s.open()
 	if err != nil {
 		return Binding{}, err

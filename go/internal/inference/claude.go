@@ -198,8 +198,9 @@ func setOrRemove(o *jsonc.Object, key string, value *string) {
 	}
 }
 
-// SaveConfigState writes the provider settings and keeps every other one.
-func (a Claude) SaveConfigState(state ClaudeConfig) error {
+// saveConfigState writes the provider settings and keeps every other one. The
+// caller holds the mutation lock.
+func (a Claude) saveConfigState(state ClaudeConfig) error {
 	config, err := a.read()
 	if err != nil {
 		return err
@@ -343,30 +344,6 @@ func (a Claude) ActiveProviderID(store Store) (string, error) {
 	return id, err
 }
 
-// AddBinding binds a provider and, if setActive, writes it to settings.json.
-func (a Claude) AddBinding(store Store, provider Provider, apiKey string, setActive bool) (AgentBinding, error) {
-	held, err := lock.AcquireConfig(writeOp, "")
-	if err != nil {
-		return AgentBinding{}, err
-	}
-	defer held.Release()
-	var model *string
-	if len(provider.Models) > 0 {
-		model = &provider.Models[0]
-	}
-	row, err := store.CreateBinding(claudeID, provider.ID, model)
-	if err != nil {
-		return AgentBinding{}, err
-	}
-	if setActive {
-		if err := a.SyncActiveBinding(provider, apiKey, model); err != nil {
-			store.DeleteBinding(claudeID, row.ID)
-			return AgentBinding{}, err
-		}
-	}
-	return store.BindingFromRow(row)
-}
-
 // SetActiveBinding switches settings.json to a binding.
 func (a Claude) SetActiveBinding(store Store, bindingID string) (AgentState, error) {
 	held, err := lock.AcquireConfig(writeOp, "")
@@ -399,7 +376,7 @@ func (a Claude) SetActiveBinding(store Store, bindingID string) (AgentState, err
 	if !stored {
 		return AgentState{}, notFound(provider.ID)
 	}
-	if err := a.SyncActiveBinding(provider, key, rows[i].Model); err != nil {
+	if err := a.syncActiveBinding(provider, key, rows[i].Model); err != nil {
 		return AgentState{}, err
 	}
 	return a.BindingsState(store)
@@ -428,12 +405,12 @@ func (a Claude) RemoveBinding(store Store, bindingID string) (AgentBinding, erro
 	if err != nil {
 		return AgentBinding{}, err
 	}
-	if _, err := store.DeleteBinding(claudeID, bindingID); err != nil {
+	if _, err := store.deleteBinding(claudeID, bindingID); err != nil {
 		return AgentBinding{}, err
 	}
 	if active != nil && active.ID == bindingID {
 		if err := a.ClearProviderConfig(); err != nil {
-			store.UpsertBinding(row)
+			store.upsertBinding(row)
 			return AgentBinding{}, err
 		}
 	}
@@ -551,9 +528,10 @@ func editMembers(text string, edit func(name, value string) (string, bool)) (str
 	return text[:open] + out + text[closing:], nil
 }
 
-// SyncActiveBinding writes a provider into settings.json.
-func (a Claude) SyncActiveBinding(provider Provider, apiKey string, model *string) error {
-	return a.SaveConfigState(ClaudeConfig{
+// syncActiveBinding writes a provider into settings.json. The caller holds the
+// mutation lock.
+func (a Claude) syncActiveBinding(provider Provider, apiKey string, model *string) error {
+	return a.saveConfigState(ClaudeConfig{
 		APIBaseURL: ptr(provider.APIBaseURL), APIKey: &apiKey, APIKeyEnvName: ptr(authTokenEnv), Model: model,
 	})
 }

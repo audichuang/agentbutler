@@ -72,7 +72,7 @@ func TestClaudeModelChangeDefaultsAliases(t *testing.T) {
 			"ANTHROPIC_SMALL_FAST_MODEL": "claude-haiku-old"
 		}
 	}`)
-	noError(t, a.SaveConfigState(ClaudeConfig{APIBaseURL: ptr("https://api.example.com"), APIKey: ptr("sk-new"), Model: ptr("claude-new")}))
+	noError(t, a.saveConfigState(ClaudeConfig{APIBaseURL: ptr("https://api.example.com"), APIKey: ptr("sk-new"), Model: ptr("claude-new")}))
 	wantMember(t, a.ConfigPath, "claude-new", "model")
 	wantMember(t, a.ConfigPath, "sk-new", "env", "ANTHROPIC_API_KEY")
 	wantMember(t, a.ConfigPath, nil, "env", "ANTHROPIC_AUTH_TOKEN")
@@ -125,8 +125,10 @@ func TestClaudeActiveBindingTracksSwitches(t *testing.T) {
 	a, s, _ := claudeAt(t)
 	first := anthropicProvider(t, s, "Anthropic One", "https://api.one.example", "sk-one")
 	second := anthropicProvider(t, s, "Anthropic Two", "https://api.two.example", "sk-two")
-	one := must[AgentBinding](t)(a.AddBinding(s, first, "sk-one", true))
-	two := must[AgentBinding](t)(a.AddBinding(s, second, "sk-two", false))
+	one, _, err := a.BindAndActivate(s, first.ID)
+	noError(t, err)
+	two, _, err := a.bind(s, second.ID, false)
+	noError(t, err)
 	if state := must[AgentState](t)(a.BindingsState(s)); state.DefaultModel != nil {
 		t.Fatalf("default model = %+v", state.DefaultModel)
 	}
@@ -181,7 +183,7 @@ func TestClaudeSyncThenOfficialLogin(t *testing.T) {
 	put(t, a.ConfigPath, "{}")
 	p := Provider{ID: "inv-anthropic", LatinName: "my-anthropic", DisplayName: "My Anthropic", Format: Anthropic,
 		APIBaseURL: "https://api.anthropic.com", Models: []string{"claude-sonnet-4-5"}}
-	noError(t, a.SyncActiveBinding(p, "sk-live-key", ptr("claude-sonnet-4-5")))
+	noError(t, a.syncActiveBinding(p, "sk-live-key", ptr("claude-sonnet-4-5")))
 	wantMember(t, a.ConfigPath, "sk-live-key", "env", "ANTHROPIC_AUTH_TOKEN")
 	wantMember(t, a.ConfigPath, "https://api.anthropic.com", "env", "ANTHROPIC_BASE_URL")
 	must[AgentState](t)(a.SetActiveBinding(s, OfficialLoginProviderID))
@@ -196,9 +198,10 @@ func TestClaudeSyncThenOfficialLogin(t *testing.T) {
 func TestClaudeResyncWithoutAKeyChangesNothing(t *testing.T) {
 	a, s, dir := claudeAt(t)
 	p := anthropicProvider(t, s, "Acme", "https://a.example", "sk-test")
-	row := must[AgentBinding](t)(a.AddBinding(s, p, "sk-test", false))
+	row, _, err := a.bind(s, p.ID, false)
+	noError(t, err)
 	old := "old-model"
-	must[Binding](t)(s.UpdateBinding(claudeID, row.ID, &old))
+	must[Binding](t)(s.updateBinding(claudeID, row.ID, &old))
 	put(t, filepath.Join(dir, "settings.json"), `{"env":{"ANTHROPIC_BASE_URL":"https://a.example","ANTHROPIC_MODEL":"old-model"}}`)
 	_, keys := storeAt(dir)
 	put(t, keys.Path, `{}`)

@@ -154,7 +154,7 @@ func TestCodexSelectingBindingUsesItsFirstModel(t *testing.T) {
 		"default": "model = \"gpt-5\"\nmodel_provider = \"openai\"\n",
 	} {
 		a, s, _ := codexAt(t, config)
-		must[AgentBinding](t)(a.AddInventoryProvider(s, inventoryProvider(t, s), "sk-test"))
+		must[AgentBinding](t)(a.addInventoryProvider(s, inventoryProvider(t, s), "sk-test"))
 		state := must[CodexState](t)(a.SetProfileProvider(s, profile, "openrouter"))
 		got := profileByID(t, state, profile)
 		if got.SelectedProviderID != "openrouter" || *got.Model != "openai/gpt-5.4" {
@@ -182,7 +182,7 @@ func TestCodexSwitchingToOpenAIClearsModel(t *testing.T) {
 
 func TestCodexActiveInventoryKeyIsInline(t *testing.T) {
 	a, s, _ := codexAt(t, `model_provider = "openai"`)
-	must[AgentBinding](t)(a.AddInventoryProvider(s, inventoryProvider(t, s), "sk-test"))
+	must[AgentBinding](t)(a.addInventoryProvider(s, inventoryProvider(t, s), "sk-test"))
 	must[CodexState](t)(a.SetActiveProvider(s, "openrouter"))
 	wantTOML(t, a.ConfigPath, "sk-test", "model_providers", "openrouter", "experimental_bearer_token")
 	wantNoTOML(t, a.ConfigPath, "model_providers", "openrouter", "env_key")
@@ -199,7 +199,7 @@ func TestCodexClearActiveProvider(t *testing.T) {
 
 func TestCodexAddProvider(t *testing.T) {
 	a, _, _ := codexAt(t, "")
-	b := must[AgentBinding](t)(a.AddProvider("openrouter", responsesProvider(), "sk-test"))
+	b := must[AgentBinding](t)(a.addProvider("openrouter", responsesProvider(), "sk-test"))
 	if b.Name != "OpenRouter" || *b.Format != OpenAIResponses {
 		t.Fatalf("binding = %+v", b)
 	}
@@ -213,7 +213,7 @@ func TestCodexAddProviderAppendsV1(t *testing.T) {
 	a, _, _ := codexAt(t, "")
 	p := responsesProvider()
 	p.APIBaseURL = "https://api.example.com"
-	b := must[AgentBinding](t)(a.AddProvider("openrouter", p, "sk-test"))
+	b := must[AgentBinding](t)(a.addProvider("openrouter", p, "sk-test"))
 	if *b.APIBaseURL != "https://api.example.com/v1" {
 		t.Fatalf("url = %q", *b.APIBaseURL)
 	}
@@ -224,7 +224,7 @@ func TestCodexRejectsChatCompletions(t *testing.T) {
 	a, _, _ := codexAt(t, "")
 	p := responsesProvider()
 	p.Format = OpenAICompletions
-	_, err := a.AddProvider("openrouter", p, "sk-test")
+	_, err := a.addProvider("openrouter", p, "sk-test")
 	want := "unsupported inference provider format: Codex only supports openai_responses providers, got openai_completions"
 	if err == nil || err.Error() != want {
 		t.Fatalf("err = %v", err)
@@ -234,7 +234,7 @@ func TestCodexRejectsChatCompletions(t *testing.T) {
 func TestCodexAddInventoryProviderUsesPublicID(t *testing.T) {
 	a, s, _ := codexAt(t, "")
 	p := inventoryProvider(t, s)
-	b := must[AgentBinding](t)(a.AddInventoryProvider(s, p, "sk-test"))
+	b := must[AgentBinding](t)(a.addInventoryProvider(s, p, "sk-test"))
 	row := must[Binding](t)(s.Binding("codex", "openrouter"))
 	if b.ID != "openrouter" || row.ProviderID != p.ID {
 		t.Fatalf("binding = %+v row = %+v", b, row)
@@ -285,7 +285,7 @@ func TestCodexAPIKey(t *testing.T) {
 func bound(t *testing.T, config string) (Codex, Store) {
 	a, s, _ := codexAt(t, config)
 	p := inventoryProvider(t, s)
-	must[Binding](t)(s.UpsertBinding(Binding{"openrouter", "codex", p.ID, ptr("openai/gpt-5.4")}))
+	must[Binding](t)(s.upsertBinding(Binding{"openrouter", "codex", p.ID, ptr("openai/gpt-5.4")}))
 	return a, s
 }
 

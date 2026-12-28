@@ -543,8 +543,9 @@ func (a Codex) writeInventory(id string, provider Provider, apiKey string) (Agen
 	return b, a.write(doc)
 }
 
-// AddProvider adds or replaces a provider under providerID.
-func (a Codex) AddProvider(providerID string, provider Provider, apiKey string) (AgentBinding, error) {
+// addProvider adds or replaces a provider under providerID. The caller holds
+// the mutation lock.
+func (a Codex) addProvider(providerID string, provider Provider, apiKey string) (AgentBinding, error) {
 	if err := ensureResponses(&provider.Format); err != nil {
 		return AgentBinding{}, err
 	}
@@ -558,9 +559,9 @@ func (a Codex) AddProvider(providerID string, provider Provider, apiKey string) 
 	return a.writeInventory(id, provider, apiKey)
 }
 
-// AddInventoryProvider writes a provider under its latin name and binds it. The
+// addInventoryProvider writes a provider under its latin name and binds it. The
 // caller holds the mutation lock.
-func (a Codex) AddInventoryProvider(store Store, provider Provider, apiKey string) (AgentBinding, error) {
+func (a Codex) addInventoryProvider(store Store, provider Provider, apiKey string) (AgentBinding, error) {
 	id, err := cleanCodexID(provider.LatinName)
 	if err != nil {
 		return AgentBinding{}, err
@@ -573,7 +574,7 @@ func (a Codex) AddInventoryProvider(store Store, provider Provider, apiKey strin
 	if len(provider.Models) > 0 {
 		row.Model = &provider.Models[0]
 	}
-	if _, err := store.UpsertBinding(row); err != nil {
+	if _, err := store.upsertBinding(row); err != nil {
 		return AgentBinding{}, err
 	}
 	return b, nil
@@ -718,7 +719,7 @@ func (a Codex) RemoveProvider(store Store, providerID string) (AgentBinding, err
 	if err != nil {
 		return none, err
 	}
-	if _, err := store.DeleteBinding(codexID, row.ID); err != nil {
+	if _, err := store.deleteBinding(codexID, row.ID); err != nil {
 		return none, err
 	}
 	doc, err := a.read()
@@ -735,7 +736,7 @@ func (a Codex) RemoveProvider(store Store, providerID string) (AgentBinding, err
 		// Rust writes in place and would have succeeded here, so keep the row:
 		// a retry without it leaves the config naming a deleted provider.
 		if errors.Is(err, atomicfile.ErrHeld) {
-			store.UpsertBinding(*row)
+			store.upsertBinding(*row)
 		}
 		return none, err
 	}

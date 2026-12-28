@@ -245,12 +245,8 @@ func deleteProvider(yes *bool) handler {
 			}
 			return fmt.Errorf("refusing to delete inference provider '%s' without --yes (this also removes its stored API key)", args[0])
 		}
-		store := inferenceStore(c)
-		p, err := store.Get(args[0])
+		p, err := inference.DeleteProviderCascade(inferenceStore(c), args[0])
 		if err != nil {
-			return err
-		}
-		if _, err := inference.DeleteProviderCascade(store, p); err != nil {
 			return err
 		}
 		return printProvider(c, p)

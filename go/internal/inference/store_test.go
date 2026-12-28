@@ -159,23 +159,23 @@ func TestKeyWritesAndBindings(t *testing.T) {
 	}
 
 	one := "m1"
-	b, err := s.CreateBinding("claude", p.ID, &one)
+	b, err := s.createBinding("claude", p.ID, &one)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.UpsertBinding(Binding{b.ID, "codex", p.ID, nil}); err != nil {
+	if _, err := s.upsertBinding(Binding{b.ID, "codex", p.ID, nil}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.UpdateBinding("claude", b.ID, nil); err != nil {
+	if _, err := s.updateBinding("claude", b.ID, nil); err != nil {
 		t.Fatal(err)
 	}
 	if list, err := s.Bindings("claude"); err != nil || len(list) != 1 || list[0].Model != nil || list[0].ProviderID != p.ID {
 		t.Fatalf("bindings: %+v %v", list, err)
 	}
-	if _, err := s.CreateBinding("claude", "nope", nil); err == nil || err.Error() != "provider not found: nope" {
+	if _, err := s.createBinding("claude", "nope", nil); err == nil || err.Error() != "provider not found: nope" {
 		t.Fatalf("unknown provider: %v", err)
 	}
-	if _, err := s.DeleteBinding("claude", b.ID); err != nil {
+	if _, err := s.deleteBinding("claude", b.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Binding("claude", b.ID); err == nil || err.Error() != "provider not found: "+b.ID {

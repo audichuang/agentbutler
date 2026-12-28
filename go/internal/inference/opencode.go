@@ -396,8 +396,9 @@ func providerFromBinding(b AgentBinding, existing *jsonc.Object) *jsonc.Object {
 	return provider
 }
 
-// SaveProviders rewrites the configured providers and the default models.
-func (a OpenCode) SaveProviders(state AgentState) error {
+// saveProviders rewrites the configured providers and the default models. The
+// caller holds the mutation lock.
+func (a OpenCode) saveProviders(state AgentState) error {
 	if err := state.Validate(openCodeID, a.Capabilities()); err != nil {
 		return err
 	}
@@ -441,13 +442,9 @@ func (a OpenCode) setAuth(providerID, apiKey string) error {
 	return a.writeAuth(auth)
 }
 
-// AddProvider writes the definition to opencode.json and the key to auth.json.
-func (a OpenCode) AddProvider(providerID string, provider Provider, apiKey string) (AgentBinding, error) {
-	held, err := lock.AcquireConfig(writeOp, "")
-	if err != nil {
-		return AgentBinding{}, err
-	}
-	defer held.Release()
+// addProvider writes the definition to opencode.json and the key to auth.json.
+// The caller holds the mutation lock.
+func (a OpenCode) addProvider(providerID string, provider Provider, apiKey string) (AgentBinding, error) {
 	var none AgentBinding
 	if err := ensureAPIKey(apiKey); err != nil {
 		return none, err
@@ -468,19 +465,10 @@ func (a OpenCode) AddProvider(providerID string, provider Provider, apiKey strin
 	if err := a.setAuth(id, apiKey); err != nil {
 		return none, err
 	}
-	if err := a.SaveProviders(state); err != nil {
+	if err := a.saveProviders(state); err != nil {
 		return none, err
 	}
 	return b, nil
-}
-
-// AddInventoryProvider is AddProvider under the latin name.
-func (a OpenCode) AddInventoryProvider(provider Provider, apiKey string) (AgentBinding, error) {
-	id, err := cleanRouteID(provider.LatinName)
-	if err != nil {
-		return AgentBinding{}, err
-	}
-	return a.AddProvider(id, provider, apiKey)
 }
 
 // UpdateProvider changes a provider's display name and key.
