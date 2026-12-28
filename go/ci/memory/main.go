@@ -4,7 +4,8 @@
 // over GitHub REST with an empty cache, and against a 100 MB repository ZIP, for the Go build and, when AGHUB_ORACLE
 // is set, the released Rust binary. It fails when the Go build exceeds the budget.
 // Run it from the module root: go run ./ci/memory. With -go it leaves out the Rust
-// binary, whose numbers are only for comparison and take half the time.
+// binary, whose numbers are only for comparison and take half the time. -part 1/2 is
+// apply-update over git, which takes as long as everything else, -part 2/2.
 //
 // Rust takes its certificate roots from the OS, and only Linux lets a variable
 // (SSL_CERT_FILE) add one, so its REST numbers exist on Linux alone.
@@ -42,7 +43,11 @@ const (
 func main() {
 	log.SetFlags(0)
 	goOnly := flag.Bool("go", false, "measure the Go build only")
+	part := flag.String("part", "", "1/2 or 2/2: one half of the commands")
 	flag.Parse()
+	if *part != "" && *part != "1/2" && *part != "2/2" {
+		log.Fatalf("-part %s is neither 1/2 nor 2/2", *part)
+	}
 	root, err := os.MkdirTemp("", "aghub-memory")
 	check(err)
 	// The sandbox is removed on the way out; a failure keeps it for a look.
@@ -184,6 +189,9 @@ func main() {
 		{"source sync refresh", "zip", "source sync o/big" + refresh, restBins[:1], zipLock, applied, zipSkills, 0},
 		{"apply-update --outdated", "zip", apply, restBins[:1], zipLock, updated, zipSkills, 0},
 	} {
+		if *part != "" && (*part == "1/2") != (c.from == "git" && c.args == apply) {
+			continue
+		}
 		for _, bin := range c.bins {
 			// Every build starts from the same world: a run heals or rewrites the
 			// lock and the installed copies, and a warm cache skips downloads.

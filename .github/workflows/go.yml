@@ -40,7 +40,7 @@ env:
     ORACLE_SHA256_MACOS: 7cfb5968a76cb0dad6c42c12327228a7dada504aa8702aa4e775a9a153257033
     ORACLE_SHA256_WINDOWS: cb735ff4f9ec8146e75504053f67220dfcd3741c90f97403f9716f9401f8a78b
 
-# A setup-go cache only for the tests on Windows, where a cold build takes up to two
+# A setup-go cache only for tests on Windows, where a cold build takes up to two
 # minutes of each machine: the repo has 10GB for caches
 # (docs/history/tooling.md#ci-cache-bloat) and elsewhere this module builds quickly.
 
@@ -187,20 +187,30 @@ jobs:
 
     # Peak memory of the commands users run constantly, next to Rust's.
     memory:
-        name: Memory (${{ matrix.os }})
+        name: Memory (${{ matrix.os }}${{ matrix.part && format(', {0}', matrix.part) }})
         runs-on: ${{ matrix.os }}
         timeout-minutes: 20
         strategy:
             fail-fast: false
             matrix:
                 # The other two take twice as long: every day and before a release.
-                os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || '["ubuntu-latest","macos-latest","windows-latest"]') }}
+                include: >-
+                    ${{ fromJSON(github.event_name == 'pull_request' && '[{"os":"ubuntu-latest"}]' || '[
+                    {"os":"ubuntu-latest"},
+                    {"os":"macos-latest"},
+                    {"os":"windows-latest","part":"1/2"},
+                    {"os":"windows-latest","part":"2/2"}]') }}
         steps:
             - uses: actions/checkout@v6
             - uses: actions/setup-go@v7
               with:
                   go-version: ${{ env.GO_VERSION }}
-                  cache: false
+                  cache: ${{ runner.os == 'Windows' }}
+                  # With build.sh the cache is its own: that of the tests has nothing
+                  # in it that is built as what ships.
+                  cache-dependency-path: |
+                      go/go.sum
+                      go/ci/build.sh
             - name: Fetch the Rust oracle
               shell: bash
               run: bash go/ci/fetch-oracle.sh "$RUNNER_TEMP/oracle"
@@ -209,7 +219,7 @@ jobs:
               env:
                   AGHUB_ORACLE: ${{ runner.temp }}/oracle/aghub-cli${{ runner.os == 'Windows' && '.exe' || '' }}
                   AGHUB_PARITY_REAL_HOME: ${{ runner.os == 'Windows' && '1' || '' }}
-              run: go run ./ci/memory ${{ inputs.memory_only && '-go' || '' }}
+              run: go run ./ci/memory ${{ inputs.memory_only && '-go' || '' }} ${{ matrix.part && format('-part {0}', matrix.part) || '' }}
 
     # Nothing runs beside it: on the three cores of this runner the server peaked at 56
     # MB of the 64 allowed with company, at 50 to 54 alone. Linux has four, stays at 51
