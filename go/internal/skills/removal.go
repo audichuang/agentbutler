@@ -14,6 +14,7 @@ import (
 
 	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/output"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/settings"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
@@ -144,7 +145,11 @@ func referrerCandidates(dir, safe string) ([]string, bool) {
 
 // candidateEntries is the slot plus every entry discovery lists under name.
 func candidateEntries(dir, name, safe string) ([]string, bool) {
-	out := []string{paths.Join(dir, safe)}
+	return listedEntries([]string{paths.Join(dir, safe)}, dir, name)
+}
+
+// listedEntries adds every entry of dir that discovery lists under name.
+func listedEntries(out []string, dir, name string) ([]string, bool) {
 	found, unlisted := partialSkills(dir)
 	for _, s := range found {
 		if entry, ok := discoveredEntry(s); ok && s.Name == name {
@@ -394,6 +399,7 @@ type removalPlan struct {
 	symlinks                             bool
 	paths, skipped, stillReadFrom        []string
 	needsConfirm, masterKept, incomplete bool
+	hints                                []string // why git keeps some of skipped
 }
 
 // allSkillDirs is the union of every agent's read directories in the scope.
@@ -601,32 +607,14 @@ func pushContained(path string, roots []string, plan *removalPlan) {
 // planCopy removes real directories: a skill that is not linked from a Master.
 func (r Remover) planCopy(s model.Skill, safe string, dirs, unmanaged, roots []string, allAgents bool,
 	requested []model.AgentType) removalPlan {
-	var plan removalPlan
 	if allAgents {
-		plan.needsConfirm = true
-		for _, dir := range dirs {
-			if has(unmanaged, dir) {
-				continue
-			}
-			entries, unlisted := candidateEntries(dir, s.Name, safe)
-			plan.incomplete = plan.incomplete || unlisted
-			if unlisted {
-				plan.skipped = addPath(plan.skipped, dir)
-			}
-			for _, entry := range entries {
-				if !paths.Exists(entry) || has(plan.paths, entry) {
-					continue
-				}
-				if hint, ok := gitKeepHint(r.sharedSlotGitKeep(entry), entry); ok {
-					r.Log.Warnf("%s", hint)
-					plan.skipped = append(plan.skipped, entry)
-					continue
-				}
-				pushContained(entry, roots, &plan)
-			}
+		plan := r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) { return candidateEntries(dir, s.Name, safe) })
+		for _, hint := range plan.hints {
+			r.Log.Warnf("%s", hint)
 		}
 		return plan
 	}
+	var plan removalPlan
 
 	target := Root(s)
 	if target == "" || !paths.Exists(target) {
@@ -654,6 +642,61 @@ func (r Remover) planCopy(s model.Skill, safe string, dirs, unmanaged, roots []s
 		plan.skipped = append(plan.skipped, target)
 	}
 	return plan
+}
+
+// planCopies removes what entriesOf names in every managed agent's folders.
+func (r Remover) planCopies(dirs, unmanaged, roots []string, entriesOf func(dir string) ([]string, bool)) removalPlan {
+	plan := removalPlan{needsConfirm: true}
+	for _, dir := range dirs {
+		if has(unmanaged, dir) {
+			continue
+		}
+		entries, unlisted := entriesOf(dir)
+		plan.incomplete = plan.incomplete || unlisted
+		if unlisted {
+			plan.skipped = addPath(plan.skipped, dir)
+		}
+		for _, entry := range entries {
+			if !paths.Exists(entry) || has(plan.paths, entry) {
+				continue
+			}
+			if hint, ok := gitKeepHint(r.sharedSlotGitKeep(entry), entry); ok {
+				plan.hints = append(plan.hints, hint)
+				plan.skipped = append(plan.skipped, entry)
+				continue
+			}
+			pushContained(entry, roots, &plan)
+		}
+	}
+	return plan
+}
+
+// planRename is what a rename takes of the old name everywhere: its copies, and
+// the Master with the links to it. Unlike a delete it leaves other content in the
+// folder of that name alone, and from a project it reaches the global stores too,
+// as in Rust.
+func (r Remover) planRename(name string) (plan removalPlan, master string, roots []string) {
+	dirs := AgentSkillDirs(r.Scope)
+	roots = allowedRoots(dirs, r.root())
+	unmanaged := r.unmanagedDirs(dirs, nil)
+	plan = r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) { return listedEntries(nil, dir, name) })
+	if master, _ = storedMaster(name, r.Scope); master == "" {
+		return plan, "", roots // or not proven to be this skill
+	}
+	marker := paths.Join(master, "SKILL.md")
+	links := r.planLinks(model.Skill{Name: name, SourcePath: &marker}, sanitize.Name(name), "", dirs, roots, true, unmanaged, nil)
+	plan.incomplete = plan.incomplete || links.incomplete
+	// A folder of agents can be the store itself.
+	plan.paths = slices.DeleteFunc(plan.paths, func(path string) bool {
+		return has(links.skipped, path) || has(links.skipped, master) && !isLink(path) && paths.Same(paths.ResolveExisting(path), master)
+	})
+	for _, path := range links.paths {
+		plan.paths = addPath(plan.paths, path)
+	}
+	for _, path := range links.skipped {
+		plan.skipped = addPath(plan.skipped, path)
+	}
+	return plan, master, roots
 }
 
 // planRelease deletes a directory nobody outside the request reads.
@@ -989,14 +1032,32 @@ func (p parked) drop(path string) error {
 	return err
 }
 
-// executeRemoval deletes what was planned. Folders go aside before the first
-// link is taken: one that cannot be deleted keeps its links, so that the skill,
-// its lock entry and the next delete are as before.
+// taken is a removal that can still be undone: its links are gone and its folders
+// moved aside.
+type taken struct {
+	planned      []string
+	aside        map[string]parked
+	leads, texts map[string]string // of links: where they led, and as written
+	gone, stays  map[string]bool
+	held         []string // link targets that have to stay
+	failed       []removalFailure
+}
+
+func (t *taken) fail(path string, err error) { t.failed = append(t.failed, removalFailure{path, err}) }
+
+// executeRemoval deletes what was planned.
 func executeRemoval(planned, roots []string) (removed, skipped []string, failed []removalFailure) {
-	var stuck, held []string // folders and link targets that have to stay
+	return take(planned, roots, park).drop()
+}
+
+// take takes away what was planned, folders with setAside. They go before the
+// first link: one that cannot be deleted keeps its links, so that the skill, its
+// lock entry and the next delete are as before.
+func take(planned, roots []string, setAside func(string) (parked, error)) *taken {
+	var stuck []string // folders that have to stay
 	aside, leads, texts := map[string]parked{}, map[string]string{}, map[string]string{}
 	gone, stays := map[string]bool{}, map[string]bool{}
-	fail := func(path string, err error) { failed = append(failed, removalFailure{path, err}) }
+	t := &taken{planned: planned, aside: aside, leads: leads, texts: texts, gone: gone, stays: stays}
 	for _, path := range planned {
 		if isLink(path) {
 			leads[path] = paths.ResolveExisting(path)
@@ -1008,16 +1069,16 @@ func executeRemoval(planned, roots []string) (removed, skipped []string, failed 
 		switch {
 		case err != nil:
 			if !errors.Is(err, fs.ErrNotExist) {
-				fail(path, err)
+				t.fail(path, err)
 			}
 		case leads[path] != "" || !info.IsDir():
 		case !containedIn(path, roots, true):
 			stays[path] = true
 		default:
-			p, err := park(path)
+			p, err := setAside(path)
 			if err != nil {
 				stuck = append(stuck, p.real)
-				fail(path, err)
+				t.fail(path, err)
 				continue
 			}
 			aside[path] = p
@@ -1039,20 +1100,50 @@ func executeRemoval(planned, roots []string) (removed, skipped []string, failed 
 			err = os.Remove(path)
 		}
 		if gone[path] = err == nil; err != nil {
-			fail(path, err)
+			t.fail(path, err)
 			if link {
-				held = append(held, target)
+				t.held = append(t.held, target)
 			}
 		}
 	}
-	for _, path := range planned {
+	return t
+}
+
+// putBack undoes the removal. A folder that cannot be put back is kept and named.
+func (t *taken) putBack(log output.Log) {
+	// The last one first: it can hold one that was moved before it.
+	for _, path := range slices.Backward(t.planned) {
+		p, ok := t.aside[path]
+		if !ok {
+			continue
+		}
+		if err := os.Rename(p.kept, path); err != nil {
+			log.Warnf("failed to put back '%s', which is kept at '%s': %s", paths.Native(path), paths.Native(p.kept), model.IOMessage(err))
+			continue
+		}
+		_ = os.Remove(p.backup)
+	}
+	for path := range t.leads {
+		if !t.gone[path] {
+			continue
+		}
+		if err := createLink(t.texts[path], t.leads[path], path); err != nil {
+			log.Warnf("failed to put back the link '%s' to '%s': %s", paths.Native(path), t.texts[path], model.IOMessage(err))
+		}
+	}
+}
+
+// drop deletes the folders for good.
+func (t *taken) drop() (removed, skipped []string, failed []removalFailure) {
+	aside, leads, gone, stays := t.aside, t.leads, t.gone, t.stays
+	for _, path := range t.planned {
 		p, ok := aside[path]
 		if !ok {
 			continue
 		}
 		var err error
 		// A link that stayed must keep what it points at.
-		if slices.ContainsFunc(held, func(t string) bool { return paths.Within(t, p.real) }) {
+		if slices.ContainsFunc(t.held, func(t string) bool { return paths.Within(t, p.real) }) {
 			stays[path] = true
 			if err = os.Rename(p.kept, path); err == nil {
 				_ = os.Remove(p.backup)
@@ -1062,16 +1153,16 @@ func executeRemoval(planned, roots []string) (removed, skipped []string, failed 
 		} else if paths.Exists(path) {
 			// It stays, so its links do too, and the next delete finds it by them.
 			for link, target := range leads {
-				if gone[link] && paths.Within(target, p.real) && createLink(texts[link], target, link) == nil {
+				if gone[link] && paths.Within(target, p.real) && createLink(t.texts[link], target, link) == nil {
 					gone[link], stays[link] = false, true
 				}
 			}
 		}
 		if err != nil {
-			fail(path, err)
+			t.fail(path, err)
 		}
 	}
-	for _, path := range planned {
+	for _, path := range t.planned {
 		if gone[path] {
 			removed = append(removed, path)
 		}
@@ -1079,7 +1170,7 @@ func executeRemoval(planned, roots []string) (removed, skipped []string, failed 
 			skipped = append(skipped, path)
 		}
 	}
-	return removed, skipped, failed
+	return removed, skipped, t.failed
 }
 
 // preview reports the plan without touching anything.

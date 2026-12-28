@@ -9,7 +9,6 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/serdeyaml"
@@ -153,22 +152,7 @@ func ResyncTargets(holders []Holder, name string, scope model.WriteScope) ([]str
 
 // AgentSkillDirs is every directory any agent reads skills from in the scope.
 func AgentSkillDirs(scope model.WriteScope) []string {
-	var dirs []string
-	for _, d := range agents.All {
-		for _, dir := range d.SkillReadPaths(scope.ProjectRoot, resourceScope(scope)) {
-			if !slices.Contains(dirs, dir) {
-				dirs = append(dirs, dir)
-			}
-		}
-	}
-	return dirs
-}
-
-// strictlyContained reports whether target resolves below one of the resolved
-// roots, and is none of them.
-func strictlyContained(target string, roots []string) bool {
-	real, err := paths.Canonicalize(target)
-	return err == nil && !slices.Contains(roots, real) && underAny(real, roots)
+	return allSkillDirs(scope.ProjectRoot, resourceScope(scope))
 }
 
 func underAny(path string, roots []string) bool {
@@ -179,7 +163,7 @@ func underAny(path string, roots []string) bool {
 func assertTargets(targets []string, scope model.WriteScope) error {
 	roots := allowedRoots(AgentSkillDirs(scope), scope.ProjectRoot)
 	for _, target := range targets {
-		if strictlyContained(target, roots) {
+		if containedIn(target, roots, true) {
 			continue
 		}
 		if !paths.Exists(target) {

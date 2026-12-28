@@ -123,7 +123,8 @@ directory moved.
   counting. It removes the old name everywhere, `.agentbutler/<old>` included — unless
   a disabled agent still holds a Referrer to it; then the old Master is kept and
   shows up `untracked` in `doctor` (enable the agent or unlink that entry, then
-  `delete skills <OLD> --all-agents`).
+  `delete skills <OLD> --all-agents`). A managed agent's link that such a Referrer
+  leads through is kept too, and named on stderr.
 - Rollback moves the old folders aside and puts them back, but can itself fail on
   the disk that made the rename fail. After any failed rename, inspect with
   `doctor --verify-links` rather than assuming the disk is back. Run it after a

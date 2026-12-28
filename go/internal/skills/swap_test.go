@@ -211,12 +211,6 @@ func TestRenameRestoresTheReferrerAndKeepsWhatItFound(t *testing.T) {
 	if err := os.Symlink(old, link); err != nil {
 		t.Skip("no symlinks here:", err)
 	}
-	saved, err := m.snapshot("old-skill", []string{claude})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer os.RemoveAll(saved.dir)
-
 	fresh := filepath.Join(store, "new-skill")
 	writeFile(t, filepath.Join(fresh, "SKILL.md"), "new")
 	other := filepath.Join(root, ".other", "skills")
@@ -228,8 +222,9 @@ func TestRenameRestoresTheReferrerAndKeepsWhatItFound(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := m.removePaths("", "old-skill", []string{link, old}, allowedRoots([]string{claude}, root), &saved); err != nil || present(link) || present(old) {
-		t.Fatal("not removed: ", err)
+	gone := take([]string{link, old}, allowedRoots([]string{claude}, root), moveAside)
+	if len(gone.failed) > 0 || present(link) || present(old) {
+		t.Fatal("not removed: ", gone.failed)
 	}
 
 	// A Master and a Referrer the install only found stay.
@@ -239,7 +234,7 @@ func TestRenameRestoresTheReferrerAndKeepsWhatItFound(t *testing.T) {
 		t.Error("the rollback took the wrong paths")
 	}
 	Rollback("new-skill", m.Scope, []string{other}, true)
-	m.restore(saved)
+	gone.putBack(m.Log)
 	if present(fresh) || contentOf(filepath.Join(old, "SKILL.md")) != original {
 		t.Error("the old Master was not restored")
 	}

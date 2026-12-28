@@ -2,15 +2,11 @@ package skills
 
 import (
 	"errors"
-	"io/fs"
 	"os"
-	"path/filepath"
 	"slices"
-	"strconv"
+	"strings"
 
 	"github.com/audichuang/agentbutler/go/internal/agents"
-	"github.com/audichuang/agentbutler/go/internal/atomicfile"
-	"github.com/audichuang/agentbutler/go/internal/git"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skill"
@@ -133,6 +129,8 @@ type Rename struct {
 type judgedRename struct {
 	targets []model.AgentType // who gets the new name
 	entry   lock.Entry        // of the old one
+	old     removalPlan       // what goes of it, inside roots
+	roots   []string
 	install judgedInstall
 }
 
@@ -166,10 +164,23 @@ func (m Mutation) judgeRename(r Rename) (j judgedRename, err error) {
 	if NameExists(r.New, m.Scope) {
 		return j, TargetExists(r.New)
 	}
-	drops, err := m.RenameDrops(r.Old, holders)
-	if err != nil {
-		return j, renameError(err.Error())
+	master := ""
+	if j.old, master, j.roots = (Remover{Mutation: m}).planRename(r.Old); j.old.incomplete {
+		return j, renameError("Cannot rename '" + r.Old + "': a skills directory could not be listed completely, so aghub " +
+			"cannot tell everything the rename would remove. Fix that directory, then re-run.")
 	}
+	// Every folder that goes, and those that agents list where git or another
+	// link keeps them.
+	drops := installedRoots(holders, r.Old)
+	for _, path := range append(slices.Clone(j.old.paths), master) {
+		if path != "" && !isLink(path) && paths.Exists(path) { // of a link only the link goes
+			drops = append(drops, path)
+		}
+	}
+	for i, path := range drops {
+		drops[i] = paths.ResolveExisting(path)
+	}
+	drops = slices.Compact(slices.Sorted(slices.Values(drops)))
 	locked := false
 	if j.entry, locked = lockedEntry(r.Old, m.Scope); !locked {
 		return j, renameError("'" + r.Old + "' is not in the " + m.Scope.Kind().Label() + " lock; refusing to rename a skill that is not lock-managed")
@@ -224,20 +235,12 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 	if err != nil {
 		return "", nil, err
 	}
-	dirs := AgentSkillDirs(m.Scope)
-
-	// Snapshot before anything changes, so that a failure can put it back.
-	snapshot, err := m.snapshot(r.Old, dirs)
-	if err != nil {
-		return "", nil, renameError(err.Error())
-	}
-	defer os.RemoveAll(snapshot.dir)
 
 	// Undoes only what the install made of the new name. Without a report
 	// nothing can be attributed, so every trace of the name goes: it was absent.
 	undoNew := func(report *FetchedReport) {
 		if report == nil {
-			Rollback(r.New, m.Scope, dirs, true)
+			Rollback(r.New, m.Scope, AgentSkillDirs(m.Scope), true)
 			_ = removeEntry(r.New, m.Scope)
 			return
 		}
@@ -277,21 +280,42 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 	}
 
 	// From here the old name is being removed, so a failure restores it too.
-	undoAll := func(err error) (string, []string, error) {
-		undoNew(&report)
-		m.restore(snapshot)
-		_ = putEntry(r.Old, m.Scope, j.entry)
-		return "", nil, renameError(err.Error())
+	for _, hint := range j.old.hints {
+		m.Log.Warnf("%s", hint)
 	}
-	if err := m.removeOld(r.Old, dirs, &snapshot); err != nil {
-		return undoAll(err)
+	// Moved aside even where not everything can be deleted: what stays is named.
+	old := take(j.old.paths, j.roots, moveAside)
+	undoAll := func(message string) (string, []string, error) {
+		undoNew(&report)
+		old.putBack(m.Log)
+		_ = putEntry(r.Old, m.Scope, j.entry)
+		return "", nil, renameError(message)
+	}
+	if len(old.failed) > 0 {
+		what := "partial removal failure for old skill"
+		if paths.Within(old.failed[0].path, MasterStoreDir(m.Scope)) {
+			what = "old Master removal failed for"
+		}
+		var failures []string
+		for _, f := range old.failed {
+			failures = append(failures, f.path+": "+model.IOMessage(f.err))
+		}
+		m.Log.Warnf("rename: %s '%s': %s", what, r.Old, strings.Join(failures, "; "))
+		return undoAll("Partial removal failure removing old skill '" + r.Old + "'")
 	}
 	if err := removeEntry(r.Old, m.Scope); err != nil {
-		return undoAll(errors.New("Failed to remove old lock entry '" + r.Old + "': " + err.Error()))
+		return undoAll("Failed to remove old lock entry '" + r.Old + "': " + err.Error())
 	}
-	for _, p := range snapshot.aside {
-		old, _ := retire(p.backup)
-		m.cleanup(old)
+	for _, path := range j.old.skipped {
+		if isLink(path) {
+			m.Log.Warnf("'%s' was kept, so its agent still has '%s'", paths.Native(path), r.Old)
+		}
+	}
+	for _, path := range j.old.paths {
+		if p, ok := old.aside[path]; ok {
+			stage, _ := retire(p.backup)
+			m.cleanup(stage)
+		}
 	}
 	return report.Hash, installed, nil
 }
@@ -311,96 +335,4 @@ func removeEntry(name string, scope model.WriteScope) error {
 
 func putEntry(name string, scope model.WriteScope, entry lock.Entry) error {
 	return lock.Modify(lock.For(scope.ProjectRoot), func(entries map[string]lock.Entry) { entries[name] = entry })
-}
-
-// snapshot is what puts back every location a rename removes: a copy of links
-// and files. Folders are moved aside instead, so that one that cannot be read
-// completely, or is huge, is as safe.
-type snapshot struct {
-	dir   string
-	saved [][2]string // live, backup
-	aside []parked
-}
-
-func (m Mutation) snapshot(name string, dirs []string) (snapshot, error) {
-	safe := sanitize.Name(name)
-	var targets []string
-	for _, dir := range dirs {
-		found, incomplete := removalEntries(dir, name, safe)
-		if incomplete {
-			return snapshot{}, errors.New("Cannot rename '" + name + "': a skills directory could not be listed completely, so aghub " +
-				"cannot back up everything the rename would remove. Fix that directory, then re-run.")
-		}
-		targets = append(targets, found...)
-	}
-	if master, _ := storedMaster(name, m.Scope); master != "" {
-		targets = append(targets, master)
-	}
-	tmp, err := git.TempDir()
-	if err != nil {
-		return snapshot{}, errors.New("Failed to create snapshot backup dir: " + err.Error())
-	}
-	out := snapshot{dir: tmp}
-	seen := map[string]bool{}
-	for i, live := range targets {
-		if seen[live] {
-			continue
-		}
-		seen[live] = true
-		info, err := os.Lstat(live)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			os.RemoveAll(tmp)
-			return snapshot{}, errors.New("Failed to stat old skill target before rename: " + model.IOMessage(err))
-		}
-		if info.IsDir() && !isLink(live) {
-			continue
-		}
-		backup := paths.Join(tmp, "snap-"+strconv.Itoa(i))
-		if err := copyKeepingLink(live, backup); err != nil {
-			os.RemoveAll(tmp)
-			return snapshot{}, errors.New("Failed to snapshot old skill before rename: " + model.IOMessage(err))
-		}
-		out.saved = append(out.saved, [2]string{live, backup})
-	}
-	return out, nil
-}
-
-// copyKeepingLink copies a file, or recreates a link with its stored target.
-func copyKeepingLink(from, to string) error {
-	if !isLink(from) {
-		return atomicfile.Copy(from, to)
-	}
-	target, err := os.Readlink(from)
-	if err != nil {
-		return err
-	}
-	absolute := target
-	if !filepath.IsAbs(target) {
-		absolute = paths.Join(paths.Parent(to), target)
-	}
-	return createLink(target, absolute, to)
-}
-
-// restore puts every removed location back, best effort. A link is only ever
-// unlinked: recursing into one would delete the Master.
-func (m Mutation) restore(s snapshot) {
-	for _, p := range slices.Backward(s.aside) {
-		if err := os.Rename(p.kept, p.real); err != nil {
-			m.Log.Warnf("failed to put back '%s', which is kept at '%s': %s", paths.Native(p.real), paths.Native(p.kept), model.IOMessage(err))
-			continue
-		}
-		_ = os.Remove(p.backup)
-	}
-	for _, pair := range s.saved {
-		live, backup := pair[0], pair[1]
-		if isLink(live) {
-			_ = Unlink(live)
-		} else if info, err := os.Lstat(live); err == nil && !info.IsDir() {
-			_ = os.Remove(live)
-		}
-		_ = copyKeepingLink(backup, live)
-	}
 }
