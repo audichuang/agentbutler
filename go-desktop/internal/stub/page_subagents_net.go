@@ -29,6 +29,7 @@ type SubagentsNet struct {
 	mu      sync.Mutex
 	rules   []SubagentsRule
 	writes  []string
+	held    int
 	release chan struct{}
 }
 
@@ -53,6 +54,13 @@ func (n *SubagentsNet) Release() {
 	defer n.mu.Unlock()
 	close(n.release)
 	n.release = make(chan struct{})
+}
+
+// Held counts the requests that were held so far.
+func (n *SubagentsNet) Held() int {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.held
 }
 
 // Writes are the requests other than GET so far, as
@@ -89,6 +97,9 @@ func (n *SubagentsNet) RoundTrip(r *http.Request) (*http.Response, error) {
 		}
 	}
 	release := n.release
+	if rule.Hold {
+		n.held++
+	}
 	n.mu.Unlock()
 	if rule.Hold {
 		select {

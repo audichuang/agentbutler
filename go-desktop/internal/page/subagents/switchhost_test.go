@@ -58,7 +58,8 @@ func TestAWriteStaysOnTheHostItWasPressedOn(t *testing.T) {
 			s.ClickAt(b.Bounds.Center())
 			s.Env.Switch("other")
 			s.Env.Serve(client)
-			s.pass(time.Second)
+			s.wait("the writes", func() bool { return len(s.net.Writes())+len(other.Writes()) >= c.writes })
+			s.pass(300 * time.Millisecond)
 			if got := other.Writes(); len(got) != 0 {
 				t.Errorf("the other host was sent %q", got)
 			}
@@ -77,12 +78,13 @@ func TestAnEditStaysOnTheHostItWasCheckedOn(t *testing.T) {
 	s.click(t9n.T("editSubAgent"))
 	s.fill(t9n.T("subAgentDescription"), "Mine.")
 	s.press(t9n.T("save"))
-	s.shows(t9n.T("saving"))
+	s.wait("the check", func() bool { return s.net.Held() > 0 })
 	client, other := otherHost(t)
 	s.Env.Switch("other")
 	s.Env.Serve(client)
 	s.net.Release()
-	s.pass(2 * time.Second)
+	s.wait("the write", func() bool { return len(s.net.Writes())+len(other.Writes()) > 0 })
+	s.pass(300 * time.Millisecond)
 	if got := other.Writes(); len(got) != 0 {
 		t.Errorf("the other host was sent %q", got)
 	}

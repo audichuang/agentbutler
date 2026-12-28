@@ -35,6 +35,7 @@ type view struct {
 	// "global" and "", or "project" and its root: where every read and write of
 	// the view goes.
 	scope, root string
+	left        bool // the page is no longer shown
 }
 
 func (v *view) place() page.Place { return page.Place{Kind: "mcp", Scope: v.scope, Root: v.root} }
@@ -48,6 +49,7 @@ func View(e *page.Env, r *ui.Route) {
 		unread: page.Use(e, query.UnreadMcps(e.API, "global", "")),
 		stars:  page.Use(e, query.StarredMCPs(e.Store)),
 	}
+	ui.OnCleanup(func() { v.left = true })
 	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 		kit.DynamicOn(v.stage, func(stage string) {
 			switch stage {
@@ -159,6 +161,10 @@ func (v *view) marked() []string {
 }
 
 func (v *view) show(key string) {
+	// A write that ends later must not take the user from another page.
+	if v.left {
+		return
+	}
 	v.panel.Set(panel{})
 	v.e.Router.Replace("/mcp?server=" + url.QueryEscape(key))
 }
