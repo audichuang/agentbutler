@@ -106,6 +106,7 @@ func main() {
 			for _, file := range []string{"a.bin", "b.bin"} {
 				data := make([]byte, asset)
 				rand.Read(data)
+				data[0] = 0 // no program's magic number, which the audit would block
 				write(filepath.Join(work, "skills", name, file), string(data))
 				repo["skills/"+name+"/"+file] = data
 			}

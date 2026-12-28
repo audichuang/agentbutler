@@ -38,6 +38,7 @@ func (g *github) addZip(file string) (names []string) {
 		for _, asset := range []string{"a.bin", "b.bin"} {
 			data := make([]byte, zipAsset)
 			rand.Read(data)
+			data[0] = 0 // as in main.go
 			entry("skills/"+name+"/"+asset, data)
 		}
 	}
