@@ -63,8 +63,8 @@ type RemovalResponse struct {
 	masterReclaimed, wouldReclaimMaster bool
 }
 
-// Others are the folders of the skill's name that stay as they are not that
-// skill, once each though every row sees them. They are among what is skipped.
+// Others are the folders of the skill's name, or links, that stay as they are not
+// that skill, once each though every row sees them. They are among what is skipped.
 func (resp RemovalResponse) Others() (out []string) {
 	for _, row := range resp.Rows {
 		for _, other := range row.others {

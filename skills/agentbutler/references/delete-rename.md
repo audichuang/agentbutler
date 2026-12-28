@@ -53,8 +53,8 @@ readers. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
 - **"was kept: it does not read as the skill"** — `--all-agents` takes only real
   directories that read as the skill. A category folder of that name with other
   skills in it, one whose `SKILL.md` names another skill and one whose
-  `SKILL.md` cannot be read stay, are named in a warning and listed in
-  `skipped`. Look into such a folder before removing it by hand.
+  `SKILL.md` cannot be read stay, as does a link of that name to such a
+  directory. They are named in a warning and listed in `skipped`. Look into such a folder before removing it by hand.
 - A real directory inside `.agentbutler` is never deleted by a single-agent delete.
 
 A real directory has no Master behind it, so deleting it deletes the content and

@@ -675,31 +675,66 @@ func TestDeleteLeavesOtherContentUnderTheName(t *testing.T) {
 			}
 			note := filepath.Join(filepath.Dir(keeps), "uncommitted.md")
 			write(t, note, "mine")
-			// Taken with the folder's own content: a link is only a pointer to it.
+			// A link that leads there is the other content's too.
 			pointer := slot(root, "windsurf", "foo")
 			link(t, filepath.Dir(note), pointer)
 			request := everyone(model.Claude, model.Windsurf)
 			wouldRemove := remove(t, r, "foo", dry(request)).Rows[0].paths
-			kept := "'" + filepath.Join(root, strings.Split(c.file, "/foo/")[0], "foo") + "' was kept: "
-			if !there(own) || strings.Count(said.String(), kept) != 1 {
+			kept := func(path string) bool { return strings.Count(said.String(), "'"+path+"' was kept: ") == 1 }
+			folder := filepath.Join(root, strings.Split(c.file, "/foo/")[0], "foo")
+			if !there(own) || !kept(folder) || !kept(pointer) {
 				t.Errorf("preview: %q", said.String())
 			}
 			said.Reset()
 			row := remove(t, r, "foo", request).Rows[0]
-			if !slices.Equal(row.paths, wouldRemove) || len(row.skipped) != 1 {
+			if !slices.Equal(row.paths, wouldRemove) || !has(row.skipped, folder) || !has(row.skipped, pointer) || len(row.skipped) != 2 {
 				t.Errorf("removed %v, previewed %v, kept %v", row.paths, wouldRemove, row.skipped)
 			}
-			if strings.Count(said.String(), kept) != 1 {
+			if !kept(folder) || !kept(pointer) {
 				t.Errorf("written: %q", said.String())
 			}
-			if there(pointer) {
-				t.Error("the link of that name is still there")
+			if !there(pointer) {
+				t.Error("the link to the other content is gone")
 			}
 			if there(own) {
 				t.Error("foo is still there")
 			}
 			if !there(keeps) || !there(note) {
 				t.Error("deleted with foo:", c.file)
+			}
+		})
+	}
+}
+
+// A link of the name that leads to another skill is that skill's.
+func TestDeleteLeavesALinkOfTheNameToAnotherSkill(t *testing.T) {
+	for _, layout := range []string{"copy", "master"} {
+		t.Run(layout, func(t *testing.T) {
+			r, root := project(t)
+			if layout == "copy" {
+				writeSkill(t, slot(root, "claude", "foo"), "foo")
+			} else {
+				held(t, root, "foo", "claude")
+			}
+			other := writeSkill(t, slot(root, "cursor", "foo"), "other")
+			link(t, other, slot(root, "windsurf", "foo"))
+			own := slot(root, "opencode", "foo")
+			link(t, slot(root, "claude", "foo"), own)
+			dangling := slot(root, "kiro", "foo")
+			link(t, filepath.Join(root, "nowhere"), dangling)
+			remove(t, r, "foo", everyone(model.Claude))
+			// Beside a copy such a link has never been in the plan, as in Rust.
+			if layout == "master" && isLink(dangling) {
+				t.Error("a link of the name to nowhere stays")
+			}
+			if there(own) {
+				t.Error("a link to foo itself stays")
+			}
+			if there(slot(root, "claude", "foo")) {
+				t.Error("foo stays")
+			}
+			if !there(slot(root, "windsurf", "foo")) {
+				t.Error("windsurf lost its link to the other skill")
 			}
 		})
 	}

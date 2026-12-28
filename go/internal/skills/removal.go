@@ -403,7 +403,7 @@ type removalPlan struct {
 	needsConfirm, masterKept, incomplete bool
 	hints                                []string // why git keeps some of skipped
 	unneeded                             []string // of skipped, links that no kept link runs through
-	others                               []string // folders of the skill's name that are not that skill
+	others                               []string // folders of the skill's name, or links, that are not that skill
 }
 
 // allSkillDirs is the union of every agent's read directories in the scope.
@@ -620,8 +620,7 @@ func (r Remover) planCopy(s model.Skill, safe string, dirs, unmanaged, roots []s
 			slot := paths.Join(dir, safe)
 			entries, unlisted := listedEntries(nil, dir, s.Name)
 			switch {
-			// Of a link only the link goes, whatever it leads to.
-			case isLink(slot) || slices.ContainsFunc(entries, func(entry string) bool { return paths.SameFile(entry, slot) }):
+			case slices.ContainsFunc(entries, func(entry string) bool { return paths.SameFile(entry, slot) }):
 				entries = append([]string{slot}, entries...)
 			case paths.Exists(slot):
 				others = append(others, slot)
