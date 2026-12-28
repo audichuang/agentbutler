@@ -1,9 +1,17 @@
 # Runs a PowerShell command in go/ as a new STANDARD user, who has no right to
 # make symlinks and whose name and profile hold Chinese characters and a space.
 # Several commands run at once, each as a user of its own: the tests write into
-# the real profile. Disposable runners only.
-param([Parameter(Mandatory)][string[]]$Command)
+# the real profile. With -Users, that many share this machine's $AGHUB_CI_PART of one
+# command. Disposable runners only.
+param([Parameter(Mandatory)][string[]]$Command, [int]$Users = 1)
 $ErrorActionPreference = 'Stop'
+if ($Users -gt 1) {
+    if ($Command.Count -ne 1) { throw '-Users takes one command' }
+    if ($env:AGHUB_CI_PART -notmatch '^(rest )?(\d+)/(\d+)$') { throw "AGHUB_CI_PART=$env:AGHUB_CI_PART is not like 1/3 or rest 1/2" }
+    $rest, $part, $of, $one = $Matches[1], [int]$Matches[2], [int]$Matches[3], $Command[0]
+    # As in windows-profiles.ps1: the slowest tests are in the first parts.
+    $Command = 0..($Users - 1) | ForEach-Object { "`$env:AGHUB_CI_PART = '$rest$($part + $_ * $of)/$($of * $Users)'; $one" }
+}
 $root = 'C:\aghub-ci'
 if (-not (Test-Path $root)) {
     New-Item -ItemType Directory $root | Out-Null
