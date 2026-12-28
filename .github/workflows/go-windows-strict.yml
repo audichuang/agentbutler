@@ -46,50 +46,67 @@ jobs:
             matrix:
                 include:
                     # The HTTP cases need a built aghub-api and run in go.yml.
-                    - name: Standard user, rest
-                      part: rest
+                    - name: Standard user, rest 1/2
+                      part: rest 1/2
+                      user: true
+                      run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
+                    - name: Standard user, rest 2/2
+                      part: rest 2/2
+                      user: true
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 1/5
                       part: 1/5
+                      user: true
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 2/5
                       part: 2/5
+                      user: true
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 3/5
                       part: 3/5
+                      user: true
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 4/5
                       part: 4/5
+                      user: true
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Standard user, 5/5
                       part: 5/5
+                      user: true
                       run: ./ci/windows-user.ps1 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$'''
                     - name: Paths near MAX_PATH
+                      user: true
                       run: ./ci/windows-paths.ps1 -Variant long
                     - name: Project on a UNC share
+                      user: true
                       run: ./ci/windows-paths.ps1 -Variant unc
                     - name: Project on a subst drive
+                      user: true
                       run: ./ci/windows-paths.ps1 -Variant subst
                     - name: Project on another drive
+                      user: true
                       run: ./ci/windows-paths.ps1 -Variant drive
                     - name: Project behind a junction
+                      user: true
                       run: ./ci/windows-paths.ps1 -Variant junction
                     - name: core.autocrlf true
                       run: $env:AGHUB_PARITY_AUTOCRLF = 'true'; go run ./ci/paritygate -run '^(TestUpdate|TestSourceSync)'
-                    - name: git 2.7
-                      run: ./ci/windows-oldgit.ps1
                     - name: Console code pages
                       run: ./ci/windows-console.ps1
                     - name: Memory with Defender
                       run: go run ./ci/memory
-                    - name: Killed writes, many writers
-                      run: go test -count=1 -tags strict -timeout 50m -v -run '^TestStrict(Kill|Concurrency)$' ./internal/parity
-                    - name: Files in use, denied access
-                      run: go test -count=1 -tags strict -timeout 50m -v -run '^TestStrictObstacles$' ./internal/parity
-                    - name: Full disk
+                    # Halves of one test: what the first runs, the second skips.
+                    - name: Killed writes, 1/2
+                      build: -tags strict ./internal/parity
+                      run: go test -count=1 -tags strict -timeout 50m -v -run '^TestStrictKill$/^[-@]' ./internal/parity
+                    - name: Killed writes, 2/2, many writers
+                      build: -tags strict ./internal/parity
+                      run: go test -count=1 -tags strict -timeout 50m -v -run '^TestStrict(Kill|Concurrency)$' -skip '^TestStrictKill$/^[-@]' ./internal/parity
+                    - name: Files in use, denied access, full disk, git 2.7
+                      build: -tags strict ./internal/parity
                       run: >-
                           ./ci/windows-disk.ps1 -Letter W -MB 64; $env:AGHUB_STRICT_SMALL = 'W:\';
-                          go test -count=1 -tags strict -timeout 50m -v -run '^TestStrictDiskFull$' ./internal/parity
+                          ./ci/windows-oldgit.ps1 -Tests '^TestStrict(Obstacles|DiskFull|OldGit)$'
         steps:
             - name: Check out with LF
               run: git config --global core.autocrlf false
@@ -98,9 +115,6 @@ jobs:
               with:
                   go-version: ${{ env.GO_VERSION }}
                   cache: false
-            - name: Defender on, as on a user's machine
-              shell: pwsh
-              run: ./go/ci/windows-defender.ps1
             - name: Check out the Rust build
               shell: bash
               run: bash go/ci/rust-repo.sh
@@ -109,6 +123,20 @@ jobs:
               run: |
                   bash go/ci/fetch-oracle.sh "$RUNNER_TEMP/oracle"
                   echo "AGHUB_ORACLE=$(cygpath -w "$RUNNER_TEMP/oracle/aghub-cli.exe")" >> "$GITHUB_ENV"
+            # Before Defender, which makes a cold build take a minute longer, and with
+            # all processors: paritygate builds one package at a time here. -exec
+            # links the tests and runs none.
+            - name: Build the tests
+              shell: pwsh
+              working-directory: go
+              env:
+                  BUILD: go test -run '^$' -exec 'cmd /c rem' ${{ matrix.build || './...' }}
+              run: |
+                  if ('${{ matrix.user }}') { ./ci/windows-user.ps1 -Command $env:BUILD } else { Invoke-Expression $env:BUILD }
+                  exit $LASTEXITCODE
+            - name: Defender on, as on a user's machine
+              shell: pwsh
+              run: ./go/ci/windows-defender.ps1
             - name: ${{ matrix.name }}
               shell: pwsh
               working-directory: go

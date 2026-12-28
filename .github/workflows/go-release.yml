@@ -30,7 +30,7 @@ on:
     workflow_call:
         inputs:
             version:
-                description: "Without a leading v"
+                description: "With or without a leading v"
                 required: true
                 type: string
             real_signing:
@@ -57,33 +57,10 @@ defaults:
         shell: bash
 
 jobs:
-    # Without them the macOS app would come out unsigned, or no app could update.
-    secrets:
-        name: Real keys are set
-        runs-on: ubuntu-latest
-        timeout-minutes: 5
-        steps:
-            - if: env.REAL == 'true'
-              env:
-                  APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-                  APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-                  APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
-                  APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-              run: |
-                  missing=()
-                  for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY APPLE_API_ISSUER TAURI_SIGNING_PRIVATE_KEY; do
-                      [ -n "${!name}" ] || missing+=("$name")
-                  done
-                  [ ${#missing[@]} -eq 0 ] ||
-                      { echo "::error::Nothing is built: these repository secrets are not set: ${missing[*]}"; exit 1; }
-
     # A desktop package can only be made on its own system; the CLI and the API
     # come from one that is there anyway. macOS makes its own, to sign them.
     build:
         name: Build (${{ matrix.os }})
-        needs: secrets
         runs-on: ${{ matrix.os }}
         timeout-minutes: ${{ inputs.real_signing == true && 90 || 15 }}
         strategy:
@@ -96,6 +73,28 @@ jobs:
                           programs: linux/amd64 linux/arm64 windows/amd64 windows/arm64,
                       }
         steps:
+            - name: The version is one
+              run: |
+                  [[ "$VERSION" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] ||
+                      { echo "::error::$VERSION is not X.Y.Z or X.Y.Z-suffix"; exit 1; }
+            # Without them the macOS app would come out unsigned, or no app could
+            # update. A failure here stops the other two builds as well.
+            - name: Real keys are set
+              if: env.REAL == 'true' && runner.os == 'macOS'
+              env:
+                  APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE != '' }}
+                  APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD != '' }}
+                  APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 != '' }}
+                  APPLE_API_KEY: ${{ secrets.APPLE_API_KEY != '' }}
+                  APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER != '' }}
+                  TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+              run: |
+                  missing=()
+                  for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY APPLE_API_ISSUER TAURI_SIGNING_PRIVATE_KEY; do
+                      [ "${!name}" = true ] || missing+=("$name")
+                  done
+                  [ ${#missing[@]} -eq 0 ] ||
+                      { echo "::error::Nothing is released: these repository secrets are not set: ${missing[*]}"; exit 1; }
             - run: git config --global core.autocrlf false
             - uses: actions/checkout@v6
             # A Go that GOTOOLCHAIN fetched refuses the overlay.
@@ -118,23 +117,32 @@ jobs:
                   APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
               run: go-desktop/ci/release/apple.sh notary
 
-            - name: CLI and API
-              if: matrix.programs
+            # Side by side, as Apple takes its time over each. The first target is
+            # built before that: the desktop app has the same command in it.
+            - name: CLI, API and desktop app
               env:
                   PROGRAMS: ${{ matrix.programs }}
               run: |
                   read -ra targets <<<"$PROGRAMS"
-                  bash go/ci/build.sh "${targets[@]}"
-                  if [ "$REAL" = true ] && [ "$RUNNER_OS" = macOS ]; then
-                      go-desktop/ci/release/apple.sh sign go/dist/*
+                  programs() {
+                      bash go/ci/build.sh "${targets[@]:1}"
+                      if [ "$REAL" = true ] && [ "$RUNNER_OS" = macOS ]; then
+                          go-desktop/ci/release/apple.sh sign go/dist/*
+                      fi
+                      go/ci/pack.sh dist
+                  }
+                  if [ -n "$PROGRAMS" ]; then
+                      bash go/ci/build.sh "${targets[0]}"
+                      programs >"$RUNNER_TEMP/programs.log" 2>&1 &
                   fi
-                  go/ci/pack.sh dist
-            - name: Desktop app
-              working-directory: go-desktop
-              run: |
+                  cd go-desktop
                   go run ./ci/release -version "$VERSION" -out ../dist
                   if [ "$REAL" = true ] && [ "$RUNNER_OS" = macOS ]; then
                       ci/release/apple.sh verify ../dist/AgentButler.app ../dist/*.dmg
+                  fi
+                  if [ -n "$PROGRAMS" ]; then
+                      wait $! || { cat "$RUNNER_TEMP/programs.log"; exit 1; }
+                      cat "$RUNNER_TEMP/programs.log"
                   fi
                   rm -rf ../dist/AgentButler.app # it is in the .app.tar.gz
                   ls -l ../dist
@@ -199,26 +207,28 @@ jobs:
                   retention-days: 7
 
     # One of each system and CPU that has a file, as nothing else can start it.
+    # While the set is signed and checked, which adds files and changes none.
     smoke:
         name: Start them (${{ matrix.os }})
-        needs: assets
+        needs: build
         runs-on: ${{ matrix.os }}
         timeout-minutes: 10
         strategy:
             fail-fast: false
             matrix:
-                os:
-                    - macos-latest
-                    - macos-15-intel
-                    - ubuntu-latest
-                    - ubuntu-24.04-arm
-                    - windows-latest
-                    - windows-11-arm
+                # part: which build made its files.
+                include:
+                    - { os: macos-latest, part: macos-latest }
+                    - { os: macos-15-intel, part: macos-latest }
+                    - { os: ubuntu-latest, part: ubuntu-latest }
+                    - { os: ubuntu-24.04-arm, part: ubuntu-latest }
+                    - { os: windows-latest, part: ubuntu-latest }
+                    - { os: windows-11-arm, part: ubuntu-latest }
         steps:
             - run: git config --global core.autocrlf false
             - uses: actions/checkout@v6
             - uses: actions/download-artifact@v8
               with:
-                  name: release-assets
+                  name: part-${{ matrix.part }}
                   path: dist
             - run: go-desktop/ci/release/smoke.sh dist "$VERSION"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # smoke.sh <assets> <version>: the files of a release that this system runs,
-# started from the release's own archives. For a throwaway runner: on Linux it
+# started from the archives that are released. For a throwaway runner: on Linux it
 # installs the packages. What updates an installed app is in go-desktop-upgrade.yml.
 set -euo pipefail
 [ -n "${GITHUB_ACTIONS:-}" ] || { echo "for a throwaway runner only" >&2; exit 2; }
@@ -58,7 +58,7 @@ echo "ok   aghub-api answers"
 
 if [ "$RUNNER_OS" = macOS ]; then
 	mkdir disk
-	hdiutil attach -quiet -nobrowse -readonly -mountpoint disk "$assets/AgentButler_aarch64.dmg"
+	hdiutil attach -quiet -nobrowse -readonly -mountpoint disk "$assets/AgentButler_${version}_aarch64.dmg"
 	codesign --verify --deep --strict disk/AgentButler.app
 	says "$version" /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' disk/AgentButler.app/Contents/Info.plist
 	# The disk image is arm64 only. Intel runs its standalone archive above.

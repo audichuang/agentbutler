@@ -3,15 +3,14 @@
 推 tag `v*` 就由 `release-cli.yml` 一次發布 CLI 與桌面版，版本都來自 tag。帶 `-` 的 tag（`v0.2.0-rc.1`）是 prerelease，
 不會成為 latest，更新器與 `self-update` 都不會抓到。
 
-| 步驟    | 做什麼                                                                                                                 |
-| ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Tests   | `go.yml`，和 Build 同時跑。其他測試在 PR 與每日排程跑，發版不等                                                        |
-| Secrets | 下表的 secret 缺任何一個就失敗並列出名稱，什麼都不建                                                                   |
-| Build   | `main.go` 在各系統打包桌面版；`go/ci/build.sh`、`pack.sh` 交叉編譯 CLI 與 `aghub-api`                                  |
-| Sign    | `main.go -finish` 簽兩個更新檔、寫 `latest.json`、複製不帶版本的檔名；再產生 `SHA256SUMS`                              |
-| Check   | `check/` 看整組檔案：名稱、格式、CPU、版本、簽章、`latest.json`、`SHA256SUMS`、大小。要 7-Zip 24.01 以上               |
-| Start   | `smoke.sh` 在六種系統解開壓縮檔、啟動 CLI 與 API；macOS 另驗 dmg 的簽章，Ubuntu 另裝 `.deb` 並開啟它與 AppImage 的視窗 |
-| Publish | `gh release create` 先把全部檔案傳到 draft 再公開，所以 `latest.json` 不會比它指到的檔案早出現                         |
+| 步驟    | 做什麼                                                                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tests   | `go.yml`，和 Build 同時跑，讓 macOS 的 Build 先排上機器。其他測試在 PR 與每日排程跑，發版不等                                                         |
+| Build   | 先看版本格式與下表的 secret，缺任何一個就失敗並列出名稱。`main.go` 在各系統打包桌面版，同時由 `go/ci/build.sh`、`pack.sh` 交叉編譯 CLI 與 `aghub-api` |
+| Sign    | `main.go -finish` 簽兩個更新檔、寫 `latest.json`、複製不帶版本的檔名；再產生 `SHA256SUMS`                                                             |
+| Check   | `check/` 看整組檔案：名稱、格式、CPU、版本、簽章、`latest.json`、`SHA256SUMS`、大小。要 7-Zip 24.01 以上                                              |
+| Start   | 和 Sign、Check 同時跑：`smoke.sh` 在六種系統解開壓縮檔、啟動 CLI 與 API；macOS 另驗 dmg 的簽章，Ubuntu 另裝 `.deb` 並開啟它與 AppImage 的視窗         |
+| Publish | `gh release create` 先把全部檔案傳到 draft 再公開，所以 `latest.json` 不會比它指到的檔案早出現                                                        |
 
 Build 到 Start 是 `go-release.yml`。動到它們的 PR 會用當次產生、用完就丟的金鑰跑一遍，不碰 secret、不發布。
 手動執行並勾 `real_signing`，會用正式金鑰簽章與公證，但不發布：設好 secret 後，推 tag 前先跑一次。
