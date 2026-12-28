@@ -29,12 +29,18 @@ func newResults() *ui.Signal[map[string]result] {
 
 func installScope(scope string) api.InstallScopeDto { return api.InstallScopeDto(scope) }
 
-func reconcileRequest(agent, scope, name string, added, removed []string) api.ReconcileRequest {
-	confirm := true
-	req := api.ReconcileRequest{
-		Source:  api.ResourceLocatorDto{Agent: agent, Scope: installScope(scope), Name: name},
-		Confirm: &confirm,
+// locator names the server a reconcile or a transfer starts from.
+func (v *view) locator(agent, name string) api.ResourceLocatorDto {
+	l := api.ResourceLocatorDto{Agent: agent, Scope: installScope(v.scope), Name: name}
+	if v.root != "" {
+		l.ProjectRoot = &v.root
 	}
+	return l
+}
+
+func (v *view) reconcileRequest(agent, name string, added, removed []string) api.ReconcileRequest {
+	confirm := true
+	req := api.ReconcileRequest{Source: v.locator(agent, name), Confirm: &confirm}
 	if len(added) > 0 {
 		req.Added = &added
 	}
@@ -123,7 +129,7 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 			return
 		}
 		source := target.Items[0]
-		req := reconcileRequest(orDefault(source.Agent, "claude"), sourceScope(source.Source), source.Name, added, removed)
+		req := v.reconcileRequest(orDefault(source.Agent, "claude"), source.Name, added, removed)
 		touched := append(slices.Clone(added), removed...)
 		results.Set(pendingResults(touched))
 		applying.Set(true)
@@ -153,7 +159,7 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 		source := target.Items[0]
 		applying.Set(true)
 		go func() {
-			native, err := v.e.API.NativeMcps(context.Background(), sourceScope(source.Source), v.projectRoot())
+			native, err := v.e.API.NativeMcps(context.Background(), v.scope, v.root)
 			v.e.Post(func() {
 				applying.Set(false)
 				if err != nil {
@@ -177,11 +183,7 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 	return dialog{
 		show: func() {
 			target = group()
-			scope := "global"
-			if v.projectRoot() != "" {
-				scope = "project"
-			}
-			agents = v.capableIn(scope, logic.SupportsMcp)
+			agents = v.capableIn(v.scope, logic.SupportsMcp)
 			has := installed()
 			checks = map[string]*ui.Signal[bool]{}
 			for _, a := range agents {
@@ -278,9 +280,7 @@ func (v *view) newTransfer(group func() page.McpGroup) dialog {
 		if applying.Peek() || path == "" || len(agents) == 0 {
 			return
 		}
-		req := api.TransferRequest{Source: api.ResourceLocatorDto{
-			Agent: orDefault(source.Agent, "claude"), Scope: installScope(sourceScope(source.Source)), Name: source.Name,
-		}}
+		req := api.TransferRequest{Source: v.locator(orDefault(source.Agent, "claude"), source.Name)}
 		for _, a := range agents {
 			to := api.TargetDto{Agent: a, Scope: installScope("global")}
 			if path != global {
@@ -406,13 +406,12 @@ func (v *view) newTransfer(group func() page.McpGroup) dialog {
 				padded(kit.Space4, func() {
 					ui.Text(t.T("transferDescription", "name", source.Name))
 					// From a project: the global scope and the other projects.
-					own := v.projectRoot()
 					var paths []string
-					if own != "" {
+					if v.root != "" {
 						paths = []string{global}
 					}
 					for _, p := range ui.Untrack(v.e.Projects) {
-						if p.Path != own {
+						if p.Path != v.root {
 							paths = append(paths, p.Path)
 						}
 					}

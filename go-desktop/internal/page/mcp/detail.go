@@ -326,16 +326,15 @@ func (v *view) deleteDialog(group func() page.McpGroup) (show func()) {
 		v.run(func(ctx context.Context) {
 			var wg sync.WaitGroup
 			for _, item := range items {
-				scope := sourceScope(item.Source)
 				var agents []string
 				for _, other := range items {
-					if sourceScope(other.Source) == scope && deref(other.Agent) != "" {
+					if deref(other.Agent) != "" {
 						agents = append(agents, *other.Agent)
 					}
 				}
 				wg.Go(func() {
 					agent := orDefault(item.Agent, "default")
-					if err := v.e.API.DeleteMcp(ctx, item.Name, agent, scope, "", agents); err != nil {
+					if err := v.e.API.DeleteMcp(ctx, item.Name, agent, v.scope, v.root, agents); err != nil {
 						mu.Lock()
 						defer mu.Unlock()
 						failed = append(failed, agent+": "+v.why(err))
@@ -376,13 +375,6 @@ func (v *view) deleteDialog(group func() page.McpGroup) (show func()) {
 		target = group()
 		open.Set(true)
 	}
-}
-
-func sourceScope(source *api.ConfigSource) string {
-	if source != nil && *source == "project" {
-		return "project"
-	}
-	return "global"
 }
 
 func orDefault(p *string, fallback string) string {

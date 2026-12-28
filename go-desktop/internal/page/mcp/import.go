@@ -147,7 +147,7 @@ func (v *view) importPanel() {
 					if made[[2]string{agent, server.Name}] {
 						continue
 					}
-					_, err := v.e.API.CreateMcp(ctx, agent, "global", server, "")
+					_, err := v.e.API.CreateMcp(ctx, agent, v.scope, server, v.root)
 					switch {
 					case err == nil:
 						made[[2]string{agent, server.Name}] = true

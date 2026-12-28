@@ -59,7 +59,7 @@ func (v *view) bulkDelete() (show, dialog func()) {
 		if len(groups) == 0 || pending.Peek() {
 			return
 		}
-		plan := logic.BuildBulkDeleteRequests(groups, "mcp", logic.Holders{}, false, "")
+		plan := logic.BuildBulkDeleteRequests(groups, "mcp", logic.Holders{}, false, v.root)
 		errs := make([]error, len(plan.Requests))
 		pending.Set(true)
 		v.run(func(ctx context.Context) {
@@ -148,7 +148,7 @@ func (v *view) bulkAgents() (show, dialog func()) {
 		success, failed, first := 0, 0, ""
 		v.run(func(ctx context.Context) {
 			for i, p := range all {
-				res, err := v.e.API.ReconcileMcp(ctx, reconcileRequest(p.SourceAgent, p.Scope, p.Name, p.Added, p.Removed))
+				res, err := v.e.API.ReconcileMcp(ctx, v.reconcileRequest(p.SourceAgent, p.Name, p.Added, p.Removed))
 				why := ""
 				switch {
 				case err != nil:
@@ -194,12 +194,12 @@ func (v *view) bulkAgents() (show, dialog func()) {
 			r := logic.InstalledSkill{Name: g.Items[0].Name}
 			for _, m := range g.Items {
 				if deref(m.Agent) != "" {
-					r.Items = append(r.Items, logic.Install{Agent: *m.Agent, Source: sourceScope(m.Source)})
+					r.Items = append(r.Items, logic.Install{Agent: *m.Agent})
 				}
 			}
 			resources = append(resources, r)
 		}
-		agents = v.capableIn("global", nil)
+		agents = v.capableIn(v.scope, nil)
 		ids := make([]string, len(agents))
 		for i, a := range agents {
 			ids[i] = a.ID

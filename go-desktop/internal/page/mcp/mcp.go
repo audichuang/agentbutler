@@ -33,12 +33,15 @@ type view struct {
 	sel    *page.Selection
 	multi  *ui.Signal[bool]
 	panel  *ui.Signal[panel]
+	// "global" and "", or "project" and its root: where every read and write of
+	// the view goes.
+	scope, root string
 }
 
 // View shows the page.
 func View(e *page.Env, r *ui.Route) {
 	v := &view{
-		e: e, route: r, search: ui.NewSignal(""), sel: page.NewSelection(), multi: ui.NewSignal(false),
+		e: e, route: r, scope: "global", search: ui.NewSignal(""), sel: page.NewSelection(), multi: ui.NewSignal(false),
 		panel:  ui.NewSignal(panel{}),
 		mcps:   page.Use(e, query.McpList(e.API, "global", "")),
 		unread: page.Use(e, query.UnreadMcps(e.API, "global", "")),

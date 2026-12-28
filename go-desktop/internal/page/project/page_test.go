@@ -2,13 +2,16 @@ package project_test
 
 import (
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/project"
@@ -278,6 +281,8 @@ const (
 	target   = "?" + inProject + "&scope=project"
 )
 
+var postgresServer = api.TransportDto{Type: "stdio", Command: "npx", Args: []string{"-y", "@modelcontextprotocol/server-postgres", "postgres://localhost/demo"}}
+
 // into types text over what the field named label holds.
 func (h harness) into(label, text string) {
 	h.t.Helper()
@@ -396,6 +401,56 @@ func TestServerWritesGoToTheProject(t *testing.T) {
 		h.button(h.tr("transfer"))
 		h.wrote(`POST /mcps/transfer {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"postgres"},"destinations":[{"agent":"opencode","scope":"project","project_root":"/Users/demo/other-app"}]}`)
 	})
+}
+
+type transport func(*http.Request) (*http.Response, error)
+
+func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// So does every read a write waits for: asked of the global scope, it would
+// answer for another server.
+func TestServerChecksAskTheProject(t *testing.T) {
+	for name, c := range map[string]struct {
+		do    func(h harness)
+		asked string
+	}{
+		"manage agents": {func(h harness) {
+			h.button(h.tr("addToAgent"))
+			h.click("Codex")
+			h.button(h.tr("applyChanges"))
+		}, "GET /api/v1/mcps/native"},
+		"rename in a shared file": {func(h harness) {
+			h.net.Set(stub.SubagentsRule{Method: "PUT", Path: "agents/codex/", Status: 404, Body: `{"error":"gone"}`})
+			h.button(h.tr("editTooltip"))
+			h.into(h.tr("name"), "pg")
+			h.down()
+			h.button(h.tr("save"))
+		}, "GET /api/v1/agents/codex/mcps/pg"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := open(t, "?type=mcp&resource="+url.QueryEscape(logic.McpMergeKey(postgresServer)), stub.Options{})
+			var mu sync.Mutex
+			asked := map[string]bool{}
+			base := h.net.Base
+			h.net.Base = transport(func(r *http.Request) (*http.Response, error) {
+				if r.Method == http.MethodGet && strings.Contains(r.URL.Path, "mcps") {
+					mu.Lock()
+					asked[r.Method+" "+r.URL.Path] = true
+					mu.Unlock()
+					if r.URL.Query().Get("project_root") != root {
+						t.Errorf("%s does not name the project", r.URL)
+					}
+				}
+				return base.RoundTrip(r)
+			})
+			c.do(h)
+			mu.Lock()
+			defer mu.Unlock()
+			if !asked[c.asked] {
+				t.Errorf("%s was not asked: %v", c.asked, asked)
+			}
+		})
+	}
 }
 
 // Choosing something else leaves a create form; its input is not kept, as in
