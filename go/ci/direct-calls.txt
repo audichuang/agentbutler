@@ -21,7 +21,6 @@ internal/plugins/zipcopy.go os.Rename # a folder
 internal/selfupdate/selfupdate.go os.Rename # a running program is moved aside, not replaced
 internal/skills/link.go os.Rename # a folder
 internal/skills/removal.go os.Rename # a folder or link, to and from a free name
-internal/skills/rename.go os.Rename # a folder
 internal/skills/repair.go os.Rename # a folder or link, to a free name
 internal/skills/resync.go os.Rename # a folder
 internal/skills/sweep.go os.Rename # to a free name
