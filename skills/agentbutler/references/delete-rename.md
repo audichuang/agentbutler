@@ -49,6 +49,11 @@ readers. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
   tracks goes like any other; git is not asked and the index is not touched, so
   the files show as deleted in `git status`. Check for uncommitted work there
   before `--yes`. Only `source accept-rename` and `repair` keep such a directory.
+- **"was kept: it does not read as the skill"** — `--all-agents` takes only real
+  directories that read as the skill. A category folder of that name with other
+  skills in it, one whose `SKILL.md` names another skill and one whose
+  `SKILL.md` cannot be read stay, are named in a warning and listed in
+  `skipped`. Look into such a folder before removing it by hand.
 - A real directory inside `.agentbutler` is never deleted by a single-agent delete.
 
 A real directory has no Master behind it, so deleting it deletes the content and

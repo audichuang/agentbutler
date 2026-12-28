@@ -646,3 +646,61 @@ func TestRemovedAndKeptFoldToPartial(t *testing.T) {
 		t.Error(tree(t, root))
 	}
 }
+
+// Deleting a skill from every agent takes that skill, not whatever sits in the
+// folder of its name.
+func TestDeleteLeavesOtherContentUnderTheName(t *testing.T) {
+	broken := "---\nname: [\n---\nmine\n"
+	for name, c := range map[string]struct {
+		file, text string // below root, stays
+		git        bool
+	}{
+		"category in the shared store, tracked":    {".agents/skills/foo/bar/SKILL.md", "---\nname: bar\ndescription: d\n---\n", true},
+		"category in the shared store, no git":     {".agents/skills/foo/bar/SKILL.md", "---\nname: bar\ndescription: d\n---\n", false},
+		"category in an agent's folder, tracked":   {".cursor/skills/foo/bar/SKILL.md", "---\nname: bar\ndescription: d\n---\n", true},
+		"category in an agent's folder, no git":    {".cursor/skills/foo/bar/SKILL.md", "---\nname: bar\ndescription: d\n---\n", false},
+		"another skill in the folder of that name": {".cursor/skills/foo/SKILL.md", "---\nname: other\ndescription: d\n---\n", false},
+		"a manifest that does not parse":           {".cursor/skills/foo/SKILL.md", broken, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var said strings.Builder
+			r, root := project(t)
+			r.Log.W = &said
+			own := writeSkill(t, filepath.Join(root, ".claude", "skills", "foo"), "foo")
+			keeps := filepath.Join(root, filepath.FromSlash(c.file))
+			write(t, keeps, c.text)
+			if c.git {
+				gitIn(t, root, "init", "-q")
+				gitIn(t, root, "add", "--", c.file)
+			}
+			note := filepath.Join(filepath.Dir(keeps), "uncommitted.md")
+			write(t, note, "mine")
+			// Taken with the folder's own content: a link is only a pointer to it.
+			pointer := slot(root, "windsurf", "foo")
+			link(t, filepath.Dir(note), pointer)
+			request := everyone(model.Claude, model.Windsurf)
+			wouldRemove := remove(t, r, "foo", dry(request)).Rows[0].paths
+			kept := "'" + filepath.Join(root, strings.Split(c.file, "/foo/")[0], "foo") + "' was kept: "
+			if !there(own) || strings.Count(said.String(), kept) != 1 {
+				t.Errorf("preview: %q", said.String())
+			}
+			said.Reset()
+			row := remove(t, r, "foo", request).Rows[0]
+			if !slices.Equal(row.paths, wouldRemove) || len(row.skipped) != 1 {
+				t.Errorf("removed %v, previewed %v, kept %v", row.paths, wouldRemove, row.skipped)
+			}
+			if strings.Count(said.String(), kept) != 1 {
+				t.Errorf("written: %q", said.String())
+			}
+			if there(pointer) {
+				t.Error("the link of that name is still there")
+			}
+			if there(own) {
+				t.Error("foo is still there")
+			}
+			if !there(keeps) || !there(note) {
+				t.Error("deleted with foo:", c.file)
+			}
+		})
+	}
+}

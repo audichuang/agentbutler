@@ -387,6 +387,7 @@ type removalPlan struct {
 	paths, skipped, stillReadFrom        []string
 	needsConfirm, masterKept, incomplete bool
 	hints                                []string // why git keeps some of skipped
+	others                               []string // folders of the skill's name that are not that skill
 }
 
 // allSkillDirs is the union of every agent's read directories in the scope.
@@ -595,7 +596,21 @@ func pushContained(path string, roots []string, plan *removalPlan) {
 func (r Remover) planCopy(s model.Skill, safe string, dirs, unmanaged, roots []string, allAgents bool,
 	requested []model.AgentType) removalPlan {
 	if allAgents {
-		return r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) { return candidateEntries(dir, s.Name, safe) })
+		var others []string
+		plan := r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) {
+			slot := paths.Join(dir, safe)
+			entries, unlisted := listedEntries(nil, dir, s.Name)
+			switch {
+			// Of a link only the link goes, whatever it leads to.
+			case isLink(slot) || slices.ContainsFunc(entries, func(entry string) bool { return paths.SameFile(entry, slot) }):
+				entries = append([]string{slot}, entries...)
+			case paths.Exists(slot):
+				others = append(others, slot)
+			}
+			return entries, unlisted
+		})
+		plan.others = others
+		return plan
 	}
 	var plan removalPlan
 

@@ -48,6 +48,7 @@ type RemovalRow struct {
 	message                       string // Err as this row words it
 	loadError                     bool
 	stillReadFrom, paths, skipped []string
+	others                        []string // see removalPlan
 	executed, needsConfirm        bool
 }
 
@@ -63,7 +64,7 @@ type RemovalResponse struct {
 }
 
 func rowFrom(agent model.AgentType, out removalOutcome, dryRun bool) RemovalRow {
-	row := RemovalRow{Agent: agent, verdict: out.verdict, paths: out.plan.paths, skipped: out.plan.skipped,
+	row := RemovalRow{Agent: agent, verdict: out.verdict, paths: out.plan.paths, skipped: out.plan.skipped, others: out.plan.others,
 		executed: out.executed, needsConfirm: out.plan.needsConfirm, stillReadFrom: out.plan.stillReadFrom}
 	if len(row.stillReadFrom) == 0 && out.verdict.kind == verdictKept {
 		row.stillReadFrom = out.verdict.held
@@ -204,6 +205,9 @@ func (r Remover) plannedAt(loaded []model.Skill, agent model.AgentType, name, at
 		readDirs = readPaths(agent, r.root(), r.resources())
 	}
 	v := r.evaluate(&plan, s.Name, readDirs, prior, dirs, allAgents, requested)
+	for _, other := range plan.others { // after the verdict, which takes what is skipped for the skill
+		plan.skipped = addPath(plan.skipped, other)
+	}
 	return r.settle(plan, v, !dryRun, allAgents, agent, roots, name, requested...)
 }
 
@@ -481,6 +485,16 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 	}
 	done := func(out RemovalResponse) (RemovalResponse, error) {
 		out.Unreadable = t.unreadable
+		var others []string // once, though each row sees them
+		for _, row := range out.Rows {
+			for _, other := range row.others {
+				others = addPath(others, other)
+			}
+		}
+		for _, other := range others {
+			r.Log.Warnf("'%s' was kept: it does not read as the skill '%s' (no SKILL.md of its own, one that cannot be read, "+
+				"or one that names another skill). If it is not needed, remove it yourself", paths.Native(other), name)
+		}
 		if len(out.Keepers) > 0 {
 			out.managed = r.Managed
 		}
