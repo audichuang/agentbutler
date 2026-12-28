@@ -3,13 +3,16 @@ package parity
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	aghubskill "github.com/audichuang/agentbutler/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // Two protections only this build has: an update keeps a skill the user edited,
@@ -332,4 +335,117 @@ func TestGuardAcceptRename(t *testing.T) {
 		}
 		return ""
 	})
+}
+
+// reasonsOf is everything a --json answer says about why a write is refused,
+// whichever rows and fields it says it in.
+func reasonsOf(answer string) string {
+	var out []string
+	var walk func(any)
+	walk = func(v any) {
+		switch v := v.(type) {
+		case []any:
+			for _, e := range v {
+				walk(e)
+			}
+		case map[string]any:
+			for _, key := range slices.Sorted(maps.Keys(v)) {
+				if text, ok := v[key].(string); ok && slices.Contains([]string{"error", "message", "code", "errorCode", "overwrite", "uncompared"}, key) {
+					out = append(out, key+": "+text)
+				}
+				walk(v[key])
+			}
+		}
+	}
+	var parsed any
+	if err := json.Unmarshal([]byte(answer), &parsed); err != nil {
+		return "no JSON: " + answer
+	}
+	walk(parsed)
+	return strings.Join(out, "\n")
+}
+
+// Whatever --yes refuses, the preview refuses for the same reason, and writes
+// nothing.
+func TestPreviewRefusesWhatYesRefuses(t *testing.T) {
+	const (
+		install   = guardSync + " -g -a claude --install-missing --skill fresh"
+		update    = guardSync + " -g --update --skill one"
+		outdated  = "apply-update skills --outdated -g"
+		accept    = "source accept-rename one renamed -g"
+		installed = "home/.agentbutler/one"
+	)
+	rewrite := guardUpstream(t)
+	broken := put(globalLockFile, "{")
+	other := put("home/.agentbutler/fresh/SKILL.md", skillMD("fresh", "somebody else's"))
+	uninstalled := func(s *sandbox) {
+		for _, path := range []string{installed, "home/.claude/skills/one"} {
+			if err := os.RemoveAll(s.at(path)); err != nil {
+				s.t.Fatal(err)
+			}
+		}
+	}
+	// A real copy beside the Master that differs from it.
+	forked := put("home/.cursor/skills/one/SKILL.md", skillMD("one", "another"))
+	closed := func(s *sandbox) {
+		s.mkdir(s.at("home/.cursor/skills/group"))
+		testhome.Restrict(s.t, s.at("home/.cursor/skills/group"), 0)
+	}
+	for _, c := range []struct {
+		name, args string
+		seed       func(*sandbox)
+		edited     bool
+		want       string
+	}{
+		{name: "install, broken lock", args: install, seed: broken, want: "lock"},
+		{name: "install, an agent without global skills", args: strings.Replace(install, "claude", "claude,trae", 1), want: "no global skill config"},
+		{name: "install over other content", args: install, seed: other, want: "fresh"},
+		{name: "install, warning signs", args: strings.Replace(install, "fresh", "risky", 1), want: "SKILL_AUDIT_BLOCKED"},
+		{name: "update, edited", args: update, edited: true, want: "--overwrite-edits"},
+		{name: "update, a copy unlike the Master", args: update, seed: forked, want: "SKILL_UPDATE_CONFLICT"},
+		{name: "outdated, a copy unlike the Master", args: outdated, seed: forked, want: "SKILL_UPDATE_CONFLICT"},
+		{name: "outdated, warning signs", args: outdated, seed: guarded(rewrite, []string{"bad"}), want: "SKILL_AUDIT_BLOCKED"},
+		{name: "rename, edited", args: accept, edited: true, want: "SKILL_LOCALLY_EDITED"},
+		{name: "rename, broken lock", args: accept, seed: broken, want: "not in global lock"},
+		{name: "rename, nobody has it", args: accept, seed: uninstalled, want: "no installed copy"},
+		{name: "rename, a skills folder nobody can read", args: accept, seed: closed, want: "could not be read"},
+		{name: "rename, the name is taken", args: accept, seed: put("home/.cursor/skills/renamed/a", "x"), want: "RENAME_TARGET_EXISTS"},
+		{name: "rename, no such name", args: strings.Replace(accept, "renamed", "typo", 1), want: "not found"},
+		{name: "rename, warning signs", args: strings.Replace(accept, "renamed", "risky", 1), want: "SKILL_AUDIT_BLOCKED"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			base := tempBase(t)
+			t.Cleanup(func() { testhome.Unrestrict(base) })
+			s := newSandbox(t, base, "g")
+			defer s.wipe()
+			var edited []string
+			if c.edited {
+				edited = []string{"one"}
+			}
+			guarded(rewrite, []string{"one"}, edited...)(s)
+			if c.seed != nil {
+				c.seed(s)
+			}
+			args := append(line(c.args), "--json")
+			before := tree(s)
+			dry := s.exec(goBin, args...)
+			if after := tree(s); after != before {
+				t.Error("the preview wrote something\n" + lineDiff(before, after))
+			}
+			wet := s.exec(goBin, append(args, "--yes")...)
+			if fault := missing(reasonsOf(wet.stdout), c.want); wet.code != 1 || fault != "" {
+				t.Fatalf("--yes is to refuse this: %s: %+v", fault, wet)
+			}
+			// The file of the mutation lock is all that a write leaves.
+			if err := os.RemoveAll(s.at("state/skills/.aghub-mutation.lock")); err != nil {
+				t.Fatal(err)
+			}
+			if after := tree(s); after != before {
+				t.Error("the refused write wrote something\n" + lineDiff(before, after))
+			}
+			if dry.code != 1 || reasonsOf(dry.stdout) != reasonsOf(wet.stdout) {
+				t.Errorf("the preview says\n%s\nand --yes\n%s", dry.stdout, wet.stdout)
+			}
+		})
+	}
 }

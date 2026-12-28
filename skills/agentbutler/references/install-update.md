@@ -20,11 +20,10 @@ agentbutler <SCOPE> -a <ROSTER> source sync <SOURCE> --skill <NAMES> --install-m
 ```
 
 Preview first and read `targetAgents`; check `coverage` first if the roster
-touches a shared dir. An install row's `error` in the PREVIEW is a predicted
-adoption-guard refusal (exit 1) — not something to push through with `--yes`.
-The converse does not hold: an update row's `SKILL_UPDATE_CONFLICT`, a per-agent
-slot refusal (`installed: false`) and an unreadable lock surface only on
-`--yes`, so read the committed row too. Naming an already-installed skill is
+touches a shared dir. A row's `error` in the PREVIEW, and an agent the scope has
+no skills for, is the refusal `--yes` would give (exit 1) — not something to
+push through. The converse does not hold: a per-agent slot refusal
+(`installed: false`) surfaces only on `--yes`, so read the committed row too. Naming an already-installed skill is
 idempotent, which makes this the branch for a Referrer that should exist and
 does not.
 

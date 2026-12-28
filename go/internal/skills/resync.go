@@ -298,8 +298,8 @@ type Resync struct {
 	RefCommit       *string
 	// Ref, when not nil, is the ref the content is from and later updates follow.
 	Ref *string
-	// Unchanged refuses, under the mutation lock, an entry that moved since the
-	// read that chose what was fetched.
+	// Unchanged, when set, refuses an entry that moved since the read that chose
+	// what was fetched.
 	Unchanged func() error
 	// Scan reads what every managed agent holds in the scope.
 	Scan func() []Holder
@@ -309,40 +309,72 @@ type Resync struct {
 	Ask      bool
 }
 
-// checkResync is every refusal of a resync of name to source but those the user
-// can say yes to. It gives what the resync replaces, and the name and hash of source.
-func (m Mutation) checkResync(name, source string, holders []Holder, unchanged func() error) (targets []string, declared, hash string, err error) {
-	refuse := func(err error) ([]string, string, string, error) { return nil, "", "", err }
-	if err := RegularMarker(paths.Join(source, "SKILL.md")); err != nil {
-		return refuse(parseFailed(err.Error()))
+// judgedResync is a resync that nothing stops, and what deciding it took.
+type judgedResync struct {
+	m              Mutation // with the consent that is about this content
+	targets        []string // what it replaces
+	declared, hash string   // the name and the hash of the source
+}
+
+// judgeResync is every refusal of r, in the order the user hears them. It writes
+// nothing.
+func (m Mutation) judgeResync(r Resync) (j judgedResync, err error) {
+	marker := paths.Join(r.SourceDir, "SKILL.md")
+	if err := RegularMarker(marker); err != nil {
+		return j, parseFailed(err.Error())
 	}
 	if linkedStore(m.Scope) {
-		return refuse(resyncError("SKILL_TARGET_OUT_OF_TREE", errLinkedStore.Error()))
+		return j, resyncError("SKILL_TARGET_OUT_OF_TREE", errLinkedStore.Error())
 	}
-	if targets, err = ResyncTargets(holders, name, m.Scope); err != nil {
-		return refuse(err)
+	holders := r.Scan()
+	if j.targets, err = ResyncTargets(holders, r.Name, m.Scope); err != nil {
+		return j, err
 	}
-	if len(targets) == 0 {
-		return refuse(resyncError("SKILL_NOT_INSTALLED", "skill is locked but no installed copy was found"))
+	if len(j.targets) == 0 {
+		return j, resyncError("SKILL_NOT_INSTALLED", "skill is locked but no installed copy was found")
 	}
-	if err := unchanged(); err != nil {
-		return refuse(resyncError(CodeSourceChanged, err.Error()))
+	if r.Unchanged != nil {
+		if err := r.Unchanged(); err != nil {
+			return j, resyncError(CodeSourceChanged, err.Error())
+		}
 	}
-	parsed, err := skill.Parse(paths.Join(source, "SKILL.md"))
+	parsed, err := skill.Parse(marker)
 	if err != nil {
-		return refuse(parseFailed(err.Error()))
+		return j, parseFailed(err.Error())
 	}
 	// A skill renamed here is updated by the source's name for it.
-	if parsed.Name != name && parsed.Name != UpstreamName(name, m.Scope) {
-		return refuse(&ResyncError{Code: CodeRenamedInSource, Message: "source skill was renamed to '" + parsed.Name + "'", NewName: parsed.Name})
+	if j.declared = parsed.Name; j.declared != r.Name && j.declared != UpstreamName(r.Name, m.Scope) {
+		return j, &ResyncError{Code: CodeRenamedInSource, Message: "source skill was renamed to '" + j.declared + "'", NewName: j.declared}
 	}
-	if hash, err = skill.FolderHash(source); err != nil {
-		return refuse(hashFailed(err.Error()))
+	if j.hash, err = skill.FolderHash(r.SourceDir); err != nil {
+		return j, hashFailed(err.Error())
 	}
-	if err := refuseConflictingCopy(name, m.Scope, holders); err != nil {
-		return refuse(err)
+	if err := refuseConflictingCopy(r.Name, m.Scope, holders); err != nil {
+		return j, err
 	}
-	return targets, parsed.Name, hash, assertTargets(targets, m.Scope)
+	if err := assertTargets(j.targets, m.Scope); err != nil {
+		return j, err
+	}
+	if j.m, err = m.forContent(r.Name, r.SourceDir); err != nil {
+		return j, err
+	}
+	if !j.m.OverwriteEdits {
+		switch edited, err := Edited(r.Name, m.Scope, j.targets, r.SourceDir, r.Recorded, r.Ask); {
+		case err != nil:
+			return j, err
+		case edited:
+			return j, j.m.locallyEdited(r.Name, j.targets, r.SourceDir)
+		}
+	}
+	// The Master, when there is one: refuseConflictingCopy found the others equal.
+	return j, j.m.inspect(r.Name, j.targets[len(j.targets)-1], r.SourceDir)
+}
+
+// PreflightResync is the refusal Resync would give, without the lock and without
+// writing.
+func (m Mutation) PreflightResync(r Resync) error {
+	_, err := m.judgeResync(r)
+	return err
 }
 
 // Resync swaps the installed copies and the Master for r.SourceDir without
@@ -353,25 +385,11 @@ func (m Mutation) Resync(r Resync) (swapped []string, hash string, err error) {
 		return nil, "", lockBusy(err)
 	}
 	defer guard.Release()
-	targets, declared, hash, err := m.checkResync(r.Name, r.SourceDir, r.Scan(), r.Unchanged)
+	j, err := m.judgeResync(r)
 	if err != nil {
 		return nil, "", err
 	}
-	if m, err = m.forContent(r.Name, r.SourceDir); err != nil {
-		return nil, "", err
-	}
-	if !m.OverwriteEdits {
-		switch edited, proven := Edited(r.Name, m.Scope, targets, r.SourceDir, r.Recorded); {
-		case r.Ask && !proven:
-			return nil, "", ErrEditUnproven
-		case edited:
-			return nil, "", m.locallyEdited(r.Name, targets, r.SourceDir)
-		}
-	}
-	// The Master, when there is one: refuseConflictingCopy found the others equal.
-	if err := m.inspect(r.Name, targets[len(targets)-1], r.SourceDir); err != nil {
-		return nil, "", err
-	}
+	m, targets, hash := j.m, j.targets, j.hash
 
 	// Every target is staged before the first rename, and every old directory is
 	// kept until the lock write commits.
@@ -385,7 +403,7 @@ func (m Mutation) Resync(r Resync) (swapped []string, hash string, err error) {
 		}
 		return cause
 	}
-	if declared != r.Name {
+	if j.declared != r.Name {
 		for _, s := range swaps {
 			if err := setName(paths.Join(s.staged, "SKILL.md"), r.Name); err != nil {
 				return nil, "", swapFailed(undo(s.target + ": " + model.IOMessage(err)))
@@ -407,16 +425,6 @@ func (m Mutation) Resync(r Resync) (swapped []string, hash string, err error) {
 		m.cleanup(s.stageRoot)
 	}
 	return targets, hash, nil
-}
-
-// PreflightUpdate is the refusal Resync would give the content of fetched, without
-// the lock and without writing. That of an edited skill is left to the caller.
-func (m Mutation) PreflightUpdate(name, fetched string, edited bool, holders []Holder) error {
-	targets, _, _, err := m.checkResync(name, fetched, holders, func() error { return nil })
-	if err != nil || edited && !m.OverwriteEdits {
-		return err
-	}
-	return m.inspect(name, targets[len(targets)-1], fetched)
 }
 
 // setName gives a staged SKILL.md the local name, leaving its body as it is.

@@ -148,8 +148,17 @@ var ErrEditUnproven = errors.New("whether the skill was edited cannot be told wi
 // Edited reports whether one of dirs, the installed copies of the locked skill
 // name, holds something the user changed. fetched is the folder about to replace
 // them and recorded the source's folder at the lock's commit, "" when there is
-// none. Without proof the answer is the one that loses the least.
-func Edited(name string, scope model.WriteScope, dirs []string, fetched, recorded string) (edited, proven bool) {
+// none. Without proof the answer is ErrEditUnproven with ask, for the caller to
+// come back with recorded, and else the one that loses the least.
+func Edited(name string, scope model.WriteScope, dirs []string, fetched, recorded string, ask bool) (bool, error) {
+	edited, proven := editedCopies(name, scope, dirs, fetched, recorded)
+	if ask && !proven {
+		return false, ErrEditUnproven
+	}
+	return edited, nil
+}
+
+func editedCopies(name string, scope model.WriteScope, dirs []string, fetched, recorded string) (edited, proven bool) {
 	hash, extra := lockedHash(name, scope)
 	if hash == "" {
 		return false, true
@@ -275,7 +284,7 @@ func installedLF(dir string) (string, error) {
 // cannot be told here, the hash of its content, for the mark to keep: once
 // renamed, it no longer compares with any source.
 func (m Mutation) editsBeforeRename(name, dir string) (edited bool, before string) {
-	edited, proven := Edited(name, m.Scope, []string{dir}, "", "")
+	edited, proven := editedCopies(name, m.Scope, []string{dir}, "", "")
 	if proven {
 		return edited, ""
 	}

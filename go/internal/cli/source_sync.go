@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -265,14 +266,13 @@ func syncSource(c *Context, o syncOptions) error {
 	if installs {
 		view.TargetAgents = targets
 	}
-	if !o.do {
-		return printSyncPreview(c, m, plan, actions, view, scan, len(o.names) == 1)
-	}
-
 	if installs {
 		if err := batch.SkillPreflight(targets, c.Scope.Kind()); err != nil {
 			return err
 		}
+	}
+	if !o.do {
+		return printSyncPreview(c, deps, m, plan, actions, view, scan, len(o.names) == 1)
 	}
 	for _, a := range actions {
 		row := syncActionView{Action: a.action, Name: a.row.Name, SkillPath: a.row.SkillPath}
@@ -315,20 +315,11 @@ func warnAboutArchive(c *Context, o syncOptions, plan *update.Plan, scope model.
 }
 
 func applyInstall(m skills.Mutation, plan *update.Plan, d update.SkillDiff, targets []model.AgentType, row *syncActionView) {
-	wanted, err := plan.Fetched(d)
-	if err == nil && wanted.SkillFile == "" {
-		err = errors.New(pathNotInSource)
-	}
 	var report skills.FetchedReport
-	if err == nil {
+	if row.installRefused(plan, d, func(wanted skills.Fetched) (err error) {
 		report, err = m.InstallFetched(wanted, targets)
-	}
-	if err != nil {
-		message := err.Error()
-		row.Error, row.Findings = &message, findingsOf(err)
-		if refused := (*skills.FindingsError)(nil); errors.As(err, &refused) {
-			row.ErrorCode = refused.Code()
-		}
+		return err
+	}) {
 		return
 	}
 	for _, r := range report.Results {
@@ -344,24 +335,56 @@ func applyInstall(m skills.Mutation, plan *update.Plan, d update.SkillDiff, targ
 	}
 }
 
-// applySyncUpdate refreshes one skill. One the user edited is kept, which only
-// fails a run that names nothing else.
-func applySyncUpdate(deps update.Deps, m skills.Mutation, plan *update.Plan, d update.SkillDiff, scan func() []skills.Holder, row *syncActionView, alone bool) {
-	var expected *update.Coordinates
-	if before, ok := plan.Before[d.Name]; ok {
-		expected = &before
+// installRefused runs the install of d, or its preflight, and puts into the row
+// why it did not go through.
+func (a *syncActionView) installRefused(plan *update.Plan, d update.SkillDiff, run func(skills.Fetched) error) bool {
+	wanted, err := plan.Fetched(d)
+	switch {
+	case err != nil:
+	case wanted.SkillFile == "":
+		err = errors.New(pathNotInSource)
+	default:
+		err = run(wanted)
 	}
-	swapped, _, err := deps.ResyncFetched(m, plan.Tree, d.Name, plan.Source, d.SkillPath, nil, expected, scan)
 	if err == nil {
-		row.Applied = len(swapped) > 0
+		return false
+	}
+	message := err.Error()
+	a.Error, a.Findings = &message, findingsOf(err)
+	if refused := (*skills.FindingsError)(nil); errors.As(err, &refused) {
+		a.ErrorCode = refused.Code()
+	}
+	return true
+}
+
+// before is what the entry of name was before the fetch, nil for none.
+func before(plan *update.Plan, name string) *update.Coordinates {
+	if c, ok := plan.Before[name]; ok {
+		return &c
+	}
+	return nil
+}
+
+func applySyncUpdate(deps update.Deps, m skills.Mutation, plan *update.Plan, d update.SkillDiff, scan func() []skills.Holder, row *syncActionView, alone bool) {
+	swapped, _, err := deps.ResyncFetched(m, plan.Tree, d.Name, plan.Source, d.SkillPath, nil, before(plan, d.Name), scan)
+	if err != nil {
+		row.updateRefused(m, err, alone)
 		return
 	}
-	if why, kept := keptEdits(err); kept && !alone {
-		row.Edited, row.Uncompared, row.Overwrite = true, why, m.OverwriteCommand(d.Name)
-		return
+	row.Applied = len(swapped) > 0
+}
+
+// updateRefused says why the row is not updated. A skill the user edited is kept,
+// which only fails a run that names nothing else.
+func (a *syncActionView) updateRefused(m skills.Mutation, err error, alone bool) {
+	if why, kept := keptEdits(err); kept {
+		a.Edited, a.Uncompared, a.Overwrite = true, why, m.OverwriteCommand(a.Name)
+		if !alone {
+			return
+		}
 	}
-	message, code := resyncRowError(d.Name, err)
-	row.Error, row.ErrorCode, row.Findings = &message, code, findingsOf(err)
+	message, code := resyncRowError(a.Name, err)
+	a.Error, a.ErrorCode, a.Findings = &message, code, findingsOf(err)
 }
 
 // resyncRowError words one failed update row of a sync.
@@ -426,7 +449,7 @@ func printSyncResults(c *Context, actions []syncActionView) {
 			continue
 		}
 		switch {
-		case a.Edited:
+		case a.Edited && a.Error == nil:
 			fmt.Fprint(c.Stdout, "kept: "+keptLine(a.Name, a.Uncompared, a.Overwrite))
 		case a.Error != nil:
 			fmt.Fprintf(c.Stdout, "%s: %s — failed: %s\n", a.Action, a.Name, *a.Error)
@@ -441,40 +464,16 @@ func printSyncResults(c *Context, actions []syncActionView) {
 	}
 }
 
-func printSyncPreview(c *Context, m skills.Mutation, plan *update.Plan, actions []planRow, view syncOutcomeView, scan func() []skills.Holder, alone bool) error {
-	// The refusal --yes would give each row, from the same guard. Advisory:
-	// nothing is locked, and the write checks again.
-	refused := false
-	var holders []skills.Holder
+func printSyncPreview(c *Context, deps update.Deps, m skills.Mutation, plan *update.Plan, actions []planRow, view syncOutcomeView, scan func() []skills.Holder, alone bool) error {
+	// The refusal --yes would give each row, from the same judgement. Advisory:
+	// nothing is locked, and the write judges again.
+	scan = sync.OnceValue(scan)
 	for _, a := range actions {
 		row := syncActionView{Action: a.action, Name: a.row.Name, SkillPath: a.row.SkillPath}
 		if a.action == "install" {
-			wanted, err := plan.Fetched(a.row)
-			switch {
-			case err != nil:
-			case wanted.SkillFile == "":
-				err = errors.New(pathNotInSource)
-			default:
-				err = m.PreflightFetched(wanted)
-			}
-			if err != nil {
-				message := err.Error()
-				row.Error, row.Findings, refused = &message, findingsOf(err), true
-			}
-		} else {
-			if wanted, err := plan.Fetched(a.row); err == nil && wanted.SkillFile != "" {
-				if holders == nil {
-					holders = scan()
-				}
-				if err := m.PreflightUpdate(a.row.Name, paths.Parent(wanted.SkillFile), a.row.Edited, holders); err != nil {
-					message, code := resyncRowError(a.row.Name, err)
-					row.Error, row.ErrorCode, row.Findings, refused = &message, code, findingsOf(err), true
-				}
-			}
-			if row.Error == nil && a.row.Edited && !m.OverwriteEdits {
-				row.Edited, row.Uncompared, row.Overwrite = true, a.row.Uncompared, m.OverwriteCommand(a.row.Name)
-				refused = refused || alone
-			}
+			row.installRefused(plan, a.row, m.PreflightFetched)
+		} else if err := deps.PreflightFetched(m, plan.Tree, a.row.Name, plan.Source, a.row.SkillPath, before(plan, a.row.Name), scan); err != nil {
+			row.updateRefused(m, err, alone)
 		}
 		view.Actions = append(view.Actions, row)
 	}
@@ -508,7 +507,7 @@ func printSyncPreview(c *Context, m skills.Mutation, plan *update.Plan, actions 
 			}
 		}
 	}
-	if refused {
+	if slices.ContainsFunc(view.Actions, syncActionView.failed) {
 		c.NoteAnswerOnStdout()
 		return errors.New("one or more sync actions would fail (see the preview above)")
 	}

@@ -184,10 +184,9 @@ already-correct Referrer is enough coverage to write the new source lock. Before
 any mutation it rejects a differing Master hash, any symlink or junction
 anywhere in the existing Master tree, and a lock owned by another provider or
 canonical host/repo identity. A legacy non-GitHub project lock with no
-`sourceUrl` also fails closed, because its original host cannot be proven. `source sync --install-missing` previews run this guard (unlocked, advisory) for
-install rows only and report its refusal per row; an error-free preview is not a
-guarantee, because update conflicts and per-agent slot refusals still appear only
-on `--yes`. Every
+`sourceUrl` also fails closed, because its original host cannot be proven. `source sync` previews judge every row as `--yes` does (unlocked, advisory) and
+report its refusal per row; an error-free preview is not a guarantee, because
+per-agent slot refusals still appear only on `--yes`. Every
 intentional source change therefore goes through the backed-up delete/reinstall
 branch.
 

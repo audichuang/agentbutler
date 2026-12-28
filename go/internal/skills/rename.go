@@ -46,14 +46,17 @@ func TargetExists(name string) error {
 		"' already exists in this scope (lock entry or on-disk directory); pick a rename target that does not already exist"}
 }
 
-// RenameDropsEdits is the refusal of a rename that would delete the user's edits
-// in drops.
-func RenameDropsEdits(old string, drops []string) error {
-	out := &RenameError{Code: CodeLocallyEdited, Message: "skill '" + old + "' was edited here since it was installed, and the rename " +
+// renameDropsEdits is the refusal of a rename to content that would delete the
+// user's edits in drops.
+func renameDropsEdits(r Rename, drops []string, content string) error {
+	out := &RenameError{Code: CodeLocallyEdited, Message: "skill '" + r.Old + "' was edited here since it was installed, and the rename " +
 		"would drop those edits, so nothing was written; run the same command with --overwrite-edits to rename it and drop them"}
 	if why := Uncompared(drops); why != "" {
-		out.Message = "skill '" + old + "' could not be compared with what was installed (" + why + "), so it may hold edits of yours, which the " +
+		out.Message = "skill '" + r.Old + "' could not be compared with what was installed (" + why + "), so it may hold edits of yours, which the " +
 			"rename would drop: nothing was written; run the same command with --overwrite-edits to rename it all the same"
+	}
+	if content != "" {
+		out.Judged = judged(r.New, content)
 	}
 	return out
 }
@@ -71,12 +74,6 @@ func renamedInstall(err error) error {
 		return &RenameError{Code: changed.Code, Message: changed.Message}
 	}
 	return renameError("Failed to install renamed skill: " + err.Error())
-}
-
-// PreflightRename is the refusal AcceptRename would give the content of f for
-// itself, without the lock and without writing.
-func (m Mutation) PreflightRename(old string, f Fetched, holders []Holder) error {
-	return renamedInstall(m.PreflightFetched(f.replacing(old, holders)))
 }
 
 func (f Fetched) replacing(old string, holders []Holder) Fetched {
@@ -120,16 +117,95 @@ func RenameTargets(old string, holders []Holder) (targets []model.AgentType, err
 // Rename installs a skill under its new upstream name and removes the old one.
 type Rename struct {
 	Old, New string
-	// Fetched is the new content; its SkillFile is "" when the folder is not in
-	// the fetched tree.
+	// Fetched is the new content. A preview without its SkillFile leaves out what
+	// only the content tells.
 	Fetched Fetched
-	// Unchanged refuses, under the mutation lock, an old entry that moved since
-	// the read that chose what was fetched.
+	// Unchanged, when set, refuses an old entry that moved since the read that
+	// chose what was fetched.
 	Unchanged func() error
 	Scan      func() []Holder
 	// As in Resync.
 	Recorded string
 	Ask      bool
+}
+
+// judgedRename is a rename that nothing stops, and what deciding it took.
+type judgedRename struct {
+	targets []model.AgentType // who gets the new name
+	entry   lock.Entry        // of the old one
+	install judgedInstall
+}
+
+// judgeRename is every refusal of r, in the order the user hears them. It writes
+// nothing.
+func (m Mutation) judgeRename(r Rename) (j judgedRename, err error) {
+	if err := DistinctNames(r.Old, r.New); err != nil {
+		return j, err
+	}
+	holders := r.Scan()
+	if j.targets, err = RenameTargets(r.Old, holders); err != nil {
+		return j, err
+	}
+	// The old name is removed from every agent's folders, so an agent missing
+	// from the scan would lose the skill.
+	if err := unreadableSkills(m.Scope); err != nil {
+		return j, renameError("Cannot rename '" + r.Old + "', nothing was changed: " + err.Error())
+	}
+	content := ""
+	if r.Fetched.SkillFile != "" {
+		parsed, err := skill.Parse(r.Fetched.SkillFile)
+		if err != nil {
+			return j, renameError("Failed to parse fetched skill: " + err.Error())
+		}
+		if parsed.Name != r.New {
+			return j, renameError("Fetched SKILL.md declares name '" + parsed.Name + "', expected '" + r.New +
+				"'. Verify the new_name matches the upstream source.")
+		}
+		content = paths.Parent(r.Fetched.SkillFile)
+	}
+	if NameExists(r.New, m.Scope) {
+		return j, TargetExists(r.New)
+	}
+	drops, err := m.RenameDrops(r.Old, holders)
+	if err != nil {
+		return j, renameError(err.Error())
+	}
+	locked := false
+	if j.entry, locked = lockedEntry(r.Old, m.Scope); !locked {
+		return j, renameError("'" + r.Old + "' is not in the " + m.Scope.Kind().Label() + " lock; refusing to rename a skill that is not lock-managed")
+	}
+	if r.Unchanged != nil {
+		if err := r.Unchanged(); err != nil {
+			return j, &RenameError{Code: CodeSourceChanged, Message: err.Error()}
+		}
+	}
+	if content != "" {
+		if m, err = m.forContent(r.New, content); err != nil {
+			return j, renamedInstall(err)
+		}
+	}
+	if !m.OverwriteEdits {
+		switch edited, err := Edited(r.Old, m.Scope, drops, content, r.Recorded, r.Ask); {
+		case err != nil:
+			return j, err
+		case edited:
+			return j, renameDropsEdits(r, drops, content)
+		}
+	}
+	if content == "" {
+		return j, nil
+	}
+	wanted := r.Fetched.replacing(r.Old, holders)
+	wanted.ExpectedName = &r.New
+	j.install, err = m.judgeInstall(wanted)
+	return j, renamedInstall(err)
+}
+
+// PreflightRename is the refusal AcceptRename would give, without the lock and
+// without writing.
+func (m Mutation) PreflightRename(r Rename) error {
+	_, err := m.judgeRename(r)
+	return err
 }
 
 // AcceptRename runs the whole rename under one lock. A failure at any step puts
@@ -141,34 +217,14 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 		return "", nil, &RenameError{Code: model.CodeMutationLockBusy, Message: lockBusy(err).Message}
 	}
 	defer held.Release()
-	if err := DistinctNames(r.Old, r.New); err != nil {
-		return "", nil, err
-	}
-	holders := r.Scan()
-	targets, err := RenameTargets(r.Old, holders)
-	if err != nil {
-		return "", nil, err
-	}
-	// The old name is removed from every agent's folders, so an agent missing
-	// from the scan would lose the skill.
-	if err := unreadableSkills(m.Scope); err != nil {
-		return "", nil, renameError("Cannot rename '" + r.Old + "', nothing was changed: " + err.Error())
-	}
 	if r.Fetched.SkillFile == "" {
 		return "", nil, renameError("Locked skillPath was not found in fetched source")
 	}
-	parsed, err := skill.Parse(r.Fetched.SkillFile)
+	j, err := m.judgeRename(r)
 	if err != nil {
-		return "", nil, renameError("Failed to parse fetched skill: " + err.Error())
-	}
-	if parsed.Name != r.New {
-		return "", nil, renameError("Fetched SKILL.md declares name '" + parsed.Name + "', expected '" + r.New +
-			"'. Verify the new_name matches the upstream source.")
+		return "", nil, err
 	}
 	dirs := AgentSkillDirs(m.Scope)
-	if NameExists(r.New, m.Scope) {
-		return "", nil, TargetExists(r.New)
-	}
 
 	// Snapshot before anything changes, so that a failure can put it back.
 	snapshot, err := m.snapshot(r.Old, dirs)
@@ -176,32 +232,6 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 		return "", nil, renameError(err.Error())
 	}
 	defer os.RemoveAll(snapshot.dir)
-	oldEntry, locked := lockedEntry(r.Old, m.Scope)
-	if !locked {
-		return "", nil, renameError("'" + r.Old + "' is not in the " + m.Scope.Kind().Label() + " lock; refusing to rename a skill that is not lock-managed")
-	}
-	if err := r.Unchanged(); err != nil {
-		return "", nil, &RenameError{Code: CodeSourceChanged, Message: err.Error()}
-	}
-
-	content := paths.Parent(r.Fetched.SkillFile)
-	if m, err = m.forContent(r.New, content); err != nil {
-		return "", nil, renamedInstall(err)
-	}
-	if !m.OverwriteEdits {
-		drops, err := m.RenameDrops(r.Old, holders)
-		if err != nil {
-			return "", nil, renameError(err.Error())
-		}
-		switch edited, proven := Edited(r.Old, m.Scope, drops, content, r.Recorded); {
-		case r.Ask && !proven:
-			return "", nil, ErrEditUnproven
-		case edited:
-			err := RenameDropsEdits(r.Old, drops)
-			err.(*RenameError).Judged = judged(r.New, content)
-			return "", nil, err
-		}
-	}
 
 	// Undoes only what the install made of the new name. Without a report
 	// nothing can be attributed, so every trace of the name goes: it was absent.
@@ -220,9 +250,7 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 		}
 	}
 
-	wanted := r.Fetched.replacing(r.Old, holders)
-	wanted.ExpectedName = &r.New
-	report, err := m.InstallFetched(wanted, targets)
+	report, err := j.install.install(j.targets)
 	if err != nil {
 		undoNew(nil)
 		return "", nil, renamedInstall(err)
@@ -252,7 +280,7 @@ func (m Mutation) AcceptRename(r Rename) (hash string, installed []string, err e
 	undoAll := func(err error) (string, []string, error) {
 		undoNew(&report)
 		m.restore(snapshot)
-		_ = putEntry(r.Old, m.Scope, oldEntry)
+		_ = putEntry(r.Old, m.Scope, j.entry)
 		return "", nil, renameError(err.Error())
 	}
 	if err := m.removeOld(r.Old, dirs, &snapshot); err != nil {

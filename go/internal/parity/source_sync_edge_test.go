@@ -42,15 +42,19 @@ func TestSourceSyncBrokenState(t *testing.T) {
 				s.write(filepath.Join(s.Project, "skills-lock.json"), content)
 			},
 		} {
-			cases = append(cases, skillWriteCase{name: name + " lock " + scope, fixture: all(git, fixture), steps: []skillStep{
-				run(sync + " " + scope),
-				run(sync + " " + scope + " --install-missing"),
-				run(sync + " " + scope + " --install-missing -a claude,cursor --yes"),
-				run(sync + " " + scope + " --update --yes --json"),
-				run("apply-update skills --outdated " + scope + " --yes"),
-				run("apply-update skills alpha " + scope + " --yes --json"),
-				run("source accept-rename older newer " + scope + " --yes"),
-			}})
+			steps := []skillStep{run(sync + " " + scope)}
+			// Rust previews an install that a broken lock then refuses:
+			// TestPreviewRefusesWhatYesRefuses.
+			if strings.TrimSpace(content) == "" {
+				steps = append(steps, run(sync+" "+scope+" --install-missing"))
+			}
+			cases = append(cases, skillWriteCase{name: name + " lock " + scope, fixture: all(git, fixture), steps: append(steps,
+				run(sync+" "+scope+" --install-missing -a claude,cursor --yes"),
+				run(sync+" "+scope+" --update --yes --json"),
+				run("apply-update skills --outdated "+scope+" --yes"),
+				run("apply-update skills alpha "+scope+" --yes --json"),
+				run("source accept-rename older newer "+scope+" --yes"),
+			)})
 		}
 	}
 	// An update meets a file or directory it may not read, list or empty.

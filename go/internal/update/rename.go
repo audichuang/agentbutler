@@ -60,49 +60,47 @@ func PlanRename(old, renamed string, scope model.WriteScope) (*RenameSource, err
 	return &RenameSource{found.Source, found.SourceType, url, found.Ref, coordinatesOf(*found)}, nil
 }
 
-// PreviewRename is PlanRename and the refusals of a skill nobody has, of one the
-// user edited, of a new name the source does not have and of the content under it.
-// Where the source cannot be had the last two are left out, with a warning, unless
-// it has to tell about an edit.
+// PreviewRename is every refusal Rename has. Where the source cannot be had, what
+// only its content tells is left out, with a warning, unless it has to tell about
+// an edit.
 func (d Deps) PreviewRename(m skills.Mutation, old, renamed string, ref *string, scan func() []skills.Holder) error {
 	source, err := PlanRename(old, renamed, m.Scope)
 	if err != nil {
 		return err
 	}
-	holders := scan()
-	if _, err := skills.RenameTargets(old, holders); err != nil {
+	found, missing := d.fetchRenamed(source, renamed, ref)
+	switch {
+	case missing == nil:
+		defer found.tree.Remove()
+		return d.rename(m, source, found, old, renamed, scan, m.PreflightRename)
+	case errors.Is(missing, ErrNewNotFound), errors.Is(missing, ErrCatalogScan):
+		return missing
+	}
+	err = m.PreflightRename(skills.Rename{Old: old, New: renamed, Scan: scan, Ask: true})
+	if errors.Is(err, skills.ErrEditUnproven) {
+		return missing
+	} else if err != nil {
 		return err
 	}
-	drops, err := m.RenameDrops(old, holders)
-	if err != nil {
-		return &skills.RenameError{Message: err.Error()}
+	reason := missing.Error()
+	if fetch := (*FetchError)(nil); errors.As(missing, &fetch) {
+		reason = RedactedDetail(fetch)
 	}
-	edited, proven := false, true
-	if !m.OverwriteEdits {
-		if edited, proven = skills.Edited(old, m.Scope, drops, "", ""); edited && proven {
-			return skills.RenameDropsEdits(old, drops)
-		}
-	}
-	unproven := edited && !proven
-	found, err := d.fetchRenamed(source, renamed, ref)
-	if err != nil {
-		if unproven || errors.Is(err, ErrNewNotFound) || errors.Is(err, ErrCatalogScan) {
-			return err
-		}
-		reason := err.Error()
-		if fetch := (*FetchError)(nil); errors.As(err, &fetch) {
-			reason = RedactedDetail(fetch)
-		}
-		m.Log.Warnf("this preview does not cover whether the source has the new name, or its known warning signs: %s", reason)
-		return nil
-	}
-	defer found.tree.Remove()
-	if unproven {
-		if edited, _ = d.edited(found.tree, old, m.Scope, drops, paths.Parent(found.wanted.SkillFile)); edited {
-			return skills.RenameDropsEdits(old, drops)
-		}
-	}
-	return m.PreflightRename(old, found.wanted, holders)
+	m.Log.Warnf("this preview does not cover whether the source has the new name, or its known warning signs: %s", reason)
+	return nil
+}
+
+// rename runs the transaction, or its preflight, on what was found.
+func (d Deps) rename(m skills.Mutation, source *RenameSource, found renamedSkill, old, renamed string, scan func() []skills.Holder,
+	run func(skills.Rename) error) error {
+	return d.decided(found.tree, old, m.Scope, func(recorded string, ask bool) error {
+		return run(skills.Rename{
+			Old: old, New: renamed, Fetched: found.wanted,
+			Unchanged: func() error { return source.coordinates.Unchanged(old, m.Scope) },
+			Scan:      scan,
+			Recorded:  recorded, Ask: ask,
+		})
+	})
 }
 
 // renamedSkill is a skill found by its new name in a fetched source.
@@ -165,13 +163,8 @@ func (d Deps) Rename(m skills.Mutation, old, renamed string, ref *string, scan f
 		return "", nil, err
 	}
 	defer found.tree.Remove()
-	err = d.decided(found.tree, old, m.Scope, func(recorded string, ask bool) (err error) {
-		hash, installed, err = m.AcceptRename(skills.Rename{
-			Old: old, New: renamed, Fetched: found.wanted,
-			Unchanged: func() error { return source.coordinates.Unchanged(old, m.Scope) },
-			Scan:      scan,
-			Recorded:  recorded, Ask: ask,
-		})
+	err = d.rename(m, source, found, old, renamed, scan, func(r skills.Rename) (err error) {
+		hash, installed, err = m.AcceptRename(r)
 		return err
 	})
 	return hash, installed, err

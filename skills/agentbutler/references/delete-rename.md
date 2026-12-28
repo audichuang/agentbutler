@@ -114,8 +114,9 @@ directory moved.
   degenerate rename, an old name not in the lock, and a new name that already
   exists in the scope (`RENAME_TARGET_EXISTS`) — exit 1 before `--yes`. It also
   answers with the refusal of `--yes` for an edited skill, a locked old name with
-  no installed copy, a new name the source does not have, and new content with a
-  block finding (it fetches the source for that). Under `--json` the `error.code` matches the desktop/API.
+  no installed copy, an agent's skills folder that cannot be read, a new name the
+  source does not have, and new content with a block finding (it fetches the
+  source for that). Under `--json` the `error.code` matches the desktop/API.
 - The commit grants the new name to every MANAGED agent that could READ the old
   one (shared-slot readers get their own Referrer, a disabled agent gets
   nothing); its `paths` can list a shared slot more than once, so dedupe before

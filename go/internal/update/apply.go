@@ -250,36 +250,49 @@ var (
 	ErrSourceGroup      = errors.New("the entry belongs to another source")
 )
 
-// Resync replaces what is installed of name with the fetched tree's content.
-// expected is nil when there was no entry before the fetch, and then nothing
-// gives this call the right to overwrite one. ref, when not nil, is recorded as
-// the one to follow from now on.
+// ResyncFetched replaces what is installed of name with the fetched tree's
+// content. expected is nil when there was no entry before the fetch, and then
+// nothing gives this call the right to overwrite one. ref, when not nil, is
+// recorded as the one to follow from now on.
 func (d Deps) ResyncFetched(m skills.Mutation, tree *Fetched, name, source, skillPath string, ref *string, expected *Coordinates,
 	scan func() []skills.Holder) (paths []string, hash string, err error) {
+	err = d.resync(m, tree, name, source, skillPath, expected, scan, func(r skills.Resync) (err error) {
+		r.Ref = ref
+		paths, hash, err = m.Resync(r)
+		return err
+	})
+	return paths, hash, err
+}
+
+// PreflightFetched is the refusal ResyncFetched would give.
+func (d Deps) PreflightFetched(m skills.Mutation, tree *Fetched, name, source, skillPath string, expected *Coordinates,
+	scan func() []skills.Holder) error {
+	return d.resync(m, tree, name, source, skillPath, expected, scan, m.PreflightResync)
+}
+
+func (d Deps) resync(m skills.Mutation, tree *Fetched, name, source, skillPath string, expected *Coordinates,
+	scan func() []skills.Holder, run func(skills.Resync) error) error {
 	switch {
 	case expected == nil:
-		return nil, "", ErrSourceAppeared
+		return ErrSourceAppeared
 	case !expected.Describes(source, skillPath):
-		return nil, "", ErrSourceMismatch
+		return ErrSourceMismatch
 	}
 	file, ok := skillFile(tree.Root, skillPath)
 	if !ok {
-		return nil, "", ErrInvalidSkillPath
+		return ErrInvalidSkillPath
 	}
 	oid := tree.Snapshot.CommitOID
-	err = d.decided(tree, name, m.Scope, func(recorded string, ask bool) (err error) {
-		paths, hash, err = m.Resync(skills.Resync{
+	return d.decided(tree, name, m.Scope, func(recorded string, ask bool) error {
+		return run(skills.Resync{
 			Name:      name,
 			SourceDir: file[:len(file)-len("SKILL.md")-1],
 			RefCommit: &oid,
-			Ref:       ref,
 			Unchanged: func() error { return expected.Unchanged(name, m.Scope) },
 			Scan:      scan,
 			Recorded:  recorded, Ask: ask,
 		})
-		return err
 	})
-	return paths, hash, err
 }
 
 // Applied is the outcome of refreshing one locked skill.

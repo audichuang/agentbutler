@@ -74,18 +74,20 @@ func (d Deps) recorded(f *Fetched, name string, scope model.WriteScope) string {
 // edited is skills.Edited for a report on f, whose folder of name is dir, and
 // skills.Uncompared of those that are.
 func (d Deps) edited(f *Fetched, name string, scope model.WriteScope, dirs []string, dir string) (edited bool, uncompared string) {
-	edited, proven := skills.Edited(name, scope, dirs, dir, "")
-	if !proven {
-		edited, _ = skills.Edited(name, scope, dirs, dir, d.recorded(f, name, scope))
-	}
+	// Asked for the last time it always has an answer.
+	_ = d.decided(f, name, scope, func(recorded string, ask bool) (err error) {
+		edited, err = skills.Edited(name, scope, dirs, dir, recorded, ask)
+		return err
+	})
 	if edited {
 		uncompared = skills.Uncompared(dirs)
 	}
 	return edited, uncompared
 }
 
-// decided runs a write of f that asks first, and again with what the source held
-// at the recorded commit if that is what it takes: the fetch is outside its lock.
+// decided runs a write of f, or its preview, that asks first, and again with what
+// the source held at the recorded commit if that is what it takes: the fetch is
+// outside its lock.
 func (d Deps) decided(f *Fetched, name string, scope model.WriteScope, write func(recorded string, ask bool) error) error {
 	err := write("", true)
 	if errors.Is(err, skills.ErrEditUnproven) {

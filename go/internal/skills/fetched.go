@@ -71,17 +71,48 @@ func (f Fetched) inspect(m Mutation, name string) error {
 	return m.inspect(name, f.Replaces, skillSourceRoot(f.SkillFile))
 }
 
+// judgedInstall is an install that nothing stops, and what deciding it took.
+type judgedInstall struct {
+	Fetched
+	m                Mutation // with the consent that is about this content
+	name, root, hash string
+	owner            Owner
+	tracked          bool
+}
+
+// judgeInstall is every refusal of an install of f, in the order the user hears
+// them. It writes nothing.
+func (m Mutation) judgeInstall(f Fetched) (j judgedInstall, err error) {
+	j = judgedInstall{Fetched: f, root: skillSourceRoot(f.SkillFile)}
+	if j.name, err = f.name(); err != nil {
+		return j, err
+	}
+	if f.Unchanged != nil {
+		if err := f.Unchanged(); err != nil {
+			return j, err
+		}
+	}
+	if j.hash, err = skill.FolderHash(j.root); err != nil {
+		return j, model.InvalidConfig("Failed to hash skill: " + err.Error())
+	}
+	if j.m, err = m.forContent(j.name, j.root); err != nil {
+		return j, err
+	}
+	if j.owner, j.tracked, err = f.guard(j.name, m.Scope); err != nil {
+		return j, err
+	}
+	// Before the first write: an unreadable lock must not leave an untracked skill.
+	if err := lock.EnsureWritable(m.Scope.ProjectRoot == "", m.Scope.ProjectRoot); err != nil {
+		return j, ioFailure(err)
+	}
+	return j, f.inspect(j.m, j.name)
+}
+
 // PreflightFetched is the refusal InstallFetched would give, without the lock
 // and without writing.
 func (m Mutation) PreflightFetched(f Fetched) error {
-	name, err := f.name()
-	if err != nil {
-		return err
-	}
-	if _, _, err = f.guard(name, m.Scope); err != nil {
-		return err
-	}
-	return f.inspect(m, name)
+	_, err := m.judgeInstall(f)
+	return err
 }
 
 func same(a, b *string) bool { return (a == nil) == (b == nil) && (a == nil || *a == *b) }
@@ -90,41 +121,27 @@ func same(a, b *string) bool { return (a == nil) == (b == nil) && (a == nil || *
 // targets and records its source. A failure after a write undoes what this call
 // created and nothing else.
 func (m Mutation) InstallFetched(f Fetched, targets []model.AgentType) (FetchedReport, error) {
-	var none FetchedReport
-	name, err := f.name()
-	if err != nil {
-		return none, err
+	// A skill that is itself at fault takes no lock.
+	if _, err := f.name(); err != nil {
+		return FetchedReport{}, err
 	}
 	// Held from the first read of the guard through the lock write.
 	held, err := m.guard("install skill")
 	if err != nil {
-		return none, err
+		return FetchedReport{}, err
 	}
 	defer held.Release()
-	if f.Unchanged != nil {
-		if err := f.Unchanged(); err != nil {
-			return none, err
-		}
-	}
-	root := skillSourceRoot(f.SkillFile)
-	hash, err := skill.FolderHash(root)
+	j, err := m.judgeInstall(f)
 	if err != nil {
-		return none, model.InvalidConfig("Failed to hash skill: " + err.Error())
+		return FetchedReport{}, err
 	}
-	if m, err = m.forContent(name, root); err != nil {
-		return none, err
-	}
-	owner, tracked, err := f.guard(name, m.Scope)
-	if err != nil {
-		return none, err
-	}
-	// Before the first write: an unreadable lock must not leave an untracked skill.
-	if err := lock.EnsureWritable(m.Scope.ProjectRoot == "", m.Scope.ProjectRoot); err != nil {
-		return none, ioFailure(err)
-	}
-	if err := f.inspect(m, name); err != nil {
-		return none, err
-	}
+	return j.install(targets)
+}
+
+// install writes what was judged. The caller holds the mutation lock since.
+func (f judgedInstall) install(targets []model.AgentType) (FetchedReport, error) {
+	var none FetchedReport
+	m, name, root, hash, owner, tracked := f.m, f.name, f.root, f.hash, f.owner, f.tracked
 	safe := sanitize.Name(name)
 	done, err := m.Materialize(root, safe, targets)
 	if err != nil {

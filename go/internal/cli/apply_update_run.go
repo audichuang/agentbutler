@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 
 	"github.com/spf13/cobra"
 
@@ -120,7 +121,6 @@ func applyOutdated(c *Context, cmd *cobra.Command, yes bool) error {
 		// Set only when git's ZIP stood in for it.
 		ZipBecause map[string]string `json:"zipBecause,omitempty"`
 	}{DryRun: !yes, Scope: c.Scope.Label(), Skills: []string{}, Renamed: []renamed{}, Uncheckable: []uncheckable{}, Results: []any{}}
-	overwrite, _ := cmd.Flags().GetBool("overwrite-edits")
 	m, scan, err := writer(c)
 	if err != nil {
 		return err
@@ -148,20 +148,19 @@ func applyOutdated(c *Context, cmd *cobra.Command, yes bool) error {
 	deps := updateDeps(c)
 	deps.ByHand.Flags = update.ImportFlags(yes, m)
 	if !yes {
-		var holders []skills.Holder
-		deps.Preflight = func(r update.Result, dir string) error {
-			if holders == nil {
-				holders = scan()
-			}
-			return m.PreflightUpdate(r.Name, dir, r.Edited, holders)
+		held := sync.OnceValue(scan)
+		deps.Preflight = func(r skills.Resync) error {
+			r.Scan = held
+			return m.PreflightResync(r)
 		}
 	}
 	views := checkViews(c, deps, locks, true)
 	full := 0
 	for _, view := range views {
+		uncompared, edited := keptEdits(view.refused)
 		switch {
-		case view.Edited && !overwrite && !yes && view.refused == nil:
-			keep(view.Name, view.Uncompared)
+		case edited:
+			keep(view.Name, uncompared)
 		case view.Status == update.StatusUpdateAvailable, view.stale:
 			report.Skills = append(report.Skills, view.Name)
 			if view.refused != nil {

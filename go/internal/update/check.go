@@ -15,6 +15,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/output"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/skills"
 )
 
 // Deps are what a run needs from its caller.
@@ -26,9 +27,9 @@ type Deps struct {
 	Unavailable   func(source string) bool
 	NewRepository func() *Repository
 	Log           output.Log // written to by several goroutines
-	// Preflight, when set, looks at the content of each available update, one at a
-	// time, for a preview to say what the write would refuse.
-	Preflight func(r Result, dir string) error
+	// Preflight, when set, is the refusal a write would give each available update,
+	// asked one at a time.
+	Preflight func(r skills.Resync) error
 	ByHand    ByHand // what the caller is about, for Repository.ByHand
 
 	imported bool      // everything comes from one ZIP, which holds one ref
@@ -64,7 +65,7 @@ type Result struct {
 	// an update killed before its lock write leaves it. Whoever writes records it.
 	LockStale bool
 	// Edited: an available update would replace the user's own edits, so it is
-	// refused unless they say so.
+	// refused unless they say so. Left to Refused where that is asked for.
 	Edited bool
 	// Uncompared: why nobody can tell whether it is edited, which counts as Edited.
 	Uncompared string
@@ -357,14 +358,18 @@ func (d Deps) checkGroup(sr SourceRef, members []Entry, token string, fetching *
 		}
 		out[i] = classify(m, p)
 		out[i].JudgedCommit = fetched.Snapshot.CommitOID
-		if out[i].Status == StatusUpdateAvailable {
+		available := out[i].Status == StatusUpdateAvailable
+		if available {
 			out[i].UpstreamCommitTime = fetched.Snapshot.CommitTime
-			if p.dir != "" {
-				out[i].Edited, out[i].Uncompared = d.edited(fetched, m.Name, m.scope, m.dirs, p.dir)
-			}
 		}
-		if d.Preflight != nil && p.dir != "" && (out[i].Status == StatusUpdateAvailable || out[i].LockStale) {
-			out[i].Refused = d.Preflight(out[i], p.dir)
+		switch {
+		case p.dir == "":
+		case d.Preflight != nil && (available || out[i].LockStale):
+			out[i].Refused = d.decided(fetched, m.Name, m.scope, func(recorded string, ask bool) error {
+				return d.Preflight(skills.Resync{Name: m.Name, SourceDir: p.dir, Recorded: recorded, Ask: ask})
+			})
+		case available:
+			out[i].Edited, out[i].Uncompared = d.edited(fetched, m.Name, m.scope, m.dirs, p.dir)
 		}
 		if m.Scope == "global" && out[i].Status == StatusUpToDate {
 			out[i].HealOID = fetched.Snapshot.CommitOID
