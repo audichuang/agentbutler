@@ -1,8 +1,10 @@
 package connections
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -597,5 +599,52 @@ func TestATunnelLostUnderABulkDelete(t *testing.T) {
 	defer here.mu.Unlock()
 	if len(here.writes) != 0 {
 		t.Errorf("this machine was sent %q", here.writes)
+	}
+}
+
+// refusing refuses every write, and reads as ever.
+type refusing struct{ header http.Header }
+
+func (x refusing) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Method == http.MethodGet {
+		return http.DefaultTransport.RoundTrip(r)
+	}
+	return &http.Response{StatusCode: 403, Header: x.header, Request: r, Body: io.NopCloser(strings.NewReader(`{"error":"no","code":"X"}`))}, nil
+}
+
+// Only -race can fail it: a local write is refused as the user comes back.
+func TestBackToThisMachineDuringAWrite(t *testing.T) {
+	for name, blocked := range map[string]string{"refused": "", "blocked": `[{"source":"a/b","routes":[]}]`} {
+		t.Run(name, func(t *testing.T) {
+			h := open(t, &Fake{}, nil)
+			head := http.Header{"Content-Type": {"application/json"}}
+			if blocked != "" {
+				head.Set("X-Aghub-Blocked", base64.StdEncoding.EncodeToString([]byte(blocked)))
+			}
+			client := h.m.local
+			client.HTTP.Transport = refusing{head}
+			stop, done := make(chan struct{}), make(chan struct{})
+			go func() {
+				defer close(done)
+				for {
+					select {
+					case <-stop:
+						return
+					case <-time.After(time.Millisecond):
+					}
+					ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+					client.DeleteMcp(ctx, "x", "claude", "global", "", nil)
+					cancel()
+				}
+			}()
+			for range 3 {
+				h.m.SetActive(h.vm.ID)
+				h.settle()
+				h.m.SetActive(local)
+				h.settle()
+			}
+			close(stop)
+			<-done
+		})
 	}
 }
