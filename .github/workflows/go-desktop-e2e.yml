@@ -2,8 +2,8 @@ name: Go desktop on Windows
 
 # The built window of go-desktop/ on real Windows desktops, with the server
 # inside it: what a user does (checked on disk), Chinese input, a Traditional
-# Chinese system, accessibility, displays and its life cycle. What each suite
-# covers: go-desktop/ci/env/README.md. go-desktop.yml has the headless tests.
+# Chinese system, accessibility, displays, the tray and its life cycle. What each
+# suite covers: go-desktop/ci/env/README.md. go-desktop.yml has the headless tests.
 
 on:
     schedule:
@@ -44,19 +44,40 @@ jobs:
                   cache-dependency-path: |
                       go-desktop/go.sum
                       go/go.sum
+            # The links are what takes the time and use one core each, so they
+            # run side by side once the packages are compiled.
             - name: Build
+              env:
+                  # No pull request job runs the arm64 build (only the daily
+                  # run does), so there it is only compiled, below.
+                  ARCHS: ${{ github.event_name == 'pull_request' && 'amd64' || 'amd64 arm64' }}
               run: |
+                  overlay() { printf '{"Replace":{"%s":"%s"}}' "$(pwd -W)/$1" "$(cygpath -m "$RUNNER_TEMP/$2")" > "$RUNNER_TEMP/$2.json"; }
                   cp ci/env/crash.go.txt "$RUNNER_TEMP/crash.go"
-                  printf '{"Replace":{"%s":"%s"}}' "$(pwd -W)/zz_ci_crash.go" "$(cygpath -m "$RUNNER_TEMP/crash.go")" > "$RUNNER_TEMP/overlay.json"
-                  for arch in amd64 arm64; do
+                  overlay zz_ci_crash.go crash.go
+                  # For the smoke test's font check to prove it can fail.
+                  sed '/platform\.TagChinese/d' main.go > "$RUNNER_TEMP/main.go"
+                  test "$(grep -c TagChinese "$RUNNER_TEMP/main.go")" = 0
+                  overlay main.go main.go
+                  for arch in $ARCHS; do
                       export GOARCH=$arch
                       go build -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop.exe" .
-                      go build -overlay "$RUNNER_TEMP/overlay.json" -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop-crash.exe" .
-                      go build -o "bin/$arch/probe.exe" ./ci/probe
-                      go build -ldflags "-H=windowsgui" -o "bin/$arch/arm64rect.exe" ./ci/upstream/arm64rect
-                      (cd ../go && go build -o "../go-desktop/bin/$arch/agentbutler.exe" ./cmd/agentbutler)
-                      go test -c -o "bin/$arch/settings.test.exe" ./internal/page/settings
+                      pids=()
+                      go build -overlay "$RUNNER_TEMP/crash.go.json" -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop-crash.exe" . & pids+=($!)
+                      go build -overlay "$RUNNER_TEMP/main.go.json" -ldflags "-H=windowsgui" -o "bin/$arch/agentbutler-desktop-untagged.exe" . & pids+=($!)
+                      go build -o "bin/$arch/probe.exe" ./ci/probe & pids+=($!)
+                      go build -o "bin/$arch/stubapi.exe" ./cmd/stubapi & pids+=($!)
+                      go build -ldflags "-H=windowsgui" -o "bin/$arch/arm64rect.exe" ./ci/upstream/arm64rect & pids+=($!)
+                      (cd ../go && go build -o "../go-desktop/bin/$arch/agentbutler.exe" ./cmd/agentbutler) & pids+=($!)
+                      go test -c -o "bin/$arch/settings.test.exe" ./internal/page/settings & pids+=($!)
+                      for pid in "${pids[@]}"; do wait "$pid"; done
                   done
+                  if [ "$ARCHS" = amd64 ]; then
+                      export GOARCH=arm64
+                      go build ./...
+                      go vet ./internal/page/settings
+                      (cd ../go && go vet ./cmd/agentbutler)
+                  fi
             - uses: actions/upload-artifact@v7
               with:
                   name: go-desktop-e2e-bin
@@ -81,12 +102,14 @@ jobs:
                     {"os":"windows-2025","suite":"flows","exe":"native"},
                     {"os":"windows-2025","suite":"display","exe":"native"},
                     {"os":"windows-2025","suite":"lifecycle","exe":"native"},
-                    {"os":"windows-2025","suite":"schedule","exe":"native"}]') || '[
+                    {"os":"windows-2025","suite":"schedule","exe":"native"},
+                    {"os":"windows-2025","suite":"smoke","exe":"native"}]') || '[
                     {"os":"windows-2025","suite":"flows","exe":"native"},
                     {"os":"windows-2025","suite":"a11y","exe":"native"},
                     {"os":"windows-2025","suite":"display","exe":"native"},
                     {"os":"windows-2025","suite":"lifecycle","exe":"native"},
                     {"os":"windows-2025","suite":"schedule","exe":"native"},
+                    {"os":"windows-2025","suite":"smoke","exe":"native"},
                     {"os":"windows-11-arm","suite":"a11y","exe":"native"},
                     {"os":"windows-11-arm","suite":"a11y","exe":"amd64"},
                     {"os":"windows-11-arm","suite":"lifecycle","exe":"native"}]') }}
@@ -104,8 +127,13 @@ jobs:
               run: |
                   $arch = if ('${{ matrix.exe }}' -ne 'amd64' -and $env:RUNNER_ARCH -eq 'ARM64') { 'arm64' } else { 'amd64' }
                   "BIN=bin/$arch" >> $env:GITHUB_ENV
+            - name: Fonts and language
+              if: matrix.suite == 'smoke'
+              run: |
+                  New-Item -ItemType Directory -Force out | Out-Null
+                  & "$env:BIN/probe.exe" 2>&1 | Tee-Object out/probe.txt
             - name: ${{ matrix.suite }}
-              run: ./ci/env/${{ matrix.suite }}.ps1 -Bin $env:BIN -Out out
+              run: ./ci/${{ matrix.suite == 'smoke' && 'windows-smoke' || format('env/{0}', matrix.suite) }}.ps1 -Bin $env:BIN -Out out
             - uses: actions/upload-artifact@v7
               if: always()
               with:

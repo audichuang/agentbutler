@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -23,7 +22,6 @@ func init() {
 	const long = "公司內部知識庫搜尋（正式環境・含簡體與繁體索引，僅供查詢不可寫入）"
 	tr := i18n.Load("zh-Hant")
 	var net *stub.SubagentsNet
-	var install sync.Once
 	var id string
 
 	answer := func(method, path, fixture string) stub.SubagentsRule {
@@ -102,11 +100,8 @@ func init() {
 		scenes = append(scenes, scene{
 			name: "project-" + name, at: "/projects/none",
 			prefs: func(p *store.Store) error {
-				install.Do(func() {
-					net = stub.NewSubagentsNet(http.DefaultTransport)
-					http.DefaultTransport = net
-				})
-				net.Set(sh.rules...)
+				net = stub.NewSubagentsNet(http.DefaultTransport, sh.rules...)
+				http.DefaultTransport = net
 				project.PickFolder = sh.pick
 				added, err := p.AddProject(logic.LocalConnectionID, "demo-app", "/Users/demo/demo-app")
 				id = added.ID

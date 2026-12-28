@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,6 +26,9 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 	"github.com/audichuang/agentbutler/go-desktop/internal/app"
 	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/connections"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/project"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/settings"
 	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
@@ -46,7 +50,14 @@ func main() {
 	locale := flag.String("locale", "en-US", "language of dates and of the fonts drawing Chinese; the React baseline is en-US")
 	scale := flag.Float64("scale", 1, "device pixels per DIP (not with -react)")
 	only := flag.String("scene", "", "render only the scenes whose name starts with this")
+	// CI runs one process per part: the toolkit keeps global state, so scenes
+	// cannot be drawn side by side in one.
+	part := flag.String("part", "0/1", "render only part i of n, as i/n")
 	flag.Parse()
+	var i, n int
+	if _, err := fmt.Sscanf(*part, "%d/%d", &i, &n); err != nil || i < 0 || i >= n {
+		log.Fatalf("-part %q is not i/n with 0 <= i < n", *part)
+	}
 	if (*full == "") != (*empty == "") {
 		log.Fatal("-api and -empty-api go together")
 	}
@@ -59,8 +70,14 @@ func main() {
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		log.Fatal(err)
 	}
-	for _, sc := range scenes {
-		if !strings.HasPrefix(sc.name, *only) {
+	// What scenes swap while they run, as the init functions left it.
+	transport, host, backend := http.DefaultTransport, settings.Default, connections.DefaultBackend
+	pick, list := project.PickFolder, project.ListRemoteDirectories
+	// Some pages register their scenes from a map, so the order differs between
+	// processes until sorted, and parts would skip scenes.
+	slices.SortStableFunc(scenes, func(a, b scene) int { return strings.Compare(a.name, b.name) })
+	for k, sc := range scenes {
+		if k%n != i || !strings.HasPrefix(sc.name, *only) {
 			continue
 		}
 		for _, theme := range []string{"light", "dark"} {
@@ -80,6 +97,10 @@ func main() {
 				}
 				o.Upstream, o.Outdated = u, *outdated
 			}
+			// Every scene starts from the same state, so it draws the same whichever
+			// ran before it in its process.
+			http.DefaultTransport, settings.Default, connections.DefaultBackend = transport, host, backend
+			project.PickFolder, project.ListRemoteDirectories = pick, list
 			img, err := render(sc, theme == "dark", *locale, float32(*scale), o)
 			if err != nil {
 				log.Fatalf("%s: %v", name, err)

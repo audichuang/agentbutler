@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/http"
 	"runtime"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -24,16 +23,12 @@ func init() {
 	const long = "release-notes-writer-for-every-package-in-the-monorepo-including-the-desktop-app"
 	tr := i18n.Load("zh-Hant")
 	var net *stub.SubagentsNet
-	var install sync.Once
 
 	// seed installs net with rules, and the project the transfer scenes copy to.
 	seed := func(project bool, rules ...stub.SubagentsRule) func(*store.Store) error {
 		return func(p *store.Store) error {
-			install.Do(func() {
-				net = stub.NewSubagentsNet(http.DefaultTransport)
-				http.DefaultTransport = net
-			})
-			net.Set(rules...)
+			net = stub.NewSubagentsNet(http.DefaultTransport, rules...)
+			http.DefaultTransport = net
 			if !project {
 				return nil
 			}

@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -25,15 +24,11 @@ func init() {
 	const at = "/skills?skill=pdf"
 	t := i18n.Load("zh-Hant")
 	var net *stub.SubagentsNet
-	var install sync.Once
 
 	seed := func(prefs func(*store.Store) error, rules ...stub.SubagentsRule) func(*store.Store) error {
 		return func(p *store.Store) error {
-			install.Do(func() {
-				net = stub.NewSubagentsNet(http.DefaultTransport)
-				http.DefaultTransport = net
-			})
-			net.Set(rules...)
+			net = stub.NewSubagentsNet(http.DefaultTransport, rules...)
+			http.DefaultTransport = net
 			if prefs != nil {
 				return prefs(p)
 			}

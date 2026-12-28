@@ -17,4 +17,5 @@ foreach ($cli in (Resolve-Path "$Bin/agentbutler.exe").Path, "$released\aghub-cl
     # A skipped test exits 0 too.
     if ($code -or -not ($log -match '--- PASS: TestRealSchedule')) { $failed = $true }
 }
-if ($failed) { exit 1 }
+& "$PSScriptRoot/memory.ps1" -Bin $Bin -Out $Out
+if ($failed -or $LASTEXITCODE) { exit 1 }

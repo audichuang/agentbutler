@@ -5,7 +5,6 @@ package main
 import (
 	"net/http"
 	"net/url"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -19,16 +18,12 @@ import (
 func init() {
 	const repo = "https://github.com/acme/agent-skills"
 	tr := i18n.Load("zh-Hant")
-	var install sync.Once
 	var net *stub.SubagentsNet
 	// What the React run answers in place of the stub's own sources.
 	sources := stub.SubagentsRule{Method: "GET", Path: "skills/sources?", Status: 200, Body: `{"sources":[{"source":"acme/agent-skills","sourceUrl":"` + repo + `","sourceType":"github","scope":"global","skillCount":5,"isPrivate":true,"credentialStatus":"needed"}]}`}
 	seed := func(*store.Store) error {
-		install.Do(func() {
-			net = stub.NewSubagentsNet(http.DefaultTransport)
-			http.DefaultTransport = net
-		})
-		net.Set(sources)
+		net = stub.NewSubagentsNet(http.DefaultTransport, sources)
+		http.DefaultTransport = net
 		return nil
 	}
 	add := func(name, at string, keys ...string) {

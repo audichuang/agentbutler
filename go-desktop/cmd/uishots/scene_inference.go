@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"runtime"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -24,15 +23,11 @@ func init() {
 	const long = "公司內部測試閘道（深圳研發中心）— Ünïcode Gateway shared by the whole platform team"
 	tr := i18n.Load("zh-Hant")
 	var net *stub.SubagentsNet
-	var install sync.Once
 
 	seed := func(rules ...stub.SubagentsRule) func(*store.Store) error {
 		return func(*store.Store) error {
-			install.Do(func() {
-				net = stub.NewSubagentsNet(http.DefaultTransport)
-				http.DefaultTransport = net
-			})
-			net.Set(rules...)
+			net = stub.NewSubagentsNet(http.DefaultTransport, rules...)
+			http.DefaultTransport = net
 			return nil
 		}
 	}
