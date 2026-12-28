@@ -315,6 +315,29 @@ func TestListFailsAndRetries(t *testing.T) {
 	f.see("figma-bridge")
 }
 
+// Without the claude CLI the list fails, and the page says that it is missing.
+func TestListFailureNamesTheMissingCLI(t *testing.T) {
+	f := open(t, stub.Options{Fail: true})
+	f.see(f.tr("errorBoundaryDescription"))
+	f.set(func() {
+		f.answers["plugins"] = "not a list"
+		f.answers["plugins/cli/status"] = `{"installed":false,"error":"claude CLI not found in PATH"}`
+	})
+	f.Stub.Set(f.options)
+	f.click(f.tr("retry"))
+	f.see("claude CLI not found in PATH")
+}
+
+func TestAnEarlierTimerDoesNotTurnTheClockBack(t *testing.T) {
+	var m market
+	late := time.Now().Add(time.Hour)
+	m.fired(late)
+	m.fired(late.Add(-time.Minute))
+	if got := m.now(); !got.Equal(late) {
+		t.Errorf("the clock reads %v after %v", got, late)
+	}
+}
+
 func TestDetailBeingReadSpins(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.set(func() { f.holdReads = "plugins/detail" })
