@@ -105,6 +105,9 @@ type view struct {
 	// instruction keeps the accordion open while another sub-agent is chosen,
 	// as React keeps the state of the detail it does not remake.
 	instruction *ui.Signal[bool]
+	// Of the host the page shows; e's change as the user moves on.
+	client  *api.Client
+	queries *query.Client
 	// "global" and "", or "project" and its root.
 	scope, root string
 	// empty, when set, is shown where this page offers to create a sub-agent.
@@ -115,7 +118,7 @@ func newView(e *page.Env, scope, root string) *view {
 	v := &view{
 		e: e, data: ui.NewSignalFunc[snapshot](snapshot{}, nil), search: ui.NewSignal(""), panel: ui.NewSignal(panel{}),
 		updating: ui.NewSignal(false), deleting: ui.NewSignal(false), instruction: ui.NewSignal(false),
-		scope: scope, root: root,
+		client: e.API, queries: e.Queries, scope: scope, root: root,
 	}
 	v.list = page.Use(e, v.listQuery())
 	ui.Watch(v.signature, func(string, string) { v.data.Set(v.read()) })
@@ -131,9 +134,9 @@ func newView(e *page.Env, scope, root string) *view {
 // A project's page reads every scope and keeps its own, as React does.
 func (v *view) listQuery() query.Options[[]api.SubAgentResponse] {
 	if v.root == "" {
-		return query.SubAgentList(v.e.API, "global", "")
+		return query.SubAgentList(v.client, "global", "")
 	}
-	return query.SubAgentList(v.e.API, "all", v.root)
+	return query.SubAgentList(v.client, "all", v.root)
 }
 
 // View makes the page.
@@ -432,9 +435,9 @@ func (v *view) twins(items []api.SubAgentResponse) string {
 // page's, so that what follows finds what was written. It is called off the UI
 // thread.
 func (v *view) reread() {
-	v.e.Queries.Invalidate(query.Key{"sub-agents"}, false)
+	v.queries.Invalidate(query.Key{"sub-agents"}, false)
 	// A failure shows above the list, by the query itself.
-	_, _ = query.FetchFresh(context.Background(), v.e.Queries, v.listQuery())
+	_, _ = query.FetchFresh(context.Background(), v.queries, v.listQuery())
 }
 
 func (v *view) success(title string) {

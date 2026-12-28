@@ -3,6 +3,7 @@ package subagents_test
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -10,8 +11,11 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
 	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/subagents"
 	"github.com/audichuang/agentbutler/go-desktop/internal/store"
@@ -648,5 +652,31 @@ func TestClosedManageWritesNothing(t *testing.T) {
 	}
 	if w := s.net.Writes(); len(w) != 0 {
 		t.Errorf("a closed dialog sent %q", w)
+	}
+}
+
+// A write that ends while the next host is still being connected.
+func TestRereadStaysOnItsHost(t *testing.T) {
+	s := open(t, stub.Options{}, nil, hold("POST", "sub-agents/reconcile"))
+	s.click("test-writer")
+	s.press(t9n.T("addToAgent"))
+	s.pick("Codex")
+	s.press(t9n.T("applyChanges"))
+	s.wait("the write", func() bool { return len(s.net.Writes()) > 0 })
+	s.press(t9n.T("menu.close"))
+	server := httptest.NewServer(stub.New(stub.Options{Page: "sub-agents"}))
+	t.Cleanup(server.Close)
+	client := api.New(server.URL + "/api/v1")
+	client.HTTP.Transport = stub.NewSubagentsNet(nil, stub.SubagentsRule{Method: "GET", Path: "agents/all/sub-agents", Status: 200, Body: "[]"})
+	s.Env.Switch("other")
+	s.net.Release()
+	for end := time.Now().Add(time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		s.Advance(20 * time.Millisecond)
+	}
+	s.Env.Serve(client)
+	q := page.Open(s.Env, query.SubAgentList(client, "global", ""))
+	s.wait("the list", func() bool { return q.State().HasData && !q.State().Fetching })
+	if got := q.State().Data; len(got) != 0 {
+		t.Errorf("the new host, which has none, lists %d of the old one", len(got))
 	}
 }
