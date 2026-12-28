@@ -3,10 +3,15 @@ package app
 // The destructive and the failing paths of the dialogs that write.
 
 import (
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
 // tick presses the last checkbox named label: the dialog's, over the page.
@@ -281,5 +286,60 @@ func TestCancelWritesNothing(t *testing.T) {
 			}
 			a.wroteNothing("on cancel")
 		})
+	}
+}
+
+func (a actions) pass(d time.Duration) {
+	for end := time.Now().Add(d); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		a.Advance(50 * time.Millisecond)
+	}
+}
+
+// start presses the last button named label, and waits for nothing.
+func (a actions) start(label string) {
+	a.t.Helper()
+	var at *ui.Rect
+	a.until("button "+label, func() bool {
+		for _, n := range a.AccessAll() {
+			if n.Role == ui.RoleButton && n.Name == label && !n.Disabled {
+				at = &n.Bounds
+			}
+		}
+		return at != nil
+	})
+	a.ClickAt(at.Center())
+	a.Advance(100 * time.Millisecond)
+}
+
+const claudeHolds = `{"managed":["claude"],"unmanaged":[],"all":["claude"]}`
+
+func heldRefusal() stub.SubagentsRule {
+	return stub.SubagentsRule{Method: "DELETE", Path: "skills/by-name", Status: 403, Body: `{"error":"read only"}`, Hold: true}
+}
+
+func TestSkillsLeftGoToNoOtherHost(t *testing.T) {
+	a := openActions(t, nil, answer("GET", "/holders", claudeHolds), heldRefusal())
+	a.quiet()
+	a.press(zh.T("multiSelect"))
+	a.press("pdf")
+	a.press("docx")
+	a.button(zh.T("deleteSelected"))
+	a.sees(zh.T("bulkDeleteSkillConfirm", "count", 2))
+	a.start(zh.T("deleteSelected"))
+	a.until("the first write", func() bool { return len(a.writes()) > 0 })
+
+	server := httptest.NewServer(stub.New(stub.Options{}))
+	t.Cleanup(server.Close)
+	other := stub.NewSubagentsNet(nil)
+	client := api.New(server.URL + "/api/v1")
+	client.HTTP.Transport = other
+	a.env.Switch("other")
+	a.env.Serve(client)
+	a.net.Release()
+	a.pass(2 * time.Second)
+	for _, w := range other.Writes() {
+		if strings.HasPrefix(w, "DELETE") {
+			t.Errorf("the other host was sent %q", w)
+		}
 	}
 }

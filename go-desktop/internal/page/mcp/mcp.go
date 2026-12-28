@@ -190,20 +190,13 @@ func (v *view) done(key string) {
 	v.panel.Set(panel{})
 }
 
-// written makes the server lists stale and waits for the ones on screen. It is
-// called off the UI thread after every write, failed ones included: those may
-// have written part of it.
-func (v *view) written() {
-	v.e.Queries.Invalidate(query.Key{"mcps"}, false)
-	<-v.e.Queries.RefetchAfterWrite(query.Key{"mcps"})
-}
-
-// run does work off the UI thread, then refreshes the lists and calls then on
-// the UI thread.
+// run does work off the UI thread, then refreshes the lists, as a failed write
+// may have written part of it, and calls then on the UI thread.
 func (v *view) run(work func(ctx context.Context), then func()) {
+	queries := v.e.Queries
 	go func() {
 		work(context.Background())
-		v.written()
+		queries.McpsReread()
 		v.e.Post(then)
 	}()
 }

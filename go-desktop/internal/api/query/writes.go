@@ -99,6 +99,13 @@ func (c *Client) AgentsToggled(connectionID string) {
 // McpsWritten follows every MCP write.
 func (c *Client) McpsWritten() { c.Invalidate(Key{"mcps"}, true) }
 
+// McpsReread is McpsWritten that waits, off the UI thread, until the lists on
+// screen have been read again.
+func (c *Client) McpsReread() {
+	c.Invalidate(Key{"mcps"}, false)
+	<-c.RefetchAfterWrite(Key{"mcps"})
+}
+
 // SubAgentsWritten follows every sub-agent write.
 func (c *Client) SubAgentsWritten() { c.Invalidate(Key{"sub-agents"}, true) }
 

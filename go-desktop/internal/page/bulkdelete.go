@@ -24,6 +24,9 @@ type BulkDelete struct {
 	fixed   *ui.Signal[[]logic.DeleteGroup]
 	holders *ui.Signal[BulkHolders]
 	asked   int
+	// The host the dialog opened on; the user may move to another meanwhile.
+	client  *api.Client
+	queries *query.Client
 	// Include also deletes for the agents that are not managed here.
 	Include, Pending *ui.Signal[bool]
 }
@@ -51,16 +54,17 @@ func NewBulkDelete(e *Env, root string, checked func() []logic.DeleteGroup) *Bul
 func (b *BulkDelete) Start() {
 	b.fixed.Set(ui.Untrack(b.checked))
 	b.Include.Set(false)
+	b.client, b.queries = b.e.API, b.e.Queries
 	b.Read()
 }
 
 // Read asks again who has the skills.
 func (b *BulkDelete) Read() {
 	b.asked++
-	mine, groups := b.asked, b.fixed.Peek()
+	mine, groups, client := b.asked, b.fixed.Peek(), b.client
 	b.holders.Set(BulkHolders{Reading: true})
 	go func() {
-		held, err := logic.FetchBulkHolders(context.Background(), b.e.API.SkillHolders, groups, "mixed", b.root)
+		held, err := logic.FetchBulkHolders(context.Background(), client.SkillHolders, groups, "mixed", b.root)
 		b.e.Post(func() {
 			if mine == b.asked {
 				b.holders.Set(BulkHolders{Err: err, held: held})
@@ -135,19 +139,20 @@ func (b *BulkDelete) Run(done func()) {
 	e, t := b.e, b.e.T
 	groups, p, unmanaged := b.groups(), b.plan(), b.Include.Peek()
 	b.Pending.Set(true)
+	client, queries := b.client, b.queries
 	go func() {
 		ctx := context.Background()
 		var failures []logic.BulkFailedItem
 		var deleted []string
 		// One at a time: every delete takes the server's mutation lock.
 		for _, r := range p.Requests {
-			if err := e.API.DeleteMcp(ctx, r.Name, r.Agent, r.Scope, r.ProjectRoot, r.Agents); err != nil {
+			if err := client.DeleteMcp(ctx, r.Name, r.Agent, r.Scope, r.ProjectRoot, r.Agents); err != nil {
 				failures = append(failures, logic.BulkFailedItem{Name: r.Name, Agent: r.Agent, Error: e.Why(api.ErrorCode(err), Reason(err))})
 			}
 		}
 		for _, del := range p.SkillDeletes {
-			res, err := logic.DeleteSkill(ctx, e.API, logic.DeleteSkillOptions{
-				Name: del.Name, Scopes: del.Scopes, Context: "bulk", Text: e.DeleteText, Invalidate: e.Queries.SkillsWritten,
+			res, err := logic.DeleteSkill(ctx, client, logic.DeleteSkillOptions{
+				Name: del.Name, Scopes: del.Scopes, Context: "bulk", Text: e.DeleteText, Invalidate: queries.SkillsWritten,
 				Intent: logic.DeleteIntent{Kind: "from-agents", Agents: del.Agents, IncludeUnmanaged: unmanaged},
 			})
 			if err == nil && !res.Success {
@@ -164,8 +169,7 @@ func (b *BulkDelete) Run(done func()) {
 			failures = append(failures, logic.BulkFailedItem{Name: groups[i].Items[0].Name, Error: t.T("bulkDeleteKept")})
 		}
 		if len(p.Requests) > 0 {
-			e.Queries.Invalidate(query.Key{"mcps"}, false)
-			<-e.Queries.RefetchAfterWrite(query.Key{"mcps"})
+			queries.McpsReread()
 		}
 		e.Post(func() {
 			b.Pending.Set(false)

@@ -90,11 +90,11 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 		touched := append(slices.Clone(added), removed...)
 		results.Set(pendingResults(touched))
 		applying.Set(true)
-		source := target.Items[0]
+		source, client := target.Items[0], v.e.API
 		var res api.OperationBatchResponse
 		var err error
 		v.run(func(ctx context.Context) {
-			res, err = v.place().Reconcile(ctx, v.e.API, orDefault(source.Agent, "claude"), source.Name, added, removed)
+			res, err = v.place().Reconcile(ctx, client, orDefault(source.Agent, "claude"), source.Name, added, removed)
 		}, func() {
 			applying.Set(false)
 			switch {

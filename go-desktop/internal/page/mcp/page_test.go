@@ -989,3 +989,60 @@ func TestBulk(t *testing.T) {
 		t.Errorf("sent %q", b.sent())
 	}
 }
+
+// pass lets d of real time go by with the window running.
+func (h harness) pass(d time.Duration) {
+	for end := time.Now().Add(d); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		h.Advance(50 * time.Millisecond)
+	}
+}
+
+// moveTo is what connections.Manager does as a connection changes.
+func (h harness) moveTo(b *backend) {
+	server := httptest.NewServer(b)
+	h.t.Cleanup(server.Close)
+	h.Env.Switch("other")
+	h.Env.Serve(api.New(server.URL + "/api/v1"))
+}
+
+// What was confirmed for one host must not go on at another.
+func TestAHostLeftBehindGetsTheRest(t *testing.T) {
+	for name, start := range map[string]func(h harness){
+		"bulk delete": func(h harness) {
+			h.click(h.tr("deleteSelected"))
+			h.button(h.tr("deleteSelected"))
+		},
+		"bulk agents": func(h harness) {
+			h.click(h.tr("manageAgents"))
+			h.tag("Claude Code")
+			h.click(h.tr("bulkAgentsApply"))
+			h.shows(h.tr("bulkAgentsConfirmRemoveTitle"))
+			h.button(h.tr("bulkAgentsApply"))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			release := make(chan struct{})
+			first, second := &backend{}, &backend{}
+			first.write = func(string) (int, string) {
+				<-release
+				return 403, `{"error":"gone"}`
+			}
+			h := open(t, "/mcp", first, stub.Options{}, nil)
+			h.click(h.tr("multiSelect"))
+			h.click("github")
+			h.click("filesystem")
+			start(h)
+			h.until("the first write", func() bool { return len(first.sent()) > 0 })
+			h.pass(300 * time.Millisecond)
+			h.moveTo(second)
+			close(release)
+			h.pass(2 * time.Second)
+			if len(first.sent()) < 2 {
+				t.Errorf("the first host was sent only %q", first.sent())
+			}
+			if got := second.sent(); len(got) != 0 {
+				t.Errorf("the other host was sent %q", got)
+			}
+		})
+	}
+}

@@ -95,10 +95,11 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 			touched := append(slices.Clone(c.Added), c.Removed...)
 			applying.Set(true)
 			states.Set(each(touched, agentState{pending: true}))
+			client, queries := e.API, e.Queries
 			go func() {
-				res, err := at.Reconcile(context.Background(), e.API, source, primary.Name, c.Added, c.Removed)
+				res, err := at.Reconcile(context.Background(), client, source, primary.Name, c.Added, c.Removed)
 				// A request that failed may have written part of its work.
-				e.Queries.SkillsWritten()
+				queries.SkillsWritten()
 				e.Post(func() {
 					applying.Set(false)
 					if err != nil {

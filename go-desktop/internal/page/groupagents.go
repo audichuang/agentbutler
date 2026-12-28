@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
 	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 )
@@ -76,8 +77,8 @@ func (g *GroupAgents) View() { g.removal.View() }
 
 // Footer has the dialog's buttons. agents, followed, are those with a box, none
 // while they must not be written; written runs off the UI thread after the
-// writes.
-func (g *GroupAgents) Footer(open *ui.Signal[bool], agents func() []api.AgentInfo, written func()) {
+// writes, with the queries of the host they went to.
+func (g *GroupAgents) Footer(open *ui.Signal[bool], agents func() []api.AgentInfo, written func(*query.Client)) {
 	t := g.e.T
 	plans := func() []logic.SkillReconcilePlan { return g.plans(AgentIDs(agents())) }
 	kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(g.Applying.Get)
@@ -96,7 +97,7 @@ func (g *GroupAgents) Footer(open *ui.Signal[bool], agents func() []api.AgentInf
 	})
 }
 
-func (g *GroupAgents) press(plans []logic.SkillReconcilePlan, open *ui.Signal[bool], written func()) {
+func (g *GroupAgents) press(plans []logic.SkillReconcilePlan, open *ui.Signal[bool], written func(*query.Client)) {
 	if g.Applying.Peek() || len(plans) == 0 {
 		return
 	}
@@ -118,10 +119,12 @@ func (g *GroupAgents) press(plans []logic.SkillReconcilePlan, open *ui.Signal[bo
 	})
 }
 
-func (g *GroupAgents) write(plans []logic.SkillReconcilePlan, open *ui.Signal[bool], written func()) {
+func (g *GroupAgents) write(plans []logic.SkillReconcilePlan, open *ui.Signal[bool], written func(*query.Client)) {
 	g.total = len(plans)
 	g.done.Set(0)
 	g.Applying.Set(true)
+	// The user may move to another host meanwhile.
+	client, queries := g.e.API, g.e.Queries
 	go func() {
 		failed := 0
 		// The first reason is the only part the user can act on.
@@ -129,14 +132,14 @@ func (g *GroupAgents) write(plans []logic.SkillReconcilePlan, open *ui.Signal[bo
 		for i, p := range plans {
 			at := g.at
 			at.Scope = p.Scope
-			res, err := at.Reconcile(context.Background(), g.e.API, p.SourceAgent, p.Name, p.Added, p.Removed)
+			res, err := at.Reconcile(context.Background(), client, p.SourceAgent, p.Name, p.Added, p.Removed)
 			if err != nil || res.FailedCount > 0 {
 				failed++
 				first = cmp.Or(first, err, firstFailure(res))
 			}
 			g.e.Post(func() { g.done.Set(i + 1) })
 		}
-		written()
+		written(queries)
 		g.e.Post(func() {
 			g.total = 0
 			g.Applying.Set(false)

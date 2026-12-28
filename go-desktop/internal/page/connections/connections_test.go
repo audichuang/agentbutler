@@ -4,11 +4,13 @@ import (
 	"encoding/base64"
 	"errors"
 	"net"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -536,5 +538,64 @@ func TestDirectoryPicker(t *testing.T) {
 	h.click(t, "選擇目前資料夾")
 	if chosen != "/home/deploy/專案資料夾" || show.Peek() {
 		t.Errorf("chose %q, open %v", chosen, show.Peek())
+	}
+}
+
+type kept struct {
+	mu     sync.Mutex
+	writes []string
+}
+
+func (k *kept) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.Method != http.MethodGet {
+		k.mu.Lock()
+		k.writes = append(k.writes, r.Method+" "+r.URL.Path)
+		k.mu.Unlock()
+	}
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+// The tunnel dies under a bulk delete: nothing of it is for this machine.
+func TestATunnelLostUnderABulkDelete(t *testing.T) {
+	fake := &Fake{}
+	h := open(t, fake, nil)
+	here := &kept{}
+	h.m.local.HTTP.Transport = here
+	var once sync.Once
+	var remote *httptest.Server
+	remote = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			stub.New(stub.Options{}).ServeHTTP(w, r)
+			return
+		}
+		once.Do(func() {
+			remote.Listener.Close()
+			fake.Lose(h.vm.ID)
+		})
+		panic(http.ErrAbortHandler)
+	}))
+	t.Cleanup(remote.Close)
+	u, _ := url.Parse(remote.URL)
+	_, port, _ := net.SplitHostPort(u.Host)
+	fake.Set(func(f *Fake) { f.Port, _ = strconv.Atoi(port) })
+	h.pick(t, vmName)
+	h.see(t, "READY "+h.vm.ID)
+
+	var checked []logic.DeleteGroup
+	for _, name := range []string{"one", "two", "three"} {
+		checked = append(checked, logic.DeleteGroup{Key: name, ResourceType: "mcp", Items: []logic.DeleteItem{{Name: name, Agent: "claude", Source: "global"}}})
+	}
+	b := page.NewBulkDelete(h.Env, "", func() []logic.DeleteGroup { return checked })
+	b.Start()
+	h.settle()
+	b.Run(func() {})
+	for end := time.Now().Add(20 * time.Second); b.Pending.Peek() && time.Now().Before(end); {
+		h.settle()
+	}
+	h.see(t, "READY local")
+	here.mu.Lock()
+	defer here.mu.Unlock()
+	if len(here.writes) != 0 {
+		t.Errorf("this machine was sent %q", here.writes)
 	}
 }

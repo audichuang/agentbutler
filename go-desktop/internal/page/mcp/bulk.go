@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/api/query"
 	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
@@ -104,7 +105,7 @@ func (v *view) bulkAgents() (show, dialog func()) {
 				})
 			})
 		}, func() {
-			of.Footer(open, func() []api.AgentInfo { return agents }, v.written)
+			of.Footer(open, func() []api.AgentInfo { return agents }, (*query.Client).McpsReread)
 		})
 		of.View()
 	}

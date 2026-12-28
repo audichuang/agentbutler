@@ -170,7 +170,7 @@ func (d *Dialogs) BulkManage(source string, groups []page.SkillGroup, scope, pro
 					return nil
 				}
 				return usable()
-			}, e.Queries.SkillsWritten)
+			}, (*query.Client).SkillsWritten)
 		})
 		of.View()
 	})

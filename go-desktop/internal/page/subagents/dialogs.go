@@ -97,8 +97,9 @@ func (v *view) manageDialog(key string) dialog {
 		touched := append(slices.Clone(add), remove...)
 		applying.Set(true)
 		st.states.Set(all(touched, agentState{status: pending}))
+		client := v.e.API
 		go func() {
-			res, err := v.place().Reconcile(context.Background(), v.e.API, *first.Agent, first.Name, add, remove)
+			res, err := v.place().Reconcile(context.Background(), client, *first.Agent, first.Name, add, remove)
 			// A request that failed may have written part of its work.
 			v.reread()
 			v.e.Post(func() {

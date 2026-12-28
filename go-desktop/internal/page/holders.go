@@ -130,8 +130,9 @@ func (r *Removal) Ask(at Place, taken []api.Native, always Question, then func()
 		return
 	}
 	r.busy(true)
+	client := r.e.API
 	go func() {
-		lost, err := Losing(context.Background(), r.e.API, at, taken)
+		lost, err := Losing(context.Background(), client, at, taken)
 		r.e.Post(func() {
 			r.busy(false)
 			switch {

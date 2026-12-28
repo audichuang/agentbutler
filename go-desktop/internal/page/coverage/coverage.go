@@ -529,16 +529,16 @@ func (v *view) write(r row, agent string) {
 		return
 	}
 	v.pending.Set(r.Kind + "\x00" + r.Name + "\x00" + agent)
-	at := v.place(r)
+	at, client, queries := v.place(r), v.e.API, v.e.Queries
 	go func() {
-		result, err := at.Reconcile(context.Background(), v.e.API, plan.SourceAgent, r.Name, plan.Added, plan.Removed)
+		result, err := at.Reconcile(context.Background(), client, plan.SourceAgent, r.Name, plan.Added, plan.Removed)
 		v.e.Post(func() {
 			v.pending.Set("")
 			// Whatever it answered: a failure may have written part of it.
 			if r.Kind == "mcp" {
-				v.e.Queries.McpsWritten()
+				queries.McpsWritten()
 			} else {
-				v.e.Queries.SkillsWritten()
+				queries.SkillsWritten()
 			}
 			switch {
 			case err != nil:
