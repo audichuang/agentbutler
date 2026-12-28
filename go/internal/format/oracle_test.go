@@ -108,7 +108,15 @@ func TestOracle(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range cases {
-		d := agents.Get(model.AgentType(c.Agent)).MCP
+		var d *agents.Dialect
+		if c.Agent == "gemini" {
+			// Exercise historical httpUrl fixtures without registering the retired CLI.
+			legacy := *agents.Get(model.Claude).MCP
+			legacy.HTTPURLKey = "httpUrl"
+			d = &legacy
+		} else {
+			d = agents.Get(model.AgentType(c.Agent)).MCP
+		}
 		servers, err := Parse(d, c.In)
 		if c.Err != "" {
 			// Unlike Rust's, the errors quote nothing from the file.

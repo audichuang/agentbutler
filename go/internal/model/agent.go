@@ -15,7 +15,6 @@ const (
 	Codex       AgentType = "codex"
 	Openclaw    AgentType = "openclaw"
 	OpenCode    AgentType = "opencode"
-	Gemini      AgentType = "gemini"
 	Cline       AgentType = "cline"
 	Copilot     AgentType = "copilot"
 	Cursor      AgentType = "cursor"
@@ -44,7 +43,7 @@ const (
 // AllAgents is the roster order: listings, "all" expansion, batch rows and
 // first-error all follow it.
 var AllAgents = []AgentType{
-	Claude, Codex, Openclaw, OpenCode, Gemini, Cline, Copilot, Cursor,
+	Claude, Codex, Openclaw, OpenCode, Cline, Copilot, Cursor,
 	Antigravity, Kiro, Windsurf, Trae, Zed, JetBrainsAI, RooCode, Kimi,
 	Mistral, Pi, AugmentCode, KiloCode, Amp, Factory, Warp, Hermes, Grok,
 	Omp, ZCode, Dsh,

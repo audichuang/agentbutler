@@ -85,6 +85,10 @@ Fix four values:
   clean those rows. Before any `-p` command, if `-p coverage`'s REFERRER DIR
   sits directly under `$HOME`, you are not in a project — use `-g` or `cd` to
   the real root.
+- First desktop launch enables detected Claude Code, Codex and Antigravity only.
+  Check the saved selection with `agentbutler agents list`. Use `antigravity` for
+  Google’s `agy`. The retired `gemini` id is gone, but Antigravity still uses
+  `~/.gemini/config` and reads `~/.gemini/skills`. Leave those directories intact.
 - **roster** — one id or a comma list. `-a all` only when the user asks for it,
   and it (like every fan-out: repair, update, rename, delete-from-all) expands
   only to agents ENABLED in `agentbutler agents list`; a disabled agent is silently

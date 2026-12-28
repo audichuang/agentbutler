@@ -73,7 +73,7 @@ func (m *Model) functions(addProject func()) []function {
 		function{id: "appearance", icon: "Sun", name: "appearance", href: "/settings?tab=appearance",
 			words: "settings theme dark light mode language font chinese english 設定 主題 深色 淺色 暗色 語言 中文 英文 设置 主题 浅色 语言"},
 		function{id: "agents", icon: "Users", name: "agentManagement", href: "/settings?tab=agents",
-			words: "settings enable disable hide show claude codex cursor gemini 設定 啟用 停用 隱藏 代理 设置 启用 隐藏"},
+			words: "settings enable disable hide show claude codex cursor antigravity agy 設定 啟用 停用 隱藏 代理 设置 启用 隐藏"},
 		function{id: "integrations", icon: "Key", name: "integrations", href: "/settings?tab=integrations",
 			words: "settings credential token password login private github editor terminal 設定 憑證 權杖 密碼 登入 私有 編輯器 设置 凭证 凭据 令牌 密码 登录 编辑器"},
 		function{id: "network", icon: "GlobeAlt", name: "networkCheck", href: "/settings?tab=application",

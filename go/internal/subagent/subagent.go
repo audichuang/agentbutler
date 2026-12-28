@@ -60,14 +60,11 @@ func loadMarkdown(dir string, f agents.SubAgentFormat) ([]model.SubAgent, error)
 			continue
 		}
 		file := paths.Join(dir, name)
-		if f.NestedFile != "" {
-			if !entry.IsDir() {
-				continue
-			}
+		if f.NestedFile != "" && entry.IsDir() {
 			file = paths.Join(file, f.NestedFile)
 		} else {
 			var ok bool
-			if name, ok = strings.CutSuffix(name, f.Suffix); !ok || name == "" {
+			if name, ok = strings.CutSuffix(name, f.Suffix); f.Suffix == "" || !ok || name == "" {
 				continue
 			}
 		}

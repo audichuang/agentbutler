@@ -307,7 +307,7 @@ func TestReconcileSkillFailedMasterDeleteCreditsNoSibling(t *testing.T) {
 
 func TestReconcileSkillSharedReferrersBeforeFallbackReaders(t *testing.T) {
 	removed := list(model.OpenCode, model.Cursor, model.Pi, model.Grok, model.Omp, model.Codex, model.Antigravity,
-		model.Gemini, model.Cline, model.Copilot, model.Kimi, model.Amp, model.Warp, model.ZCode, model.Dsh)
+		model.Cline, model.Copilot, model.Kimi, model.Amp, model.Warp, model.ZCode, model.Dsh)
 	for _, othersOff := range []bool{false, true} {
 		_, root := transferEnv(t)
 		master := claudeAndShared(t, root, "book")
@@ -523,13 +523,13 @@ func TestReconcileSkillUnlinksTheReferrerAndKeepsTheMaster(t *testing.T) {
 func TestReconcileSkillRefusesAnOnlyCopyTheTargetMasterDiffersFrom(t *testing.T) {
 	home, _ := transferEnv(t)
 	master := skillAt(t, filepath.Join(home, ".agentbutler", "collide"), "collide", "MASTER")
-	symlink(t, master, filepath.Join(home, ".gemini", "skills", "collide"))
+	symlink(t, master, filepath.Join(home, ".cursor", "skills", "collide"))
 	private := skillAt(t, filepath.Join(home, ".claude", "skills", "collide"), "collide", "ONLY-COPY")
 	before := read(filepath.Join(private, "SKILL.md"))
 	code, stdout, _ := runCLI("reconcile", "skill", "--from-agent", "claude", "--name", "collide",
-		"--add", "gemini", "--remove", "claude", "--yes", "-g", "--json")
+		"--add", "cursor", "--remove", "claude", "--yes", "-g", "--json")
 	if code != 1 || !strings.Contains(stdout, "did not carry the source content over") ||
-		read(filepath.Join(private, "SKILL.md")) != before || !isLink(filepath.Join(home, ".gemini", "skills", "collide")) {
+		read(filepath.Join(private, "SKILL.md")) != before || !isLink(filepath.Join(home, ".cursor", "skills", "collide")) {
 		t.Fatalf("exit %d: %s", code, stdout)
 	}
 }
@@ -803,7 +803,7 @@ func TestReconcileSkillDeleteRowsCarryOutcomeAndHolders(t *testing.T) {
 }
 
 func TestProjectPrivateGrantsAreRemovedIndependently(t *testing.T) {
-	for _, agent := range list(model.Codex, model.Antigravity, model.Gemini, model.Cline, model.Copilot, model.Kimi, model.Warp) {
+	for _, agent := range list(model.Codex, model.Antigravity, model.Cline, model.Copilot, model.Kimi, model.Warp) {
 		_, root := transferEnv(t)
 		master := masterOf(t, root, "independent")
 		symlink(t, master, filepath.Join(slot(agent, root), "independent"))
@@ -954,6 +954,27 @@ func TestDeleteForEveryAgentNamesTheOtherFolderItLeaves(t *testing.T) {
 		}
 		if gone(filepath.Join(category, "bar", "SKILL.md")) || !gone(filepath.Join(root, ".claude", "skills", "foo")) {
 			t.Errorf("-a %s: wrong disk state", who)
+		}
+	}
+}
+
+func TestAntigravityCLI(t *testing.T) {
+	if _, err := model.ParseAgent("gemini"); err == nil {
+		t.Fatal("retired CLI is still selectable")
+	}
+	d := agents.Get(model.Antigravity)
+	if d.CLIName != "agy" {
+		t.Fatal(d.CLIName)
+	}
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	if filepath.Clean(d.DataDir()) != filepath.Join(home, ".gemini", "config") {
+		t.Fatal(d.DataDir())
+	}
+	for _, rel := range []string{".agents/skills", ".gemini/skills", ".gemini/config/skills", ".gemini/antigravity-cli/skills"} {
+		if !slices.ContainsFunc(d.SkillReadPaths("", model.GlobalOnly), func(dir string) bool { return filepath.Clean(dir) == filepath.Join(home, rel) }) {
+			t.Errorf("missing %s", rel)
 		}
 	}
 }

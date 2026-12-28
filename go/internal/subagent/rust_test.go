@@ -232,3 +232,14 @@ func TestMarkdownFrontmatter(t *testing.T) {
 		expect(t, Parse(c.content, "stem"), c.name, c.description, c.body)
 	}
 }
+
+func TestAntigravityReadsBothLayouts(t *testing.T) {
+	dir := t.TempDir()
+	put(t, dir, "flat.md", "flat")
+	put(t, dir, "nested/agent.md", "nested")
+	put(t, dir, "notes.txt", "skip")
+	got, err := loadMarkdown(dir, agents.Get(model.Antigravity).SubAgents.Format)
+	if err != nil || len(got) != 2 || got[0].Name != "flat" || got[1].Name != "nested" {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
