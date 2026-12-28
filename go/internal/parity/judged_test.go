@@ -128,8 +128,10 @@ func TestSkillThatCannotBeCompared(t *testing.T) {
 	}
 	for name, extra := range map[string]func(*sandbox){"over 10000 files": many, "unreadable file": unreadable, "unreadable folder": closed} {
 		why := "io error"
+		once := false
 		if name == "over 10000 files" {
 			why = "10000"
+			once = runtime.GOOS == "windows"
 		}
 		rewrite := guardUpstream(t)
 		seed := all(guarded(rewrite, []string{"one", "two"}), extra)
@@ -152,9 +154,9 @@ func TestSkillThatCannotBeCompared(t *testing.T) {
 			{guardSync + " -g --update --skill one", "", "one"},
 			{"source accept-rename one renamed -g", "", "renamed"},
 		} {
-			// With Defender on, each of these takes a minute and a half, once over
-			// 20: one command there, all of them on the other systems.
-			if name == "over 10000 files" && runtime.GOOS == "windows" && c.args != "apply-update skills one -g" {
+			// The Rust build takes over a minute for each of these on Windows, this
+			// one 6 seconds: one command there, all of them on the other systems.
+			if once && c.args != "apply-update skills one -g" {
 				continue
 			}
 			t.Run(name+" "+c.args, func(t *testing.T) {
@@ -181,6 +183,9 @@ func TestSkillThatCannotBeCompared(t *testing.T) {
 					return ""
 				})
 			})
+		}
+		if once {
+			continue
 		}
 		t.Run(name+" api", func(t *testing.T) {
 			for path, body := range map[string]string{
