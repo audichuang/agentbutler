@@ -166,7 +166,7 @@ func (d *Dialogs) Withheld(scope, projectPath string) {
 				})
 			})
 		}
-		kit.IconModal(open, kit.ModalOptions{Title: t.T("withheldSkillsTitle"), Width: dialogWidth, Close: t.T("menu.close")}, "ExclamationTriangle", kit.Warning, func() {
+		kit.IconModal(open, kit.ModalOptions{Title: t.T("withheldSkillsTitle"), Width: dialogWidth, Close: t.T("menu.close")}, "Info", kit.Accent, func() {
 			ui.Column().Style(bodyInset, s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 				kit.Text(t.T("withheldSkillsExplain"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginBottom(kit.Space3))
 				if st := ui.Untrack(withheld.State); st.Err != nil && !st.HasData {

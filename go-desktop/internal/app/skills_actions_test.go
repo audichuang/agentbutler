@@ -461,9 +461,15 @@ func TestMigrate(t *testing.T) {
 	preview := ok("POST", "skills/repair", "repair-preview")
 	a := openActions(t, nil, preview)
 	a.quiet()
+	a.press(zh.T("showMore", "count", 1))
 	a.sees(zh.T("skillLayoutOutdatedRowHint", "count", 4))
 	a.press(zh.T("skillLayoutPreviewMigration"))
-	a.sees(zh.T("skillLayoutMigrateTitle"), "agentbutler repair my-notes")
+	a.sees(zh.T("skillLayoutMigrateTitle"))
+	if a.HasText("agentbutler repair my-notes") {
+		t.Error("a command shows before the details are asked for")
+	}
+	a.button(zh.T("details"))
+	a.sees("agentbutler repair my-notes")
 	// Unticking one sends the others by name.
 	a.press("docx")
 	a.sees(zh.T("skillLayoutApplyN", "count", 2))
@@ -478,6 +484,7 @@ func TestMigrate(t *testing.T) {
 func TestMigrateFails(t *testing.T) {
 	a := openActions(t, nil, ok("POST", "skills/repair", "repair-preview"))
 	a.quiet()
+	a.press(zh.T("showMore", "count", 1))
 	a.press(zh.T("skillLayoutPreviewMigration"))
 	a.net.Set(refuse("POST", "skills/repair", "disk full"))
 	a.button(zh.T("skillLayoutApplyN", "count", 3))
@@ -487,6 +494,7 @@ func TestMigrateFails(t *testing.T) {
 func TestWithheld(t *testing.T) {
 	a := openActions(t, nil, ok("GET", "skills/withheld", "withheld"))
 	a.quiet()
+	a.press(zh.T("showMore", "count", 1))
 	a.sees(zh.T("withheldSkillsRow", "count", 2))
 	a.press(zh.T("withheldSkillsReview"))
 	a.press("old-report Claude Code")

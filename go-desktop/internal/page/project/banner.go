@@ -40,6 +40,19 @@ func (d *detail) unreached() {
 func (d *detail) banner() {
 	t := d.e.T
 	preview := page.Use(d.e, query.RepairPreview(d.e.API, "project", d.project.Path))
+	// A file that cannot be read hides no hint; writing to it says why.
+	var hints logic.Hints
+	_, _ = d.e.Store.Get(logic.HintsKey, &hints)
+	wanted := ui.NewSignal(hints.Shows("repair"))
+	dismiss := func() {
+		var now logic.Hints
+		_, _ = d.e.Store.Get(logic.HintsKey, &now)
+		if err := d.e.Store.Set(logic.HintsKey, now.Dismiss("repair")); err != nil {
+			d.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: err.Error()})
+			return
+		}
+		wanted.Set(false)
+	}
 	type shown struct {
 		title, hint, failure string
 		count                int
@@ -50,16 +63,13 @@ func (d *detail) banner() {
 			return shown{failure: st.Err.Error()}
 		}
 		rows := logic.MigrationBannerModel(st.Data, st.HasData && st.Err == nil).Rows
-		if len(rows) == 0 {
+		if len(rows) == 0 || !wanted.Get() {
 			return shown{}
 		}
-		switch {
-		case !slices.ContainsFunc(rows, func(r api.RepairReportDto) bool { return !logic.IsBlocked(r) }):
+		if !slices.ContainsFunc(rows, func(r api.RepairReportDto) bool { return !logic.IsBlocked(r) }) {
 			return shown{title: "skillLayoutNeedsReviewTitle", hint: "skillLayoutNeedsReviewHint", count: len(rows)}
-		case logic.MigrationSummary(rows).Migrating > 0:
-			return shown{title: "skillLayoutOutdatedTitle", hint: "skillLayoutOutdatedHint", count: len(rows)}
 		}
-		return shown{title: "skillLayoutMissingLinksTitle", hint: "skillLayoutMissingLinksHint", count: len(rows)}
+		return shown{title: "skillLayoutOutdatedTitle", hint: "skillLayoutOutdatedHint", count: len(rows)}
 	}, func(now shown) {
 		if now == (shown{}) {
 			return
@@ -74,10 +84,13 @@ func (d *detail) banner() {
 				})
 				return
 			}
-			title := t.T(now.title)                   //keys: skillLayoutNeedsReviewTitle skillLayoutOutdatedTitle skillLayoutMissingLinksTitle
-			hint := t.T(now.hint, "count", now.count) //keys: skillLayoutNeedsReviewHint skillLayoutOutdatedHint skillLayoutMissingLinksHint
+			title := t.T(now.title)                   //keys: skillLayoutNeedsReviewTitle skillLayoutOutdatedTitle
+			hint := t.T(now.hint, "count", now.count) //keys: skillLayoutNeedsReviewHint skillLayoutOutdatedHint
 			kit.Notice(kit.NoticeOptions{
-				Status: kit.StatusWarning, Title: title, Description: hint,
+				Status: kit.StatusAccent, Title: title, Description: hint,
+				Trailing: func() {
+					kit.IconButton("XMark", 12, 20, kit.Muted, t.T("hintDismiss"), dismiss)
+				},
 				Action: func() {
 					kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("skillLayoutReview"), func() {
 						d.dialogs.Migrate("project", d.project.Path)

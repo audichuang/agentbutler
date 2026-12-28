@@ -143,8 +143,11 @@ func TestMigration(t *testing.T) {
 	h := open(t, "", stub.Options{})
 	h.shows(h.tr("skillLayoutOutdatedTitle"), h.tr("skillLayoutOutdatedHint", "count", 3))
 	h.button(h.tr("skillLayoutReview"))
-	h.shows(h.tr("skillLayoutMigrateExplain"), "release-notes", "diff -r ", h.tr("skillLayoutSummaryBlocked", "count", 1),
-		h.tr("skillLayoutApplyN", "count", 2))
+	h.shows(h.tr("skillLayoutMigrateExplain"), "release-notes", h.tr("skillRepairOutcome_refused"), h.tr("skillLayoutApplyN", "count", 2))
+	// Commands and paths wait until they are asked for.
+	h.hides("diff -r ", root+"/.agentbutler")
+	h.button(h.tr("details"))
+	h.shows("diff -r ", h.tr("skillLayoutSummaryBlocked", "count", 1))
 	h.net.Set(repaired())
 	h.button(h.tr("skillLayoutApplyN", "count", 2))
 	// Everything selected is one request.
@@ -165,9 +168,20 @@ func TestMigrationRefreshes(t *testing.T) {
 	h.press(h.tr("skillLayoutApplyN", "count", 2))
 	h.shows(h.tr("skillLayoutMigrated", "count", 1), h.tr("skillRepairOutcome_done_migrated"))
 	h.Settle(t)
-	h.hides(h.tr("skillLayoutOutdatedTitle"))
-	h.button(h.tr("cancel"))
+	h.hides(h.tr("skillLayoutOutdatedTitle"), h.tr("skillLayoutRunAgain"))
+	h.button(h.tr("done"))
 	h.hides(h.tr("skillLayoutMigrateTitle"))
+}
+
+// The offer closes for good; a preview that fails is still told.
+func TestMigrationDismissed(t *testing.T) {
+	h := open(t, "", stub.Options{})
+	h.button(h.tr("hintDismiss"))
+	h.hides(h.tr("skillLayoutOutdatedTitle"))
+	var kept logic.Hints
+	if _, err := h.Env.Store.Get(logic.HintsKey, &kept); err != nil || kept.Shows("repair") || !kept.Shows("updates") {
+		t.Errorf("kept %+v, %v", kept, err)
+	}
 }
 
 // While a run is in flight the ticks stay live and the last account is gone, as

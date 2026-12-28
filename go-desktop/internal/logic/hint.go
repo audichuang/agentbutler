@@ -19,6 +19,12 @@ type Hints struct {
 // Shows reports that the hint id may show.
 func (h Hints) Shows(id string) bool { return !h.Off && !slices.Contains(h.Dismissed, id) }
 
+// Dismiss is h without the hint id.
+func (h Hints) Dismiss(id string) Hints {
+	h.Dismissed = append(slices.Clone(h.Dismissed), id)
+	return h
+}
+
 // OnlyAgent is the agent that alone holds the most skills, and how many, given
 // the agents of each skill. It is "" for fewer than five: a few skills of one
 // agent are on purpose.

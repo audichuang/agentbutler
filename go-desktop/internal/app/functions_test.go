@@ -285,8 +285,14 @@ func TestHintNoSource(t *testing.T) {
 func TestHintsOffAndOn(t *testing.T) {
 	a := openActions(t, nil, ok("POST", "skills/repair", "repair-preview"))
 	broken, updates := zh.T("skillLayoutOutdatedRowHint", "count", 4), zh.T("updateAllSkills", "count", 1)
+	a.sees(updates)
+	if a.HasText(broken) {
+		t.Error("two hints show at once")
+	}
+	a.press(zh.T("showMore", "count", 1))
 	a.sees(broken, updates)
-	a.press(zh.T("hintDismiss")) // the first row
+	a.press(zh.T("showLess"))
+	a.press(zh.T("hintDismiss")) // the first row, which the next one takes
 	if a.HasText(updates) || !a.HasText(broken) {
 		t.Fatalf("dismissing one: %q", a.Texts())
 	}
@@ -307,6 +313,7 @@ func TestHintsOffAndOn(t *testing.T) {
 		t.Errorf("they show while off: %q", a.Texts())
 	}
 	toggle()
+	a.press(zh.T("showMore", "count", 1))
 	a.sees(broken, updates)
 }
 
