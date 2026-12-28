@@ -36,7 +36,7 @@ type Env struct {
 	asking  *zipAsk // the open question of ZIPDialog
 	// questions wait for GuardDialog, the one showing first.
 	questions []*question
-	open      []func() bool // whether each open query is fetching
+	open      []interface{ fetching() bool }
 
 	roster      *Query[[]api.AgentInfo]
 	detected    *Query[[]api.AgentAvailabilityDto]
@@ -107,8 +107,7 @@ func (e *Env) Toast(o kit.ToastOptions) {
 // Query is one query as a page reads it: State follows its changes.
 type Query[T any] struct {
 	*query.Observer[T]
-	e        *Env
-	fetching func() bool
+	e *Env
 }
 
 // State reads the query, and follows it.
@@ -120,16 +119,15 @@ func (q *Query[T]) State() query.State[T] {
 // Close ends the page's interest in the query.
 func (q *Query[T]) Close() {
 	q.Observer.Close()
-	q.fetching = nil
+	q.e.open = slices.DeleteFunc(q.e.open, func(o interface{ fetching() bool }) bool { return o == q })
 }
+
+func (q *Query[T]) fetching() bool { return q.Observer.State().Fetching }
 
 // Open observes o until Close.
 func Open[T any](e *Env, o query.Options[T]) *Query[T] {
 	q := &Query[T]{Observer: query.Observe(e.Queries, o), e: e}
-	q.fetching = func() bool { return q.Observer.State().Fetching }
-	// Closed ones are dropped here, so the list does not grow without end.
-	e.open = slices.DeleteFunc(e.open, func(f func() bool) bool { return f == nil })
-	e.open = append(e.open, func() bool { return q.fetching != nil && q.fetching() })
+	e.open = append(e.open, q)
 	return q
 }
 
@@ -144,7 +142,7 @@ func Use[T any](e *Env, o query.Options[T]) *Query[T] {
 
 // Busy reports that a query on screen is being fetched.
 func (e *Env) Busy() bool {
-	return slices.ContainsFunc(e.open, func(fetching func() bool) bool { return fetching() })
+	return slices.ContainsFunc(e.open, func(q interface{ fetching() bool }) bool { return q.fetching() })
 }
 
 // Agents is providers/agent-availability.tsx.
