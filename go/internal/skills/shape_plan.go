@@ -359,6 +359,7 @@ func gitTracked(path string) gitAnswer {
 	cmd := exec.CommandContext(ctx, "git", "-C", parent, "ls-files", "--error-unmatch", "--", path)
 	cmd.WaitDelay = time.Second // a grandchild may hold the pipes open
 	cmd.Env = git.Env()
+	git.HideWindow(cmd)
 	err := cmd.Run()
 	var exit *exec.ExitError
 	switch {

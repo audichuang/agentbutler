@@ -101,6 +101,28 @@ func TestNoWayAroundTheHouseFunctions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The desktop app has no console, so on Windows every console program it
+	// starts opens a window of its own unless told not to.
+	shown := []string{
+		"internal/api/integrations.go",      // flatpak: Linux
+		"internal/api/editor_other.go",      // not Windows
+		"internal/cli/check.go",             // the command line has a console
+		"internal/git/proxy.go",             // scutil: macOS
+		"internal/selfupdate/selfupdate.go", // the command line has a console
+	}
+	for entry := range allowed {
+		rel, call, _ := strings.Cut(entry, " ")
+		if !strings.HasPrefix(call, "exec.") || slices.Contains(shown, rel) {
+			continue
+		}
+		text, err := os.ReadFile(filepath.Join(module, rel))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc([]string{"HideWindow(", "hideWindow(", "CreationFlags"}, func(s string) bool { return strings.Contains(string(text), s) }) {
+			t.Errorf("%s starts a program and lets Windows open a console window for it: call git.HideWindow", rel)
+		}
+	}
 	if read < 100 {
 		t.Fatalf("only %d files read: the module moved", read)
 	}

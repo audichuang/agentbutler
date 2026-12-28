@@ -158,12 +158,37 @@ func TestSharedReadersOfferARetry(t *testing.T) {
 	if r := InterpretRefusal(refused(shared), false, "s", words); !r.RetryWithUnmanaged {
 		t.Errorf("only unmanaged readers: %+v", r)
 	}
-	if r := InterpretRefusal(refused(shared), true, "s", words); r.RetryWithUnmanaged || r.Message != "r" {
+	if r := InterpretRefusal(refused(shared), true, "s", words); r.RetryWithUnmanaged || !strings.Contains(r.Message, "deleteSkillKeptSharedMaster") {
 		t.Errorf("already consented: %+v", r)
 	}
-	shared.Readers = []api.RejectedTargetReader{{Managed: true}}
-	if r := InterpretRefusal(refused(shared), false, "s", words); r.RetryWithUnmanaged {
+	shared.Readers = []api.RejectedTargetReader{{Agent: "cline", Managed: true}}
+	if r := InterpretRefusal(refused(shared), false, "s", words); r.RetryWithUnmanaged ||
+		!strings.Contains(r.Message, "deleteSkillKeptSharedMaster") || !strings.Contains(r.Message, "cline") {
 		t.Errorf("a managed reader: %+v", r)
+	}
+}
+
+// The lists show only the agents found on this machine, but the server refuses
+// a delete that leaves out any other that reads the skill.
+func TestDeleteNamesHoldersWithoutARow(t *testing.T) {
+	read := func(_ context.Context, _, scope, _ string) (api.SkillHoldersResponse, error) {
+		if scope == "project" {
+			return api.SkillHoldersResponse{Managed: []string{"claude"}}, nil
+		}
+		return api.SkillHoldersResponse{Managed: []string{"claude", "cline"}, Unmanaged: []string{"warp"}}, nil
+	}
+	groups := []DeleteGroup{{Key: "a", Items: []DeleteItem{
+		{Name: "a", Agent: "claude", Source: "global"}, {Name: "a", Agent: "claude", Source: "project"},
+	}}}
+	held, err := FetchBulkHolders(t.Context(), read, groups, "skill", "/p")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for include, global := range map[bool][]string{false: {"claude", "cline"}, true: {"claude", "cline", "warp"}} {
+		scopes := BuildBulkDeleteRequests(groups, "skill", held, include, "/p").SkillDeletes[0].Scopes
+		if len(scopes) != 2 || !slices.Equal(scopes[0].Agents, global) || !slices.Equal(scopes[1].Agents, []string{"claude"}) {
+			t.Errorf("with unmanaged %v: %+v", include, scopes)
+		}
 	}
 }
 

@@ -585,6 +585,19 @@ func TestImportFromGitAndUpdate(t *testing.T) {
 	w.sees(tr.T("skillSyncedSuccessfully"))
 }
 
+// Cline and others read ~/.agents/skills too. They are not on this machine, so
+// no list shows them, and the server refused every delete that left them out.
+func TestDeleteSkillThatAgentsNotInstalledRead(t *testing.T) {
+	w := open(t)
+	seed(t, at(".agents", "skills", "read-by-all", "SKILL.md"), "---\nname: read-by-all\ndescription: d\n---\nhi\n")
+	w.go_("/skills")
+	w.click("read-by-all")
+	w.button(tr.T("deleteSkill"))
+	w.sees("Cline")
+	w.button(tr.T("deleteAll"))
+	w.until("the folder gone", func() bool { return !exists(at(".agents", "skills", "read-by-all")) })
+}
+
 func TestMcpServers(t *testing.T) {
 	w := open(t)
 	w.go_("/mcp")

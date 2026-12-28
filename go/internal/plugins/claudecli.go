@@ -346,6 +346,7 @@ func (c *CLI) spawn(args ...string) ([]byte, error) {
 	cmd.Env = append(os.Environ(), git.GitProxyEnv()...)
 	// Do not wait forever on a grandchild that kept the pipes.
 	cmd.WaitDelay = time.Second
+	git.HideWindow(cmd)
 	git.KillDescendants(cmd)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

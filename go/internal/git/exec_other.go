@@ -9,7 +9,7 @@ import (
 	"syscall"
 )
 
-func hideWindow(*exec.Cmd) {}
+func HideWindow(*exec.Cmd) {}
 
 // KillDescendants makes a cancel end what cmd started too, such as the git of a
 // claude. Not through a process group of its own, which Ctrl-C would miss.

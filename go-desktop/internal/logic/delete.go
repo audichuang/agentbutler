@@ -38,11 +38,14 @@ type ScopeTarget struct {
 type Holders struct {
 	Managed []string            `json:"managed,omitzero"`
 	ByGroup map[string]*Holders `json:"byGroup,omitzero"`
+	// Unlisted are the holders without a row, as the lists show only the agents
+	// found on this machine. A delete that leaves one out is refused.
+	Unlisted []DeleteItem `json:"unlisted,omitzero"`
 }
 
 func (h Holders) group(key string) Holders {
 	if g := h.ByGroup[key]; g != nil {
-		return Holders{Managed: g.Managed}
+		return *g
 	}
 	return h
 }
@@ -57,7 +60,7 @@ type DeleteTargets struct {
 // SplitDeleteTargets splits by the server's classification, never a local guess.
 func SplitDeleteTargets(items []DeleteItem, holders Holders, includeUnmanaged bool) DeleteTargets {
 	managed := func(i DeleteItem) bool { return slices.Contains(holders.Managed, i.Agent) }
-	with := filter(items, func(i DeleteItem) bool { return i.Agent != "" })
+	with := filter(slices.Concat(items, holders.Unlisted), func(i DeleteItem) bool { return i.Agent != "" })
 	t := DeleteTargets{Managed: filter(with, managed), Unmanaged: filter(with, func(i DeleteItem) bool { return !managed(i) })}
 	t.Named = t.Managed
 	if includeUnmanaged {
@@ -178,13 +181,13 @@ func CollectUnmanagedDeleteTargets(groups []DeleteGroup, holders Holders, resour
 // HoldersReader asks skills/{name}/holders for one scope.
 type HoldersReader func(ctx context.Context, name, scope, root string) (api.SkillHoldersResponse, error)
 
-// FetchHoldersForSkill merges the managed holders of the scopes items are in.
+// FetchHoldersForSkill merges the holders of the scopes items are in.
 func FetchHoldersForSkill(ctx context.Context, read HoldersReader, name string, items []DeleteItem, projectPath string) (Holders, error) {
 	scopes := union(mapped(items, DeleteItem.scope))
 	if len(scopes) == 0 {
 		scopes = []string{"global"}
 	}
-	managed := []string{}
+	held := Holders{Managed: []string{}}
 	for _, scope := range scopes {
 		root := ""
 		if scope == "project" {
@@ -194,9 +197,14 @@ func FetchHoldersForSkill(ctx context.Context, read HoldersReader, name string, 
 		if err != nil {
 			return Holders{}, err
 		}
-		managed = union(managed, res.Managed)
+		held.Managed = union(held.Managed, res.Managed)
+		for _, agent := range union(res.Managed, res.Unmanaged) {
+			if !slices.ContainsFunc(items, func(i DeleteItem) bool { return i.Agent == agent && i.scope() == scope }) {
+				held.Unlisted = append(held.Unlisted, DeleteItem{Name: name, Agent: agent, Source: scope})
+			}
+		}
 	}
-	return Holders{Managed: managed}, nil
+	return held, nil
 }
 
 // FetchBulkHolders does that for every skill group.
@@ -216,6 +224,7 @@ func FetchBulkHolders(ctx context.Context, read HoldersReader, groups []DeleteGr
 		}
 		if prior := out.ByGroup[g.Key]; prior != nil {
 			h.Managed = union(prior.Managed, h.Managed)
+			h.Unlisted = append(prior.Unlisted, h.Unlisted...)
 		}
 		out.ByGroup[g.Key] = &h
 		out.Managed = union(out.Managed, h.Managed)
@@ -281,6 +290,14 @@ func InterpretRefusal(err error, includeUnmanaged bool, name string, t Text) Ref
 	})
 	if r.RetryWithUnmanaged = !includeUnmanaged && onlyUnmanaged; r.RetryWithUnmanaged {
 		r.Message = t("deleteSkillRetryWithUnmanaged", nil)
+		return r
+	}
+	var readers []string
+	for _, x := range targets {
+		readers = union(readers, mapped(x.Readers, func(r api.RejectedTargetReader) string { return r.Agent }))
+	}
+	if len(readers) > 0 {
+		r.Message = t("deleteSkillKeptSharedMaster", map[string]string{"name": name}) + " (" + strings.Join(readers, ", ") + ")"
 		return r
 	}
 	r.Message = strings.Join(mapped(targets, func(x api.RejectedTarget) string { return x.Reason }), "; ")

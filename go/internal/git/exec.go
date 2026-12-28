@@ -157,7 +157,7 @@ func command(ctx context.Context, config, env, args []string) *exec.Cmd {
 	// Last, as the last value of a name is the one that counts.
 	cmd.Env = append(cmd.Env, env...)
 	cmd.WaitDelay = PipeWait
-	hideWindow(cmd)
+	HideWindow(cmd)
 	KillDescendants(cmd)
 	return cmd
 }
