@@ -298,11 +298,12 @@ func externalReferrer(targetDir string, dirs []string, name string, ignore func(
 
 // ── git ─────────────────────────────────────────────────────────────────────
 
-func untrackHint(path string) string {
-	path = paths.Native(path)
-	return path + " is tracked by git, so deleting it is refused; keep authoring it there, or untrack it deliberately with `git rm -r --cached " +
-		path + "` (and commit that), then delete again"
+func gitTrackedHint(path string) string {
+	return paths.Native(path) + " is tracked by git, so the rename leaves it as it is, under the old name; " + leftOver
 }
+
+// leftOver is the way on for a folder that a rename leaves. A delete asks no git.
+const leftOver = "rename it there yourself, or delete the skill of the old name if you no longer want it"
 
 // gitKeeps says why a rename leaves a real folder of a shared store alone: git
 // tracks it, or cannot tell. "" when it may go.
@@ -312,7 +313,7 @@ func (r Remover) gitKeeps(dir string) string {
 	}
 	switch gitTracked(dir) {
 	case gitYes:
-		return untrackHint(dir)
+		return gitTrackedHint(dir)
 	case gitUndecided:
 		return gitUndecidedHint(dir)
 	}
@@ -320,8 +321,8 @@ func (r Remover) gitKeeps(dir string) string {
 }
 
 func gitUndecidedHint(path string) string {
-	return "could not tell whether git tracks " + paths.Native(path) + " (git missing, unusable repository or timed out), so deleting it is refused; " +
-		"fix git for that repository and delete again, or remove the directory yourself"
+	return "could not tell whether git tracks " + paths.Native(path) + " (git missing, unusable repository or timed out), so the rename leaves it as it is, " +
+		"under the old name; " + leftOver
 }
 
 // ── why one agent's delete keeps a directory ────────────────────────────────

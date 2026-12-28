@@ -221,7 +221,8 @@ func TestGitTrackedCopyIsKeptByARename(t *testing.T) {
 	other := tempDir(t)
 	git(other, "init", "-q")
 	t.Setenv("GIT_DIR", filepath.Join(other, ".git"))
-	if hint := r.gitKeeps(slot); !strings.Contains(hint, "is tracked by git") {
+	// A delete asks no git, so nobody has to untrack anything first.
+	if hint := r.gitKeeps(slot); !strings.Contains(hint, "is tracked by git, so the rename leaves it") || strings.Contains(hint, "git rm") {
 		t.Error("tracked: ", hint)
 	}
 	if kind, _ := r.keepReason(slot, nil, "s", model.AllAgents); kind != keepNone {

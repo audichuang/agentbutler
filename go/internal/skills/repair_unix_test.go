@@ -7,6 +7,7 @@ package skills
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -568,4 +569,32 @@ func TestRepairGitProbe(t *testing.T) {
 	if got := gitTracked(w.at(sharedDemo)); got != gitUndecided {
 		t.Errorf("unusable repository: %d", got)
 	}
+}
+
+// The command that a refused repair prints works from wherever it is pasted.
+func TestRepairSaysHowToLetGoOfATrackedFolder(t *testing.T) {
+	w := newRepairWorld(t)
+	w.root = w.at("my project")
+	w.mkdir(".claude")
+	w.skill(".agents/skills", "demo", "authored")
+	runGit(t, w.root, "init", "-q")
+	runGit(t, w.root, "add", "--", ".")
+	runGit(t, w.root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x")
+	rows := w.plan("demo", true).rows
+	i := slices.IndexFunc(rows, func(row plannedReferrer) bool { return row.refuse == refuseGitTracked && row.action == actRefuse })
+	if i < 0 {
+		t.Fatalf("not refused: %+v", rows)
+	}
+	_, fix := refusalText(rows[i], "demo")
+	command := strings.Split(fix, "`")[1]
+	paste := exec.Command("sh", "-c", command)
+	paste.Dir = t.TempDir()
+	if out, err := paste.CombinedOutput(); err != nil {
+		t.Fatalf("%s: %v: %s", command, err, out)
+	}
+	runGit(t, w.root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "y")
+	w.file(sharedDemo + "/SKILL.md")
+	w.execute(w.plan("demo", true), false)
+	w.file(masterDemo + "/SKILL.md")
+	w.linksTo(sharedDemo, masterDemo)
 }
