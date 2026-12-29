@@ -464,12 +464,20 @@ func TestMigrate(t *testing.T) {
 	a.press(zh.T("showMore", "count", 1))
 	a.sees(zh.T("skillLayoutOutdatedRowHint", "count", 4))
 	a.press(zh.T("skillLayoutPreviewMigration"))
-	a.sees(zh.T("skillLayoutMigrateTitle"))
+	shared := zh.T("skillLayoutStillShared", "agents", "Cursor")
+	a.sees(zh.T("skillLayoutMigrateTitle"), shared)
 	if a.HasText("agentbutler repair my-notes") {
 		t.Error("a command shows before the details are asked for")
 	}
 	a.button(zh.T("details"))
 	a.sees("agentbutler repair my-notes")
+	// Who shares is of the ticked skills: only pdf has any.
+	a.press("pdf")
+	if a.HasText(shared) {
+		t.Error("the agents that share an unticked skill still show")
+	}
+	a.press("pdf")
+	a.sees(shared)
 	// Unticking one sends the others by name.
 	a.press("docx")
 	a.sees(zh.T("skillLayoutApplyN", "count", 2))

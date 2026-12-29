@@ -5,7 +5,6 @@ package skills
 import (
 	"context"
 	"slices"
-	"strings"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -119,9 +118,13 @@ func (d *Dialogs) Migrate(scope, projectPath string) {
 						kit.Text(t.T("skillLayoutNothingToMigrate"), kit.TextSm, kit.LineSm, kit.Foreground)
 						return
 					}
+					sum := m.totals(isPicked)
+					if len(sum.Fused) > 0 {
+						kit.Text(t.T("skillLayoutStillShared", "agents", e.Agents().Names(sum.Fused)), kit.TextSm, kit.LineSm, kit.Foreground).Style(s.MarginBottom(kit.Space3))
+					}
 					details := detailed.Get()
 					if details {
-						d.migrationSummary(m, isPicked)
+						d.migrationSummary(m, sum)
 					}
 					ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 						for _, row := range m.shown {
@@ -161,10 +164,9 @@ func (d *Dialogs) Migrate(scope, projectPath string) {
 	})
 }
 
-func (d *Dialogs) migrationSummary(m migration, isPicked func(string) bool) {
-	t := d.e.T
+// totals counts, before a run, what the button will do.
+func (m migration) totals(isPicked func(string) bool) logic.MigrationTotals {
 	shown := m.shown
-	// Before a run it counts what the button will do.
 	if !m.done {
 		shown = nil
 		for _, r := range m.shown {
@@ -173,7 +175,11 @@ func (d *Dialogs) migrationSummary(m migration, isPicked func(string) bool) {
 			}
 		}
 	}
-	sum := logic.MigrationSummary(shown)
+	return logic.MigrationSummary(shown)
+}
+
+func (d *Dialogs) migrationSummary(m migration, sum logic.MigrationTotals) {
+	t := d.e.T
 	move, link, tidy := "skillLayoutSummary", "skillLayoutSummaryLinked", "skillLayoutSummaryTidied"
 	if m.done {
 		move, link, tidy = "skillLayoutSummaryDone", "skillLayoutSummaryLinkedDone", "skillLayoutSummaryTidiedDone"
@@ -194,9 +200,6 @@ func (d *Dialogs) migrationSummary(m migration, isPicked func(string) bool) {
 		}
 		if sum.Refused > 0 {
 			line(t.T("skillLayoutSummaryBlocked", "count", sum.Refused), kit.Danger)
-		}
-		if len(sum.Fused) > 0 {
-			line(t.T("skillLayoutStillShared", "agents", strings.Join(sum.Fused, ", ")), kit.Muted)
 		}
 	})
 }
