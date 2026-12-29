@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
@@ -94,4 +96,25 @@ func TestCodexSources(t *testing.T) {
 	})
 	f.until("the end of the refresh", func() bool { return f.Click(f.tr("marketplaceRemove")+" acme-tools") == nil && len(f.writes()) > 1 })
 	f.see(f.tr("codexMarketplaceInUse", "names", "review-kit"))
+}
+
+// The tabs are over the page: what is under them must still be reached.
+func TestTabKeyGoesFromTheTabsIntoThePage(t *testing.T) {
+	for name, next := range map[string]string{"list": "searchPlugins", "failed": "retry"} {
+		t.Run(name, func(t *testing.T) {
+			f := open(t, stub.Options{})
+			if name == "failed" {
+				f.set(func() { f.fails["GET codex-plugins"] = "no codex" })
+			}
+			f.click("Codex")
+			f.until(next, func() bool { return f.says(f.tr(next)) })
+			if err := f.Focus("Codex"); err != nil {
+				t.Fatal(err)
+			}
+			f.Key(0, ui.KeyTab)
+			if !f.Focused(f.tr(next)) {
+				t.Errorf("Tab went past %q", f.tr(next))
+			}
+		})
+	}
 }

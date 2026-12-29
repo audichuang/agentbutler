@@ -146,6 +146,7 @@ function Invoke($e) {
 function OpenPage($hwnd, $page) {
     GoTo $hwnd $page.nav
     if ($page.tab) { Click (Find $hwnd (T $page.tab) 'TabItem'); Settle $hwnd }
+    if ($page.ready) { [void](Find $hwnd (T $page.ready) 'Button'); Settle $hwnd }
 }
 
 $pages = @(
@@ -153,7 +154,8 @@ $pages = @(
     @{ id = 'mcp'; nav = 'mcpServers' }
     @{ id = 'skills-sh'; nav = 'skillsSh' }
     @{ id = 'sub-agents'; nav = 'subAgents' }
-    @{ id = 'plugins'; nav = 'claudeCodePlugins' }
+    # Without claude there, the page is what says so, after two tries.
+    @{ id = 'plugins'; nav = 'claudeCodePlugins'; ready = 'retry' }
     @{ id = 'settings-appearance'; nav = 'settings' }
     @{ id = 'settings-agents'; nav = 'settings'; tab = 'agentManagement' }
     @{ id = 'settings-integrations'; nav = 'settings'; tab = 'integrations' }
