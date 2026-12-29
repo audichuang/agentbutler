@@ -272,6 +272,60 @@ func TestASharedFolderIsNotReadForEveryAgent(t *testing.T) {
 	}
 }
 
+// A program that takes no lock renames the skill after the removal has read it:
+// what the row deletes is decided by a read of its own.
+func TestARowDeletesByWhatIsThereNow(t *testing.T) {
+	byName := func(request RemovalRequest) func(Remover, string) (RemovalResponse, error) {
+		return func(r Remover, _ string) (RemovalResponse, error) { return r.Remove(request) }
+	}
+	for name, c := range map[string]struct {
+		folder string // whose skill it is
+		loads  int    // under the lock, before the one of the row that deletes
+		run    func(Remover, string) (RemovalResponse, error)
+	}{
+		"by name":                  {"claude", 2, byName(RemovalRequest{Name: "foo", Agents: []model.AgentType{model.Claude}})},
+		"from an agent without it": {"cursor", 2, byName(RemovalRequest{Name: "foo", Agents: []model.AgentType{model.Claude}, AllAgents: true})},
+		"by path": {"claude", 1, func(r Remover, root string) (RemovalResponse, error) {
+			return r.RemoveAt(slot(root, "claude", "foo"), of(model.Claude))
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r, root := project(t)
+			skill := slot(root, c.folder, "foo")
+			if name == "by path" { // the last link to a Master
+				held(t, root, "foo", c.folder)
+				skill = filepath.Join(root, ".agentbutler", "foo")
+			} else {
+				writeSkill(t, skill, "foo")
+			}
+			locked, changed := -1, false
+			changeBetween(t, func() { locked = 0 })
+			over := r.Over
+			r.Over = func(reads *Reads) Remover {
+				through := over(reads)
+				load := through.Load
+				through.Load = func(agent model.AgentType) ([]model.Skill, error) {
+					if locked >= 0 {
+						if locked++; locked == c.loads+1 {
+							write(t, filepath.Join(skill, "SKILL.md"), "---\nname: bar\ndescription: d\n---\n")
+							changed = true
+						}
+					}
+					return load(agent)
+				}
+				return through
+			}
+			_, _ = c.run(r, root)
+			if !changed {
+				t.Fatalf("the row loaded nothing of its own: %d loads", locked)
+			}
+			if !there(filepath.Join(skill, "SKILL.md")) {
+				t.Error("deleted the skill that is now called bar")
+			}
+		})
+	}
+}
+
 func TestCommitFollowsTheDiskUnderTheLock(t *testing.T) {
 	r, root := project(t)
 	held(t, root, "notebooklm", "claude")

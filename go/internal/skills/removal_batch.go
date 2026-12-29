@@ -194,6 +194,9 @@ func (r Remover) plannedAt(loaded []model.Skill, agent model.AgentType, name, at
 			return none, err
 		}
 		defer held.Release()
+		if r.reads.saw(name) { // it may be another skill by now
+			r = r.fresh()
+		}
 		if loaded, err = r.Load(agent); err != nil {
 			return none, err
 		}
@@ -625,9 +628,6 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 	var pruned []string
 	for _, agent := range order {
 		loaded, err := r.Load(agent)
-		if err == nil && find(loaded, name) != nil { // this row deletes, by what is there now
-			r = r.fresh() // planned loads again
-		}
 		if err != nil {
 			row := errorRow(agent, err)
 			row.loadError = true

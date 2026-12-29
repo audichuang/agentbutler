@@ -54,6 +54,18 @@ func (r *Reads) walk(dir string) walker {
 	return w
 }
 
+// saw reports whether some folder listed name.
+func (r *Reads) saw(name string) bool {
+	if r != nil {
+		for _, w := range r.dirs {
+			if find(w.skills, name) != nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Dirs is ReadDirs.
 func (r *Reads) Dirs(dirs []string) ([]model.Skill, error) {
 	var out []model.Skill
