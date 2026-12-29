@@ -1,10 +1,7 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
-	"os"
-	"os/exec"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -25,21 +22,8 @@ func (a *app) coverageCmd() *cobra.Command {
 	}
 }
 
-// availability is whether the agent has left its directory here, and its program.
-func availability(d *agents.Descriptor) (dir, cli bool) {
-	if d.DataDir != nil {
-		if path := d.DataDir(); path != "" {
-			_, err := os.Stat(path)
-			dir = err == nil
-		}
-	}
-	// A relative PATH entry counts, as it does for the Rust `which` crate.
-	_, err := exec.LookPath(d.CLIName)
-	return dir, err == nil || errors.Is(err, exec.ErrDot)
-}
-
 func logAvailability(c *Context, d *agents.Descriptor) {
-	dir, cli := availability(d)
+	dir, cli := d.Available()
 	c.Log().Debugf("availability for agent '%s': has_global_directory=%t, has_cli=%t",
 		d.ID, dir, cli)
 }

@@ -71,12 +71,16 @@ type SubAgents struct {
 type GlobalSkills struct {
 	Write     func() string
 	AlsoReads func() []string // may be nil
+	// Former was the slot up to 0.1.15, a folder of the agent's own: still read,
+	// and a removal for the agent takes its link there too. May be nil.
+	Former func() string
 }
 
 // ProjectSkills is GlobalSkills for a project root.
 type ProjectSkills struct {
 	Write     func(root string) string
 	AlsoReads func(root string) []string // may be nil
+	Former    func(root string) string   // may be nil
 }
 
 // Descriptor declares one agent. A path func returning "" means no such path.
@@ -158,6 +162,17 @@ func (d *Descriptor) SkillWritePath(root string, scope model.ResourceScope) stri
 	return ""
 }
 
+// SkillFormerPath is the slot older versions linked at, "" when it never moved.
+func (d *Descriptor) SkillFormerPath(root string, scope model.ResourceScope) string {
+	switch {
+	case scope == model.GlobalOnly && d.GlobalSkills != nil && d.GlobalSkills.Former != nil:
+		return d.GlobalSkills.Former()
+	case scope == model.ProjectOnly && root != "" && d.ProjectSkills != nil && d.ProjectSkills.Former != nil:
+		return d.ProjectSkills.Former(root)
+	}
+	return ""
+}
+
 // SkillReadPaths lists the dirs the agent reads, project first; within a scope
 // the write slot comes first (first dir wins).
 func (d *Descriptor) SkillReadPaths(root string, scope model.ResourceScope) []string {
@@ -170,7 +185,7 @@ func (d *Descriptor) SkillReadPaths(root string, scope model.ResourceScope) []st
 		}
 	}
 	if scope != model.GlobalOnly && root != "" && d.ProjectSkills != nil {
-		add(d.ProjectSkills.Write(root))
+		add(d.ProjectSkills.Write(root), d.SkillFormerPath(root, model.ProjectOnly))
 		if d.ProjectSkills.AlsoReads != nil {
 			add(d.ProjectSkills.AlsoReads(root)...)
 		}
@@ -179,7 +194,7 @@ func (d *Descriptor) SkillReadPaths(root string, scope model.ResourceScope) []st
 		}
 	}
 	if scope != model.ProjectOnly && d.GlobalSkills != nil {
-		add(d.GlobalSkills.Write())
+		add(d.GlobalSkills.Write(), d.SkillFormerPath("", model.GlobalOnly))
 		if d.GlobalSkills.AlsoReads != nil {
 			add(d.GlobalSkills.AlsoReads()...)
 		}

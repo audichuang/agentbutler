@@ -9,15 +9,26 @@ The skill store differs from Rust in both scopes. AgentButler uses `.agentbutler
 data directory stay the same. Parity tests seed each side at its own store and translate the Rust
 store name in output and filesystem snapshots before comparison.
 
-The desktop seeds a fresh selection with detected Claude Code, Codex and Antigravity only.
-The CLI and server honor the saved selection. Gemini CLI is retired. Antigravity uses
-`agy`, `~/.gemini/config`, both Markdown sub-agent layouts and shared skill folders.
-Project grants still use `.agent/skills` because writing to `.agents/skills` would grant
-other agents access too. See [Google’s discovery rules](https://antigravity.google/docs/customization-discovery/?tab=cli).
+Every agent that reads `.agents/skills` gets its skills there, in both scopes, as with
+[`npx skills`](https://github.com/vercel-labs/skills). Rust links in a folder of each agent, so
+Codex and others, which read both, found a skill twice. Who has a folder of its own is in
+`agents/roster.go`. The folder that 0.1.15 and older linked in is the `Former` of a slot: it is
+still read, nothing moves a link out of it but `repair`, and a removal for the agent takes the
+link there too. The links share one folder, so those agents have a skill together or not at all.
+
+The desktop seeds a fresh selection with the agents installed on the machine, and the CLI and
+server honor the saved selection. With none saved, `source sync -a all` links the installed
+agents only, where Rust links every agent it knows; and an agent that is not installed does not
+keep a shared link from being removed. What cannot be read still does. `skills/{name}/holders`
+names as `unmanaged` only the agents that would still have the skill after those managed lost it. Gemini CLI is retired.
+Antigravity uses `agy`, `~/.gemini/config` and both Markdown sub-agent layouts. See
+[Google’s discovery rules](https://antigravity.google/docs/customization-discovery/?tab=cli).
 
 The differential tests in `internal/parity` use the Rust release’s agent roster on both
 sides so that complete listings, files and deletion results stay comparable. The
-shipping roster is tested in `internal/api`, `internal/cli` and `internal/skills`.
+shipping roster is tested in `internal/agents`, `internal/api`, `internal/cli` and
+`internal/skills`. Engine tests that need several private folders ask for them with
+`testhome.OwnFolders`.
 
 ## Layout
 

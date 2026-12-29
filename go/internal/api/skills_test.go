@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 
 // Rust answers 201 here and keeps the old text, so the new one is lost.
 func TestCreateSkillNeverDropsTheNewText(t *testing.T) {
+	testhome.OwnFolders(t)
 	s, _ := testServer(t, nil)
 	home := os.Getenv("HOME")
 	master := filepath.Join(home, ".agentbutler", "made", "SKILL.md")

@@ -260,8 +260,15 @@ func (r Remover) unselectedReaderNeeds(dir, name string, requested []model.Agent
 	}
 	return slices.ContainsFunc(r.readersOutside(dir, requested, false), func(agent model.AgentType) bool {
 		effect := r.reads.readEffectAfter(readPaths(agent, r.root(), r.resources()), name, deleting)
-		return effect.incomplete || len(effect.survivors) == 0
+		return effect.incomplete || len(effect.survivors) == 0 && inUse(agent)
 	})
+}
+
+// inUse leaves out, for who never chose which agents to manage, those that are
+// not installed: most read the shared folder, and what is not here loses nothing.
+func inUse(agent model.AgentType) bool {
+	_, configured, err := settings.ReadDisabled()
+	return configured || err != nil || agents.Get(agent).OnThisMachine()
 }
 
 // externalReferrer finds a link in dirs that reaches targetDir. Links ignore
@@ -525,7 +532,7 @@ func (r Remover) GlobalAdvice(name string, held []string, requested []model.Agen
 	return ""
 }
 
-func (r Remover) plan(s model.Skill, ownDir string, dirs []string, allAgents bool, requested []model.AgentType) removalPlan {
+func (r Remover) plan(s model.Skill, ownDirs, dirs []string, allAgents bool, requested []model.AgentType) removalPlan {
 	roots := r.removalRoots(dirs)
 	safe := sanitize.Name(s.Name)
 	var unmanaged []string
@@ -553,7 +560,7 @@ func (r Remover) plan(s model.Skill, ownDir string, dirs []string, allAgents boo
 			return r.planRelease(target, roots, dirs, s.Name, requested)
 		}
 	}
-	return r.planLinks(s, safe, ownDir, dirs, roots, allAgents, unmanaged, requested)
+	return r.planLinks(s, safe, ownDirs, dirs, roots, allAgents, unmanaged, requested)
 }
 
 // linkAllowed reports whether a link at entry (resolving to targetReal, "" if
@@ -576,7 +583,7 @@ func (r Remover) linkAllowed(entry, targetReal string, roots []string) bool {
 }
 
 // planLinks removes Referrers, and the Master only when no one is left.
-func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []string, allAgents bool, unmanaged []string,
+func (r Remover) planLinks(s model.Skill, safe string, ownDirs, dirs, roots []string, allAgents bool, unmanaged []string,
 	requested []model.AgentType) removalPlan {
 	master := Root(s)
 	masterReal := ""
@@ -602,7 +609,7 @@ func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []str
 			otherRefs = true
 			plan.skipped = addPath(plan.skipped, dir)
 		}
-		targeted := allAgents && !has(unmanaged, dir) || ownDir != "" && paths.Same(ownDir, dir)
+		targeted := allAgents && !has(unmanaged, dir) || has(ownDirs, dir)
 		for _, entry := range entries {
 			if _, err := os.Lstat(entry); err != nil {
 				if !errors.Is(err, fs.ErrNotExist) {
@@ -820,7 +827,7 @@ func (r Remover) planRename(name string) (plan removalPlan, master string, roots
 // withMaster is plan, which takes copies, with the Master and the links to it.
 func (r Remover) withMaster(plan removalPlan, name, master string, dirs, roots, unmanaged []string) removalPlan {
 	marker := paths.Join(master, "SKILL.md")
-	links := r.planLinks(model.Skill{Name: name, SourcePath: &marker}, sanitize.Name(name), "", dirs, roots, true, unmanaged, nil)
+	links := r.planLinks(model.Skill{Name: name, SourcePath: &marker}, sanitize.Name(name), nil, dirs, roots, true, unmanaged, nil)
 	plan.incomplete = plan.incomplete || links.incomplete
 	// Unlike a delete, which keeps them all, as in Rust.
 	links.paths = append(links.paths, links.unneeded...)
@@ -929,6 +936,9 @@ func (r Remover) evaluate(plan *removalPlan, name string, readDirs, prior, dirs 
 						outside = append(outside, string(id))
 					}
 				}
+			}
+			if here := slices.DeleteFunc(slices.Clone(outside), func(id string) bool { return !inUse(model.AgentType(id)) }); len(here) > 0 {
+				outside = here
 			}
 			if plan.masterKept && len(outside) > 0 {
 				reason += ". Also read there by agents not in this request: " + strings.Join(outside, ", ") +

@@ -9,8 +9,6 @@ import (
 	"runtime"
 
 	mygo "github.com/egoist/mygo"
-	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/netimage"
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
@@ -52,8 +50,6 @@ type Host interface {
 	SavePath(name string) (string, error)
 	Reveal(path string)
 	OpenURL(url string) error
-	// Picture follows the picture at url. Call it while the view is made.
-	Picture(url string) func() ui.ImageSource
 
 	// CanUpdate reports that this build can update itself.
 	CanUpdate() bool
@@ -102,8 +98,6 @@ func (desktop) SavePath(name string) (string, error) {
 
 func (desktop) Reveal(path string)       { mygo.Shell.ShowItemInFolder(path) }
 func (desktop) OpenURL(url string) error { return mygo.Shell.OpenExternal(url) }
-
-func (desktop) Picture(url string) func() ui.ImageSource { return netimage.Load(url).Get }
 
 // offered is the update of the last check. The page never checks and installs at
 // the same time.

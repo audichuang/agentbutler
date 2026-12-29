@@ -84,7 +84,7 @@ func TestEveryPageFiveRounds(t *testing.T) {
 		{"/coverage", "walk-00"}, {"/skills-sh", ""}, {"/sub-agents", "walker"}, {"/cc-plugins", "sample"},
 		{"/projects/" + added.ID, "in-project"},
 		{"/settings?tab=appearance", ""}, {"/settings?tab=agents", "OpenAI Codex"}, {"/settings?tab=integrations", "VS Code"},
-		{"/settings?tab=logs", ""}, {"/settings?tab=application", "AkaraChen"},
+		{"/settings?tab=logs", ""}, {"/settings?tab=application", tr.T("replayAppTour")},
 	}
 	var heaps []uint64
 	for round := range 5 {

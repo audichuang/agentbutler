@@ -427,6 +427,7 @@ func TestAcrossScopesRemovesEach(t *testing.T) {
 }
 
 func TestAcrossScopesStopsAtTheFirstPartial(t *testing.T) {
+	testhome.OwnFolders(t)
 	isolate(t)
 	a, b := tempDir(t), claudeCopy(t, "shared-skill")
 	held(t, a, "shared-skill", "claude", "agents")

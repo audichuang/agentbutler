@@ -219,5 +219,8 @@
 	"onboardingProjectDetailTitle": "View and edit",
 	"onboardingProjectDetailDescription": "Click an item on the left to see it here and change it.",
 	"onboardingProjectBulkTitle": "Delete several at once",
-	"onboardingProjectBulkDescription": "Press here to select several items and delete them together."
+	"onboardingProjectBulkDescription": "Press here to select several items and delete them together.",
+	"manageAgentsConfirmRemoveBody": "This removes the skill from {{agents}}. This cannot be undone.",
+	"bulkAgentsConfirmRemoveBody": "This removes {{count}} skill(s) from {{agents}}. This cannot be undone.",
+	"bulkMcpAgentsConfirmRemoveBody": "This removes {{count}} MCP server(s) from {{agents}}. This cannot be undone."
 }

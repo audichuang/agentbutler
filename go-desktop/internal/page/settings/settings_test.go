@@ -125,9 +125,6 @@ func (f *fake) Autostart() (bool, bool)         { return f.autostart, f.windows 
 func (f *fake) SavePath(string) (string, error) { return f.save, nil }
 func (f *fake) Reveal(path string)              { f.revealed = append(f.revealed, path) }
 func (f *fake) OpenURL(url string) error        { f.opened = append(f.opened, url); return nil }
-func (f *fake) Picture(string) func() ui.ImageSource {
-	return func() ui.ImageSource { return nil }
-}
 
 func (f *fake) LogDir() (string, error) {
 	f.mu.Lock()
@@ -302,7 +299,7 @@ func TestThemeAndLanguageApplyAtOnce(t *testing.T) {
 
 func TestTabFollowsTheAddress(t *testing.T) {
 	s := open(t, "application", stub.Options{}, nil, nil)
-	s.shows("9.9.9", "團隊")
+	s.shows("9.9.9")
 	s.click("整合")
 	if at := s.Env.Router.Location(); at != "/settings?tab=integrations" {
 		t.Errorf("at %q", at)
@@ -1089,8 +1086,4 @@ func TestApplicationElsewhere(t *testing.T) {
 		t.Errorf("autostart shows off Windows: %q", s.Texts())
 	}
 	s.shows("不可用")
-	s.click("AkaraChen")
-	if !slices.Equal(s.host.opened, []string{"https://github.com/AkaraChen"}) {
-		t.Errorf("opened %q", s.host.opened)
-	}
 }

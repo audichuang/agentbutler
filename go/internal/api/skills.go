@@ -358,5 +358,6 @@ func skillHolders(r *request) (any, error) {
 			out.Unmanaged = append(out.Unmanaged, agent)
 		}
 	}
+	out.Unmanaged = remover.Left(r.params["name"], out.Managed, out.Unmanaged)
 	return out, nil
 }

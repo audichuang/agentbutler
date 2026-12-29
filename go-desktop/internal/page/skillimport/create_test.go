@@ -26,14 +26,18 @@ func TestCreatePanel(t *testing.T) {
 	fill(t, p, "描述", "寫發版說明")
 	fill(t, p, "內容", "# Steps")
 	fill(t, p, "相依工具", "Read, ,Bash ")
-	click(t, p, "Codex", "建立")
-	wait(t, p, "both answers", func() bool { return p.HasText("已經有同名但內容不同的項目") })
+	click(t, p, "建立")
+	wait(t, p, "every answer", func() bool { return p.HasText("已經有同名但內容不同的項目") })
 
 	first := rec.sent("POST", "agents/claude/skills")
 	if len(first) != 1 || first[0].query != "scope=global" {
 		t.Fatalf("claude got %+v", first)
 	}
 	same(t, body(first[0]), `{"name":"release-notes","description":"寫發版說明","author":null,"version":null,"content":"# Steps","tools":["Read","Bash"]}`)
+	// Every agent is picked, and the two that share a folder are asked once.
+	if a, b := len(rec.sent("POST", "agents/gemini/skills")), len(rec.sent("POST", "agents/opencode/skills")); a != 1 || b != 0 {
+		t.Errorf("gemini got %d requests and opencode %d, want 1 and 0", a, b)
+	}
 	shows(t, p, "Codex: 已經有同名但內容不同的項目")
 	if done != 0 {
 		t.Fatal("a partial failure left the panel")

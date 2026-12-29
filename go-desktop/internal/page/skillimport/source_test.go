@@ -161,15 +161,16 @@ func TestSourceSelection(t *testing.T) {
 		t.Fatalf("cancelled, yet scanned %d times", n)
 	}
 
-	click(t, p, "全部安裝", "Claude Code", "確認安裝")
+	// Every installed agent is picked beforehand.
+	click(t, p, "全部安裝", "確認安裝")
 	wait(t, p, "the install", func() bool { return len(rec.sent("POST", "skills/git/install")) == 1 })
-	same(t, body(rec.sent("POST", "skills/git/install")[0]), `{"session_id":"session-1","skill_paths":["skills/pdf-tools-extra","skills/繁體中文技術寫作指引"],"agents":["claude"],"scope":"global","project_root":null}`)
+	same(t, body(rec.sent("POST", "skills/git/install")[0]), `{"session_id":"session-1","skill_paths":["skills/pdf-tools-extra","skills/繁體中文技術寫作指引"],"agents":["claude","codex","gemini","opencode","pi","acme-internal"],"scope":"global","project_root":null}`)
 
 	// One row's own button asks about that skill alone.
 	press(t, p, ui.RoleButton, "安裝")
 	click(t, p, "Codex", "確認安裝")
 	wait(t, p, "the second install", func() bool { return len(rec.sent("POST", "skills/git/install")) == 2 })
-	same(t, body(rec.sent("POST", "skills/git/install")[1]), `{"session_id":"session-1","skill_paths":["skills/pdf-tools-extra"],"agents":["codex"],"scope":"global","project_root":null}`)
+	same(t, body(rec.sent("POST", "skills/git/install")[1]), `{"session_id":"session-1","skill_paths":["skills/pdf-tools-extra"],"agents":["claude","gemini","opencode","pi","acme-internal"],"scope":"global","project_root":null}`)
 }
 
 func TestSourceFolds(t *testing.T) {
@@ -243,8 +244,8 @@ func TestSourceInstall(t *testing.T) {
 
 	click(t, p, "全選", "安裝已選取 (2)")
 	shows(t, p, "pdf-tools-extra, 繁體中文技術寫作指引")
-	// Nothing is picked beforehand.
-	click(t, p, "確認安裝")
+	const longest = "企業內部代理 Ünïcödé Agent with a remarkably long display name that cannot fit"
+	click(t, p, "Claude Code", "Codex", "Gemini CLI / OpenCode", "Pi", longest, "確認安裝")
 	if n := len(rec.sent("POST", "skills/git/scan")); n != 0 {
 		t.Fatalf("installed without an agent: %d scans", n)
 	}

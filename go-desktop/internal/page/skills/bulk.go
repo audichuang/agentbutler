@@ -155,7 +155,9 @@ func (d *Dialogs) BulkManage(source string, groups []page.SkillGroup, scope, pro
 												of.Box(id).Set(next)
 											}
 										})
-									ui.Show(func() bool { return len(coverageByAgent(coverage.State().Data)[a.ID].SharedWith) > 0 }, func() {
+									ui.Show(func() bool {
+										return len(logic.ExpandSelection([]string{a.ID}, coverageByAgent(coverage.State().Data), ids())) > 1
+									}, func() {
 										kit.Text(t.T("sourceSharedAgentGroup"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.PaddingLeft(kit.Space6 + kit.Space1))
 									})
 								})

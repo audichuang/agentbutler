@@ -253,7 +253,8 @@ branch.
   (`agents list --json` shows `configured: false`) freezes today's full agent
   list into an allow-list (`configured` becomes true) — even a no-op
   `agents enable <id>` does this — so an agent added to aghub later is NOT
-  managed until you enable it.
+  managed until you enable it. Before that, with `configured: false`, `source sync
+  -a all` links only the agents installed on the machine.
 
 ## `get mcps --json`
 

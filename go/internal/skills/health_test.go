@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // Ports of the unit tests of skills/health.rs that skills_test.go does not
@@ -79,6 +80,7 @@ func TestDoctorRowJSON(t *testing.T) {
 }
 
 func TestNativeReaderIsMissingWhenTheMasterIsAbsent(t *testing.T) {
+	testhome.OwnFolders(t)
 	root := tempDir(t)
 	audit := auditLinks("gone", filepath.Join(root, ".agents", "skills"), root, model.ProjectOnly, []model.AgentType{"codex"}, false)
 	if audit.State != issues || audit.Agents[0].State != Missing {

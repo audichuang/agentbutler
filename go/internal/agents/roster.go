@@ -260,9 +260,17 @@ func init() {
 	}
 }
 
+// sharedGlobal and sharedProject are an agent that reads the folder all agents
+// can share, as `npx skills` fills it: a link there, none in the agent's own.
+func sharedGlobal(former func() string, alsoReads func() []string) *GlobalSkills {
+	return &GlobalSkills{home(".agents/skills"), alsoReads, former}
+}
+
+func sharedProject(former string, alsoReads ...string) *ProjectSkills {
+	return &ProjectSkills{project(".agents/skills"), projectDirs(alsoReads...), project(former)}
+}
+
 func roster() []*Descriptor {
-	agentsProject := projectDirs(".agents/skills")
-	agentsHome := homeDirs(".agents/skills")
 
 	claude := &Descriptor{
 		ID: model.Claude, DisplayName: "Claude Code",
@@ -274,23 +282,18 @@ func roster() []*Descriptor {
 	claude.GlobalSkills, claude.ProjectSkills = skills(".claude/skills", ".claude/skills")
 
 	codexReads := func() []string {
-		h := paths.Home()
-		if h == "" {
+		if paths.Home() == "" || runtime.GOOS == "windows" {
 			return nil
 		}
-		out := []string{paths.Join(h, ".agents/skills")}
-		if runtime.GOOS != "windows" {
-			out = append(out, "/etc/codex/skills")
-		}
-		return out
+		return []string{"/etc/codex/skills"}
 	}
 	codex := &Descriptor{
 		ID: model.Codex, DisplayName: "OpenAI Codex",
 		MCP: &Dialect{Format: CodexTOML}, MCPGlobalPath: child(codexHome, "config.toml"),
 		MCPProjectPath: project(".codex/config.toml"), DataDir: codexHome,
 		MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
-		GlobalSkills:  &GlobalSkills{child(codexHome, "skills"), codexReads},
-		ProjectSkills: &ProjectSkills{project(".codex/skills"), agentsProject},
+		GlobalSkills:  sharedGlobal(child(codexHome, "skills"), codexReads),
+		ProjectSkills: sharedProject(".codex/skills"),
 		// Sub-agents ignore CODEX_HOME.
 		SubAgents:      &SubAgents{SubAgentFormat{TOML: true, Suffix: ".toml"}, home(".codex/agents"), project(".codex/agents")},
 		ProjectMarkers: []string{".codex"}, SkillsCLIName: "codex",
@@ -300,7 +303,7 @@ func roster() []*Descriptor {
 		ID: model.Openclaw, DisplayName: "OpenClaw",
 		MCP: &Dialect{Format: OpenClawJSON}, MCPGlobalPath: openclawConfig, DataDir: openclawData,
 		MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
-		GlobalSkills:   &GlobalSkills{openclawSkills, openclawBundledSkills},
+		GlobalSkills:   &GlobalSkills{Write: openclawSkills, AlsoReads: openclawBundledSkills},
 		ProjectMarkers: []string{".openclaw"}, SkillsCLIName: "openclaw",
 	}
 
@@ -312,8 +315,8 @@ func roster() []*Descriptor {
 				"opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc")
 		},
 		DataDir: opencodeDir, MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
-		GlobalSkills:   &GlobalSkills{child(opencodeDir, "skills"), agentsHome},
-		ProjectSkills:  &ProjectSkills{project(".opencode/skills"), agentsProject},
+		GlobalSkills:   sharedGlobal(child(opencodeDir, "skills"), nil),
+		ProjectSkills:  sharedProject(".opencode/skills"),
 		SubAgents:      &SubAgents{markdown, child(opencodeDir, "agents"), project(".opencode/agents")},
 		ProjectMarkers: []string{"opencode.json", "opencode.jsonc", ".opencode"}, SkillsCLIName: "opencode",
 	}
@@ -324,7 +327,7 @@ func roster() []*Descriptor {
 		MCPGlobalPath: home(".cline/data/settings/cline_mcp_settings.json"),
 		DataDir:       home(".cline"), MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
 		GlobalSkills:   &GlobalSkills{Write: home(".agents/skills")},
-		ProjectSkills:  &ProjectSkills{project(".cline/skills"), projectDirs(".clinerules/skills", ".agents/skills")},
+		ProjectSkills:  sharedProject(".cline/skills", ".clinerules/skills"),
 		ProjectMarkers: []string{".cline"}, SkillsCLIName: "cline",
 	}
 
@@ -332,8 +335,8 @@ func roster() []*Descriptor {
 		ID: model.Copilot, DisplayName: "GitHub Copilot",
 		MCP: jsonMap(untypedStreamable), MCPGlobalPath: child(copilotHome, "mcp-config.json"),
 		MCPProjectPath: copilotProjectMCP, DataDir: copilotHome, MCPStdio: true, MCPRemote: true,
-		GlobalSkills:   &GlobalSkills{home(".copilot/skills"), agentsHome},
-		ProjectSkills:  &ProjectSkills{project(".github/skills"), agentsProject},
+		GlobalSkills:   sharedGlobal(home(".copilot/skills"), nil),
+		ProjectSkills:  sharedProject(".github/skills"),
 		SubAgents:      &SubAgents{SubAgentFormat{Suffix: ".agent.md"}, child(copilotHome, "agents"), project(".github/agents")},
 		ProjectMarkers: []string{".mcp.json", ".github"}, SkillsCLIName: "github-copilot",
 	}
@@ -342,8 +345,8 @@ func roster() []*Descriptor {
 		ID: model.Cursor, DisplayName: "Cursor",
 		MCP: jsonMap(), MCPGlobalPath: home(".cursor/mcp.json"), MCPProjectPath: project(".cursor/mcp.json"),
 		DataDir: home(".cursor"), MCPStdio: true, MCPRemote: true,
-		GlobalSkills:   &GlobalSkills{home(".cursor/skills"), agentsHome},
-		ProjectSkills:  &ProjectSkills{project(".cursor/skills"), agentsProject},
+		GlobalSkills:   sharedGlobal(home(".cursor/skills"), nil),
+		ProjectSkills:  sharedProject(".cursor/skills"),
 		ProjectMarkers: []string{".cursor"}, SkillsCLIName: "cursor",
 	}
 
@@ -354,9 +357,9 @@ func roster() []*Descriptor {
 		}),
 		MCPGlobalPath: home(".gemini/config/mcp_config.json"), MCPProjectPath: project(".agents/mcp_config.json"),
 		DataDir: home(".gemini/config"), MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
-		GlobalSkills: &GlobalSkills{home(".gemini/config/skills"),
-			homeDirs(".gemini/antigravity-cli/skills", ".gemini/skills", ".agents/skills", ".gemini/antigravity/skills")},
-		ProjectSkills:  &ProjectSkills{project(".agent/skills"), agentsProject},
+		GlobalSkills: sharedGlobal(home(".gemini/config/skills"),
+			homeDirs(".gemini/antigravity-cli/skills", ".gemini/skills", ".gemini/antigravity/skills")),
+		ProjectSkills:  sharedProject(".agent/skills"),
 		SubAgents:      &SubAgents{SubAgentFormat{Suffix: ".md", NestedFile: "agent.md"}, home(".gemini/config/agents"), project(".agents/agents")},
 		ProjectMarkers: []string{".agents/mcp_config.json"}, SkillsCLIName: "antigravity",
 	}
@@ -368,7 +371,7 @@ func roster() []*Descriptor {
 		DataDir: home(".kiro"), MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
 		ProjectMarkers: []string{".kiro"}, SkillsCLIName: "kiro-cli",
 	}
-	kiro.GlobalSkills, kiro.ProjectSkills = skills(".kiro/skills", ".kiro/skills")
+	kiro.GlobalSkills, kiro.ProjectSkills = sharedGlobal(home(".kiro/skills"), nil), sharedProject(".kiro/skills")
 
 	windsurf := &Descriptor{
 		ID: model.Windsurf, DisplayName: "Windsurf",
@@ -379,7 +382,7 @@ func roster() []*Descriptor {
 		DataDir:       home(".codeium/windsurf"), MCPStdio: true, MCPRemote: true,
 		ProjectMarkers: []string{".windsurf"}, SkillsCLIName: "windsurf",
 	}
-	windsurf.GlobalSkills, windsurf.ProjectSkills = skills(".codeium/windsurf/skills", ".windsurf/skills")
+	windsurf.GlobalSkills, windsurf.ProjectSkills = sharedGlobal(home(".codeium/windsurf/skills"), nil), sharedProject(".windsurf/skills")
 
 	trae := &Descriptor{
 		ID: model.Trae, DisplayName: "Trae",
@@ -409,7 +412,7 @@ func roster() []*Descriptor {
 		MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
 		ProjectMarkers: []string{".roo"}, SkillsCLIName: "roo",
 	}
-	roocode.GlobalSkills, roocode.ProjectSkills = skills(".roo/skills", ".roo/skills")
+	roocode.GlobalSkills, roocode.ProjectSkills = sharedGlobal(home(".roo/skills"), nil), sharedProject(".roo/skills")
 
 	kimi := &Descriptor{
 		ID: model.Kimi, DisplayName: "Kimi Code CLI",
@@ -417,7 +420,7 @@ func roster() []*Descriptor {
 		MCPGlobalPath: child(kimiHome, "mcp.json"), DataDir: kimiHome,
 		SkillsUniversal: true, MCPStdio: true, MCPRemote: true,
 		GlobalSkills:   &GlobalSkills{Write: home(".config/agents/skills")},
-		ProjectSkills:  &ProjectSkills{project(".kimi/skills"), agentsProject},
+		ProjectSkills:  sharedProject(".kimi/skills"),
 		ProjectMarkers: []string{".kimi"}, SkillsCLIName: "kimi-cli",
 	}
 
@@ -429,13 +432,13 @@ func roster() []*Descriptor {
 		ProjectMarkers: []string{".vibe"}, SkillsCLIName: "mistral-vibe",
 	}
 	// Skills ignore VIBE_HOME.
-	mistral.GlobalSkills, mistral.ProjectSkills = skills(".vibe/skills", ".vibe/skills")
+	mistral.GlobalSkills, mistral.ProjectSkills = sharedGlobal(home(".vibe/skills"), nil), sharedProject(".vibe/skills")
 
 	pi := &Descriptor{
 		ID: model.Pi, DisplayName: "Pi Coding Agent",
 		DataDir:        home(".pi/agent"),
-		GlobalSkills:   &GlobalSkills{home(".pi/agent/skills"), agentsHome},
-		ProjectSkills:  &ProjectSkills{project(".pi/skills"), agentsProject},
+		GlobalSkills:   sharedGlobal(home(".pi/agent/skills"), nil),
+		ProjectSkills:  sharedProject(".pi/skills"),
 		ProjectMarkers: []string{".pi"}, SkillsCLIName: "pi",
 	}
 
@@ -445,7 +448,7 @@ func roster() []*Descriptor {
 		DataDir: home(".augment"), MCPStdio: true, MCPRemote: true,
 		ProjectMarkers: []string{".augment"}, SkillsCLIName: "augment",
 	}
-	augment.GlobalSkills, augment.ProjectSkills = skills(".augment/skills", ".augment/skills")
+	augment.GlobalSkills, augment.ProjectSkills = sharedGlobal(home(".augment/skills"), nil), sharedProject(".augment/skills")
 
 	kilo := &Descriptor{
 		ID: model.KiloCode, DisplayName: "KiloCode",
@@ -462,7 +465,7 @@ func roster() []*Descriptor {
 		DataDir: kiloDir, MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
 		ProjectMarkers: []string{"kilo.json", "kilo.jsonc", ".kilo", ".kilocode"}, SkillsCLIName: "kilo",
 	}
-	kilo.GlobalSkills, kilo.ProjectSkills = skills(".kilocode/skills", ".kilocode/skills")
+	kilo.GlobalSkills, kilo.ProjectSkills = sharedGlobal(home(".kilocode/skills"), nil), sharedProject(".kilocode/skills")
 
 	amp := &Descriptor{
 		ID: model.Amp, DisplayName: "Amp",
@@ -490,14 +493,14 @@ func roster() []*Descriptor {
 		DataDir: home(".factory"), MCPStdio: true, MCPRemote: true,
 		ProjectMarkers: []string{".factory"}, SkillsCLIName: "factory",
 	}
-	factory.GlobalSkills, factory.ProjectSkills = skills(".factory/skills", ".factory/skills")
+	factory.GlobalSkills, factory.ProjectSkills = sharedGlobal(home(".factory/skills"), nil), sharedProject(".factory/skills")
 
 	warp := &Descriptor{
 		ID: model.Warp, DisplayName: "Warp",
 		MCP: jsonMap(), MCPGlobalPath: home(".warp/.mcp.json"), MCPProjectPath: project(".warp/.mcp.json"),
 		DataDir: home(".warp"), MCPStdio: true, MCPRemote: true,
 		GlobalSkills:   &GlobalSkills{Write: home(".agents/skills")},
-		ProjectSkills:  &ProjectSkills{project(".warp/skills"), agentsProject},
+		ProjectSkills:  sharedProject(".warp/skills"),
 		ProjectMarkers: []string{".warp"}, SkillsCLIName: "warp",
 	}
 
@@ -513,8 +516,8 @@ func roster() []*Descriptor {
 		MCP: &Dialect{Format: GrokTOML}, MCPGlobalPath: child(grokHome, "config.toml"),
 		MCPProjectPath: project(".grok/config.toml"), DataDir: grokHome,
 		MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
-		GlobalSkills:   &GlobalSkills{child(grokHome, "skills"), agentsHome},
-		ProjectSkills:  &ProjectSkills{project(".grok/skills"), agentsProject},
+		GlobalSkills:   sharedGlobal(child(grokHome, "skills"), nil),
+		ProjectSkills:  sharedProject(".grok/skills"),
 		SubAgents:      &SubAgents{markdown, child(grokHome, "agents"), project(".grok/agents")},
 		ProjectMarkers: []string{".grok"}, SkillsCLIName: "grok",
 	}
@@ -526,8 +529,8 @@ func roster() []*Descriptor {
 		}),
 		MCPGlobalPath: home(".omp/agent/mcp.json"), MCPProjectPath: project(".omp/mcp.json"),
 		DataDir: home(".omp/agent"), MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
-		GlobalSkills:   &GlobalSkills{home(".omp/agent/skills"), agentsHome},
-		ProjectSkills:  &ProjectSkills{project(".omp/skills"), agentsProject},
+		GlobalSkills:   sharedGlobal(home(".omp/agent/skills"), nil),
+		ProjectSkills:  sharedProject(".omp/skills"),
 		ProjectMarkers: []string{".omp"},
 	}
 
@@ -538,21 +541,16 @@ func roster() []*Descriptor {
 		}),
 		MCPGlobalPath: home(".zcode/cli/config.json"), MCPProjectPath: project(".zcode/config.json"),
 		DataDir: home(".zcode"), MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
-		GlobalSkills:   &GlobalSkills{home(".zcode/skills"), agentsHome},
-		ProjectSkills:  &ProjectSkills{project(".zcode/skills"), agentsProject},
+		GlobalSkills:   sharedGlobal(home(".zcode/skills"), nil),
+		ProjectSkills:  sharedProject(".zcode/skills"),
 		ProjectMarkers: []string{".zcode"},
 	}
 
 	dsh := &Descriptor{
 		ID: model.Dsh, DisplayName: "DeepSeek Harness",
-		DataDir: dshHome,
-		GlobalSkills: &GlobalSkills{child(dshHome, "skills"), func() []string {
-			if dir := under(dshAgents(), "skills"); dir != "" {
-				return []string{dir}
-			}
-			return nil
-		}},
-		ProjectSkills:  &ProjectSkills{project(".dsh/skills"), agentsProject},
+		DataDir:        dshHome,
+		GlobalSkills:   &GlobalSkills{Write: child(dshAgents, "skills"), Former: child(dshHome, "skills")},
+		ProjectSkills:  sharedProject(".dsh/skills"),
 		ProjectMarkers: []string{".dsh"},
 	}
 

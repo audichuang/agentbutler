@@ -10,6 +10,7 @@ import (
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
@@ -22,9 +23,11 @@ type CreateOptions struct {
 }
 
 // agentForm is what the create and the folder panel share: the agents picked,
-// and one request for each.
+// and one request for each folder they write.
 type agentForm struct {
 	e         *page.Env
+	scope     string
+	shown     []api.AgentInfo
 	agents    *ui.Signal[[]string]
 	seeded    bool
 	submitted *ui.Signal[bool]
@@ -35,18 +38,19 @@ type agentForm struct {
 	settled func()
 }
 
-func newAgentForm(e *page.Env) *agentForm {
+func newAgentForm(e *page.Env, scope string) *agentForm {
 	return &agentForm{
-		e: e, agents: ui.NewSignalFunc([]string(nil), slices.Equal[[]string]),
+		e: e, scope: scope, agents: ui.NewSignalFunc([]string(nil), slices.Equal[[]string]),
 		submitted: ui.NewSignal(false), pending: ui.NewSignal(false), failure: ui.NewSignal(""), left: gone(),
 	}
 }
 
-// selector picks among agents, the first of them to begin with.
+// selector picks among agents, which are installed here: all to begin with.
 func (f *agentForm) selector(agents []api.AgentInfo) {
+	f.shown = agents
 	if !f.seeded && len(agents) > 0 {
 		f.seeded = true
-		f.agents.Set([]string{agents[0].ID})
+		f.agents.Set(page.AgentIDs(agents))
 	}
 	agentTags(f.e, f.e.T.T("targetAgent"), agents, f.agents, func() string {
 		if f.submitted.Get() && len(f.agents.Get()) == 0 {
@@ -66,10 +70,10 @@ func (f *agentForm) required(value *ui.Signal[string], message string) func() st
 	}
 }
 
-// send runs call for every picked agent. Those that succeeded are unpicked, so
+// send runs call for every picked agent, once for those that share a folder. Those that succeeded are unpicked, so
 // that trying again does not repeat them.
 func (f *agentForm) send(failedKey string, call func(context.Context, string) error, onDone func()) {
-	ids := slices.Clone(f.agents.Peek())
+	ids := logic.OncePerSlot(f.shown, f.agents.Peek(), f.scope)
 	if f.pending.Peek() || len(ids) == 0 {
 		return
 	}
@@ -110,7 +114,7 @@ func (f *agentForm) footer(agents []api.AgentInfo, idle, running string, cancel,
 // CreatePanel is CreateSkillPanel.
 func CreatePanel(e *page.Env, o CreateOptions) {
 	t := e.T
-	f := newAgentForm(e)
+	f := newAgentForm(e, scopeOf(o.ProjectPath))
 	name, description, content := ui.NewSignal(""), ui.NewSignal(""), ui.NewSignal("")
 	author, tools := ui.NewSignal(""), ui.NewSignal("")
 

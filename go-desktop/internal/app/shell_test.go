@@ -52,11 +52,14 @@ func press(t *testing.T, tt *ui.Tester, label string) {
 func TestFirstRunWelcomeAndTour(t *testing.T) {
 	onboarding.FirstRunWelcome = true
 	defer func() { onboarding.FirstRunWelcome = false }()
-	_, tt := open(t, stub.New(stub.Options{}))
+	m, tt := open(t, stub.New(stub.Options{}))
 	wait(tt)
 	for _, label := range []string{"下一步", "下一步", "開始使用"} {
 		press(t, tt, label)
 	}
+	m.Navigate("/settings?tab=application")
+	wait(tt)
+	press(t, tt, "重播應用程式導覽")
 	for _, step := range []string{"第 1 步，共 4 步", "第 2 步，共 4 步", "第 3 步，共 4 步", "第 4 步，共 4 步"} {
 		if !tt.HasText(step) {
 			t.Fatalf("no %s: %q", step, tt.Texts())

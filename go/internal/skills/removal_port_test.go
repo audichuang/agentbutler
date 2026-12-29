@@ -116,7 +116,7 @@ func TestSkillRootIsTheParentOfTheCanonicalMarker(t *testing.T) {
 
 func TestPlanAllAgentsCollectsTheMasterAndEveryLink(t *testing.T) {
 	r, _, master, dirs := layout(t)
-	plan := r.plan(linked(master, dirs[0]), "", dirs, true, nil)
+	plan := r.plan(linked(master, dirs[0]), nil, dirs, true, nil)
 	want := []string{master, filepath.Join(dirs[0], "foo"), filepath.Join(dirs[1], "foo")}
 	if !plan.symlinks || !plan.needsConfirm || len(plan.skipped) != 0 || len(plan.paths) != len(want) {
 		t.Fatalf("%+v", plan)
@@ -131,12 +131,12 @@ func TestPlanAllAgentsCollectsTheMasterAndEveryLink(t *testing.T) {
 func TestPlanAllAgentsKeepsForADisabledAgent(t *testing.T) {
 	r, _, master, dirs := layout(t)
 	disable(t, model.Cursor)
-	plan := r.plan(linked(master, dirs[0]), "", dirs, true, nil)
+	plan := r.plan(linked(master, dirs[0]), nil, dirs, true, nil)
 	if !slices.Equal(plan.paths, []string{filepath.Join(dirs[0], "foo")}) || !has(plan.skipped, master) {
 		t.Errorf("paths %v, skipped %v", plan.paths, plan.skipped)
 	}
 	// Naming the disabled agent is consent to touch it.
-	plan = r.plan(linked(master, dirs[0]), "", dirs, true, []model.AgentType{model.Claude, model.Cursor})
+	plan = r.plan(linked(master, dirs[0]), nil, dirs, true, []model.AgentType{model.Claude, model.Cursor})
 	if !has(plan.paths, filepath.Join(dirs[1], "foo")) || !has(plan.paths, master) || len(plan.skipped) != 0 {
 		t.Errorf("paths %v, skipped %v", plan.paths, plan.skipped)
 	}
@@ -147,7 +147,7 @@ func TestPlanSingleAgentKeepsAReferencedMaster(t *testing.T) {
 	r, root, master, dirs := layout(t)
 	claude := dirs[0]
 	for _, readers := range [][]string{dirs, {claude, filepath.Join(root, ".agents", "skills")}} {
-		plan := r.plan(linked(master, claude), claude, readers, false, nil)
+		plan := r.plan(linked(master, claude), []string{claude}, readers, false, nil)
 		if !has(plan.paths, filepath.Join(claude, "foo")) || has(plan.paths, master) || !has(plan.skipped, master) ||
 			has(plan.paths, filepath.Join(dirs[1], "foo")) {
 			t.Errorf("readers %v: paths %v, skipped %v", readers, plan.paths, plan.skipped)
@@ -162,7 +162,7 @@ func TestPlanWithoutATargetSchedulesNothing(t *testing.T) {
 	if err := os.MkdirAll(claude, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if plan := r.plan(linked(master, claude), claude, []string{claude}, false, nil); len(plan.paths) != 0 {
+	if plan := r.plan(linked(master, claude), []string{claude}, []string{claude}, false, nil); len(plan.paths) != 0 {
 		t.Errorf("%v", plan.paths)
 	}
 }
@@ -173,11 +173,11 @@ func TestPlanCopies(t *testing.T) {
 	mine, theirs := writeSkill(t, filepath.Join(claude, "foo"), "foo"), writeSkill(t, filepath.Join(cursor, "foo"), "foo")
 	dirs := []string{claude, cursor}
 
-	one := r.plan(direct(mine), claude, dirs, false, nil)
+	one := r.plan(direct(mine), []string{claude}, dirs, false, nil)
 	if one.symlinks || one.needsConfirm || !has(one.paths, mine) || has(one.paths, theirs) {
 		t.Errorf("one agent: %+v", one)
 	}
-	every := r.plan(direct(mine), claude, dirs, true, nil)
+	every := r.plan(direct(mine), []string{claude}, dirs, true, nil)
 	if every.symlinks || !every.needsConfirm || len(every.paths) != 2 || !has(every.paths, mine) || !has(every.paths, theirs) {
 		t.Errorf("all agents: %+v", every)
 	}
@@ -191,7 +191,7 @@ func TestPlanCopyKeepsALinkedMaster(t *testing.T) {
 	master := writeSkill(t, filepath.Join(universal, "foo"), "foo")
 	claude := filepath.Join(root, ".claude", "skills")
 	link(t, master, filepath.Join(claude, "foo"))
-	plan := r.plan(direct(master), universal, []string{universal, claude}, false, nil)
+	plan := r.plan(direct(master), []string{universal}, []string{universal, claude}, false, nil)
 	if plan.symlinks || has(plan.paths, master) || !has(plan.skipped, master) {
 		t.Errorf("%+v", plan)
 	}
@@ -203,7 +203,7 @@ func TestPlanCollectsTheMasterWithItsLastReferrer(t *testing.T) {
 	claude := filepath.Join(root, ".claude", "skills")
 	link(t, master, filepath.Join(claude, "foo"))
 	dirs := []string{claude}
-	plan := r.plan(linked(master, claude), claude, dirs, false, nil)
+	plan := r.plan(linked(master, claude), []string{claude}, dirs, false, nil)
 	if !has(plan.paths, master) || !has(plan.paths, filepath.Join(claude, "foo")) || len(plan.skipped) != 0 {
 		t.Fatalf("paths %v, skipped %v", plan.paths, plan.skipped)
 	}
@@ -342,7 +342,7 @@ func TestLinkReferrers(t *testing.T) {
 	if got, ok := (*Reads)(nil).externalReferrer(master, []string{claude}, "foo", func(string) bool { return false }, nil); !ok || !paths.Same(got, at) {
 		t.Errorf("%q %t", got, ok)
 	}
-	if plan := r.plan(linked(master, claude), claude, []string{claude}, false, nil); !plan.symlinks || !has(plan.paths, at) {
+	if plan := r.plan(linked(master, claude), []string{claude}, []string{claude}, false, nil); !plan.symlinks || !has(plan.paths, at) {
 		t.Errorf("%+v", plan)
 	}
 }

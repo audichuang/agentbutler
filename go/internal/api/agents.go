@@ -3,7 +3,6 @@ package api
 import (
 	"errors"
 	"net/http"
-	"os/exec"
 	"slices"
 
 	"github.com/audichuang/agentbutler/go/internal/agents"
@@ -129,15 +128,7 @@ func availability(*request) (any, error) {
 	}
 	var out []row
 	for _, d := range agents.All {
-		directory := false
-		if d.DataDir != nil {
-			if dir := d.DataDir(); dir != "" {
-				directory = paths.Exists(dir)
-			}
-		}
-		// A relative PATH entry counts, as it does for the Rust `which` crate.
-		_, err := exec.LookPath(d.CLIName)
-		cli := err == nil || errors.Is(err, exec.ErrDot)
+		directory, cli := d.Available()
 		out = append(out, row{d.ID, directory, cli, directory || cli})
 	}
 	return out, nil

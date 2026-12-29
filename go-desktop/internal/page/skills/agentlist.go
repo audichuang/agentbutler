@@ -102,14 +102,14 @@ func (d *Dialogs) agentList(l agentList) {
 				page.AgentIcon(a.ID, a.DisplayName, page.IconSM, false).Style(s.AlignSelf(s.Start))
 				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5), s.Align(s.Start)).Children(func() {
 					kit.Line(a.DisplayName, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), faded)
-					if peers := l.coverage[a.ID].SharedWith; len(peers) > 0 {
-						names := make([]string, len(peers))
-						for i, id := range peers {
-							names[i] = id
-							if j := slices.IndexFunc(l.agents, func(x api.AgentInfo) bool { return x.ID == id }); j >= 0 {
-								names[i] = l.agents[j].DisplayName
-							}
+					// Only those listed: most agents share the folder, few are here.
+					var names []string
+					for _, id := range l.coverage[a.ID].SharedWith {
+						if j := slices.IndexFunc(l.agents, func(x api.AgentInfo) bool { return x.ID == id }); j >= 0 {
+							names = append(names, l.agents[j].DisplayName)
 						}
+					}
+					if len(names) > 0 {
 						kit.Text(t.T("sourceSharedAgentGroup")+" · "+strings.Join(names, " / "), kit.TextXS, kit.LineXS, kit.Muted).Style(faded)
 					}
 					type under struct {

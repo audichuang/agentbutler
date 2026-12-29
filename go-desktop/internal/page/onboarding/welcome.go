@@ -62,11 +62,8 @@ func (c *controller) welcomeDialog() {
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 			kit.DynamicOn(func() bool { return c.step.Get() == len(wizard)-1 }, func(last bool) {
 				if last {
-					kit.Button(kit.Primary, kit.ButtonMd, "", t.T("onboardingGetStarted"), func() {
-						c.welcome.Set(false)
-						// After the dialog is gone, which saves that it was seen.
-						c.window.After(0, c.productTour)
-					})
+					// One round is enough: the tours of the app start from the settings.
+					kit.Button(kit.Primary, kit.ButtonMd, "", t.T("onboardingGetStarted"), func() { c.welcome.Set(false) })
 					return
 				}
 				kit.Button(kit.Primary, kit.ButtonMd, "", t.T("onboardingNext"), func() { c.step.Set(c.step.Peek() + 1) })

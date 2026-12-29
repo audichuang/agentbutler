@@ -836,7 +836,7 @@ func TestBulkNamesWhatIsLost(t *testing.T) {
 	h.tag("Claude Code")
 	h.click(h.tr("bulkAgentsApply"))
 	// Not playwright, which was not chosen, nor Codex, whose box was left alone.
-	h.shows(h.tr("bulkMcpAgentsConfirmRemoveBody", "count", 2) + "\n\ngithub, filesystem: " + h.tr("coverageRemoveOwnBody", "agent", "Claude Code"))
+	h.shows(h.tr("bulkMcpAgentsConfirmRemoveBody", "count", 2, "agents", "Claude Code") + "\n\ngithub, filesystem: " + h.tr("coverageRemoveOwnBody", "agent", "Claude Code"))
 	wantSent(t, b.sent())
 	h.button(h.tr("cancel"))
 
@@ -955,7 +955,7 @@ func TestBulk(t *testing.T) {
 	h.tag("Claude Code")
 	b.script(func(string) (int, string) { return 409, `{"error":"read from the shared master","code":"INVALID"}` })
 	h.click(h.tr("bulkAgentsApply"))
-	h.shows(h.tr("bulkMcpAgentsConfirmRemoveBody", "count", 2))
+	h.shows(h.tr("bulkMcpAgentsConfirmRemoveBody", "count", 2, "agents", "Claude Code"))
 	wantSent(t, b.sent())
 	h.button(h.tr("bulkAgentsApply"))
 	h.shows(h.tr("bulkAgentsSomeFailed", "success", 0, "failed", 2))

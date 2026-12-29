@@ -103,6 +103,7 @@ var sharedReaders = []model.AgentType{model.Codex, model.Antigravity, model.Clin
 var ownSlots = []model.AgentType{model.OpenCode, model.Cursor, model.Pi, model.Grok, model.Omp}
 
 func TestRemovalOrderingIndependence(t *testing.T) {
+	testhome.OwnFolders(t)
 	var trees []string
 	for _, order := range [][]model.AgentType{slices.Concat(sharedReaders, ownSlots), slices.Concat(ownSlots, sharedReaders)} {
 		r, root := project(t)
@@ -483,6 +484,7 @@ func TestPreviewAndCommitAgree(t *testing.T) {
 }
 
 func TestShadowingCopy(t *testing.T) {
+	testhome.OwnFolders(t)
 	r, root := project(t)
 	private := writeSkill(t, slot(root, "cursor", "shadow"), "shadow")
 	write(t, filepath.Join(private, "extra.md"), "private v1")
@@ -584,6 +586,7 @@ func TestPlannedPartial(t *testing.T) {
 }
 
 func TestSparedMasterPreviewsAndDoesNotPrune(t *testing.T) {
+	testhome.OwnFolders(t)
 	r, master, lockPath := globalEntry(t, "spared", ".agentbutler")
 	referrer := filepath.Join(os.Getenv("HOME"), ".agents", "skills", "spared")
 	link(t, master, referrer)
@@ -723,6 +726,7 @@ func TestLockOnlyRemovalPreviewsAndCommitsThePrune(t *testing.T) {
 }
 
 func TestRemovedAndKeptFoldToPartial(t *testing.T) {
+	testhome.OwnFolders(t)
 	r, root := project(t)
 	held(t, root, "shared-skill", "claude", "agents")
 	got, err := remove(t, r, "shared-skill", of(model.Claude, model.Cursor)).Single("shared-skill", false)
@@ -738,6 +742,7 @@ func TestRemovedAndKeptFoldToPartial(t *testing.T) {
 // Deleting a skill from every agent takes that skill, not whatever sits in the
 // folder of its name.
 func TestDeleteLeavesOtherContentUnderTheName(t *testing.T) {
+	testhome.OwnFolders(t)
 	broken := "---\nname: [\n---\nmine\n"
 	for name, c := range map[string]struct {
 		file, text string // below root, stays

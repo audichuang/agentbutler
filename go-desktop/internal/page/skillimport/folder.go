@@ -46,7 +46,7 @@ func systemPick(parent *mygo.Window, directory bool) (string, error) {
 // ImportFolderPanel is ImportSkillPanel.
 func ImportFolderPanel(e *page.Env, o FolderOptions) {
 	t := e.T
-	f := newAgentForm(e)
+	f := newAgentForm(e, scopeOf(o.ProjectPath))
 	path := ui.NewSignal("")
 
 	choose := func(directory bool) {

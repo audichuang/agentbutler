@@ -99,7 +99,7 @@ func TestEveryEntryShowsItsPage(t *testing.T) {
 	t.Cleanup(func() { onboarding.OpenVideo = open })
 	onboarding.OpenVideo = func(string) (*ui.VideoPlayer, error) { return nil, errors.New("offline") }
 	m.Navigate("/settings?tab=application")
-	shows("application tab", "/settings?tab=application", "AkaraChen")
+	shows("application tab", "/settings?tab=application", table.T("replayAppTour"))
 	welcome := table.T("onboardingWizardTitle")
 	if err := tt.Click(table.T("showWelcome")); err != nil {
 		t.Fatal(err)
@@ -116,7 +116,7 @@ func TestEveryEntryShowsItsPage(t *testing.T) {
 
 	type want struct{ at, marker string }
 	menu := map[string]want{
-		table.T("menu.about"):          {"/settings?tab=application", "AkaraChen"},
+		table.T("menu.about"):          {"/settings?tab=application", table.T("replayAppTour")},
 		table.T("menu.settings"):       {"/settings", appearance},
 		table.T("menu.discoverSkills"): {"/skills-sh", "algorithmic-art"},
 		table.T("menu.manageMcp"):      {"/mcp", "context7"},

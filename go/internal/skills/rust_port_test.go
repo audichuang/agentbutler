@@ -9,6 +9,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
 	"github.com/audichuang/agentbutler/go/internal/skill"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // crates/core/src/manager/skill/tests.rs, the tests of add, update and
@@ -16,6 +17,7 @@ import (
 // prune and enable/disable, which are not ported here.
 
 func TestRustPortManagerSkill(t *testing.T) {
+	testhome.OwnFolders(t)
 	demo := func(name, description string) model.Skill {
 		return model.Skill{Name: name, Description: &description, Tools: []string{}}
 	}

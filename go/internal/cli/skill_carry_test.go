@@ -15,6 +15,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skill"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 	"github.com/audichuang/agentbutler/go/internal/update"
 )
 
@@ -171,6 +172,7 @@ func TestCarryUntrackedRecordsTheMasterNotTheReferrer(t *testing.T) {
 }
 
 func TestCarryCanBeRetriedAndRegranted(t *testing.T) {
+	testhome.OwnFolders(t)
 	for _, owner := range []*lock.LocalEntry{{Source: "owner/repo", SourceType: "github"}, gitlab()} {
 		for _, pycache := range []bool{false, true} {
 			s := carryEnv(t)

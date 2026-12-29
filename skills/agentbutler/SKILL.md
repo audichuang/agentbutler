@@ -40,16 +40,21 @@ scope**. Ask, never hard-code:
 agentbutler <SCOPE> coverage    # REFERRER DIR + SHARES WITH, per agent (-a is ignored)
 ```
 
-Granting to one agent on a shared dir grants to every agent that READS it, and a
-shared Referrer cannot be revoked for one agent alone. Read the matrix correctly:
+From 0.1.16 on, as with `npx skills`, every agent that reads `.agents/skills` gets
+its skills THERE, in both scopes: Codex, Antigravity, Cursor, Copilot, OpenCode and
+most others. Only agents that do not read it have a dir of their own (Claude Code and
+Trae; at global scope also OpenClaw, Hermes, Kimi and Amp).
 
-- `SHARES WITH` lists agents that WRITE the same dir, not everyone who reads it.
-  At project scope only amp writes `<root>/.agents/skills` (`SHARES WITH` is
-  `-`), yet well over a dozen agents read it. Globally cline and warp share
-  `~/.agents/skills` (read by roughly eleven agents), and kimi and amp share
-  `~/.config/agents/skills`.
-- `REFERRER DIR` is where aghub WRITES. Agents READ more dirs than that (cursor
-  and opencode also read `~/.agents/skills` for npx interop). `doctor` counts
+Granting to one agent on a shared dir grants to every agent that READS it, and a
+shared Referrer cannot be revoked for one agent alone. Tell the user so when they ask
+for one of them. Read the matrix correctly:
+
+- `SHARES WITH` lists agents that WRITE the same dir, installed or not.
+- `REFERRER DIR` is where aghub WRITES. Agents READ more dirs than that: also the
+  private one that 0.1.15 and older linked in (`~/.codex/skills`,
+  `~/.gemini/config/skills`, …). Such a link keeps working, is not moved by itself,
+  goes when the skill is revoked for its agent, and `repair` replaces it with the
+  one in the shared dir. `doctor` counts
   every read dir — a Referrer found in a compat dir is `linked`, with the row's
   `path` naming where — and `repair` grants only to agents that can already
   READ the skill, which is why it may link an agent `coverage` never paired
@@ -85,14 +90,15 @@ Fix four values:
   clean those rows. Before any `-p` command, if `-p coverage`'s REFERRER DIR
   sits directly under `$HOME`, you are not in a project — use `-g` or `cd` to
   the real root.
-- First desktop launch enables detected Claude Code, Codex and Antigravity only.
+- First desktop launch enables the agents installed on that machine.
   Check the saved selection with `agentbutler agents list`. Use `antigravity` for
   Google’s `agy`. The retired `gemini` id is gone, but Antigravity still uses
   `~/.gemini/config` and reads `~/.gemini/skills`. Leave those directories intact.
 - **roster** — one id or a comma list. `-a all` only when the user asks for it,
   and it (like every fan-out: repair, update, rename, delete-from-all) expands
   only to agents ENABLED in `agentbutler agents list`; a disabled agent is silently
-  left out.
+  left out. With no saved selection (`configured: false`) `source sync -a all`
+  links the installed agents only.
 - **skill name(s)** — the `name:` in the skill's SKILL.md frontmatter, which is
   what install matches. A folder name that disagrees is not found.
 - **source string** — what you pass to `source sync`. `doctor` does not print it

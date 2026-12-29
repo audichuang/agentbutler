@@ -77,7 +77,7 @@ To type `agb` instead, make it yourself. Windows (works in cmd and PowerShell, n
 
 The desktop app has a name, a folder and settings of its own, so aghub's can stay installed. Both open `aghub://` links: on Windows and Linux the one started last gets them, on macOS the system picks.
 
-AgentButler stores global skills in `~/.agentbutler/<name>` and project skills in `<root>/.agentbutler/<name>`. **Before upgrading** from a build that used `.aghub`, back up your skills and plan to move them and retarget the agent links yourself. There is no automatic migration. The lock files and agent folders are still shared, so avoid managing the same skills with both versions.
+AgentButler stores global skills in `~/.agentbutler/<name>` and project skills in `<root>/.agentbutler/<name>`. Agents get a link: one in `.agents/skills` for all that read that folder (Codex, Antigravity, Cursor and most others), and one of their own for the few that do not, such as Claude Code. **Before upgrading** from a build that used `.aghub`, back up your skills and plan to move them and retarget the agent links yourself. There is no automatic migration. The lock files and agent folders are still shared, so avoid managing the same skills with both versions.
 
 Scripts that say `aghub-cli` keep running 2.x (`brew install audichuang/tap/aghub-cli` on macOS and Linux, or the [releases of audichuang/aghub](https://github.com/audichuang/aghub/releases)). Where `agentbutler` behaves differently from 2.x is listed in [go/README.md](go/README.md). 2.x drops the `"hints": false` setting when it changes the managed agents.
 

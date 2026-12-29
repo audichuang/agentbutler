@@ -486,12 +486,13 @@ func (v *view) toggle(r row, agent, label string, installed bool) {
 	b.Group()
 	b.OnClick(func() {
 		// The last copy is refused anyway.
-		if !installed || !strings.Contains(r.Installed, ",") {
-			v.write(r, agent)
+		plan := v.plan(r, agent)
+		if len(plan.Removed) == 0 {
+			v.write(r, agent, plan)
 			return
 		}
 		v.pending.Set(key)
-		v.removal.Ask(v.place(r), page.Taking(r.Name, []string{agent}), page.Question{}, func() { v.write(r, agent) })
+		v.removal.Ask(v.place(r), page.Taking(r.Name, plan.Removed), page.Question{}, func() { v.write(r, agent, plan) })
 	})
 	b.Children(func() {
 		kit.DynamicOn(busy, func(busy bool) {
@@ -516,12 +517,20 @@ func (v *view) failed(reason string) {
 	v.danger(title)
 }
 
-func (v *view) write(r row, agent string) {
+// plan is what a press on agent's cell does. The agents that share a skills
+// folder go together.
+func (v *view) plan(r row, agent string) logic.CellTogglePlan {
 	var installed []string
 	if r.Installed != "" {
 		installed = strings.Split(r.Installed, ",")
 	}
-	plan := logic.PlanCellToggle(installed, agent)
+	if r.Kind != "skill" {
+		return logic.PlanCellToggle(installed, agent)
+	}
+	return logic.PlanSlotToggle(installed, agent, logic.SlotPeers(v.e.Agents().UsableInfo(), agent, v.scope.Peek().Scope))
+}
+
+func (v *view) write(r row, agent string, plan logic.CellTogglePlan) {
 	switch plan.Kind {
 	case "blocked":
 		v.danger(v.e.T.T("coverageLastInstallBlocked"))

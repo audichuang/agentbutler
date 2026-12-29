@@ -60,15 +60,16 @@ func (d *Dialogs) Withheld(scope, projectPath string) {
 	grant := func(name, path string) {
 		it := item(name)
 		agents := picked(it)
+		infos := ui.Untrack(usable)
 		if path == "" || len(agents) == 0 || it.busy.Peek() != "" {
 			return
 		}
 		it.busy.Set("grant")
 		go func() {
 			var failed []string
-			// One agent per request: the route reuses the Master and leaves its
-			// lock entry alone.
-			for _, id := range agents {
+			// One agent per request, and one for those that share a folder: the
+			// route reuses the Master and leaves its lock entry alone.
+			for _, id := range logic.OncePerSlot(infos, agents, scope) {
 				if _, err := e.API.ImportSkill(context.Background(), id, api.ImportSkillRequest{Path: path}, projectPath); err != nil {
 					failed = append(failed, id+": "+err.Error())
 				}

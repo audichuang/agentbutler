@@ -1,17 +1,13 @@
 package main
 
 import (
-	"bytes"
-	"embed"
 	"errors"
-	"image/png"
 	"log"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -23,27 +19,7 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
-// Stand-ins for the team's avatars, which the React run is given too.
-//
-//go:embed avatars
-var settingsAvatars embed.FS
-
-// settingsPicture is the stand-in for the avatar of the GitHub user in url.
-func settingsPicture(url string) ui.ImageSource {
-	id, _, _ := strings.Cut(filepath.Base(url), "?")
-	b, err := settingsAvatars.ReadFile("avatars/" + id + ".png")
-	if err != nil {
-		log.Fatal(err)
-	}
-	img, err := png.Decode(bytes.NewReader(b))
-	if err != nil {
-		log.Fatal(err)
-	}
-	return ui.NewBitmap(img)
-}
-
-// settingsHost stands in for the desktop: no screenshot reads the real logs or
-// fetches a picture.
+// settingsHost stands in for the desktop: no screenshot reads the real logs.
 type settingsHost struct {
 	logDir  string
 	windows bool
@@ -98,10 +74,6 @@ func (h settingsHost) LogDir() (string, error) {
 func (settingsHost) SavePath(string) (string, error) { return "", nil }
 func (settingsHost) Reveal(string)                   {}
 func (settingsHost) OpenURL(string) error            { return nil }
-func (settingsHost) Picture(url string) func() ui.ImageSource {
-	picture := settingsPicture(url)
-	return func() ui.ImageSource { return picture }
-}
 
 // settingsUpstream answers with the recordings what handle does not take.
 func settingsUpstream(handle func(*http.Request) http.HandlerFunc) *url.URL {

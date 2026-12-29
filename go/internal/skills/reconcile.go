@@ -24,6 +24,25 @@ func (r Remover) HoldersOf(name string) []model.AgentType {
 	return holders
 }
 
+// Left are those of others who still find name once every entry that agents find
+// is gone, or whose folders cannot be read: who only reads the shared folder has
+// nothing of its own to decide on.
+func (r Remover) Left(name string, agents, others []model.AgentType) []model.AgentType {
+	var gone []string
+	for _, agent := range agents {
+		for _, dir := range readPaths(agent, r.root(), r.resources()) {
+			gone = append(gone, r.reads.readEffectAfter([]string{dir}, name, nil).survivors...)
+		}
+	}
+	left := []model.AgentType{}
+	for _, agent := range others {
+		if effect := r.reads.readEffectAfter(readPaths(agent, r.root(), r.resources()), name, gone); effect.incomplete || len(effect.survivors) > 0 {
+			left = append(left, agent)
+		}
+	}
+	return left
+}
+
 // Managed reports whether the user has agent turned on.
 func (r Remover) Managed(agent model.AgentType) bool { return !slices.Contains(r.disabled(), agent) }
 

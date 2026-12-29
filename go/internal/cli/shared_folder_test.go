@@ -1,0 +1,153 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/audichuang/agentbutler/go/internal/model"
+)
+
+// sharedEnv is a home with claude, codex, cursor and antigravity installed, by
+// their folders, and nothing chosen yet.
+func sharedEnv(t *testing.T) (home string) {
+	t.Helper()
+	home, _ = transferEnv(t)
+	for _, dir := range []string{".claude", ".codex", ".cursor", ".gemini/antigravity", ".gemini/config"} {
+		mkdir(t, filepath.Join(home, filepath.FromSlash(dir)))
+	}
+	return home
+}
+
+// placed are the folders under home that have an entry named foo.
+func placed(home string) (out []string) {
+	for _, dir := range []string{".agentbutler", ".agents/skills", ".claude/skills", ".codex/skills", ".cursor/skills", ".gemini/config/skills", ".windsurf/skills"} {
+		if !gone(filepath.Join(home, filepath.FromSlash(dir), "foo")) {
+			out = append(out, dir)
+		}
+	}
+	return out
+}
+
+func wants(t *testing.T, when, home string, want ...string) {
+	t.Helper()
+	if got := placed(home); !slices.Equal(got, want) {
+		t.Errorf("%s: foo is in %v, want %v", when, got, want)
+	}
+}
+
+func does(t *testing.T, args ...string) string {
+	t.Helper()
+	code, stdout, stderr := runCLI(args...)
+	if code != 0 {
+		t.Fatalf("%v: exit %d\n%s%s", args, code, stdout, stderr)
+	}
+	return stdout + stderr
+}
+
+// before0116 is foo as 0.1.15 left it: a link in the folder of each agent.
+func before0116(t *testing.T, home string, folders ...string) {
+	t.Helper()
+	master := masterOf(t, home, "foo")
+	for _, dir := range folders {
+		symlink(t, master, filepath.Join(home, filepath.FromSlash(dir), "foo"))
+	}
+}
+
+// Codex and Antigravity each had a link of their own beside .agents/skills, and
+// a skill that one of them got was a second copy for the other.
+func TestInstallMakesOneLinkForThoseThatShare(t *testing.T) {
+	for _, scope := range []string{"-g", "-p"} {
+		home := sharedEnv(t)
+		root := home
+		if scope == "-p" {
+			root, _ = os.Getwd()
+		}
+		source := skillAt(t, filepath.Join(filepath.Dir(home), "src", "foo"), "foo", "One")
+		does(t, scope, "-a", "codex,antigravity,claude", "add", "skills", "--from", source)
+		wants(t, scope, root, ".agentbutler", ".agents/skills", ".claude/skills")
+		for _, agent := range []string{"codex", "antigravity", "claude"} {
+			if out := does(t, scope, "-a", agent, "get", "skills", "--json"); strings.Count(out, `"name": "foo"`) != 1 {
+				t.Errorf("%s %s sees foo other than once: %s", scope, agent, out)
+			}
+		}
+	}
+}
+
+func TestLinksOf0115GoWithTheirAgent(t *testing.T) {
+	t.Run("one agent", func(t *testing.T) {
+		home := sharedEnv(t)
+		before0116(t, home, ".codex/skills", ".gemini/config/skills", ".claude/skills")
+		does(t, "-g", "-a", "codex", "delete", "skills", "foo", "--yes")
+		wants(t, "codex alone", home, ".agentbutler", ".claude/skills", ".gemini/config/skills")
+	})
+	t.Run("the group", func(t *testing.T) {
+		home := sharedEnv(t)
+		before0116(t, home, ".codex/skills", ".agents/skills", ".claude/skills")
+		does(t, "-g", "-a", "codex,cursor,antigravity", "delete", "skills", "foo", "--yes")
+		wants(t, "those that share", home, ".agentbutler", ".claude/skills")
+	})
+	t.Run("the last", func(t *testing.T) {
+		home := sharedEnv(t)
+		before0116(t, home, ".codex/skills")
+		does(t, "-g", "-a", "codex", "delete", "skills", "foo", "--yes")
+		wants(t, "the only holder", home)
+	})
+	t.Run("repair", func(t *testing.T) {
+		home := sharedEnv(t)
+		before0116(t, home, ".codex/skills", ".gemini/config/skills", ".claude/skills")
+		does(t, "-g", "repair", "foo", "--yes")
+		wants(t, "repair", home, ".agentbutler", ".agents/skills", ".claude/skills")
+	})
+}
+
+// A folder that is no link of ours stays, whoever is asked about.
+func TestARealFolderInAFormerSlotIsKeptByRepair(t *testing.T) {
+	home := sharedEnv(t)
+	masterOf(t, home, "foo")
+	mine := skillAt(t, filepath.Join(home, ".codex", "skills", "foo"), "foo", "Edited by hand")
+	was := read(filepath.Join(mine, "SKILL.md"))
+	runCLI("-g", "repair", "foo", "--yes")
+	if got := read(filepath.Join(mine, "SKILL.md")); got != was {
+		t.Errorf("the folder of the user is now %q", got)
+	}
+}
+
+// The refusal names who else would lose the skill: the agents that are here, not
+// all that read the folder. What it says to do then works.
+func TestTheRefusalNamesTheInstalledAgents(t *testing.T) {
+	home := sharedEnv(t)
+	before0116(t, home, ".agents/skills", ".claude/skills")
+	code, stdout, stderr := runCLI("-g", "-a", "codex", "delete", "skills", "foo", "--yes")
+	if out := stdout + stderr; code == 0 || !strings.Contains(out, "agents not in this request: cursor, antigravity.") {
+		t.Fatalf("exit %d: %s", code, out)
+	}
+	wants(t, "refused", home, ".agentbutler", ".agents/skills", ".claude/skills")
+	does(t, "-g", "-a", "codex,cursor,antigravity", "delete", "skills", "foo", "--yes")
+	wants(t, "all that are here", home, ".agentbutler", ".claude/skills")
+
+	// Who turned an agent on wants it kept, installed or not.
+	symlink(t, filepath.Join(home, ".agentbutler", "foo"), filepath.Join(home, ".agents", "skills", "foo"))
+	turnOff(t)
+	if code, _, _ := runCLI("-g", "-a", "codex,cursor,antigravity", "delete", "skills", "foo", "--yes"); code == 0 {
+		t.Error("the agents turned on lost the skill")
+	}
+}
+
+// "-a all" linked every agent there is, on a machine with four.
+func TestAllAgentsAreTheInstalledOnesUntilChosen(t *testing.T) {
+	sharedEnv(t)
+	c := &Context{Agents: model.AgentSelection{All: true}}
+	global := model.WriteScope{}
+	want := list(model.Claude, model.Codex, model.Cursor, model.Antigravity)
+	if got := syncTargets(c, global); !slices.Equal(got, want) {
+		t.Errorf("nothing chosen: %v, want %v", got, want)
+	}
+	turnOff(t, model.Codex)
+	got := syncTargets(c, global)
+	if slices.Contains(got, model.Codex) || !slices.Contains(got, model.Windsurf) {
+		t.Errorf("only codex turned off: %v", got)
+	}
+}

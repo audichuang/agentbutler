@@ -863,6 +863,7 @@ type pendingInstall struct {
 	skills []api.SourceSkillDiff
 	gitRef *string
 	agents *ui.Signal[[]string]
+	seeded bool
 }
 
 func (v *sourceView) requestInstall(data api.SourceDiffResponse, skills []api.SourceSkillDiff) {
@@ -914,6 +915,14 @@ func (v *sourceView) groups(p *pendingInstall, coverage logic.Coverage) {
 		installable[i] = a.ID
 	}
 	groups := logic.GroupAgentsBySlot(installable, coverage)
+	if !p.seeded { // the agents installed here, as in the other imports
+		p.seeded = true
+		var ids []string
+		for _, group := range groups {
+			ids = append(ids, group.Members...)
+		}
+		p.agents.Set(ids)
+	}
 	hint := t.T("sourceInstallLinkTargetsHint")
 	if len(groups) > 0 {
 		hint = t.T("sourceChooseAgents")

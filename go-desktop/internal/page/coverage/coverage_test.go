@@ -156,7 +156,8 @@ func TestAddAndRemove(t *testing.T) {
 	p, s := open(t, stub.Options{}, nil)
 	click(t, p, cell("pdf", "Gemini CLI", false))
 	until(t, p, func() bool { return len(s.lines("GET agents/all/skills")) > 0 })
-	want := `POST skills/reconcile {"source":{"agent":"claude","scope":"global","project_root":null,"name":"pdf"},"added":["gemini"],"removed":null,"confirm":true}`
+	// OpenCode reads the folder that Gemini CLI does.
+	want := `POST skills/reconcile {"source":{"agent":"claude","scope":"global","project_root":null,"name":"pdf"},"added":["gemini","opencode"],"removed":null,"confirm":true}`
 	if got := s.lines("POST"); !slices.Equal(got, []string{want}) {
 		t.Errorf("sent %q", got)
 	}

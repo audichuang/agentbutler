@@ -247,6 +247,7 @@ func TestReconcileSkillDeletesWhenRemoved(t *testing.T) {
 }
 
 func TestReconcileSkillAddsNeedNoConfirmation(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	skillAt(t, filepath.Join(slot(model.Claude, root), "helper"), "helper", "Shared across agents")
 	got := reconcile(t, model.Claude, "helper", list(model.Cursor, model.Windsurf), nil, []string{}...)
@@ -306,6 +307,7 @@ func TestReconcileSkillFailedMasterDeleteCreditsNoSibling(t *testing.T) {
 }
 
 func TestReconcileSkillSharedReferrersBeforeFallbackReaders(t *testing.T) {
+	testhome.OwnFolders(t)
 	removed := list(model.OpenCode, model.Cursor, model.Pi, model.Grok, model.Omp, model.Codex, model.Antigravity,
 		model.Cline, model.Copilot, model.Kimi, model.Amp, model.Warp, model.ZCode, model.Dsh)
 	for _, othersOff := range []bool{false, true} {
@@ -344,6 +346,7 @@ func TestReconcileSkillSharedReferrersBeforeFallbackReaders(t *testing.T) {
 }
 
 func TestReconcileSkillRefusesARemovalThatCannotTakeEffect(t *testing.T) {
+	testhome.OwnFolders(t)
 	for _, tc := range []struct {
 		name        string
 		folders     []string
@@ -380,6 +383,7 @@ func TestReconcileSkillRefusesARemovalThatCannotTakeEffect(t *testing.T) {
 }
 
 func TestReconcileSkillRefusalNamesOnlyEnabledReaders(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	linked(t, root, "mover", ".agents/skills", ".claude/skills", ".opencode/skills")
 	turnOff(t, slices.DeleteFunc(slices.Clone(model.AllAgents), func(a model.AgentType) bool {
@@ -412,6 +416,7 @@ func TestReconcileSkillUnreadableConfigKeepsTheMaster(t *testing.T) {
 }
 
 func TestReconcileSkillUnreadableAgentDoesNotBlockAnUnlink(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	master := claudeAndShared(t, root, "mover")
 	referrer := filepath.Join(root, ".windsurf", "skills", "mover")
@@ -424,6 +429,7 @@ func TestReconcileSkillUnreadableAgentDoesNotBlockAnUnlink(t *testing.T) {
 }
 
 func TestReconcileSkillBrokenConfigOnADeleteTargetKeepsTheCopy(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	linked(t, root, "mover", ".agents/skills")
 	put(t, filepath.Join(root, ".cursor", "mcp.json"), "{ oops")
@@ -434,6 +440,7 @@ func TestReconcileSkillBrokenConfigOnADeleteTargetKeepsTheCopy(t *testing.T) {
 }
 
 func TestReconcileSkillMovesAPrivateCopy(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	private := skillAt(t, filepath.Join(root, ".claude", "skills", "solo"), "solo", "Private")
 	got := reconcile(t, model.Claude, "solo", list(model.Windsurf), list(model.Claude))
@@ -446,6 +453,7 @@ func TestReconcileSkillMovesAPrivateCopy(t *testing.T) {
 }
 
 func TestReconcileSkillRefusesARemovalTheCopyWouldUndo(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	private := skillAt(t, filepath.Join(root, ".cursor", "skills", "solo"), "solo", "Private")
 	got := reconcile(t, model.Cursor, "solo", list(model.Amp), list(model.Cursor))
@@ -495,6 +503,7 @@ func TestReconcileSkillMoveWithAnUnreadableAgent(t *testing.T) {
 }
 
 func TestReconcileSkillFailedCopySkipsTheDelete(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	source := skillAt(t, filepath.Join(root, ".claude", "skills", "helper"), "helper", "Copies files")
 	put(t, filepath.Join(root, ".windsurf", "skills", "helper", "occupant.txt"), "conflict")
@@ -521,6 +530,7 @@ func TestReconcileSkillUnlinksTheReferrerAndKeepsTheMaster(t *testing.T) {
 }
 
 func TestReconcileSkillRefusesAnOnlyCopyTheTargetMasterDiffersFrom(t *testing.T) {
+	testhome.OwnFolders(t)
 	home, _ := transferEnv(t)
 	master := skillAt(t, filepath.Join(home, ".agentbutler", "collide"), "collide", "MASTER")
 	symlink(t, master, filepath.Join(home, ".cursor", "skills", "collide"))
@@ -624,6 +634,7 @@ func goneSource(t *testing.T, agentsHolding ...model.AgentType) (root, master st
 }
 
 func TestReconcileSkillGoneSource(t *testing.T) {
+	testhome.OwnFolders(t)
 	t.Run("removes the remaining holders", func(t *testing.T) {
 		_, master, links := goneSource(t, model.Codex, model.Cursor)
 		if got := reconcile(t, model.Claude, "gone-src", nil, list(model.Codex, model.Cursor), "--dry-run"); got.code != 0 || !isLink(links[0]) || !isLink(links[1]) {
@@ -733,6 +744,7 @@ func mklink(t *testing.T, kind, to, at string) {
 }
 
 func TestReconcileSkillSparesTheCopyTarget(t *testing.T) {
+	testhome.OwnFolders(t)
 	t.Run("a copy makes a later delete coincide", func(t *testing.T) {
 		_, root := transferEnv(t)
 		linked(t, root, "test-skill", ".codex/skills", ".opencode/skills")
@@ -774,6 +786,7 @@ func TestReconcileSkillSparesTheCopyTarget(t *testing.T) {
 }
 
 func TestReconcileSkillDeleteRowsCarryOutcomeAndHolders(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	master := linked(t, root, "test-skill", ".codex/skills", ".opencode/skills")
 	got := reconcile(t, model.Codex, "test-skill", list(model.Claude), list(model.OpenCode, model.Windsurf))
@@ -803,6 +816,7 @@ func TestReconcileSkillDeleteRowsCarryOutcomeAndHolders(t *testing.T) {
 }
 
 func TestProjectPrivateGrantsAreRemovedIndependently(t *testing.T) {
+	testhome.OwnFolders(t)
 	for _, agent := range list(model.Codex, model.Antigravity, model.Cline, model.Copilot, model.Kimi, model.Warp) {
 		_, root := transferEnv(t)
 		master := masterOf(t, root, "independent")
@@ -848,6 +862,7 @@ func seedPythonCache(t *testing.T, dir string) {
 }
 
 func TestTransferSkillCopiesToSeveralTargets(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	private := skillAt(t, filepath.Join(root, ".claude", "skills", "helper"), "helper", "Copies files")
 	put(t, filepath.Join(private, "assets", "notes.txt"), "hello")
@@ -876,6 +891,7 @@ func TestTransferSkillAlreadyPresentWritesNothing(t *testing.T) {
 }
 
 func TestTransferSkillRegrantLeavesTheLock(t *testing.T) {
+	testhome.OwnFolders(t)
 	for _, tc := range []struct{ name, sourceType string }{
 		{"github owner", "github"},
 		{"aliased root", "github"},
@@ -923,6 +939,7 @@ func TestTransferSkillRegrantLeavesTheLock(t *testing.T) {
 }
 
 func TestTransferSkillPrivateFolderWithPythonCacheCanBeRegranted(t *testing.T) {
+	testhome.OwnFolders(t)
 	_, root := transferEnv(t)
 	seedPythonCache(t, skillAt(t, filepath.Join(root, ".claude", "skills", "pv"), "pv", "Private"))
 	symlink(t, root, filepath.Join(root, "probe"))

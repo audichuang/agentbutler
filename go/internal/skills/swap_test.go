@@ -15,6 +15,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/skill"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 func writeFile(t *testing.T, path, content string) {
@@ -398,6 +399,7 @@ func TestAReplacementCharacterAboveTheSkillsIsNoObstacle(t *testing.T) {
 
 // A chain of an agent that is off keeps the links it runs through, no others.
 func TestRenameTakesTheLinksOutsideADisabledAgentsChain(t *testing.T) {
+	testhome.OwnFolders(t)
 	r, root := project(t)
 	disable(t, model.Kiro)
 	held(t, root, "old-skill", "claude", "cursor")

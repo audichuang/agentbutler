@@ -223,13 +223,8 @@ func LoadDisabledAgents(s DisabledAgentsSource) ([]string, error) {
 		return ResolveDisabledAgents(legacy, nil), nil
 	}
 	if legacy == nil {
-		return s.Write(filter(s.Known, func(id string) bool {
-			switch id {
-			case "claude", "codex", "antigravity":
-				return !slices.Contains(s.Available, id)
-			}
-			return true
-		}))
+		// The first start manages what is installed on that machine.
+		return s.Write(filter(s.Known, func(id string) bool { return !slices.Contains(s.Available, id) }))
 	}
 	return s.Write(filter(legacy, func(id string) bool { return slices.Contains(s.Known, id) }))
 }

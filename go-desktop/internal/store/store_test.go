@@ -283,7 +283,7 @@ func TestFirstLaunchSelectsDetectedDefaults(t *testing.T) {
 			t.Fatalf("disabled %v, %v, want %v", got, err, want)
 		}
 	}
-	check("codex", "cursor")
+	check("codex")
 	source.Available = []string{"codex"}
 	check("claude", "antigravity", "cursor")
 	if err := s.SetLegacyDisabledAgents(logic.LocalConnectionID, []string{}); err != nil {

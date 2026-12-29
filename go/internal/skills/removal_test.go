@@ -32,6 +32,8 @@ func isolate(t *testing.T) string {
 		t.Setenv(key, "")
 		os.Unsetenv(key)
 	}
+	// Every agent is managed, whichever this machine has installed.
+	write(t, filepath.Join(home, "app", "agents.json"), `{"disabled":[]}`)
 	return home
 }
 
@@ -89,7 +91,7 @@ func TestPlanUnlinksOnlyTheTargetedSkill(t *testing.T) {
 	if err := os.RemoveAll(gone); err != nil {
 		t.Fatal(err)
 	}
-	plan := r.plan(skill, claude, []string{claude}, false, nil)
+	plan := r.plan(skill, []string{claude}, []string{claude}, false, nil)
 	if has(plan.paths, stray) || !has(plan.paths, filepath.Join(claude, "foo")) {
 		t.Errorf("planned %v", plan.paths)
 	}
@@ -99,7 +101,7 @@ func TestPlanNeverSchedulesAnOutOfTreeMaster(t *testing.T) {
 	r, root := projectRemover(t)
 	master := writeSkill(t, filepath.Join(root, "outside", "foo"), "foo")
 	claude := filepath.Join(root, ".claude", "skills")
-	plan := r.plan(referred(t, master, claude), "", []string{claude}, true, nil)
+	plan := r.plan(referred(t, master, claude), nil, []string{claude}, true, nil)
 	if !has(plan.paths, filepath.Join(claude, "foo")) || has(plan.paths, master) || !has(plan.skipped, master) {
 		t.Errorf("paths %v, skipped %v", plan.paths, plan.skipped)
 	}
@@ -120,14 +122,14 @@ func TestPlanKeepsTheMasterWhenAReferrerCannotBeInspected(t *testing.T) {
 	link(t, filepath.Join(root, "file", "foo"), filepath.Join(cursor, "other"))
 	dirs := []string{claude, cursor}
 
-	plan := r.plan(skill, "", dirs, true, nil)
+	plan := r.plan(skill, nil, dirs, true, nil)
 	if has(plan.paths, master) || !has(plan.skipped, master) {
 		t.Errorf("paths %v, skipped %v", plan.paths, plan.skipped)
 	}
 	if err := os.Remove(filepath.Join(claude, "foo")); err != nil {
 		t.Fatal(err)
 	}
-	if orphan := r.plan(skill, "", dirs, true, nil); len(orphan.paths) != 0 || !orphan.masterKept {
+	if orphan := r.plan(skill, nil, dirs, true, nil); len(orphan.paths) != 0 || !orphan.masterKept {
 		t.Errorf("an unlinked Master behind an inspection error is kept: %+v", orphan)
 	}
 }

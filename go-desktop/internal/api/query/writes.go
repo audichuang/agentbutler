@@ -1,5 +1,7 @@
 package query
 
+import "time"
+
 // What each write of requests/*.ts and of the components leaves stale, and what
 // it asks for again. Call the one named after the write once the request
 // returns. None of them waits for a refetch: a stuck or offline source must not
@@ -20,6 +22,38 @@ var (
 	credentials  = Key{"credentials"}
 	plugins      = Key{"plugins"}
 )
+
+// ListsRead closes once the skill and MCP lists being read have answered, so that
+// a message of success does not come before what it is about; a list that is
+// stuck holds it up for listWait only.
+func (c *Client) ListsRead() <-chan struct{} {
+	c.mu.Lock()
+	var waits []<-chan struct{}
+	for _, family := range []Key{skillLists, {"mcps"}} {
+		c.each(family, func(e *entry) {
+			if e.done != nil {
+				waits = append(waits, e.done)
+			}
+		})
+	}
+	c.mu.Unlock()
+	read, late := make(chan struct{}), time.After(listWait)
+	go func() {
+		defer close(read)
+		for _, answered := range waits {
+			select {
+			case <-answered:
+			case <-late:
+				return
+			case <-c.ctx.Done():
+				return
+			}
+		}
+	}()
+	return read
+}
+
+const listWait = 5 * time.Second
 
 // SkillsWritten follows create, import, install, git-install, transfer,
 // reconcile (whatever it answered), delete and a repair that was no dry run.

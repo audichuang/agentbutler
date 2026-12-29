@@ -180,18 +180,13 @@ func skillsHint(c *Context) string {
 			}
 			for _, other := range managed {
 				d := agents.Get(other.Agent)
-				if other.Agent != a.Agent && d.SkillWritePath(root, kind) != "" && onThisMachine(d) {
+				if other.Agent != a.Agent && d.SkillWritePath(root, kind) != "" && d.OnThisMachine() {
 					return hintLine("oneAgent", "scope", scopeFlag(project), "from", string(a.Agent), "name", s.Name, "to", string(other.Agent))
 				}
 			}
 		}
 	}
 	return ""
-}
-
-func onThisMachine(d *agents.Descriptor) bool {
-	dir, cli := availability(d)
-	return dir || cli
 }
 
 // copiesHint looks for name where the delete was not asked to look.

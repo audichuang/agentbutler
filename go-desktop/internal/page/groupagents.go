@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/egoist/mygo/ui"
 
@@ -101,7 +102,13 @@ func (g *GroupAgents) press(plans []logic.SkillReconcilePlan, open *ui.Signal[bo
 	}
 	var taken []api.Native
 	losers := 0
+	var from []string
 	for _, p := range plans {
+		for _, id := range p.Removed {
+			if !slices.Contains(from, id) {
+				from = append(from, id)
+			}
+		}
 		taken = append(taken, Taking(p.Name, p.Removed)...)
 		if len(p.Removed) > 0 {
 			losers++
@@ -112,7 +119,7 @@ func (g *GroupAgents) press(plans []logic.SkillReconcilePlan, open *ui.Signal[bo
 		body = "bulkMcpAgentsConfirmRemoveBody"
 	}
 	t := g.e.T
-	g.removal.Ask(g.at, taken, Question{Body: t.T(body, "count", losers), Confirm: t.T("bulkAgentsApply")}, func() { //keys: bulkAgentsConfirmRemoveBody bulkMcpAgentsConfirmRemoveBody
+	g.removal.Ask(g.at, taken, Question{Body: t.T(body, "count", losers, "agents", g.e.Agents().Names(from)), Confirm: t.T("bulkAgentsApply")}, func() { //keys: bulkAgentsConfirmRemoveBody bulkMcpAgentsConfirmRemoveBody
 		// They may have become unknown while it asked.
 		if len(agents()) > 0 {
 			g.write(plans, open, written)
@@ -141,6 +148,7 @@ func (g *GroupAgents) write(plans []logic.SkillReconcilePlan, open *ui.Signal[bo
 			g.e.Post(func() { g.done.Set(i + 1) })
 		}
 		written(queries)
+		read := queries.ListsRead()
 		g.e.Post(func() {
 			g.total = 0
 			g.Applying.Set(false)
@@ -156,8 +164,11 @@ func (g *GroupAgents) write(plans []logic.SkillReconcilePlan, open *ui.Signal[bo
 					o.Description = Reason(first)
 				}
 			}
-			g.e.Toast(o)
 			open.Set(false)
+			go func() {
+				<-read
+				g.e.Toast(o)
+			}()
 		})
 	}()
 }

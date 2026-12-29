@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -173,6 +174,15 @@ func (a Agents) UsableInfo() []api.AgentInfo {
 
 // Name is what an agent is called, its id when unknown.
 func (a Agents) Name(id string) string { return logic.AgentDisplayName(id, a.Info) }
+
+// Names lists agents by name.
+func (a Agents) Names(ids []string) string {
+	names := make([]string, len(ids))
+	for i, id := range ids {
+		names[i] = a.Name(id)
+	}
+	return strings.Join(names, ", ")
+}
 
 func unanswered[T any](s query.State[T]) error {
 	if s.HasData {

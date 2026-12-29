@@ -119,7 +119,7 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 				return
 			}
 			removal.Ask(at, page.Taking(primary.Name, c.Removed), page.Question{
-				Body: t.T("manageAgentsConfirmRemoveBody", "count", len(c.Removed)), Confirm: t.T("applyChanges"),
+				Body: t.T("manageAgentsConfirmRemoveBody", "agents", e.Agents().Names(c.Removed)), Confirm: t.T("applyChanges"),
 			}, func() { run(c) })
 		}
 		kit.Modal(open, kit.ModalOptions{Title: t.T("manageAgents"), Width: dialogWidth, Close: t.T("menu.close")}, func() {
@@ -171,8 +171,12 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 func (d *Dialogs) batch(res api.OperationBatchResponse, applied string, open *ui.Signal[bool]) {
 	t := d.e.T
 	if res.FailedCount == 0 {
-		d.toast(kit.StatusSuccess, t.T(applied, "count", res.SuccessCount)) //keys: agentChangesApplied transferApplied
 		open.Set(false)
+		read := d.e.Queries.ListsRead()
+		go func() {
+			<-read
+			d.toast(kit.StatusSuccess, t.T(applied, "count", res.SuccessCount)) //keys: agentChangesApplied transferApplied
+		}()
 		return
 	}
 	d.toast(kit.StatusDanger, t.T("agentChangesFailed", "success", res.SuccessCount, "failed", res.FailedCount))

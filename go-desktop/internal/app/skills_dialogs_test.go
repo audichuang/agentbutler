@@ -219,7 +219,7 @@ func TestManageSkillAgents(t *testing.T) {
 	a.press("Codex")
 	a.sees("− " + zh.T("removing"))
 	a.press(zh.T("applyChanges"))
-	a.sees(zh.T("bulkAgentsConfirmRemoveTitle"), zh.T("manageAgentsConfirmRemoveBody", "count", 1))
+	a.sees(zh.T("bulkAgentsConfirmRemoveTitle"), zh.T("manageAgentsConfirmRemoveBody", "agents", "Codex"))
 	if w := a.writes(); len(w) != 0 {
 		t.Fatalf("removed before the confirmation: %q", w)
 	}

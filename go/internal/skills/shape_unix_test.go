@@ -18,6 +18,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
 	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 func TestBothQueriesResolveEverySpelling(t *testing.T) {
@@ -210,6 +211,7 @@ func TestPlanRepair(t *testing.T) {
 }
 
 func TestPlanNamesTheSharedSlotOnce(t *testing.T) {
+	testhome.OwnFolders(t)
 	w := newRepairWorld(t)
 	w.skill(".agents/skills", "demo", "legacy")
 	var shared []plannedReferrer
@@ -224,6 +226,7 @@ func TestPlanNamesTheSharedSlotOnce(t *testing.T) {
 }
 
 func TestPlanGlobalScope(t *testing.T) {
+	testhome.OwnFolders(t)
 	newRepairWorld(t) // a temp home
 	for _, key := range agents.PathOverrideVars {
 		t.Setenv(key, "")
@@ -255,6 +258,7 @@ func TestPlanGlobalScope(t *testing.T) {
 
 // What readersOf answers decides who is granted a Referrer.
 func TestReadersSeedThePlan(t *testing.T) {
+	testhome.OwnFolders(t)
 	const antigravity, cline = ".agent/skills/demo", compatDemo
 	category := func(w repairWorld) {
 		w.write(antigravity+"/DESCRIPTION.md", "grouped skills\n")

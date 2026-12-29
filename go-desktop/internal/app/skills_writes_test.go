@@ -56,7 +56,7 @@ func TestBulkManageRemovesOnlyOnceConfirmed(t *testing.T) {
 	a.press(zh.T("bulkManageGroupAgents"))
 	a.tick("Claude Code")
 	a.button(zh.T("bulkAgentsApply"))
-	a.sees(zh.T("bulkAgentsConfirmRemoveTitle"), zh.T("bulkAgentsConfirmRemoveBody", "count", 3))
+	a.sees(zh.T("bulkAgentsConfirmRemoveTitle"), zh.T("bulkAgentsConfirmRemoveBody", "count", 3, "agents", "Claude Code"))
 	a.wroteNothing("before the confirmation")
 
 	a.button(zh.T("cancel"))
@@ -84,8 +84,8 @@ func TestBulkManageRemovesOnlyOnceConfirmed(t *testing.T) {
 func TestRemovingAnOwnSkillIsNamed(t *testing.T) {
 	const own = `[{"name":"pdf","source":"global","agent":"claude","canonical_path":"/store/pdf/SKILL.md","enabled":true,"tools":[]},{"name":"pdf","source":"global","agent":"codex","enabled":true,"tools":[]}]`
 	for opener, c := range map[string]struct{ body, confirm string }{
-		"manageAgents":          {zh.T("manageAgentsConfirmRemoveBody", "count", 1), zh.T("applyChanges")},
-		"bulkManageGroupAgents": {zh.T("bulkAgentsConfirmRemoveBody", "count", 1), zh.T("bulkAgentsApply")},
+		"manageAgents":          {zh.T("manageAgentsConfirmRemoveBody", "agents", "Codex"), zh.T("applyChanges")},
+		"bulkManageGroupAgents": {zh.T("bulkAgentsConfirmRemoveBody", "count", 1, "agents", "Codex"), zh.T("bulkAgentsApply")},
 	} {
 		t.Run(opener, func(t *testing.T) {
 			a := openActions(t, nil, answer("GET", "agents/all/skills", own))
@@ -142,6 +142,31 @@ func TestBulkManageSharedAgentsGoTogether(t *testing.T) {
 	a.wrote("POST /skills/reconcile", `"name":"pdf"`, `"removed":["claude","codex"]`)
 }
 
+// The message came first, over a list that still lacked what it told of.
+func TestSuccessIsToldOnceTheListShowsIt(t *testing.T) {
+	a := openActions(t, nil)
+	a.quiet()
+	a.press(zh.T("manageAgents"))
+	a.press("Codex")
+	a.button(zh.T("applyChanges"))
+	a.sees(zh.T("bulkAgentsConfirmRemoveTitle"))
+	a.net.Set(stub.SubagentsRule{Method: "GET", Path: "agents/all/skills", Hold: true})
+	held := a.net.Held()
+	if err := a.Click(zh.T("applyChanges")); err != nil { // the window is busy until the release
+		t.Fatal(err)
+	}
+	a.wrote("POST /skills/reconcile")
+	a.until("the list asked for", func() bool { return a.net.Held() > held })
+	told := zh.T("agentChangesApplied", "count", 1)
+	a.pass(500 * time.Millisecond)
+	if a.HasText(told) {
+		t.Error("told before the list was read")
+	}
+	a.net.Set()
+	a.net.Release()
+	a.sees(told)
+}
+
 func TestManageAgentsRefused(t *testing.T) {
 	a := openActions(t, nil, refuse("POST", "skills/reconcile", "boom"))
 	a.press(zh.T("manageAgents"))
@@ -177,12 +202,13 @@ func TestDeleteLeavesUnmanagedUnlessTicked(t *testing.T) {
 		a := openActions(t, nil, answer("GET", "/holders", unmanagedHolder))
 		a.press(zh.T("deleteSkill"))
 		a.sees(zh.T("deleteSkillUnmanagedHint"))
-		agents := `"agents":["claude"]`
+		// The button says all only of more than one.
+		agents, label := `"agents":["claude"]`, zh.T("delete")
 		if include {
 			a.tick(zh.T("deleteSkillIncludeUnmanaged"))
-			agents = `"agents":["claude","codex"]`
+			agents, label = `"agents":["claude","codex"]`, zh.T("deleteAll")
 		}
-		a.button(zh.T("deleteAll"))
+		a.button(label)
 		a.wrote("DELETE /skills/by-name", `"name":"pdf"`, agents)
 	}
 }

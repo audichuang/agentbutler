@@ -80,6 +80,23 @@ func PlanCellToggle(installed []string, agent string) CellTogglePlan {
 	return CellTogglePlan{Kind: "reconcile", SourceAgent: installed[0], Added: []string{agent}, Removed: []string{}}
 }
 
+// PlanSlotToggle is PlanCellToggle for a skill: peers, which share agent's folder,
+// go with it.
+func PlanSlotToggle(installed []string, agent string, peers []string) CellTogglePlan {
+	on := slices.Contains(installed, agent)
+	moved := filter(peers, func(a string) bool { return slices.Contains(installed, a) == on })
+	left := filter(installed, func(a string) bool { return !slices.Contains(moved, a) })
+	switch {
+	case on && len(left) == 0:
+		return CellTogglePlan{Kind: "blocked", Reason: "last-install"}
+	case on:
+		return CellTogglePlan{Kind: "reconcile", SourceAgent: left[0], Added: []string{}, Removed: moved}
+	case len(installed) == 0:
+		return CellTogglePlan{Kind: "noop"}
+	}
+	return CellTogglePlan{Kind: "reconcile", SourceAgent: installed[0], Added: moved, Removed: []string{}}
+}
+
 // Install is one agent's copy of a skill; Source is "global" or "project".
 type Install struct {
 	Agent  string `json:"agent"`

@@ -17,6 +17,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
 	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 type repairWorld struct {
@@ -159,6 +160,7 @@ func TestRepairNameThatExistsNowhereIsRefused(t *testing.T) {
 }
 
 func TestRepairMigrationGivesEachReaderItsOwnReferrer(t *testing.T) {
+	testhome.OwnFolders(t)
 	w := newRepairWorld(t)
 	w.skill(".agents/skills", "demo", "legacy")
 	w.link(sharedDemo, compatDemo)
@@ -182,6 +184,7 @@ func TestRepairMigrationGivesEachReaderItsOwnReferrer(t *testing.T) {
 }
 
 func TestRepairRelinksASkillStrandedInACompatDir(t *testing.T) {
+	testhome.OwnFolders(t)
 	w := newRepairWorld(t)
 	w.skill(".agentbutler", "demo", "stranded")
 	w.link(masterDemo, compatDemo)
@@ -192,6 +195,7 @@ func TestRepairRelinksASkillStrandedInACompatDir(t *testing.T) {
 }
 
 func TestRepairPrivateReferrersAreReportedAndTheSharedSlotStays(t *testing.T) {
+	testhome.OwnFolders(t)
 	w := newRepairWorld(t)
 	w.skill(".agentbutler", "demo", "shared")
 	w.link(masterDemo, sharedDemo)
@@ -210,6 +214,7 @@ func TestRepairPrivateReferrersAreReportedAndTheSharedSlotStays(t *testing.T) {
 }
 
 func TestRepairDisabledAgentsAreLeftAlone(t *testing.T) {
+	testhome.OwnFolders(t)
 	w := newRepairWorld(t)
 	w.skill(".agentbutler", "demo", "shared")
 	w.link(masterDemo, clineDemo)
@@ -239,6 +244,7 @@ func TestRepairDisabledAgentsAreLeftAlone(t *testing.T) {
 
 // The disk can move between planning and writing; the guards are asked again.
 func TestRepairDetachRechecksTheDisk(t *testing.T) {
+	testhome.OwnFolders(t)
 	setup := func(t *testing.T) (repairWorld, repairPlan) {
 		w := newRepairWorld(t)
 		w.skill(".agentbutler", "demo", "shared")
@@ -441,6 +447,7 @@ func TestRepairBatchKeepsGoingAndFailedCopyLeavesNoMaster(t *testing.T) {
 }
 
 func TestRepairReportsADetachAloneAsTidied(t *testing.T) {
+	testhome.OwnFolders(t)
 	w := newRepairWorld(t)
 	w.skill(".agentbutler", "demo", "shared")
 	w.link(masterDemo, clineDemo)
@@ -455,6 +462,7 @@ func TestRepairReportsADetachAloneAsTidied(t *testing.T) {
 }
 
 func TestRepairLeavesACategoryDirectoryAlone(t *testing.T) {
+	testhome.OwnFolders(t)
 	w := newRepairWorld(t)
 	w.skill(".agentbutler", "demo", "managed")
 	w.link(masterDemo, claudeDemo)

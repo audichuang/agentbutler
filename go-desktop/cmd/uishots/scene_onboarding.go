@@ -39,14 +39,27 @@ func init() {
 			},
 		})
 	}
-	tour := []connStep{connClick("下一步", "下一步", "開始使用")}
 	next := connClick("下一步")
 	welcome("welcome")
 	welcome("welcome-projects", connClick("下一步", "下一步"))
-	welcome("tour-sidebar", tour...)
-	welcome("tour-mcp", append(tour, next)...)
-	welcome("tour-settings", append(tour, next, next, next)...)
-	welcome("tour-setup", append(tour, next, next, next, connClick("繼續"))...)
+	tour := func(name string, steps ...connStep) {
+		scenes = append(scenes, scene{name: "onboarding-" + name, at: "/skills", stub: stub.Options{}, act: func(m *app.Model, tt *ui.Tester) error {
+			onboarding.StartProductTour(m.Env())
+			for range 6 {
+				connWait(tt)
+			}
+			for _, step := range steps {
+				if err := step(tt); err != nil {
+					return err
+				}
+			}
+			return nil
+		}})
+	}
+	tour("tour-sidebar")
+	tour("tour-mcp", next)
+	tour("tour-settings", next, next, next)
+	tour("tour-setup", next, next, next, connClick("繼續"))
 
 	for i, name := range []string{"resources", "search", "add", "detail", "bulk"} {
 		scenes = append(scenes, scene{

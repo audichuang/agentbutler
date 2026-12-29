@@ -165,11 +165,23 @@ func TestClipIsReleasedOutOfSight(t *testing.T) {
 	expect("dialog closed", 2, 2)
 }
 
-func TestWizardIntoTheTours(t *testing.T) {
+// The welcome led straight into a second round of four steps.
+func TestTheWelcomeIsTheOnlyRound(t *testing.T) {
 	h := open(t, false)
 	h.click(t, "下一步")
 	h.click(t, "下一步")
 	h.click(t, "開始使用")
+	h.Advance(time.Second)
+	h.settle()
+	if h.HasText(welcomeTitle) || h.HasText("第 1 步，共 4 步") || !h.progress(t).HasSeenWelcome {
+		t.Errorf("shown: %q, progress %+v", h.Texts(), h.progress(t))
+	}
+}
+
+func TestProductTour(t *testing.T) {
+	h := open(t, true)
+	StartProductTour(h.Env)
+	h.settle()
 	h.see(t, "第 1 步，共 4 步")
 	h.click(t, "下一步")
 	h.see(t, "第 2 步，共 4 步")

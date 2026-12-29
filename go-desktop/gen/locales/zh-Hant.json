@@ -219,5 +219,8 @@
 	"onboardingProjectDetailTitle": "檢視與編輯",
 	"onboardingProjectDetailDescription": "點左邊的項目，這裡就會顯示內容，也能直接修改。",
 	"onboardingProjectBulkTitle": "一次刪除多個",
-	"onboardingProjectBulkDescription": "按這裡就能選好幾個項目，一起刪除。"
+	"onboardingProjectBulkDescription": "按這裡就能選好幾個項目，一起刪除。",
+	"manageAgentsConfirmRemoveBody": "這會從 {{agents}} 移除此技能，且無法復原。",
+	"bulkAgentsConfirmRemoveBody": "這會從 {{agents}} 移除 {{count}} 個 skill，且無法復原。",
+	"bulkMcpAgentsConfirmRemoveBody": "這會從 {{agents}} 移除 {{count}} 個 MCP 伺服器，且無法復原。"
 }

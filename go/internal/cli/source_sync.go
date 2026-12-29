@@ -142,18 +142,20 @@ func narrowByName(rows []update.SkillDiff, names []string) (kept []update.SkillD
 }
 
 // syncTargets is the agents an install links. "all" leaves out the agents that
-// cannot hold a skill here and the ones the user turned off.
+// cannot hold a skill here and the ones the user turned off; who never chose has
+// the agents installed on this machine, where Rust links every one it knows.
 func syncTargets(c *Context, scope model.WriteScope) []model.AgentType {
 	if !c.Agents.All {
 		return c.Agents.List
 	}
-	disabled, _, err := settings.ReadDisabled()
+	disabled, configured, err := settings.ReadDisabled()
 	if err != nil {
 		c.Log().Warnf("ignoring unreadable agent settings in %q: %v", paths.Native(paths.AppDataDir()), err)
 	}
 	var out []model.AgentType
 	for _, d := range agents.All {
-		if !slices.Contains(disabled, d.ID) && d.SkillWritePath(scope.ProjectRoot, c.Scope.Kind()) != "" {
+		if !slices.Contains(disabled, d.ID) && d.SkillWritePath(scope.ProjectRoot, c.Scope.Kind()) != "" &&
+			(configured || err != nil || d.OnThisMachine()) {
 			out = append(out, d.ID)
 		}
 	}
@@ -221,7 +223,8 @@ func syncSource(c *Context, o syncOptions) error {
 
 	targets := syncTargets(c, m.Scope)
 	if len(targets) == 0 {
-		return errors.New("no agent in the current scope can receive skills — nothing to install")
+		return errors.New("no agent in the current scope can receive skills — nothing to install. " +
+			"`-a all` means the agents installed on this machine, or those turned on with `agentbutler agents enable`; name others with -a")
 	}
 
 	// A named skill is also re-linked when already installed, or when only its

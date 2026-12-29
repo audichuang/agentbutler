@@ -207,13 +207,15 @@ func (r Remover) plannedAt(loaded []model.Skill, agent model.AgentType, name, at
 	}
 	dirs := allSkillDirs(r.root(), r.resources())
 	roots := allowedRoots(dirs, r.root())
-	ownDir := referrerDir(agent, r.Scope)
+	ownDirs := []string{referrerDir(agent, r.Scope), agents.Get(agent).SkillFormerPath(r.root(), r.resources())}
 	if at != "" {
-		if ownDir, err = r.readDirOf(at, s, name, requested, roots); err != nil {
+		dir, err := r.readDirOf(at, s, name, requested, roots)
+		if err != nil {
 			return none, err
 		}
+		ownDirs = []string{dir}
 	}
-	plan := r.plan(s, ownDir, dirs, allAgents, requested)
+	plan := r.plan(s, ownDirs, dirs, allAgents, requested)
 	plan.explicit = allAgents
 	if i := slices.IndexFunc(plan.paths, func(path string) bool { return !has(r.previewed, path) }); r.previewed != nil && i >= 0 {
 		return none, changedMeanwhile(name, plan.paths[i])

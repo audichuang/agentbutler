@@ -65,7 +65,8 @@ func TestSourceSync(t *testing.T) {
 			argv("source", "sync", url, "-g", "--install-missing", "--skill", "", "--json"),
 			run("install " + url + " -g --install-missing --skill zeta --json"),
 		}},
-		{name: "every agent", fixture: with(), steps: []skillStep{
+		// With nothing chosen the Go build leaves out agents that are not installed.
+		{name: "every agent", fixture: with(settings(`{"disabled":[]}`)), steps: []skillStep{
 			run(sync + " -g --install-missing -a all --skill alpha"),
 			run(sync + " -g --install-missing -a all --skill alpha --yes --json"),
 			run(sync + " -g --install-missing -a all --skill alpha --yes"),

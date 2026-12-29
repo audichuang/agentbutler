@@ -12,12 +12,6 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/onboarding"
 )
 
-var team = []struct{ name, role, avatar, url string }{
-	{"AkaraChen", "headDev", "https://avatars.githubusercontent.com/u/85140972?v=4", "https://github.com/AkaraChen"},
-	{"Flacier", "developer", "https://avatars.githubusercontent.com/u/48170241?v=4", "https://github.com/Fldicoahkiin"},
-	{"danielchim", "designer", "https://avatars.githubusercontent.com/u/12156547?v=4", "https://github.com/danielchim"},
-}
-
 func (v *view) application() {
 	t := v.e.T
 	replay := func(label string, start func(*page.Env)) {
@@ -39,30 +33,6 @@ func (v *view) application() {
 		v.hints()
 	})
 	v.network()
-	card().Children(func() {
-		kit.Text(t.T("team"), kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
-		ui.Box().Style(s.Columns(s.Repeat(3, s.Fr(1))), s.Gap(kit.Space4)).Children(func() {
-			for _, member := range team {
-				button := ui.ButtonBase().Label(member.name).Style(
-					s.Direction(s.Vertical), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Radius(kit.RadiusSm),
-					s.TextColor(kit.Foreground),
-				)
-				button.OnClick(func() {
-					if err := v.h.OpenURL(member.url); err != nil {
-						v.failure(err.Error())
-					}
-				})
-				button.Children(func() {
-					first := member.name[:1]
-					kit.AvatarImage(member.name, kit.AvatarLg, v.h.Picture(member.avatar), func() {
-						kit.Line(first, kit.TextBase, kit.LineBase, kit.DefaultForeground).Style(s.FontWeight(s.Medium))
-					}).AccessHidden(true)
-					kit.Line(member.name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.MarginTop(kit.Space2))
-					kit.Line(t.T(member.role), kit.TextXS, kit.LineXS, kit.Muted) //keys: headDev developer designer
-				})
-			}
-		})
-	})
 }
 
 // hints turns the hints above the skill list off, and on again with those

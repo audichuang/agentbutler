@@ -418,7 +418,8 @@ func TestSkills(t *testing.T) {
 	}
 	granted := func(agent string, want bool) {
 		t.Helper()
-		if got := exists(at("."+agent, "skills", "release-notes", "SKILL.md")); got != want {
+		folder := map[string]string{"claude": ".claude", "codex": ".agents"}[agent]
+		if got := exists(at(folder, "skills", "release-notes", "SKILL.md")); got != want {
 			t.Errorf("%s reads the skill: %v, want %v", agent, got, want)
 		}
 		w.has("skills", agent, "release-notes", want)
@@ -453,19 +454,19 @@ func TestSkills(t *testing.T) {
 		w.button(tr.T("applyChanges"))
 	}
 	manage("OpenAI Codex")
-	w.until("codex to read it", func() bool { return exists(at(".codex", "skills", "release-notes")) })
+	w.until("codex to read it", func() bool { return exists(at(".agents", "skills", "release-notes")) })
 	granted("codex", true)
 	w.go_("/skills?skill=release-notes")
 	manage("OpenAI Codex")
 	w.sees(tr.T("bulkAgentsConfirmRemoveTitle"))
 	w.button(tr.T("applyChanges"))
-	w.until("codex to lose it", func() bool { return !exists(at(".codex", "skills", "release-notes")) })
+	w.until("codex to lose it", func() bool { return !exists(at(".agents", "skills", "release-notes")) })
 	granted("codex", false)
 	granted("claude", true)
 
 	w.go_("/skills?skill=release-notes")
 	w.button(tr.T("deleteSkill"))
-	w.button(tr.T("deleteAll"))
+	w.button(tr.T("delete"))
 	w.until("the skill to go", func() bool { return !exists(master) })
 	granted("claude", false)
 	w.go_("/skills")
@@ -541,7 +542,7 @@ func TestImportFromGitAndUpdate(t *testing.T) {
 	w.button(tr.T("installSelected"))
 	master := at(".agentbutler", "from-git", "SKILL.md")
 	w.until("the skill installed", func() bool {
-		return exists(at(".claude", "skills", "from-git", "SKILL.md")) && exists(at(".codex", "skills", "from-git", "SKILL.md"))
+		return exists(at(".claude", "skills", "from-git", "SKILL.md")) && exists(at(".agents", "skills", "from-git", "SKILL.md"))
 	})
 	w.button(tr.T("done"))
 	for _, agent := range []string{"claude", "codex"} {
@@ -592,8 +593,12 @@ func TestDeleteSkillThatAgentsNotInstalledRead(t *testing.T) {
 	w.go_("/skills")
 	w.click("read-by-all")
 	w.button(tr.T("deleteSkill"))
-	w.sees("Cline")
-	w.button(tr.T("deleteAll"))
+	w.sees(tr.T("deleteSkillWarning", "count", 1))
+	// They have nothing of their own, so there is nothing to ask about them.
+	if shown := strings.Join(w.Texts(), "\n"); strings.Contains(shown, "Cline") || strings.Contains(shown, tr.T("deleteSkillUnmanagedTitle")) {
+		t.Errorf("asks about agents that are not here: %s", shown)
+	}
+	w.button(tr.T("delete"))
 	w.until("the folder gone", func() bool { return !exists(at(".agents", "skills", "read-by-all")) })
 }
 
@@ -734,7 +739,7 @@ func TestProject(t *testing.T) {
 
 	w.click("project-notes")
 	w.button(tr.T("deleteSkill"))
-	w.button(tr.T("deleteAll"))
+	w.button(tr.T("delete"))
 	w.until("the project's skill gone", func() bool { return !exists(master) && !exists(granted) })
 	w.has("skills", "claude", "project-notes", false, project)
 }

@@ -19,15 +19,16 @@ skill --remove`) — but only when the agent has a PRIVATE dir. aghub will not
 revoke a shared Referrer on one agent's behalf: the single-agent delete previews
 `outcome: "kept"` (exit 0) and the `--yes` run then fails
 `UNSUPPORTED_OPERATION` (exit 1). A shared slot goes only when every ENABLED
-agent that reads it is in the `-a` list, and `coverage` does not list those
-readers. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
+agent that reads it is in the `-a` list (with no saved selection, every INSTALLED
+one); the refusal names them. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
 
 `enable` / `disable` take MCP servers only; they cannot hide a skill.
 
 ## Delete refusals
 
 - **"Also read there by agents not in this request"** — a shared slot (link or
-  real directory) still read by other ENABLED agents; disabled agents never
+  real directory) still read by other ENABLED agents, for a link with no saved
+  selection by other installed ones; disabled agents never
   block a single-agent or comma-list delete. Add the named agents to the same
   `-a` list, or use `--all-agents`. The same applies to a private real directory
   co-read because another agent's skills root is a dotfiles-style symlink to it.

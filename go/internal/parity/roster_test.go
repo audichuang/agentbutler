@@ -6,6 +6,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
 // The differential suite compares complete stdout, HTTP responses and file
@@ -15,6 +16,7 @@ import (
 func oracleRoster() {
 	home := func(rel string) func() string { return func() string { return paths.Join(paths.Home(), rel) } }
 	project := func(rel string) func(string) string { return func(root string) string { return paths.Join(root, rel) } }
+	testhome.SplitFolders()
 	d := agents.Get(model.Antigravity)
 	d.CLIName = "antigravity"
 	d.DataDir = home(".gemini/antigravity")

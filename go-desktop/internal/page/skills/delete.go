@@ -92,8 +92,21 @@ func (d *Dialogs) Delete(g page.SkillGroup, projectPath string) {
 			})
 		}, func() {
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
-			kit.PendingLabelButton(kit.Destructive, kit.ButtonMd, t.T("deleteAll"), t.T("deleting"), pending.Get, run).
-				Disabled(func() bool { return len(targets().Named) == 0 })
+			// "All" of one copy reads as more than it is.
+			copies := func() int {
+				if named := len(targets().Named); named > 0 {
+					return named
+				}
+				return len(items) // the server has not said yet
+			}
+			kit.DynamicOn(func() bool { return copies() > 1 }, func(several bool) {
+				label := t.T("delete")
+				if several {
+					label = t.T("deleteAll")
+				}
+				kit.PendingLabelButton(kit.Destructive, kit.ButtonMd, label, t.T("deleting"), pending.Get, run).
+					Disabled(func() bool { return len(targets().Named) == 0 })
+			})
 		})
 	})
 }

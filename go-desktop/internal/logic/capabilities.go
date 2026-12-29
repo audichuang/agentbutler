@@ -81,6 +81,47 @@ func GroupAgentsBySlot(installable []string, coverage Coverage) []SelectionGroup
 	return groups
 }
 
+func skillSlot(a api.AgentInfo, scope string) string {
+	slot := a.SkillsPaths.GlobalWrite
+	if scope == "project" {
+		slot = a.SkillsPaths.ProjectWrite
+	}
+	if slot == nil {
+		return ""
+	}
+	return *slot
+}
+
+// SlotPeers are those of agents that get their skills through the same folder as
+// id, itself included: they have a skill together or not at all.
+func SlotPeers(agents []api.AgentInfo, id, scope string) []string {
+	slot := ""
+	for _, a := range agents {
+		if a.ID == id {
+			slot = skillSlot(a, scope)
+		}
+	}
+	out := []string{}
+	for _, a := range agents {
+		if a.ID == id || slot != "" && skillSlot(a, scope) == slot {
+			out = append(out, a.ID)
+		}
+	}
+	return out
+}
+
+// OncePerSlot keeps the first of ids for each folder written: a request for each
+// agent would find the link the one before it made, and fail.
+func OncePerSlot(agents []api.AgentInfo, ids []string, scope string) []string {
+	out := []string{}
+	for _, id := range ids {
+		if !slices.ContainsFunc(SlotPeers(agents, id, scope), func(peer string) bool { return slices.Contains(out, peer) }) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 // ExpandSelection adds the installable agents sharing a slot with a selected one.
 func ExpandSelection(selected []string, coverage Coverage, installable []string) []string {
 	out := []string{}
