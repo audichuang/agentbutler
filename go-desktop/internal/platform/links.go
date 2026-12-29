@@ -17,6 +17,7 @@ type Links struct {
 	c      *ui.Context
 	t      i18n.Table
 	failed []string
+	shown  []string // the toasts of links that failed, which stay until closed
 }
 
 // Receive is the link function of Prepare.
@@ -29,6 +30,10 @@ func (l *Links) Receive(intent *logic.DeepLinkIntent, errKey string) {
 	}
 	// Not the URL: an MCP link can carry secrets.
 	slog.Info("deep link: " + intent.Kind)
+	for _, id := range l.shown {
+		l.c.CloseToast(id)
+	}
+	l.shown = nil
 	deeplink.Deliver(*intent)
 }
 
@@ -43,7 +48,7 @@ func (l *Links) show() {
 		return
 	}
 	for _, key := range l.failed {
-		kit.Toast(l.c, kit.StatusDanger, l.t.T(key))
+		l.shown = append(l.shown, kit.Toast(l.c, kit.StatusDanger, l.t.T(key)))
 	}
 	l.failed = nil
 }
