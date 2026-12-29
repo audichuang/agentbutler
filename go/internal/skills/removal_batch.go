@@ -549,15 +549,18 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 	}
 	done := func(out RemovalResponse) (RemovalResponse, error) {
 		out.Unreadable = t.unreadable
-		for _, own := range r.hidden {
-			r.Log.Warnf("'%s' was kept: it is another copy, and the agents that read that folder see it from now on. "+
-				"To remove it too, delete '%s' again", paths.Native(own), name)
-		}
 		for _, other := range out.Others() {
 			r.Log.Warnf("'%s' was kept: it does not read as the skill '%s' (no SKILL.md of its own, one that cannot be read, "+
 				"or one that names another skill). If it is not needed, remove it yourself", paths.Native(other), name)
 		}
-		out.hidden = r.hidden
+		// Said only when the shared link goes.
+		if !slices.ContainsFunc(out.Rows, func(row RemovalRow) bool { return row.Err != nil || row.outcome == removalKept }) {
+			out.hidden = r.hidden
+		}
+		for _, own := range out.hidden {
+			r.Log.Warnf("'%s' was kept: it is another copy, and the agents that read that folder see it from now on. "+
+				"To remove it too, delete '%s' again", paths.Native(own), name)
+		}
 		if len(out.Keepers) > 0 {
 			out.managed = r.Managed
 		}

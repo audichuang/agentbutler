@@ -182,6 +182,16 @@ func TestAFolderTheSharedLinkHidStays(t *testing.T) {
 	}
 }
 
+func TestARefusedDeleteDoesNotSayDeleteAgain(t *testing.T) {
+	home := sharedEnv(t)
+	before0116(t, home, ".agents/skills")
+	skillAt(t, filepath.Join(home, ".cursor", "skills", "foo"), "foo", "Edited by hand")
+	_, stdout, stderr := runCLI("-g", "-a", "cursor", "delete", "skills", "foo", "--dry-run")
+	if out := stdout + stderr; !strings.Contains(out, "was NOT removed") || strings.Contains(out, "delete 'foo' again") {
+		t.Error(out)
+	}
+}
+
 // With a real folder in the shared slot both copies go, and none is said to stay.
 func TestARealSharedFolderGoesWithTheAgentsOwn(t *testing.T) {
 	home := sharedEnv(t)
