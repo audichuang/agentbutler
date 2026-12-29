@@ -457,9 +457,8 @@ func TestSkills(t *testing.T) {
 	granted("codex", true)
 	w.go_("/skills?skill=release-notes")
 	manage("OpenAI Codex")
-	if w.has_(tr.T("applyChanges")) {
-		w.button(tr.T("applyChanges")) // the confirmation of a removal
-	}
+	w.sees(tr.T("bulkAgentsConfirmRemoveTitle"))
+	w.button(tr.T("applyChanges"))
 	w.until("codex to lose it", func() bool { return !exists(at(".codex", "skills", "release-notes")) })
 	granted("codex", false)
 	granted("claude", true)
