@@ -45,6 +45,19 @@ git -C rust archive HEAD | tar -x -C "$rust"
 # Two batch deletion tests build their master in a shared core fixture.
 find "$rust/crates/cli/tests" "$rust/crates/core/src/testing.rs" -name '*.rs' -exec perl -pi -e 's/\baghub-cli\b/agentbutler/g unless /cargo_bin/; s/\.aghub(?![\w-])/.agentbutler/g' {} +
 
+# Use Kiro's private slot in place of Gemini CLI's. Give it a real project
+# referrer in both permutations so all 15 deletion assertions still run.
+# Rust's reader sees the retired id as disabled in a Go allow-list.
+perl -pi -e '
+    s/gemini/kiro/g;
+    s/"codex,opencode,cline,copilot,cursor,pi,warp,grok,omp,zcode,dsh"/"codex,antigravity,opencode,cline,copilot,cursor,pi,warp,grok,omp,zcode,dsh"/;
+    if (/^fn test_cli_delete_skills_agent_order_independence/ .. /^}/) {
+        s/"\.grok", "\.omp"\]/".grok", ".omp", ".kiro"]/;
+    }
+    s/AgentType::ALL\.len\(\)/AgentType::ALL.iter().filter(|a| **a != aghub_core::AgentType::Gemini).count()/;
+    s/BTreeSet::from\(\["claude"\.to_string\(\)\]\)/BTreeSet::from(["claude".to_string(), "gemini".to_string()])/;
+' "$rust/crates/cli/tests/cli_tests.rs"
+
 # The tag gives the Go build the environment hooks of a Rust debug build.
 (cd go && CGO_ENABLED=0 go build -trimpath -tags testhooks -o "$work/agentbutler" ./cmd/agentbutler)
 # One program per file in rust/crates/cli/tests; the unit tests in src are Rust internals.

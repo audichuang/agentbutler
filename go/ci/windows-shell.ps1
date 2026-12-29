@@ -15,7 +15,7 @@ New-Item -ItemType Directory $work | Out-Null
 $goExe = Get-Full $work 'go/agentbutler.exe'
 go build -C (Split-Path $PSScriptRoot) -trimpath -o $goExe ./cmd/agentbutler
 if ($LASTEXITCODE -ne 0) { throw 'go build failed' }
-# Holds the one rewriting of what the oracle prints (internal/parity/people_test.go).
+# The differential test binary also runs the CLI with the Rust roster.
 $parity = Get-Full $work 'go/parity.exe'
 go test -C (Split-Path $PSScriptRoot) -c -o $parity ./internal/parity
 if ($LASTEXITCODE -ne 0) { throw 'go test -c failed' }
@@ -145,6 +145,9 @@ $mustContain = @{
     'check skills --json'            = 'project-junction-skill', 'project-symlink-skill'
 }
 
+$comparison = Get-Full $work 'comparison/agentbutler.exe'
+New-Item -ItemType Directory (Split-Path $comparison) | Out-Null
+Copy-Item $parity $comparison
 $passed = @()
 $pending = @()
 $failed = @()
@@ -163,7 +166,25 @@ foreach ($project in $projects.GetEnumerator()) {
                     continue
                 }
                 Select-Store .agentbutler
-                $go = Invoke-Cli $shell $goExe $line
+                # Check the shipping roster in both shells, including the shared
+                # skills on symlinks and junctions. The Rust roster differs.
+                $current = Invoke-Cli $shell $goExe $line
+                $missing = @($mustContain[$line] | Where-Object { $_ -and -not $current.Out.Contains($_) })
+                if ($current.Code -ne $rust.Code -or $missing) {
+                    $failed += "$case (shipping CLI exit $($current.Code), missing $($missing -join ', '))"
+                }
+                if ($shell -eq 'PowerShell') { $pwshRaw = $current.Raw }
+                elseif ($current.Raw -cne $pwshRaw) { $failed += "$case (shipping output differs between shells)" }
+                if ($line -eq 'agents list --json') {
+                    $ids = ($current.Out | ConvertFrom-Json).agents.id
+                    if ('gemini' -in $ids -or 'antigravity' -notin $ids) { $failed += "$case (wrong Google agents)" }
+                }
+                $go = $current
+                if ($command -in 'agents list', 'coverage -p', 'get skills --all -a all', 'doctor --verify-links -a all') {
+                    $env:AGHUB_PARITY_AS_CLI = 'test'
+                    try { $go = Invoke-Cli $shell $comparison $line }
+                    finally { Remove-Item env:AGHUB_PARITY_AS_CLI }
+                }
                 if ("$($go.Out)$($go.Err)".Contains('not implemented in the Go build yet')) {
                     $pending += $case
                 } elseif ($go.Code -eq $rust.Code -and $go.Raw -ceq $rust.Raw) {
