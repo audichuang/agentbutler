@@ -79,25 +79,31 @@ jobs:
                     # Parts of one test: the last skips what the others run.
                     - name: Standard user, blocked networks
                       user: true
+                      build: ./internal/parity
                       run: >-
                           ./ci/windows-user.ps1 -Command
-                          'go run ./ci/paritygate -run ''^TestBlockedNetworks$/^git_breaks''',
-                          'go run ./ci/paritygate -run ''^TestBlockedNetworks$/^sync''',
-                          'go run ./ci/paritygate -run ''^TestBlockedNetworks$'' -skip ''^TestBlockedNetworks$/^(git_breaks|sync)'''
+                          '$env:AGHUB_CI_PACKAGES = ''./internal/parity''; go run ./ci/paritygate -run ''^TestBlockedNetworks$/^git_breaks''',
+                          '$env:AGHUB_CI_PACKAGES = ''./internal/parity''; go run ./ci/paritygate -run ''^TestBlockedNetworks$/^sync''',
+                          '$env:AGHUB_CI_PACKAGES = ''./internal/parity''; go run ./ci/paritygate -run ''^TestBlockedNetworks$'' -skip ''^TestBlockedNetworks$/^(git_breaks|sync)'''
                     - name: Paths near MAX_PATH
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-paths.ps1 -Variant long
                     - name: Project on a UNC share
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-paths.ps1 -Variant unc
                     - name: Project on a subst drive
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-paths.ps1 -Variant subst
                     - name: Project on another drive
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-paths.ps1 -Variant drive
                     - name: Project behind a junction
                       user: true
+                      build: ./internal/parity
                       run: ./ci/windows-paths.ps1 -Variant junction
                     - name: core.autocrlf true, updates
                       run: $env:AGHUB_PARITY_AUTOCRLF = 'true'; go run ./ci/paritygate -run '^TestUpdate'

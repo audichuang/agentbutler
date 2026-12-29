@@ -1,11 +1,9 @@
 # Runs the path-heavy part of the parity suite as a standard user with the
 # project somewhere else: near and past MAX_PATH, on a UNC share, a subst drive,
-# another drive, or behind a junction. Four users at once do a part of it each.
+# another drive, or behind a junction. Three users at once do a third of it each.
 param([Parameter(Mandatory)][ValidateSet('long', 'unc', 'subst', 'drive', 'junction')][string]$Variant)
 $ErrorActionPreference = 'Stop'
-# Halves of one test: what the first runs, the second skips.
-$half = '^TestWriteScenarios$/^(mcp_project|sub-agent)'
-$parts = $half, "^TestWriteScenarios$' -skip '$half", '^(TestSkillCases|TestSkillWrites|TestSkillUpdates)$', '^(TestCases|TestResources|TestWindowsNames)$'
+$thirds = '^TestWriteScenarios$', '^(TestSkillCases|TestSkillWrites|TestSkillUpdates)$', '^(TestCases|TestResources|TestWindowsNames)$'
 $base = 'C:\aghub-paths'
 New-Item -ItemType Directory -Force "$base\real\s" | Out-Null
 icacls $base /grant '*S-1-1-0:(OI)(CI)F' /Q | Out-Null # Everyone
@@ -47,5 +45,5 @@ switch ($Variant) {
         $env:AGHUB_PARITY_PROJECT_JUNCTION = '1'
     }
 }
-& "$PSScriptRoot\windows-user.ps1" -Command @($parts | ForEach-Object { "${before}go run ./ci/paritygate -run '$_'" })
+& "$PSScriptRoot\windows-user.ps1" -Command @($thirds | ForEach-Object { "${before}`$env:AGHUB_CI_PACKAGES = './internal/parity'; go run ./ci/paritygate -run '$_'" })
 exit $LASTEXITCODE

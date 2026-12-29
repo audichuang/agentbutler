@@ -401,7 +401,9 @@ minutes of pull request and 9.7 of release. Again no test was dropped.
   its workflows take the one of the release, which the runners have.
 - Strict Windows took 16 minutes for one job: `TestBlockedNetworks`, 7 minutes, in line
   with others. It has a machine, and three standard users share each of the others and that one. In a `-skip`
-  of go test a `/pattern` ahead of a whole test keeps that from being skipped.
+  of go test a `/pattern` ahead of a whole test keeps that from being skipped. A run of named
+  tests takes their package only: starting 30 others that have none took 100 seconds.
+  Four users for the paths were slower than three, as four processors and Defender are busy.
 
 Rejected: compiling the Windows tests on Linux first. It saves 90 to 160 seconds a
 machine but puts a stage before all of them.

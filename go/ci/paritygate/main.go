@@ -6,7 +6,9 @@
 // of skips ("windows-nosymlink") that apply besides the GOOS. $AGHUB_CI_PART
 // splits the run over machines: "1/3" is a third of the tests of internal/parity,
 // "rest" every other package, "rest 1/2" half of those, by the seconds in
-// ci/parity-weights.txt. $AGHUB_PARITY_BINARY is a compiled internal/parity.
+// ci/parity-weights.txt. $AGHUB_CI_PACKAGES is what an unsplit run takes instead of
+// ./..., for a -run that names tests of one package: under Defender 30 programs without
+// one take 100 seconds. $AGHUB_PARITY_BINARY is a compiled internal/parity.
 package main
 
 import (
@@ -243,7 +245,7 @@ const halved = 120
 // packages, and "package 1/2" for half the tests of one.
 func packages(part string, weights map[string]float64) ([]string, error) {
 	if part == "" {
-		return []string{"./..."}, nil
+		return []string{cmp.Or(os.Getenv("AGHUB_CI_PACKAGES"), "./...")}, nil
 	}
 	out, err := exec.Command("go", "list", "./...").Output()
 	if err != nil {
