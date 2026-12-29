@@ -89,9 +89,8 @@ func (v *view) agentList(l agentList) {
 		kit.Text(l.empty, kit.TextSm, kit.LineSm, kit.Muted)
 		return
 	}
-	// HeroUI's CheckboxGroup puts 16 over every box, on top of the list's gap.
 	ui.Column().Style(
-		s.PaddingTop(kit.Space4), s.Gap(kit.Space4+kit.Space0_5), s.Align(s.Stretch), s.NoShrink(true),
+		s.Gap(kit.Space2), s.Align(s.Stretch), s.NoShrink(true),
 	).Role(ui.RoleGroup).Label(l.name).Children(func() {
 		for _, a := range l.agents {
 			on := func() bool { return slices.Contains(l.selected(), a.ID) }
@@ -103,7 +102,7 @@ func (v *view) agentList(l agentList) {
 			// A check box hides what it holds from assistive technology, so the
 			// state under the name is told as its description.
 			var state ui.Element
-			row := kit.CheckboxRow(checked, a.DisplayName, kit.SurfaceSecondary, func() {
+			row := kit.CheckboxRow(checked, a.DisplayName, func() {
 				page.AgentIcon(a.ID, a.DisplayName, page.IconSM, false).Style(s.AlignSelf(s.Start))
 				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5), s.Align(s.Start)).Children(func() {
 					kit.Line(a.DisplayName, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), faded)

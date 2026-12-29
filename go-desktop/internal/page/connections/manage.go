@@ -157,7 +157,7 @@ func (d *dialog) body(scroll *ui.Element) {
 				}
 				// HeroUI's tertiary button in the danger color.
 				b := ui.ButtonBase().Label(label).Style(
-					s.Height(kit.ButtonSm), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusCard), s.Align(s.Center),
+					s.Height(kit.ButtonSm), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.Align(s.Center),
 					s.Background(kit.Default), s.Hover(s.Background(kit.DefaultHover)), s.Cursor(s.CursorPointer),
 					s.Disabled(s.Opacity(.5)),
 				).Disabled(d.busy)
@@ -299,7 +299,7 @@ func (d *dialog) fields() {
 		}, func(key string) {
 			label, _, _ := strings.Cut(key, "\x00")
 			b := ui.ButtonBase().Label(label).Style(
-				s.Height(36), s.PaddingX(kit.Space4), s.Gap(kit.Space2), s.Radius(kit.RadiusCard), s.Background(kit.Default),
+				s.Height(kit.Control), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.Background(kit.Surface), s.Shadow(kit.SurfaceShadow),
 				s.Align(s.Center), s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.5)),
 			).Disabled(func() bool { return d.busy() || d.hostsAsking || len(d.hosts) == 0 })
 			b.Children(func() {

@@ -119,8 +119,7 @@ func CreateDialog(e *page.Env, open *ui.Signal[bool]) {
 
 	kit.Modal(open, kit.ModalOptions{Title: e.T.T("addProject"), Close: e.T.T("menu.close")}, func() {
 		kit.Form(func() {
-			// 5: HeroUI's body already has a margin of -3px at the sides.
-			ui.Column().Style(s.Padding(kit.Space2, 5), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+			ui.Column().Style(s.PaddingY(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 				kit.DynamicOn(f.failure.Get, func(why string) {
 					if why == "" {
 						return

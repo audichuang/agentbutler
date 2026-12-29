@@ -15,11 +15,11 @@ func CheckboxDescribed(checked *ui.Signal[bool], label, description string, o Ch
 	enterDoesNothing(b)
 	b.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		if b.FocusVisible() {
-			p.FocusRing(ui.Rect{X: r.X, Y: r.Y + (r.H-Space4)/2, W: Space4, H: Space4}, RadiusSm)
+			p.FocusRing(ui.Rect{X: r.X, Y: r.Y + (r.H-Space4)/2, W: Space4, H: Space4}, RadiusCheck)
 		}
 	})
 	b.Children(func() {
-		checkMark(RadiusSm, o, func() ui.CheckState {
+		checkMark(RadiusCheck, o, func() ui.CheckState {
 			if checked.Get() {
 				return ui.CheckOn
 			}

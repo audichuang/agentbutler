@@ -116,12 +116,12 @@ func tabStays(item ui.Element) {
 
 func selectTrigger(trigger ui.Element, selected *ui.Signal[string], open func() bool, o SelectOptions) {
 	trigger.Style(
-		s.Height(36), s.PaddingLeft(Space3), s.PaddingRight(Space2), s.Radius(RadiusField), s.Align(s.Center),
+		s.Height(Control), s.PaddingLeft(Space2_5), s.PaddingRight(Space2), s.Radius(RadiusField), s.Align(s.Center),
 		s.Justify(s.Start), s.Cursor(s.CursorPointer), s.Background(Surface), s.Shadow(SurfaceShadow),
 		s.Hover(s.Background(FieldHover)), s.Invalid(s.Shadow(InvalidShadow)), faded,
 	)
 	if o.Secondary {
-		trigger.Style(s.Background(Default), s.Shadow(s.BoxShadow{}), s.Hover(s.Background(DefaultHover)))
+		trigger.Style(s.Shadow(edge))
 	}
 	trigger.Children(func() {
 		if o.Value != nil {
@@ -162,7 +162,7 @@ func selectPanel(panel ui.Element) {
 // room for all.
 func selectList(body func()) ui.Element {
 	list := ui.Column().Style(
-		s.Padding(Space1_5), s.Gap(Space1), s.Align(s.Stretch), s.MinHeight(s.Px(0)), s.Overflow(s.Scroll),
+		s.Padding(Space1), s.Gap(Space0_5), s.Align(s.Stretch), s.MinHeight(s.Px(0)), s.Overflow(s.Scroll),
 	)
 	list.Children(body)
 	return list
@@ -309,7 +309,7 @@ func searchSelect(selected *ui.Signal[string], o SelectOptions) ui.Element {
 // popoverLook is the panel of a select's or a menu's popover.
 func popoverLook(panel ui.Element) {
 	panel.Style(
-		s.Background(Overlay), s.Radius(22), s.Padding(Space1_5), s.Gap(Space1), s.BorderWidth(0),
+		s.Background(Overlay), s.Radius(RadiusPopover), s.Padding(Space1), s.Gap(Space0_5), s.BorderWidth(0),
 		s.Shadow(OverlayShadow), s.Align(s.Stretch),
 	)
 }
@@ -317,7 +317,7 @@ func popoverLook(panel ui.Element) {
 // optionLook is HeroUI's list box item.
 func optionLook(el ui.Element) {
 	el.Style(
-		s.MinHeight(36), s.PaddingX(Space2), s.PaddingY(Space1_5), s.Gap(Space3), s.Radius(RadiusItem),
+		s.MinHeight(Control), s.PaddingX(Space2), s.PaddingY(Space1), s.Gap(Space2_5), s.Radius(RadiusSm),
 		s.Align(s.Center), s.Justify(s.Start), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(Default)), s.Pressed(s.Scale(.98)), s.NoShrink(true),
 	)
@@ -327,7 +327,7 @@ func optionLook(el ui.Element) {
 func selectText(text string) { Line(text, TextSm, LineSm, Foreground).Style(s.Grow(1)) }
 
 func optionText(text string) {
-	Line(text, TextSm, LineSm, Foreground).Style(s.FontWeight(s.Medium), s.Grow(1))
+	Line(text, TextSm, LineSm, Foreground).Style(s.Grow(1))
 }
 
 // Option is one row of a ListBox or a TagGroup.
@@ -442,7 +442,7 @@ func listBox(label string, options []Option, selected *ui.Signal[[]string], mode
 		up, down := []ui.Key{ui.KeyUp}, []ui.Key{ui.KeyDown}
 		els := choices(options, selected, mode, up, down, func(el ui.Element, on func() bool) {
 			optionLook(el)
-			el.Style(s.When(on, s.Background(Surface), s.Hover(s.Background(Surface))))
+			el.Style(s.When(on, s.Background(Default), s.Hover(s.Background(Default))))
 		}, func(o Option, on func() bool) {
 			if o.Content != nil {
 				o.Content()
@@ -473,12 +473,13 @@ func TagGroup(label string, options []Option, selected *ui.Signal[[]string], mul
 		choices(options, selected, mode, prev, next, func(el ui.Element, on func() bool) {
 			bg, hover := Default, DefaultHover
 			if surface {
-				bg, hover = Surface, Default
+				bg, hover = Surface, SurfaceSecondary
+				el.Style(s.Shadow(edge))
 			}
 			el.Style(
 				s.PaddingX(Space2), s.PaddingY(Space1), s.Gap(Space1), s.Radius(RadiusField), s.Cursor(s.CursorPointer),
 				s.Background(bg), s.Hover(s.Background(hover)),
-				s.When(on, s.Background(AccentSoft), s.Hover(s.Background(AccentSoftHover))),
+				s.When(on, s.Background(Accent), s.Hover(s.Background(AccentHover))),
 			)
 			if len(invalid) > 0 && invalid[0] {
 				el.Style(s.BorderWidth(1), s.BorderColor(Danger))
@@ -490,7 +491,7 @@ func TagGroup(label string, options []Option, selected *ui.Signal[[]string], mul
 			}
 			Line(o.Label, TextXS, LineXS, DefaultForeground).Style(s.FontWeight(s.Medium), s.TextColor(func() s.Color {
 				if on() {
-					return AccentSoftForeground
+					return AccentForeground
 				}
 				return DefaultForeground
 			}))

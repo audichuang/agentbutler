@@ -358,8 +358,7 @@ func (v *view) newTransfer(group func() page.McpGroup) dialog {
 	}
 }
 
-// padded is a dialog body as React's p-4 gives it: HeroUI's body already has a
-// margin of -3px at the sides, so 13 there.
+// padded is a dialog body whose parts are gap apart.
 func padded(gap float32, body func()) {
-	ui.Column().Style(s.Padding(kit.Space4, 13), s.Gap(gap), s.Align(s.Stretch)).Children(body)
+	ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(gap), s.Align(s.Stretch)).Children(body)
 }

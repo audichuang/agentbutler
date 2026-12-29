@@ -555,7 +555,7 @@ func previewSkill(e *page.Env, open *ui.Signal[bool], skill api.GitScanSkillEntr
 		return *p
 	}
 	kit.Modal(open, kit.ModalOptions{Title: skill.Name, Width: 448, Close: t.T("menu.close")}, func() {
-		ui.Column().Style(s.Padding(kit.Space4, bodyInset(kit.Space4)), s.Gap(kit.Space3), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(kit.Space3), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			section(t.T("description"), skill.Description)
 			section(t.T("version"), deref(skill.Version))
 			section(t.T("author"), deref(skill.Author))

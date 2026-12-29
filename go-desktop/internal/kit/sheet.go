@@ -26,7 +26,7 @@ func SheetModal(open *ui.Signal[bool], label, close string, width, maxHeight flo
 func FullTabs(selected *ui.Signal[int], label string, names ...string) ui.Element {
 	tabs := ui.TabsBase(selected)
 	tabs.List.Label(label).Style(
-		s.Direction(s.Horizontal), s.AlignSelf(s.Stretch), s.NoShrink(true), s.Padding(Space1), s.Radius(20),
+		s.Direction(s.Horizontal), s.AlignSelf(s.Stretch), s.NoShrink(true), s.Padding(Space0_5), s.Radius(RadiusField),
 		s.Background(Default),
 	)
 	tabs.List.Children(func() {
@@ -34,8 +34,8 @@ func FullTabs(selected *ui.Signal[int], label string, names ...string) ui.Elemen
 			on := func() bool { return selected.Get() == i }
 			tab := tabs.Tab().Label(name).FocusRingOffset(0)
 			tab.Style(
-				s.Grow(1), s.Basis(s.Px(0)), s.Height(ButtonSm), s.Radius(RadiusCard), s.Align(s.Center), s.Justify(s.Center),
-				s.Cursor(s.CursorPointer), s.When(on, s.Background(Segment), s.Shadow(SurfaceShadow)),
+				s.Grow(1), s.Basis(s.Px(0)), s.Height(ButtonSm), s.Radius(RadiusSm), s.Align(s.Center), s.Justify(s.Center),
+				s.Cursor(s.CursorPointer), s.When(on, s.Background(Segment), s.Shadow(ShadowSm)),
 				s.When(func() bool { return !on() }, s.Hover(s.Opacity(.7))),
 			)
 			tab.Children(func() {

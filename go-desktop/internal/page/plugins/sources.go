@@ -84,10 +84,10 @@ func (v *view) addForm(listed *page.Query[api.CCMarketplaceListResponse]) {
 					})
 				})
 				// React dims the button while it adds, with no spinner.
-				kit.Button(kit.Primary, kit.ButtonSm, "Plus", t.T("marketplaceAddSubmit"), v.addMarketplace).Style(s.Height(36), s.NoShrink(true)).
+				kit.Button(kit.Primary, kit.ButtonSm, "Plus", t.T("marketplaceAddSubmit"), v.addMarketplace).Style(s.Height(kit.Control), s.NoShrink(true)).
 					Disabled(func() bool { return blank() || held() || m.adding })
 				kit.BusyButton(kit.Secondary, kit.ButtonSm, "ArrowPath", t.T("marketplaceRefreshAll"),
-					func() bool { v.e.Version(); return m.updatingAll }, func() { v.refreshAll(listed.State().Data.Marketplaces) }).Style(s.Height(36), s.NoShrink(true)).
+					func() bool { v.e.Version(); return m.updatingAll }, func() { v.refreshAll(listed.State().Data.Marketplaces) }).Style(s.Height(kit.Control), s.NoShrink(true)).
 					Disabled(func() bool { return held() || len(listed.State().Data.Marketplaces) == 0 })
 			})
 		}, v.addMarketplace)

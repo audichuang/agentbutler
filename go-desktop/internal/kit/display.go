@@ -218,7 +218,7 @@ func (col Column) style(el ui.Element) {
 // rows and cells with the arrows.
 func Table[T any, K comparable, V ui.ListValue[T]](label string, columns []Column, items V, key func(T) K, cell func(item T, col int), empty ...func()) ui.Element {
 	table := ui.Column().Style(
-		s.Padding(0, Space1, Space1, Space1), s.Radius(20), s.Background(SurfaceSecondary), s.Align(s.Stretch),
+		s.Padding(0, Space1, Space1, Space1), s.Radius(RadiusCard), s.Background(SurfaceSecondary), s.Align(s.Stretch),
 	).Role(ui.RoleTable).Label(label)
 	table.Children(func() {
 		ui.Row().Style(s.Height(36), s.Align(s.Center)).Role(ui.RoleRow).Children(func() {
@@ -238,7 +238,7 @@ func Table[T any, K comparable, V ui.ListValue[T]](label string, columns []Colum
 		rows := ui.NewSignal(0).OwnedWrite() // counted as they come and go
 		ui.Column().Style(
 			s.When(func() bool { return rows.Get() > 0 }, s.Background(Surface)),
-			s.Radius(RadiusItem), s.Align(s.Stretch), s.Overflow(s.Clip),
+			s.Radius(RadiusPopover), s.Align(s.Stretch), s.Overflow(s.Clip),
 		).Children(func() {
 			ui.For(items, key, func(item T) {
 				rows.Set(rows.Peek() + 1)

@@ -302,14 +302,13 @@ func TestPendingCellBlocksTheRest(t *testing.T) {
 	until(t, p, func() bool { return len(s.lines("POST")) == 2 })
 }
 
-// The cell being written keeps the accent frame and tint a browser's hover
-// leaves it, and every cell refuses the pointer meanwhile.
+// The cell being written keeps the fill a browser's hover leaves it, and every cell refuses the pointer meanwhile.
 func TestWritingCellLooksBusy(t *testing.T) {
 	p, s := open(t, stub.Options{}, nil)
 	s.hold = make(chan struct{})
 	defer close(s.hold)
-	// How much bluer than red the frame and the fill of a cell are.
-	blue := func(label string) (frame, fill int) {
+	// How much darker than the white table a cell is.
+	dark := func(label string) int {
 		t.Helper()
 		info, ok := p.AccessNamed(label)
 		if !ok {
@@ -318,24 +317,20 @@ func TestWritingCellLooksBusy(t *testing.T) {
 		img := p.Image()
 		scale := float32(img.Bounds().Dx()) / 1200
 		b := info.Bounds
-		at := func(x, y float32) int {
-			c := img.RGBAAt(int(x*scale), int(y*scale))
-			return int(c.B) - int(c.R)
-		}
-		return at(b.X, b.Y+b.H/2), at(b.X+3, b.Y+3)
+		return 255 - int(img.RGBAAt(int((b.X+4)*scale), int((b.Y+4)*scale)).G)
 	}
 	idle, other := cell("pdf", "Gemini CLI", false), cell("docx", "Codex", false)
-	if frame, fill := blue(idle); frame > 10 || fill > 5 {
-		t.Fatalf("a resting cell is tinted: frame %d fill %d", frame, fill)
+	if fill := dark(idle); fill > 5 {
+		t.Fatalf("a resting cell is filled: %d", fill)
 	}
 	click(t, p, idle)
 	p.MoveTo(ui.Point{X: 600, Y: 20})
 	p.Advance(time.Second)
-	if frame, fill := blue(idle); frame < 30 || fill < 10 {
-		t.Errorf("the writing cell: frame %d fill %d", frame, fill)
+	if fill := dark(idle); fill < 5 {
+		t.Errorf("the writing cell is not filled: %d", fill)
 	}
-	if frame, fill := blue(other); frame > 10 || fill > 5 {
-		t.Errorf("another cell is tinted: frame %d fill %d", frame, fill)
+	if fill := dark(other); fill > 5 {
+		t.Errorf("another cell is filled: %d", fill)
 	}
 	info, _ := p.AccessNamed(other)
 	p.MoveTo(info.Bounds.Center())

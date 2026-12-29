@@ -39,9 +39,9 @@ func checkLook(b ui.Element, label string, o CheckOptions, state func() ui.Check
 		b.Label(label)
 	}
 	enterDoesNothing(b)
-	ringAtStart(b, Space4, Space4, RadiusSm)
+	ringAtStart(b, Space4, Space4, RadiusCheck)
 	b.Children(func() {
-		checkMark(RadiusSm, o, state)
+		checkMark(RadiusCheck, o, state)
 		if label != "" {
 			Line(label, TextSm, LineSm, Foreground).Style(s.FontWeight(s.Medium))
 		}
@@ -53,10 +53,9 @@ func checkMark(radius float32, o CheckOptions, state func() ui.CheckState) ui.El
 	box := ui.Box().Style(
 		s.Width(Space4), s.Height(Space4), s.Radius(radius), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 	)
-	// Its shadow alone does not show on a dark card.
-	off := s.Of(s.Background(Surface), s.Shadow(SurfaceShadow), s.BorderWidth(1), s.BorderColor(nativeCheckBorder))
+	off := s.Of(s.Background(Surface), s.BorderWidth(1), s.BorderColor(nativeCheckBorder))
 	if o.Secondary {
-		off = s.Of(s.Background(Default))
+		off = s.Of(s.Background(Surface), s.BorderWidth(1), s.BorderColor(Muted.Alpha(.5)))
 	}
 	box.Style(s.Dynamic(func() s.Attr {
 		if state() == ui.CheckOff {
@@ -78,16 +77,15 @@ func checkMark(radius float32, o CheckOptions, state func() ui.CheckState) ui.El
 }
 
 // CheckboxRow is a row of the agent lists, a check box as wide as its room
-// with a round mark at its end: body makes what it is of, label names it, and
-// chosen is its background once checked. The lists lay theirs in a group of
-// their own, 2 or 4 DIPs apart. An icon at the top of body needs
+// with a round mark at its end: body makes what it is of, label names it. The
+// lists lay theirs in a group of their own. An icon at the top of body needs
 // AlignSelf(Start), and the texts of a disabled row an Opacity(.5) of their
 // own, as HeroUI fades a disabled Label and Description twice.
-func CheckboxRow(checked *ui.Signal[bool], label string, chosen s.Color, body func()) ui.Element {
+func CheckboxRow(checked *ui.Signal[bool], label string, body func()) ui.Element {
 	b := ui.CheckboxBase(checked)
 	b.Style(
 		s.Padding(Space2_5, Space3), s.Radius(RadiusItem), s.Align(s.Center), s.Justify(s.Start), s.AlignSelf(s.Stretch),
-		s.Cursor(s.CursorPointer), s.NoShrink(true), s.Background(Surface), s.When(checked.Get, s.Background(chosen)),
+		s.Cursor(s.CursorPointer), s.NoShrink(true), s.When(checked.Get, s.Background(Default)),
 		faded,
 	).Label(label).FocusRing(false)
 	enterDoesNothing(b)
@@ -131,24 +129,24 @@ func Switch(on *ui.Signal[bool], label string) ui.Element {
 		b.Label(label)
 	}
 	enterDoesNothing(b)
-	ringAtStart(b, Space10, Space5, RadiusField)
+	ringAtStart(b, 34, Space5, RadiusField)
 	b.Children(func() {
 		slide := ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 250 * time.Millisecond}, Colors: true, Pose: true})
 		track := ui.Row().Style(
-			s.Width(Space10), s.Height(Space5), s.Radius(RadiusField), s.Align(s.Center), s.PaddingLeft(Space0_5),
-			s.NoShrink(true), s.Background(Default), s.GroupHover(s.Background(Default.Alpha(.8))),
+			s.Width(34), s.Height(Space5), s.Radius(RadiusField), s.Align(s.Center), s.PaddingLeft(Space0_5),
+			s.NoShrink(true), s.Background(Scrollbar), s.GroupHover(s.Background(Scrollbar.Alpha(.8))),
 			s.When(on.Get, s.Background(Accent), s.GroupHover(s.Background(AccentHover))), slide,
 		)
 		b.Group()
 		track.Children(func() {
-			// 22 of the 40px track, 2px inside either end.
+			// 16 of the 34px track, 2px inside either end.
 			ui.Box().Style(
-				s.Width(22), s.Height(Space4), s.Radius(Radius), s.Background(s.RGB(255, 255, 255)), s.Shadow(SurfaceShadow),
+				s.Width(Space4), s.Height(Space4), s.Radius(Space2), s.Background(s.RGB(255, 255, 255)), s.Shadow(SurfaceShadow),
 				s.Disabled(s.Background(DefaultForeground.Alpha(.2))),
 				s.When(on.Get, s.Background(AccentForeground), s.Shadow(thumbOnShadow), s.Disabled(s.Background(AccentForeground), s.Opacity(.4))),
 				s.X(func() float32 {
 					if on.Get() {
-						return 14
+						return 14 // 34 less the thumb and both ends
 					}
 					return 0
 				}), slide,
@@ -171,56 +169,32 @@ var thumbOnShadow = []s.BoxShadow{
 // ToggleItem is one button of a ToggleGroup.
 type ToggleItem struct{ Icon, Label string }
 
-// ToggleGroup is HeroUI's ToggleButtonGroup choosing one of items, of which
-// one stays chosen. The arrows move the focus among them; Space and Enter
-// choose.
+// ToggleGroup is a segmented control choosing one of items, looking as
+// Tabs do. The arrows move the focus among them; Space and Enter choose.
 func ToggleGroup(selected *ui.Signal[int], label string, items []ToggleItem) ui.Element {
-	return toggleGroup(selected, label, items, false)
-}
-
-// ToggleGroupSurface is a ToggleGroup whose buttons all lie on the surface
-// color, the chosen one told by its text alone, as the filter of the agents.
-func ToggleGroupSurface(selected *ui.Signal[int], label string, items []ToggleItem) ui.Element {
-	return toggleGroup(selected, label, items, true)
-}
-
-func toggleGroup(selected *ui.Signal[int], label string, items []ToggleItem, surface bool) ui.Element {
-	g := ui.Row().Style(s.AlignSelf(s.Start), s.NoShrink(true)).Role(ui.RoleRadioGroup).Label(label)
+	g := ui.Row().Style(
+		s.AlignSelf(s.Start), s.NoShrink(true), s.Padding(Space0_5), s.Radius(RadiusField), s.Background(Default),
+	).Role(ui.RoleRadioGroup).Label(label)
 	g.Children(func() {
 		els := make([]ui.Element, len(items))
 		for i, item := range items {
 			on := func() bool { return selected.Get() == i }
 			fg := func() s.Color {
 				if on() {
-					return AccentSoftForeground
+					return Foreground
 				}
-				return DefaultForeground
-			}
-			var left, right float32
-			if i == 0 {
-				left = RadiusCard
-			}
-			if i == len(items)-1 {
-				right = RadiusCard
+				return Muted
 			}
 			el := ui.ButtonBase().Style(
-				s.Height(ButtonSm), s.PaddingX(Space3), s.Gap(Space2), s.Radius(left, right, right, left),
-				s.Cursor(s.CursorPointer), faded,
+				s.Height(ButtonSm), s.PaddingX(Space2_5), s.Gap(Space1_5), s.Radius(RadiusSm), s.Cursor(s.CursorPointer), faded,
+				s.When(on, s.Background(Segment), s.Shadow(ShadowSm)),
 			).Role(ui.RoleRadio).Label(item.Label).Checked(on).FocusRingOffset(-2)
-			if surface {
-				el.Style(s.Background(Surface))
-			} else {
-				el.Style(
-					s.Background(Default), s.Hover(s.Background(DefaultHover)),
-					s.When(on, s.Background(AccentSoft), s.Hover(s.Background(AccentSoftHover))),
-				)
-			}
 			el.OnClick(func() { selected.Set(i) })
 			el.Children(func() {
 				if item.Icon != "" {
-					Icon(item.Icon, Space4, DefaultForeground).Style(s.TextColor(fg), s.Margin(0, -Space0_5))
+					Icon(item.Icon, Space4, Muted).Style(s.TextColor(fg))
 				}
-				Line(item.Label, TextSm, LineSm, DefaultForeground).Style(s.TextColor(fg), s.FontWeight(s.Medium))
+				Line(item.Label, TextSm, LineSm, Muted).Style(s.TextColor(fg), s.FontWeight(s.Medium))
 			})
 			els[i] = el
 		}

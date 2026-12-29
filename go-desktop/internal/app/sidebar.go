@@ -29,7 +29,7 @@ func (m *Model) sidebar() {
 	adding := ui.NewSignal(false)
 	project.CreateDialog(e, adding)
 	nav := ui.Column().Role(ui.RoleNavigation).Style(
-		s.Width(sidebarWidth), s.NoShrink(true), s.Padding(kit.Space3), s.Align(s.Stretch),
+		s.Width(sidebarWidth), s.NoShrink(true), s.Padding(kit.Space1, kit.Space3, kit.Space3), s.Align(s.Stretch), s.Background(kit.Sidebar),
 		s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 	)
 	page.TourAnchor(e, "sidebar", nav).Children(func() {
@@ -80,19 +80,19 @@ func (m *Model) sidebar() {
 func (m *Model) navItem(label, icon string, press func(), active bool) ui.Element {
 	color, weight, bg := kit.Muted, s.Regular, s.Transparent
 	if active {
-		color, weight, bg = kit.Foreground, s.Medium, kit.Surface
+		color, weight, bg = kit.Foreground, s.Medium, kit.AccentSoft
 	}
 	el := ui.ButtonBase().Style(
-		s.Height(32), s.PaddingX(kit.Space2_5), s.Gap(kit.Space2_5), s.Radius(kit.RadiusSm), s.Background(bg),
+		s.Height(32), s.PaddingX(kit.Space2_5), s.Gap(kit.Space2_5), s.Radius(kit.RadiusItem), s.Background(bg),
 		s.Justify(s.Start), s.Align(s.Center), s.Cursor(s.CursorPointer),
-		s.Checked(s.Background(kit.Surface), s.TextColor(kit.Foreground)),
+		s.Checked(s.Background(kit.AccentSoft), s.TextColor(kit.Foreground)),
 	)
 	if !active {
-		el.Style(s.Hover(s.Background(kit.Default)))
+		el.Style(s.Hover(s.Background(kit.DefaultSoft)))
 	}
 	el.Label(label).Selected(active).OnClick(press).Children(func() {
 		kit.Icon(icon, 16, color)
-		kit.Line(label, kit.TextSm, kit.LineSm, color).Style(s.FontWeight(weight))
+		kit.Line(label, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(weight))
 	})
 	return el
 }
@@ -113,7 +113,7 @@ func (m *Model) projectList(open, adding *ui.Signal[bool]) {
 			})
 		})
 		page.TourAnchor(e, "project-add",
-			kit.IconButton("Plus", 12, 20, kit.Muted, m.t.T("addProject"), func() { adding.Set(true) }).Style(s.Radius(4)))
+			kit.IconButton("Plus", 12, 20, kit.Muted, m.t.T("addProject"), func() { adding.Set(true) }).Style(s.Radius(kit.RadiusCheck)))
 	})
 	shown := func() string {
 		m.version.Get()

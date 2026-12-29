@@ -285,15 +285,18 @@ func (l *SkillList) header(r listRow) {
 	if view || manage {
 		bar = 48
 	}
-	height, bottom := bar+9, float32(0)
+	height := bar + 4
 	if !r.open {
-		height, bottom = bar+2, 1
+		height = bar
 	}
 	ui.Column().Style(
 		s.Width(s.Fill), s.Height(height), s.NoShrink(true), s.Align(s.Stretch),
-		s.BorderWidth(1, 0, bottom, 0), s.BorderColor(kit.Separator),
 	).Children(func() {
-		ui.Row().Style(s.Height(bar), s.PaddingX(kit.Space3), s.Gap(kit.Space1), s.Align(s.Center), s.Hover(s.Background(kit.Default))).Children(func() {
+		row := ui.Row().Style(s.Height(bar), s.PaddingX(kit.Space3), s.Gap(kit.Space1), s.Align(s.Center), s.Hover(s.Background(kit.SurfaceSecondary)))
+		if r.selected {
+			row.Style(s.Background(kit.Default))
+		}
+		row.Children(func() {
 			icon, label := "ChevronRight", l.T.T("expandSourceGroup")
 			if r.open {
 				icon, label = "ChevronDown", l.T.T("collapseSourceGroup")
@@ -313,11 +316,7 @@ func (l *SkillList) header(r listRow) {
 				head = ui.Row()
 			}
 			head.Style(s.Grow(1), s.Basis(s.Px(0)), s.Gap(kit.Space2), s.Align(s.Center), s.Justify(s.Start), s.Overflow(s.Clip)).Children(func() {
-				color := kit.Foreground
-				if r.selected {
-					color = kit.Accent
-				}
-				kit.Line(title, kit.TextSm, kit.LineSm, color).Style(s.FontWeight(s.Medium), s.Shrink(1))
+				kit.Line(title, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Shrink(1))
 				kit.Chip(kit.Default, 20).Children(func() {
 					kit.Line(fmt.Sprint(r.count), kit.TextXS, kit.LineSm, kit.DefaultForeground).Style(s.FontWeight(s.Medium), s.PaddingX(kit.Space0_5))
 				})
@@ -346,11 +345,11 @@ func (l *SkillList) header(r listRow) {
 }
 
 func (l *SkillList) item(r listRow) {
-	height := float32(40)
+	height := float32(34)
 	if r.last {
-		height = 36
+		height = 32
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Height(height), s.NoShrink(true), s.PaddingLeft(kit.Space6), s.PaddingRight(kit.Space2), s.Align(s.Stretch)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(height), s.NoShrink(true), s.PaddingX(kit.Space2), s.Align(s.Stretch)).Children(func() {
 		click := func() {
 			var siblings []string
 			for _, x := range l.rows() {
@@ -361,12 +360,12 @@ func (l *SkillList) item(r listRow) {
 			l.Click(r.name, siblings)
 		}
 		item := ListItem(r.name, func() bool { return l.Selected(r.name) }, click, func() {
-			ui.Box().Style(s.Width(14), s.Height(14), s.NoShrink(true)).Children(func() {
+			ui.Box().Style(s.Width(kit.Space4), s.Height(14), s.NoShrink(true)).Children(func() {
 				if r.starred {
 					kit.Icon("Star", 14, kit.Warning)
 				}
 			})
-			kit.Line(r.name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
+			kit.Line(r.name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
 			if r.edited {
 				EditedMark(l.T)
 			}

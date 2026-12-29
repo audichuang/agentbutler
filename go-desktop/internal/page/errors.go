@@ -68,7 +68,7 @@ func (e *Env) ErrorDialog() {
 		return strings.Join(out, "\n\n")
 	}
 	kit.IconModal(open, kit.ModalOptions{Title: t.T("errorBoundaryTitle"), Width: 560, Close: t.T("menu.close")}, "ExclamationTriangle", kit.Danger, func() {
-		ui.Column().Style(s.Padding(kit.Space2, 3), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			kit.DynamicOn(told, func(int) {
 				for _, o := range e.errors {
 					ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {

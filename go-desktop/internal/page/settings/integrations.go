@@ -301,7 +301,7 @@ func (v *view) createCredential(open *ui.Signal[bool]) {
 			v.tokenField(token, tokenError)
 		}, submit)
 		// The dialog body's p-2 and the fieldset's gap.
-		form.Style(s.Padding(kit.Space2, kit.Space1), s.Gap(kit.Space6))
+		form.Style(s.PaddingY(kit.Space2), s.Gap(kit.Space6))
 	}, func() {
 		kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) })
 		kit.Button(kit.Primary, kit.ButtonMd, "", t.T("create"), submit).Disabled(pending.Get)

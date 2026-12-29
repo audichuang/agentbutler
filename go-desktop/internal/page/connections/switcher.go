@@ -73,8 +73,8 @@ func (m *Manager) switcher() {
 	items = append(items, kit.MenuItem{Label: t.T("connManageConnections"), Icon: "Cog6Tooth", OnClick: m.Manage})
 
 	button := ui.ButtonBase().Style(
-		s.Height(36), s.PaddingLeft(kit.Space4), s.PaddingRight(kit.Space3_5), s.Gap(kit.Space2), s.Radius(kit.RadiusCard),
-		s.Background(kit.Default), s.Align(s.Center), s.Justify(s.Start), s.Cursor(s.CursorPointer),
+		s.Height(kit.Control), s.PaddingLeft(kit.Space3), s.PaddingRight(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusField),
+		s.Background(kit.Surface), s.Shadow(kit.SurfaceShadow), s.Hover(s.Background(kit.FieldHover)), s.Align(s.Center), s.Justify(s.Start), s.Cursor(s.CursorPointer),
 	).Label(t.T("connSwitcherLabel")).Value(current)
 	button.Children(func() {
 		statusDot(status)

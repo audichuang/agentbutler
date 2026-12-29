@@ -162,12 +162,12 @@ func (v *view) row(p api.CCPluginResponse, ordered []string) {
 		return v.activeID() == p.ID
 	}, func() { v.click(p.ID, ordered, c.Modifiers()) }, func() {
 		kit.Icon("PuzzlePiece", 16, kit.Muted)
-		kit.Line(p.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
+		kit.Line(p.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
 		color, state := kit.Muted, t.T("disabled")
 		if p.Enabled {
 			color, state = kit.Success, t.T("enabled")
 		}
-		ui.Box().Style(s.Width(10), s.Height(10), s.Radius(5), s.NoShrink(true), s.Background(color), s.MarginLeft(kit.Space1)).
+		ui.Box().Style(s.Width(kit.Space2), s.Height(kit.Space2), s.Radius(kit.Space1), s.NoShrink(true), s.Background(color), s.MarginLeft(kit.Space1)).
 			Role(ui.RoleImage).Label(state).Tooltip(state)
 	}).Key(p.ID)
 }

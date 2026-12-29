@@ -20,9 +20,8 @@ import (
 
 const dialogWidth = 512 // sm:max-w-lg
 
-// bodyInset is the p-4 of these dialogs' bodies, less the 3 HeroUI's -m-[3px]
-// takes back at the sides.
-var bodyInset = s.Padding(kit.Space4, 13)
+// bodyInset is the room over and under a dialog's body.
+var bodyInset = s.PaddingY(kit.Space2)
 
 type dialog struct {
 	show  func() // opens it, with nothing left of the last time
@@ -317,7 +316,7 @@ func (v *view) transferDialog(key string) dialog {
 // copyButton is a primary button with a turning arrow while busy.
 func copyButton(label string, busy func() bool, click func()) ui.Element {
 	b := ui.ButtonBase().Style(
-		s.Height(kit.ButtonMd), s.PaddingX(kit.Space4), s.Gap(kit.Space2), s.Radius(kit.RadiusCard), s.NoShrink(true),
+		s.Height(kit.ButtonMd), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.NoShrink(true),
 		s.Background(kit.Accent), s.Hover(s.Background(kit.AccentHover)), s.Pressed(s.Scale(.97)),
 		s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.5)),
 	).Label(label).OnClick(click)

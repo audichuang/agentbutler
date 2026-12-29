@@ -1,5 +1,7 @@
 # go-desktop 原型結論（MyGo v1.0.0-beta.15）
 
+> 外觀已改照 [DESIGN.md](../DESIGN.md)，不再追 React 版；下面的像素差與「和 React 一致」是移植當時的紀錄。
+
 React 基準圖用 verify-desktop-ui 腳本在 headless Chromium 拍（不是 WKWebView，關掉 react-grab 浮鈕）。兩邊都接
 這台既有的 aghub-api 2.44.3（`~/.local/bin`，沒在本機編 Rust），資料是 `scripts/real-api.sh` 在暫存 HOME 種的技能。
 隔離環境沒有鑰匙圈：更新檢查只回 `uncheckable`（credentials 端點回 503），所以圖裡 pdf 的「有更新」是
@@ -363,7 +365,7 @@ Go 版伺服器照 Rust 行為、app 裡看得到的兩個：
 | SearchField           | `SearchField`、`SearchFieldSecondary`                                                                                                                                                                |
 | Select                | `SelectBox`；`SelectOptions` 可給 `Content`／`Value`（選項與觸發列自訂內容）、`Search`（浮層內搜尋、載入列、查無文字）、`Action`（分隔線下的「新增 token」列）、`NoMark`（app 多數 select 沒有勾號） |
 | ListBox               | `ListBox`（單選、多選、打字找選項）、`FollowListBox`（`selectionBehavior="replace"`，焦點到哪選到哪）、`TagGroup`                                                                                    |
-| 勾選、開關、切換鈕    | `Checkbox`、`CheckboxMixed`、`CheckboxGroup`、`CheckboxRow`（代理清單的整列勾選）、`Switch`、`ToggleGroup`、`ToggleGroupSurface`                                                                     |
+| 勾選、開關、切換鈕    | `Checkbox`、`CheckboxMixed`、`CheckboxGroup`、`CheckboxRow`（代理清單的整列勾選）、`Switch`、`ToggleGroup`                                                                                           |
 | Tabs、Table           | `Tabs`、`Table`                                                                                                                                                                                      |
 | Chip、Avatar 等       | `StatusChip`、`Avatar`、`AvatarImage`（圖片加 fallback）、`HSeparator`、`VSeparator`、`Spinner`、`SpinnerColor`                                                                                      |
 | Alert、空狀態、錯誤   | `Notice`、`Empty`、`ErrorState`                                                                                                                                                                      |

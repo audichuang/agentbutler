@@ -25,7 +25,7 @@ func (v *view) agentRow(a api.AgentInfo, checked *ui.Signal[bool], disabled func
 	// A check box hides what it holds from assistive technology, so the state
 	// under the name is told as its description.
 	var state ui.Element
-	row := kit.CheckboxRow(checked, a.DisplayName, kit.SurfaceSecondary, func() {
+	row := kit.CheckboxRow(checked, a.DisplayName, func() {
 		page.AgentIcon(a.ID, a.DisplayName, page.IconSM, false)
 		ui.Column().Style(
 			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5), s.Align(s.Start),
@@ -69,8 +69,7 @@ func (v *view) agentRow(a api.AgentInfo, checked *ui.Signal[bool], disabled func
 
 // agentRows lists rows under an accessible name.
 func agentRows(label string, body func()) {
-	// HeroUI's checkbox group gives every row mt-4 on top of the list's gap-0.5.
-	ui.Column().Style(s.PaddingTop(kit.Space4), s.Gap(kit.Space4+kit.Space0_5), s.Align(s.Stretch)).
+	ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).
 		Role(ui.RoleGroup).Label(label).Children(body)
 }
 

@@ -64,7 +64,7 @@ func directoryPicker(e *page.Env, open *ui.Signal[bool], initial func() string, 
 	}
 
 	kit.Modal(open, kit.ModalOptions{Title: e.T.T("remoteDirectoryPickerTitle"), Close: e.T.T("menu.close")}, func() {
-		ui.Column().Style(s.Padding(kit.Space2, 5), s.Gap(kit.Space3), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(kit.Space3), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			kit.Form(func() {
 				ui.Row().Style(s.Gap(kit.Space2), s.Align(s.End)).Children(func() {
 					ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {

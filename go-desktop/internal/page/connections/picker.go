@@ -49,8 +49,7 @@ func DirectoryPicker(e *page.Env, open *ui.Signal[bool], initial func() string, 
 		}
 	}
 	kit.Modal(open, kit.ModalOptions{Title: t.T("remoteDirectoryPickerTitle"), Close: t.T("menu.close")}, func() {
-		// The body's p-2, less the 3px HeroUI gives back at the sides.
-		ui.Column().Style(s.Padding(kit.Space2, 5, kit.Space2, 5), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingY(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			kit.Form(func() {
 				failed := func() string {
 					e.Version()
@@ -150,7 +149,7 @@ func (p *picker) entries() {
 					name = t.T("parentDirectory")
 				}
 				row := ui.ButtonBase().Label(name).Key(entry.Path).Style(
-					s.MinHeight(36), s.PaddingX(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusItem), s.NoShrink(true),
+					s.MinHeight(kit.Control), s.PaddingX(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusItem), s.NoShrink(true),
 					s.Align(s.Center), s.Justify(s.Start), s.Hover(s.Background(kit.SurfaceSecondary)), s.Cursor(s.CursorPointer),
 				)
 				row.OnClick(func() { p.browse(entry.Path) })

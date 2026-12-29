@@ -98,11 +98,11 @@ func Description(text string) ui.Element { return Text(text, TextXS, LineXS, Mut
 // ErrorText is HeroUI's ErrorMessage, for an error of no single field.
 func ErrorText(text string) ui.Element { return Text(text, TextXS, LineXS, Danger) }
 
-// Input is HeroUI's input. secondary is the filled variant used on cards and
+// Input is a one-line input. secondary is the flat variant used on cards and
 // in dialogs.
 func Input(value *ui.Signal[string], secondary bool) *ui.TextInputElement {
 	in := ui.TextInputBase(value)
-	in.Style(s.Height(36), s.SingleLine(true))
+	in.Style(s.Height(Control), s.SingleLine(true))
 	inputLook(in.Element, secondary)
 	submits(in)
 	return in
@@ -111,19 +111,19 @@ func Input(value *ui.Signal[string], secondary bool) *ui.TextInputElement {
 // TextArea is HeroUI's textarea, rows lines high.
 func TextArea(value *ui.Signal[string], rows int, secondary bool) *ui.TextAreaElement {
 	in := ui.TextAreaBase(value)
-	in.Style(s.Height(float32(rows*LineSm+Space4)), s.MinHeight(38))
+	in.Style(s.Height(float32(rows*LineSm+Space3)), s.MinHeight(Control))
 	inputLook(in.Element, secondary)
 	return in
 }
 
 func inputLook(el ui.Element, secondary bool) {
 	el.FocusRing(false).Style(
-		s.PaddingX(Space3), s.PaddingY(Space2), s.Radius(RadiusField), s.FontSize(TextSm), s.FixedLineHeight(LineSm),
+		s.PaddingX(Space2_5), s.PaddingY(Space1_5), s.Radius(RadiusField), s.FontSize(TextSm), s.FixedLineHeight(LineSm),
 		s.TextColor(Foreground), s.PlaceholderColor(Muted), s.MinWidth(s.Px(0)), faded,
 	)
 	if secondary {
-		el.Style(s.Background(Default), s.Hover(s.Background(DefaultHover)),
-			s.Focused(s.Background(Default), s.Shadow(s.BoxShadow{Spread: 2, Color: Accent})))
+		el.Style(s.Background(Surface), s.Shadow(edge), s.Hover(s.Background(FieldHover)),
+			s.Focused(s.Background(Surface), s.Shadow(FocusShadow)))
 		return
 	}
 	el.Style(s.Background(Surface), s.Shadow(SurfaceShadow), s.Hover(s.Background(FieldHover)),

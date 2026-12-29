@@ -50,14 +50,13 @@ func market(e *page.Env, locks *installed, in *installer) {
 func featuredCard(e *page.Env, locks *installed, in *installer, skill logic.FeaturedSkill) {
 	card := ui.ButtonBase().Style(
 		s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Gap(kit.Space3), s.Padding(kit.Space4),
-		s.Radius(kit.Radius), s.BorderWidth(1), s.BorderColor(kit.Border), s.Background(kit.Surface),
+		s.Radius(kit.RadiusCard), s.Background(kit.Surface), s.Shadow(kit.SurfaceShadow),
 		s.Hover(s.Background(kit.SurfaceSecondary)), s.Cursor(s.CursorPointer), s.MinWidth(s.Px(0)),
 	).Label(skill.Name)
 	card.OnClick(func() { in.show(logic.AsMarketSkill(skill)) })
 	card.Children(func() {
 		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Start), s.Justify(s.SpaceBetween)).Children(func() {
-			// The React card's "px-0 py-0" loses to the info card's own padding.
-			ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.PaddingX(kit.Space3), s.PaddingY(10)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Children(func() {
 				skillInfo(skill.Name, skill.Source, kit.TextBase, kit.LineBase)
 			})
 			ui.Show(func() bool { return locks.has(skill.Source, skill.Name) }, func() { installedChip(e) })

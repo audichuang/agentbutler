@@ -56,8 +56,8 @@ func (v *view) bulkDelete() (show, dialog func()) {
 				return t.T("bulkDeleteMcpConfirm", "count", len(names)) + "\n" + strings.Join(names, ", ")
 			})
 		}, func() {
-			kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
-			kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), of.Pending.Get, remove).Style(s.MinWidth(120)).
+			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
+			kit.PendingButton(kit.Destructive, kit.ButtonMd, "", t.T("deleteSelected"), of.Pending.Get, remove).Style(s.MinWidth(120)).
 				Disabled(func() bool { return of.Pending.Get() || of.Blocked() })
 		})
 	}

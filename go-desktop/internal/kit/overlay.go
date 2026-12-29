@@ -167,9 +167,10 @@ func closeAt(label string, click func()) {
 }
 
 // dialogBody and dialogFooter are the Modal.Body and Modal.Footer of both
-// dialogs.
+// dialogs. The body lines up with the title; the 4px it reaches past on each
+// side is where a focus ring shows, which its scrolling would cut off.
 func dialogBody(body func()) ui.Element {
-	el := ui.Column().Style(s.PaddingTop(Space2), s.MinHeight(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Scroll),
+	el := ui.Column().Style(s.Padding(Space2, Space1, Space1, Space1), s.MarginX(-Space1), s.MinHeight(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Scroll),
 		s.TextColor(Muted), s.FontSize(TextSm), s.FixedLineHeight(LineSm))
 	el.Children(body)
 	return el
@@ -262,14 +263,14 @@ func AlertDialog(open *ui.Signal[bool], o AlertOptions) {
 					}
 					if circle != StatusDefault {
 						ui.Box().Style(
-							s.Width(Space10), s.Height(Space10), s.Radius(RadiusCard), s.Background(circle.soft()),
+							s.Width(Space10), s.Height(Space10), s.Radius(RadiusField), s.Background(circle.soft()),
 							s.Align(s.Center), s.Justify(s.Center), s.AlignSelf(s.Start), s.MarginBottom(Space3),
 						).Children(func() { Icon(circle.icon(), Space5, circle.text()) })
 					}
 					heading(o.Title)
 					// The 3px the body keeps for focus rings, which the Modal's
 					// callers replace with a padding of their own.
-					dialogBody(func() { ui.Text(o.Body) }).Style(s.Padding(Space2+3, 0, 3, 0))
+					dialogBody(func() { ui.Text(o.Body) }).Style(s.Padding(Space2+3, Space1, 3, Space1))
 					dialogFooter(func() {
 						Button(Tertiary, ButtonMd, "", o.Cancel, cancel).Disabled(pending)
 						v := Primary
@@ -407,7 +408,7 @@ func Toasts(close string) {
 		t.Root.Group()
 		t.Root.Style(
 			s.Position(s.Absolute), s.Bottom(0), s.Left(0), s.Right(0),
-			s.Padding(Space3, Space4), s.Radius(RadiusCard), s.Background(Surface), s.BorderWidth(0), s.Shadow(OverlayShadow),
+			s.Padding(Space3, Space4), s.Radius(RadiusCard), s.Background(Overlay), s.BorderWidth(0), s.Shadow(OverlayShadow),
 			s.Y(func() float32 { return float32(-12 * depth()) }),
 			s.Scale(func() float32 { return 1 - .055*float32(depth()) }),
 			ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 350 * time.Millisecond}}),
@@ -436,7 +437,7 @@ func Toasts(close string) {
 			if t.Action != "" {
 				bg, hover, _ := variant.colors()
 				t.ActionButton().Style(
-					s.Height(ButtonMd), s.PaddingX(Space4), s.Gap(Space2), s.Radius(RadiusCard), s.NoShrink(true), s.Align(s.Center),
+					s.Height(ButtonMd), s.PaddingX(Space3), s.Gap(Space2), s.Radius(RadiusField), s.NoShrink(true), s.Align(s.Center),
 					s.Justify(s.Center), s.Background(bg), s.Hover(s.Background(hover)), s.Pressed(s.Scale(.97)), s.Cursor(s.CursorPointer),
 				).Children(func() { buttonContent(variant, ButtonMd, 0, "", t.Action) })
 			}

@@ -41,11 +41,11 @@ func (l *TaggedSkillList) Virtual(label string) ui.Element {
 }
 
 func (l *TaggedSkillList) taggedItem(r listRow) {
-	height := float32(40)
+	height := float32(34)
 	if r.last {
-		height = 36
+		height = 32
 	}
-	ui.Column().Style(s.Width(s.Fill), s.Height(height), s.NoShrink(true), s.PaddingLeft(kit.Space6), s.PaddingRight(kit.Space2), s.Align(s.Stretch)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(height), s.NoShrink(true), s.PaddingX(kit.Space2), s.Align(s.Stretch)).Children(func() {
 		click := func() {
 			var siblings []string
 			for _, x := range l.rows() {
@@ -56,12 +56,12 @@ func (l *TaggedSkillList) taggedItem(r listRow) {
 			l.Click(r.name, siblings)
 		}
 		ListItem(r.name, func() bool { return l.Selected(r.name) }, click, func() {
-			ui.Box().Style(s.Width(14), s.Height(14), s.NoShrink(true)).Children(func() {
+			ui.Box().Style(s.Width(kit.Space4), s.Height(14), s.NoShrink(true)).Children(func() {
 				if r.starred {
 					kit.Icon("Star", 14, kit.Warning)
 				}
 			})
-			kit.Line(r.name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
+			kit.Line(r.name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
 			l.chips(r.name)
 			if r.update == "uncheckable" && r.reason == "auth" && l.OnResolveAuth != nil {
 				ui.ButtonBase().Style(s.NoShrink(true), s.Cursor(s.CursorPointer)).Label(l.T.T("skillNeedsCredential")).

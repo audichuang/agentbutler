@@ -273,7 +273,7 @@ func logRow(e logEntry) {
 				}
 			}
 			ui.Row().Style(
-				s.Width(51), s.NoShrink(true), s.PaddingX(kit.Space1), s.Radius(4), s.Justify(s.Center), s.Background(shown(0, kit.SurfaceTertiary)),
+				s.Width(51), s.NoShrink(true), s.PaddingX(kit.Space1), s.Radius(kit.RadiusCheck), s.Justify(s.Center), s.Background(shown(0, kit.SurfaceTertiary)),
 			).Children(func() {
 				kit.Line(e.Level, kit.TextXS, kit.LineXS, colors[1]).Style(s.TextColor(shown(1, kit.Foreground)), s.FontWeight(s.Semibold))
 			})
@@ -378,7 +378,7 @@ func (v *view) logConfig(open *ui.Signal[bool]) {
 						in := ui.TextInputBase(value).Keyboard(ui.KeyboardNumber)
 						in.LabelledBy(name).Invalid(invalid)
 						in.FocusRing(false).Style(
-							s.Height(34), s.SingleLine(true), s.PaddingX(kit.Space3), s.PaddingY(kit.Space1_5), s.Radius(4),
+							s.Height(34), s.SingleLine(true), s.PaddingX(kit.Space3), s.PaddingY(kit.Space1_5), s.Radius(kit.RadiusCheck),
 							s.FontSize(kit.TextSm), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Foreground),
 							s.BorderWidth(1), s.BorderColor(kit.Border), s.Focused(s.BorderColor(kit.Accent)),
 							s.When(invalid, s.BorderColor(kit.Danger)),

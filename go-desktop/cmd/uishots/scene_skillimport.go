@@ -144,7 +144,7 @@ func skillimportScene(name string, o stub.Options, answers []skillimportAnswer, 
 			kit.Themes(ui.Current())
 			env.Mount()
 			kit.Toasts("Close")
-			ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch), s.Background(kit.SurfaceSecondary)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch), s.Background(kit.Background)).Children(func() {
 				ui.Column().Style(s.Width(s.Px(skillimportLeft)), s.NoShrink(true))
 				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Padding(skillimportTop, 0, 0, 0), s.Align(s.Stretch)).Children(func() {
 					view(env)

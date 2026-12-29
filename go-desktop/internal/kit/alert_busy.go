@@ -26,11 +26,11 @@ func BusyAlertDialog(open *ui.Signal[bool], confirm func() string, o AlertOption
 				panel.Children(func() {
 					closeAt(o.Close, cancel)
 					ui.Box().Style(
-						s.Width(Space10), s.Height(Space10), s.Radius(RadiusCard), s.Background(StatusDanger.soft()),
+						s.Width(Space10), s.Height(Space10), s.Radius(RadiusField), s.Background(StatusDanger.soft()),
 						s.Align(s.Center), s.Justify(s.Center), s.AlignSelf(s.Start), s.MarginBottom(Space3),
 					).Children(func() { Icon(StatusDanger.icon(), Space5, StatusDanger.text()) })
 					heading(o.Title)
-					dialogBody(func() { ui.Text(o.Body) }).Style(s.Padding(Space2+3, 0, 3, 0))
+					dialogBody(func() { ui.Text(o.Body) }).Style(s.Padding(Space2+3, Space1, 3, Space1))
 					dialogFooter(func() {
 						Button(Tertiary, ButtonMd, "", o.Cancel, cancel)
 						ui.DynamicOn(confirm, func(label string) {

@@ -996,9 +996,9 @@ func TestLogsStandOffTheFilters(t *testing.T) {
 			empty = a.Bounds
 		}
 	}
-	// 8 left of the field's group, 12 of padding, the line, 4, and 48 of room.
-	if got := empty.Y - (field.Y + field.H); got != 73 {
-		t.Errorf("the text is %v under the search field, want 73", got)
+	// 6 left of the field's group, 12 of padding, the line, 4, and 48 of room.
+	if got := empty.Y - (field.Y + field.H); got != 71 {
+		t.Errorf("the text is %v under the search field, want 71", got)
 	}
 }
 

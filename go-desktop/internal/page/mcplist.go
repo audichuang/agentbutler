@@ -95,7 +95,7 @@ func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, select
 	for i, g := range groups {
 		keys[i] = g.Key
 	}
-	ui.Column().Style(s.Padding(kit.Space2), s.Gap(kit.Space1), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+	ui.Column().Style(s.Padding(kit.Space2), s.Gap(kit.Space0_5), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 		for _, g := range groups {
 			first := g.Items[0]
 			ListItem(first.Name, func() bool { return selected(g.Key) }, func() { click(g.Key, keys) }, func() {
@@ -104,12 +104,12 @@ func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, select
 					if first.Transport.Type == "stdio" {
 						icon = "CommandLine"
 					}
-					kit.Icon(icon, 16, kit.Foreground)
+					kit.Icon(icon, 16, kit.Muted)
 					if slices.Contains(starred, g.Key) {
 						kit.Icon("Star", 10, kit.Warning).Style(s.Position(s.Absolute), s.Left(-kit.Space1), s.Bottom(-kit.Space1))
 					}
 				})
-				kit.Line(first.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
+				kit.Line(first.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
 				var agents []string
 				for _, m := range g.Items {
 					agents = append(agents, text(m.Agent))

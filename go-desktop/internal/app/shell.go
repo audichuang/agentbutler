@@ -97,16 +97,22 @@ func (m *Model) View() {
 
 // frame is the overlay title bar over the sidebar and the page.
 func (m *Model) frame() {
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch), s.Background(kit.SurfaceSecondary)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch), s.Background(kit.Background)).Children(func() {
 		ui.Row().DragWindow().Style(
-			s.Height(32), s.NoShrink(true), s.Align(s.Center), s.PaddingLeft(kit.Space3),
-			s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Border),
+			s.Height(32), s.NoShrink(true), s.Align(s.Stretch),
 		).Children(func() {
-			// macOS draws its traffic lights here; elsewhere the system's
+			// The sidebar goes up to the top of the window.
+			head := ui.Row().Style(
+				s.Width(sidebarWidth), s.NoShrink(true), s.Align(s.Center), s.PaddingLeft(kit.Space5), s.Background(kit.Sidebar),
+				s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
+			) // macOS draws its traffic lights here; elsewhere the system's
 			// window buttons sit at the right end.
-			if !isDarwin {
+			head.Children(func() {
+				if isDarwin {
+					return
+				}
 				kit.Line("AgentButler", kit.TextXS, kit.LineXS, kit.Foreground.Alpha(.5)).Style(s.FontWeight(s.Medium), s.LetterSpacing(0.3))
-			}
+			})
 		})
 		ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
 			m.sidebar()

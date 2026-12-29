@@ -103,10 +103,6 @@ func scroller(body func()) ui.Element {
 	return view
 }
 
-// bodyInset is the side padding of a dialog's body: HeroUI's reaches 3px past
-// the dialog's own.
-func bodyInset(padding float32) float32 { return padding - 3 }
-
 // panelCard is a Card headed by the panel's title.
 func panelCard(title string, body func()) {
 	kit.Card().Style(s.Gap(kit.Space3)).Children(func() {

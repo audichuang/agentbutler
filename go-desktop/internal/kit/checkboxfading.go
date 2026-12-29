@@ -11,9 +11,9 @@ func CheckboxFadingLabel(checked *ui.Signal[bool], label string, o CheckOptions)
 	b := ui.CheckboxBase(checked)
 	b.Style(s.Gap(Space3), s.Align(s.Center), s.AlignSelf(s.Start), s.Cursor(s.CursorPointer), s.NoShrink(true), faded).FocusRing(false).Label(label)
 	enterDoesNothing(b)
-	ringAtStart(b, Space4, Space4, RadiusSm)
+	ringAtStart(b, Space4, Space4, RadiusCheck)
 	b.Children(func() {
-		checkMark(RadiusSm, o, func() ui.CheckState {
+		checkMark(RadiusCheck, o, func() ui.CheckState {
 			if checked.Get() {
 				return ui.CheckOn
 			}

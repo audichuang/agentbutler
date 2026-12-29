@@ -129,7 +129,7 @@ func (m *Model) searchHeader() {
 		ui.Dynamic(func() {
 			if m.sel.On() {
 				kit.IconButton("CheckCircle", 16, 32, kit.Accent, m.t.T("doneSelecting"), m.toggleMulti).
-					Style(s.Background(kit.Accent.Alpha(.1))).Tooltip(m.t.T("doneSelecting"))
+					Style(s.Background(kit.AccentSoft)).Tooltip(m.t.T("doneSelecting"))
 				return
 			}
 			kit.IconButton("RectangleStack", 16, 32, kit.Muted, m.t.T("multiSelect"), m.toggleMulti).Tooltip(m.t.T("multiSelect"))

@@ -10,7 +10,7 @@ import (
 // shows under the header.
 func EmptyTable(label string, columns []Column, body func()) ui.Element {
 	table := ui.Column().Style(
-		s.Padding(0, Space1, Space1, Space1), s.Radius(20), s.Background(SurfaceSecondary), s.Align(s.Stretch),
+		s.Padding(0, Space1, Space1, Space1), s.Radius(RadiusCard), s.Background(SurfaceSecondary), s.Align(s.Stretch),
 	).Role(ui.RoleTable).Label(label)
 	table.Children(func() {
 		ui.Row().Style(s.Height(36), s.Align(s.Center)).Role(ui.RoleRow).Children(func() {

@@ -130,18 +130,12 @@ func FloatingBar(count func() string, body func()) {
 	const past = 512
 	ui.Row().Style(s.Position(s.Absolute), s.Left(-past), s.Right(-past), s.Bottom(Space6), s.Justify(s.Center)).PassThrough(true).Children(func() {
 		bar := ui.Row().Style(
-			s.Padding(Space3, Space10), s.Gap(Space4), s.Align(s.Center), s.Radius(100), s.Background(Background.Alpha(.95)),
-			s.BorderWidth(1), s.BorderColor(Separator), s.Shadow(floatingShadow),
+			s.Padding(Space2, Space2, Space2, Space4), s.Gap(Space4), s.Align(s.Center), s.Radius(RadiusCard), s.Background(Overlay),
+			s.Shadow(OverlayShadow),
 		).Role(ui.RoleToolbar)
 		bar.Children(func() {
 			ui.Text(count).Style(s.FontSize(TextSm), s.FixedLineHeight(LineSm), s.FontWeight(s.Medium), s.TextColor(Foreground), s.NoWrap(true))
 			ui.Row().Style(s.Gap(Space2)).Children(body)
 		})
 	})
-}
-
-// floatingShadow is Tailwind's shadow-lg.
-var floatingShadow = []s.BoxShadow{
-	{Y: 10, Blur: 15, Spread: -3, Color: shade(.1)},
-	{Y: 4, Blur: 6, Spread: -4, Color: shade(.1)},
 }

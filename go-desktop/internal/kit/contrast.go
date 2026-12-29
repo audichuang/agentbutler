@@ -15,13 +15,13 @@ type contrastColors struct{ window, text, highlight, highlightText s.Color }
 // The tokens a contrast theme replaces, by what it gives each.
 var (
 	// Grounds of what is read.
-	grounds = []*s.Color{&Background, &Overlay, &Surface, &SurfaceSecondary, &SurfaceTertiary, &FieldHover,
+	grounds = []*s.Color{&Background, &Sidebar, &Overlay, &Surface, &SurfaceSecondary, &SurfaceTertiary, &FieldHover,
 		&AccentSoft, &DangerSoft, &SuccessSoft, &WarningSoft, &nativeCheckBack}
 	// Fills that tell a control, a hover or a choice from the ground.
 	fills = []*s.Color{&Default, &DefaultHover, &DefaultSoft, &Segment, &AccentSoftHover, &DangerSoftHover}
 	// Text, icons and lines.
 	inks = []*s.Color{&Foreground, &Muted, &DefaultForeground, &AccentSoftForeground, &DangerSoftForeground,
-		&SuccessSoftForeground, &WarningSoftForeground, &Border, &Separator, &Scrollbar, &nativeCheckBorder}
+		&SuccessSoftForeground, &WarningSoftForeground, &Border, &Separator, &Scrollbar, &Focus, &nativeCheckBorder}
 	solids   = []*s.Color{&Accent, &AccentHover, &Danger, &DangerHover, &Success, &SuccessHover, &Warning, &WarningHover}
 	onSolids = []*s.Color{&AccentForeground, &DangerForeground, &OnStatus}
 )

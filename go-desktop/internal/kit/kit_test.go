@@ -30,14 +30,14 @@ func below(t *testing.T, body func()) (page, edge color.RGBA) {
 	return
 }
 
-func TestOnlyCardsCastAShadow(t *testing.T) {
-	page, edge := below(t, func() { Accordion("title", "", ui.NewSignal(false), nil) })
-	if edge != page {
-		t.Errorf("below an accordion: %v, want the page's %v", edge, page)
+// A white surface on the white page is told by its hairline alone.
+func TestSurfacesHaveAnEdge(t *testing.T) {
+	page, card := below(t, func() { Card().Style(s.Height(60)) })
+	if card == page {
+		t.Errorf("a card has no edge: %v", card)
 	}
-	page, edge = below(t, func() { Card().Style(s.Height(60)) })
-	if edge == page {
-		t.Errorf("a card casts no shadow: %v", edge)
+	if _, got := below(t, func() { Accordion("title", "", ui.NewSignal(false), nil) }); got != card {
+		t.Errorf("below an accordion: %v, want a card's edge %v", got, card)
 	}
 }
 
@@ -48,8 +48,8 @@ func TestFocusRingIsOverTheShadow(t *testing.T) {
 		})
 		return edge
 	}
-	want := ring([]s.BoxShadow{{Spread: 2, Color: Accent}})
+	want := ring([]s.BoxShadow{{Spread: 2, Color: Focus}})
 	if got := ring(FocusShadow); got != want {
-		t.Errorf("focus ring is %v, want the accent %v", got, want)
+		t.Errorf("focus ring is %v, want %v", got, want)
 	}
 }

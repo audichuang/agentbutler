@@ -71,7 +71,7 @@ func (d *Dialogs) Delete(g page.SkillGroup, projectPath string) {
 				why      string
 				include  bool
 			}
-			ui.Column().Style(s.Padding(kit.Space2, 5), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+			ui.Column().Style(s.PaddingY(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 				kit.DynamicOn(func() shown {
 					st := holders.State()
 					v := shown{fetching: st.Fetching, include: include.Get()}

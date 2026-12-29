@@ -143,8 +143,7 @@ func (in *installer) dialog() {
 			if x == nil {
 				return
 			}
-			// HeroUI's modal body reaches 3px past the dialog's padding on each side.
-			ui.Column().Style(s.Padding(kit.Space4, kit.Space4-3), s.Align(s.Stretch), s.NoShrink(true), s.TextColor(kit.Foreground)).Children(func() {
+			ui.Column().Style(s.PaddingY(kit.Space2), s.Align(s.Stretch), s.NoShrink(true), s.TextColor(kit.Foreground)).Children(func() {
 				// Nothing is between the card and what follows it: its "mb-0"
 				// undoes the React body's spacing below it.
 				ui.Column().Style(s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary), s.PaddingX(kit.Space3), s.PaddingY(10), s.Align(s.Stretch)).Children(func() {

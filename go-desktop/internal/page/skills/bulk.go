@@ -64,8 +64,8 @@ func (d *Dialogs) BulkDelete(checked func() []page.SkillGroup, projectPath strin
 				})
 			})
 		}, func() {
-			kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
-			kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), of.Pending.Get, run).Style(s.MinWidth(120)).
+			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
+			kit.PendingButton(kit.Destructive, kit.ButtonMd, "", t.T("deleteSelected"), of.Pending.Get, run).Style(s.MinWidth(120)).
 				Disabled(func() bool { return of.Pending.Get() || of.Blocked() })
 		})
 	})

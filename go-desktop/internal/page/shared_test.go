@@ -116,3 +116,31 @@ func TestAgentSelectorAndResultStatus(t *testing.T) {
 		t.Error("the status text shows beside the reason")
 	}
 }
+
+// The tags of the install dialogs draw their own text, which has to follow the
+// fill of a chosen one.
+func TestChosenAgentCanBeRead(t *testing.T) {
+	chosen := ui.NewSignalFunc([]string{"codex"}, slices.Equal[[]string])
+	p := pagetest.Open(t, "/", func(e *page.Env, _ *ui.Route) {
+		page.AgentSelector(e.T, []api.AgentInfo{{ID: "codex", DisplayName: "Codex"}}, chosen, page.AgentSelectorOptions{MarkSelected: true})
+	}, stub.Options{}, nil)
+	p.SetDark(false)
+	p.Advance(time.Second)
+	info, ok := p.AccessNamed("Codex")
+	if !ok {
+		t.Fatal("no tag")
+	}
+	img, b := p.Image(), info.Bounds
+	scale := float32(img.Bounds().Dx()) / 1200
+	light := 0
+	for y := int((b.Y + 4) * scale); y < int((b.Y+b.H-4)*scale); y++ {
+		for x := int((b.X + 6) * scale); x < int((b.X+b.W-6)*scale); x++ {
+			if img.RGBAAt(x, y).G > 180 {
+				light++
+			}
+		}
+	}
+	if light == 0 {
+		t.Error("the text of a chosen agent has the color of its fill")
+	}
+}

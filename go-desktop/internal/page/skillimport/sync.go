@@ -193,7 +193,7 @@ func (d *syncDialog) view() {
 	// still change.
 	idle := func() bool { return d.scan.Get() == nil && !d.scanning.Get() }
 	kit.ModalBusy(d.open, kit.ModalOptions{Title: t.T("syncSkill"), Width: 512, Close: t.T("menu.close")}, d.syncing.Get, func() {
-		ui.Column().Style(s.Padding(kit.Space4, bodyInset(kit.Space4)), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true), s.TextColor(kit.Foreground)).Children(func() {
+		ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true), s.TextColor(kit.Foreground)).Children(func() {
 			kit.Field(t.T("githubRepoUrl"), kit.FieldOptions{}, func() ui.Element {
 				address := ui.NewSignal(redact(d.o.SourceURL))
 				return kit.Input(address, true).ReadOnly(true).Element.Style(s.Font("monospace"))
