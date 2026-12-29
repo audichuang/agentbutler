@@ -11,6 +11,7 @@ import (
 
 	"github.com/audichuang/agentbutler/go/internal/jsonc"
 	"github.com/audichuang/agentbutler/go/internal/output"
+	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/testhome"
 )
 
@@ -263,5 +264,29 @@ func TestManager(t *testing.T) {
 	}
 	if got := OwnedRoots(output.Log{}); len(got) != 1 || got[0] != (Root{"demo", dir}) {
 		t.Errorf("roots: %v", got)
+	}
+}
+
+func TestOwnedRootsWithoutAnAnswer(t *testing.T) {
+	home := setHome(t)
+	testhome.InstallClaude(t, "not a list")
+	folder := paths.Join(home, ".claude/plugins")
+	all := Root{"(name unknown)", folder}
+	for _, c := range []struct {
+		name, registry string
+		want           []Root
+	}{
+		{"no file", "", []Root{all}},
+		{"broken", "{", []Root{all}},
+		{"other shapes", `{"plugins":{"a@m":5,"b@m":[1,{"installPath":7},{}]}}`, []Root{all}},
+		{"version 2", `{"version":2,"plugins":{"a@m":[{"installPath":"/x/a"},{"installPath":"/y/a"}]}}`, []Root{{"a", "/x/a"}, {"a", "/y/a"}, all}},
+		{"version 1", `{"version":1,"plugins":{"a@m":{"installPath":"/x/a"}}}`, []Root{{"a", "/x/a"}, all}},
+	} {
+		if c.registry != "" {
+			writeFile(t, paths.Join(folder, "installed_plugins.json"), c.registry)
+		}
+		if got := OwnedRoots(output.Log{}); !slices.Equal(got, c.want) {
+			t.Errorf("%s: %v", c.name, got)
+		}
 	}
 }

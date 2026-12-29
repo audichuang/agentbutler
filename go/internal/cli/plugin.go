@@ -137,7 +137,7 @@ var errPluginJSON = errors.New("--json is supported only by `plugin list` and `p
 	"marketplace list`; this action prints a human-readable result")
 
 func newPluginManager(c *Context) (*plugins.Manager, error) {
-	manager, err := plugins.NewManager(c.Log())
+	manager, err := plugins.Load(c.Log())
 	if err != nil {
 		return nil, &model.ContextError{
 			Context: "Failed to initialize plugin manager. Is Claude Code installed?", Cause: err,
@@ -269,11 +269,9 @@ func updateMarketplaces(c *Context, args []string, archive string) error {
 }
 
 func listInstalled(c *Context) error {
-	manager, err := plugins.NewManager(c.Log())
+	manager, err := newPluginManager(c)
 	if err != nil {
-		return &model.ContextError{
-			Context: "Failed to initialize plugin manager. Is Claude Code installed?", Cause: err,
-		}
+		return err
 	}
 	if c.JSON {
 		type row struct {

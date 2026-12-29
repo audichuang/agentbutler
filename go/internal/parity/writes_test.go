@@ -213,8 +213,7 @@ func subAgentLife(agent, scope string) []string {
 	if scope == "-p" {
 		at = "@"
 	}
-	var out []string
-	for _, command := range []string{
+	commands := []string{
 		"add sub-agents -n two -d second --instruction line --json",
 		"add sub-agents -n two -d again --instruction x",
 		"update sub-agents two -d changed",
@@ -226,14 +225,22 @@ func subAgentLife(agent, scope string) []string {
 		"delete sub-agents two --yes --json",
 		"delete sub-agents missing",
 		"delete sub-agents two --yes --all-agents",
-		// Alone when it is deleted: Rust rewrites the others.
-		"add sub-agents -n Code+Reviewer -d reviews+code --instruction Be+strict.",
-		"add sub-agents -n Code+Reviewer -d again --instruction x",
-		"add sub-agents -n code-reviewer -d collides --instruction x",
-		"delete sub-agents Code+Reviewer --yes --json",
-		"delete sub-agents code-reviewer --yes",
-		"add sub-agents -n ../.. -d bad --instruction x",
-	} {
+	}
+	// Rust overwrites "Code Reviewer" on copilot and antigravity; see
+	// TestSubAgentNamesWithUpperAndSpaces.
+	if agent != "copilot" && agent != "antigravity" {
+		commands = append(commands,
+			// Alone when it is deleted: Rust rewrites the others.
+			"add sub-agents -n Code+Reviewer -d reviews+code --instruction Be+strict.",
+			"add sub-agents -n Code+Reviewer -d again --instruction x",
+			"add sub-agents -n code-reviewer -d collides --instruction x",
+			"delete sub-agents Code+Reviewer --yes --json",
+			"delete sub-agents code-reviewer --yes",
+		)
+	}
+	commands = append(commands, "add sub-agents -n ../.. -d bad --instruction x")
+	var out []string
+	for _, command := range commands {
 		out = append(out, at+"-a "+agent+" "+scope+" "+command)
 	}
 	return out
@@ -598,14 +605,6 @@ func writeScenarios() []scenario {
 			"delete mcps a --yes",
 			"reconcile mcp --from-agent claude --name a --remove cursor --yes",
 			"-a claude,cursor delete mcps a --yes --json",
-		}},
-		scenario{name: "linked sub-agent dirs", fixture: func(s *sandbox) {
-			s.write(filepath.Join(s.Home, ".claude", "agents", "x.md"), "---\nname: x\ndescription: d\n---\n\nbody\n")
-			s.symlink(filepath.Join(s.Home, ".claude", "agents"), filepath.Join(s.Home, ".config", "opencode", "agents"))
-		}, steps: []string{
-			"reconcile sub-agent --from-agent claude --name x --remove opencode",
-			"reconcile sub-agent --from-agent claude --name x --add opencode --remove claude --yes",
-			"reconcile sub-agent --from-agent claude --name x --remove claude,opencode --yes -v",
 		}},
 		scenario{name: "sub-agent behind a link", fixture: func(s *sandbox) {
 			s.write(filepath.Join(s.Home, "elsewhere.md"), "mine")

@@ -55,7 +55,7 @@ func LoadSettings(path string, log output.Log) (Settings, error) {
 		return s, wrap(err, "Failed to read settings from %s", paths.Native(path))
 	}
 	_, content := jsonc.CutMark(string(data))
-	full, err := parseJSON([]byte(content))
+	full, err := jsonc.Parse(content)
 	if err != nil {
 		return s, wrap(err, "Failed to parse settings.json")
 	}
@@ -75,7 +75,8 @@ func (s Settings) save(path string) error {
 		return osError(err)
 	}
 	var full any = jsonc.NewObject()
-	var mark string
+	var mark, original string
+	var commented bool
 	if paths.Exists(path) {
 		data, err := readText(path)
 		if err != nil {
@@ -83,9 +84,12 @@ func (s Settings) save(path string) error {
 		}
 		var content string
 		mark, content = jsonc.CutMark(string(data))
-		if parsed, err := parseJSON([]byte(content)); err == nil {
+		if parsed, err := jsonc.Parse(content); err == nil {
 			full = parsed
+			_, err := parseJSON([]byte(content))
+			commented = err != nil
 		}
+		original = content
 	}
 	o, ok := full.(*jsonc.Object)
 	switch {
@@ -99,6 +103,13 @@ func (s Settings) save(path string) error {
 	text, err := output.Marshal(o)
 	if err != nil {
 		return err
+	}
+	if commented {
+		edited, err := jsonc.Edit(original, o, "pluginConfig")
+		if err != nil {
+			return err
+		}
+		text = []byte(edited)
 	}
 	text = append([]byte(mark), text...)
 	// Rust renames a new file over path, which turns a symlinked settings.json

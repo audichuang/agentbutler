@@ -34,8 +34,8 @@ func Save(d *agents.Descriptor, root string, scope model.ResourceScope, a model.
 	}
 	f := d.SubAgents.Format
 	// A cloned project must not redirect writes out of tree; the global dir is
-	// the user's own and may be a symlink. Codex checks its dir itself.
-	if !f.TOML && scope == model.ProjectOnly {
+	// the user's own and may be a symlink.
+	if scope == model.ProjectOnly {
 		if err := ensureWithin(dir, root); err != nil {
 			return err
 		}
@@ -44,10 +44,11 @@ func Save(d *agents.Descriptor, root string, scope model.ResourceScope, a model.
 	if err != nil {
 		return err
 	}
+	followDir := scope == model.GlobalOnly
 	if f.TOML {
-		return saveCodex(dir, a, file, original)
+		return saveCodex(dir, a, file, original, followDir)
 	}
-	return saveMarkdown(dir, f, a, file, original)
+	return saveMarkdown(dir, f, a, file, original, followDir)
 }
 
 var emptyFront = regexp.MustCompile("^" + bom + `?---\r?\n---(\s|$)`)
@@ -128,11 +129,11 @@ func sanitizeFile(name string) string {
 	return strings.Join(strings.FieldsFunc(mapped, func(r rune) bool { return r == '-' }), "-")
 }
 
-func safeDir(dir string) error {
+func safeDir(dir string, followLink bool) error {
 	if err := paths.MkdirAll(dir); err != nil {
 		return model.IOError(err)
 	}
-	info, err := os.Lstat(dir)
+	info, err := statDir(dir, followLink)
 	if err != nil {
 		return model.IOError(err)
 	}
@@ -156,8 +157,8 @@ func destination(file string) (fs.FileInfo, error) {
 	return info, nil
 }
 
-func saveMarkdown(dir string, f agents.SubAgentFormat, a model.SubAgent, file, original string) error {
-	if err := safeDir(dir); err != nil {
+func saveMarkdown(dir string, f agents.SubAgentFormat, a model.SubAgent, file, original string, followDir bool) error {
+	if err := safeDir(dir, followDir); err != nil {
 		return err
 	}
 	safe := sanitizeFile(a.Name)
@@ -168,7 +169,7 @@ func saveMarkdown(dir string, f agents.SubAgentFormat, a model.SubAgent, file, o
 	case f.NestedFile != "":
 		sub := paths.Join(dir, safe)
 		file = paths.Join(sub, f.NestedFile)
-		if err := safeDir(sub); err != nil {
+		if err := safeDir(sub, false); err != nil {
 			return err
 		}
 	default:
@@ -179,15 +180,7 @@ func saveMarkdown(dir string, f agents.SubAgentFormat, a model.SubAgent, file, o
 		return err
 	}
 	if info != nil {
-		same := a.SourcePath != nil && paths.SameFile(*a.SourcePath, file)
-		if !same && a.SourcePath == nil {
-			content, err := format.ReadFile(file)
-			if err != nil && !errors.Is(err, fs.ErrNotExist) {
-				return atPath(file, err)
-			}
-			same = err == nil && Parse(content, safe).Name == a.Name
-		}
-		if !same {
+		if a.SourcePath == nil || !paths.SameFile(*a.SourcePath, file) {
 			return model.ResourceExists("sub-agent", a.Name)
 		}
 	}
@@ -238,11 +231,11 @@ func readCodex(file, dir string) (string, bool, error) {
 	return content, err == nil, err
 }
 
-func saveCodex(dir string, a model.SubAgent, file, source string) error {
+func saveCodex(dir string, a model.SubAgent, file, source string, followDir bool) error {
 	if err := paths.MkdirAll(dir); err != nil {
 		return model.IOError(err)
 	}
-	info, err := os.Lstat(dir)
+	info, err := statDir(dir, followDir)
 	if err != nil {
 		return model.IOError(err)
 	}
@@ -261,19 +254,9 @@ func saveCodex(dir string, a model.SubAgent, file, source string) error {
 		return err
 	}
 	// Only the entry itself is replaced, never a differently named one that
-	// sanitizes to the same path.
+	// sanitizes to the same path or an existing file on a new add.
 	if exists {
-		same := a.SourcePath != nil && paths.SameFile(*a.SourcePath, file)
-		if !same && a.SourcePath == nil {
-			if table, err := format.DecodeTOML(original); err == nil {
-				name, _ := table["name"].(string)
-				if name == "" {
-					name = strings.TrimSuffix(filepath.Base(file), ".toml")
-				}
-				same = name == a.Name
-			}
-		}
-		if !same {
+		if a.SourcePath == nil || !paths.SameFile(*a.SourcePath, file) {
 			return model.ResourceExists("sub-agent", a.Name)
 		}
 	} else if a.SourcePath != nil && paths.Parent(*a.SourcePath) == dir {

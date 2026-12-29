@@ -25,22 +25,30 @@ func Load(d *agents.Descriptor, root string, scope model.ResourceScope) ([]model
 	if dir == "" {
 		return nil, nil
 	}
-	f := d.SubAgents.Format
-	if f.TOML {
-		return loadCodex(dir), nil
-	}
 	if scope == model.ProjectOnly && ensureWithin(dir, root) != nil {
 		return nil, nil
 	}
-	return loadMarkdown(dir, f)
+	followDir := scope == model.GlobalOnly
+	f := d.SubAgents.Format
+	if f.TOML {
+		return loadCodex(dir, followDir), nil
+	}
+	return loadMarkdown(dir, f, followDir)
+}
+
+func statDir(dir string, followLink bool) (fs.FileInfo, error) {
+	if followLink {
+		return os.Stat(dir)
+	}
+	return os.Lstat(dir)
 }
 
 func atPath(path string, err error) error {
 	return &model.Error{Code: model.CodeIO, Message: "IO error: " + paths.Native(path) + ": " + model.IOMessage(err)}
 }
 
-func loadMarkdown(dir string, f agents.SubAgentFormat) ([]model.SubAgent, error) {
-	info, err := os.Lstat(dir)
+func loadMarkdown(dir string, f agents.SubAgentFormat, followDir bool) ([]model.SubAgent, error) {
+	info, err := statDir(dir, followDir)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
 		return nil, nil
@@ -83,11 +91,6 @@ func loadMarkdown(dir string, f agents.SubAgentFormat) ([]model.SubAgent, error)
 			return nil, atPath(file, err)
 		}
 		agent := Parse(content, name)
-		// The plain ".md" layout is the only one whose file name may differ
-		// from the agent's name.
-		if f.NestedFile != "" || f.Suffix != ".md" {
-			agent.Name = name
-		}
 		agent.SourcePath = &file
 		out = append(out, agent)
 	}
@@ -200,7 +203,11 @@ func Render(a model.SubAgent) (string, error) {
 // ── Codex ───────────────────────────────────────────────────────────────────
 
 // loadCodex never fails: what cannot be read or parsed is skipped.
-func loadCodex(dir string) []model.SubAgent {
+func loadCodex(dir string, followDir bool) []model.SubAgent {
+	info, err := statDir(dir, followDir)
+	if err != nil || !info.IsDir() {
+		return nil
+	}
 	entries, _ := paths.ReadDir(dir)
 	var out []model.SubAgent
 	for _, entry := range entries {

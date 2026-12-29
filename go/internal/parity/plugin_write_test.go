@@ -240,10 +240,6 @@ func TestPluginWrites(t *testing.T) {
 		named("fails", args, map[string][]reply{list: {says("[]")}, "plugin " + verb + " a@b": {fails}})
 		named("reload fails", args, map[string][]reply{list: {says("[]"), fails}, "plugin " + verb + " a@b": {touched}})
 		named("not installed", args, map[string][]reply{list: {says("[]")}})
-		for _, settings := range []string{"{", "[]", `{"pluginConfig":5}`} {
-			cases = append(cases, writeCase{name: args + " settings " + settings, args: line(args),
-				script: map[string][]reply{list: {says("[]")}}, settings: settings})
-		}
 	}
 
 	add("plugin prune --dry-run", map[string][]reply{"plugin prune --scope user -y --dry-run": {says("Nothing to prune\n")}})

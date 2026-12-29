@@ -574,7 +574,7 @@ func enrichFromManifest(dir string, info *PluginInfo, log output.Log) {
 }
 
 func (r *Registry) scanLocalInstalls() {
-	manager, err := NewManager(r.log)
+	manager, err := Load(r.log)
 	if err != nil {
 		// Only what was being attempted, not the whole chain.
 		message := err.Error()

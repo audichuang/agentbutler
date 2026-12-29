@@ -415,21 +415,27 @@ It is not the same as nothing being there; Rust often takes it for that.
 - A skill whose name ends up in the folder of another one (names keep a-z, digits, `.` and `_`, so every Chinese name
   is `unnamed-skill`) is refused with `SKILL_FOLDER_TAKEN`. Rust links the agent to the other skill and reports
   success. The folder names themselves are shared with other tools and stay as they are.
+- When `claude` does not say which plugins there are (it fails, or is not found), the paths in `installed_plugins.json`
+  and all of `~/.claude/plugins` count as plugin files and are not changed; every other skill can be. Rust then guards
+  nothing. Only a plugin's own config needs `~/.claude/settings.json`, which may have comments and trailing commas (a
+  save keeps them): in Rust those stop every plugin command and the guard.
 
 ### Sub-agent files
 
 A command writes the file of the sub-agent it names and no other (`internal/parity/review_writes_test.go`).
 Updating one still rewrites that file's own frontmatter: its YAML or TOML comments go, as in Rust.
 
-| Situation                                                                          | Rust                                                                              | Go                                                                                    |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Deleting one sub-agent                                                             | rewrites all others: comments lost, a second file where name and file name differ | the others keep their bytes and times; one that is read-only does not stop the delete |
-| A definition with CRLF line ends or a byte order mark                              | all of it is instruction; an update puts a second frontmatter on top              | read as any other; an update keeps the line ends and the mark                         |
-| Frontmatter that starts with `---` and cannot be read (`description: Use when: x`) | an update, rename or copy puts a second frontmatter on top                        | `INVALID_CONFIG` naming the file, nothing is written; a delete works                  |
-| Updating one whose file is not named after it                                      | the change goes into a second file and does not take effect                       | its own file is changed                                                               |
-| Renaming a Codex sub-agent (API)                                                   | keys aghub does not know (`model`) are gone                                       | kept                                                                                  |
-| Updating one of two files that declare the same name                               | `RESOURCE_EXISTS`, nothing is written                                             | the first of them is changed, the other keeps its bytes                               |
-| Frontmatter with nothing between its two `---` lines                               | an update, rename or copy puts a second frontmatter on top                        | `INVALID_CONFIG` that says name and description are missing; nothing is written       |
+| Situation                                                                          | Rust                                                                               | Go                                                                                                                                    |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Deleting one sub-agent                                                             | rewrites all others: comments lost, a second file where name and file name differ  | the others keep their bytes and times; one that is read-only does not stop the delete                                                 |
+| A definition with CRLF line ends or a byte order mark                              | all of it is instruction; an update puts a second frontmatter on top               | read as any other; an update keeps the line ends and the mark                                                                         |
+| Frontmatter that starts with `---` and cannot be read (`description: Use when: x`) | an update, rename or copy puts a second frontmatter on top                         | `INVALID_CONFIG` naming the file, nothing is written; a delete works                                                                  |
+| Updating one whose file is not named after it                                      | the change goes into a second file and does not take effect                        | its own file is changed                                                                                                               |
+| Renaming a Codex sub-agent (API)                                                   | keys aghub does not know (`model`) are gone                                        | kept                                                                                                                                  |
+| Updating one of two files that declare the same name                               | `RESOURCE_EXISTS`, nothing is written                                              | the first of them is changed, the other keeps its bytes                                                                               |
+| Frontmatter with nothing between its two `---` lines                               | an update, rename or copy puts a second frontmatter on top                         | `INVALID_CONFIG` that says name and description are missing; nothing is written                                                       |
+| Antigravity or Copilot sub-agent with uppercase or spaces in its name              | reads back the lowercased file/dir name; duplicate add overwrites; reconcile fails | frontmatter `name` is honored; add, describe, update, delete and reconcile work; duplicate or colliding add returns `RESOURCE_EXISTS` |
+| Global sub-agent directory that is a symlink (e.g. dotfiles)                       | Markdown lists none and refuses writes; Codex reads/deletes but refuses writes     | followed in global scope for Markdown and Codex; symlinked files and escaping project dirs stay refused                               |
 
 ## Parity
 

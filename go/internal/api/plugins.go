@@ -113,6 +113,14 @@ func (r *request) pluginManager() (*plugins.Manager, error) {
 	return manager, nil
 }
 
+func (r *request) pluginLoader() (*plugins.Manager, error) {
+	manager, err := plugins.Load(r.server.log)
+	if err != nil {
+		return nil, r.pluginFailure(http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to initialize plugin manager", err)
+	}
+	return manager, nil
+}
+
 func (r *request) pluginInstaller() (*plugins.Installer, error) {
 	installer, err := plugins.NewInstaller(plugins.NewSystemGit(), r.server.log)
 	if err != nil {
@@ -148,7 +156,7 @@ func installedPlugin(manager *plugins.Manager, id plugins.ID) (*plugins.Info, er
 }
 
 // queryPlugin is the plugin ?plugin_id= names, installed.
-func (r *request) queryPlugin() (*plugins.Manager, *plugins.Info, string, error) {
+func (r *request) queryPlugin(withSettings bool) (*plugins.Manager, *plugins.Info, string, error) {
 	raw, ok := r.param("plugin_id")
 	if !ok {
 		return nil, nil, "", statusError(http.StatusUnprocessableEntity)
@@ -157,7 +165,12 @@ func (r *request) queryPlugin() (*plugins.Manager, *plugins.Info, string, error)
 	if err != nil {
 		return nil, nil, "", err
 	}
-	manager, err := r.pluginManager()
+	var manager *plugins.Manager
+	if withSettings {
+		manager, err = r.pluginManager()
+	} else {
+		manager, err = r.pluginLoader()
+	}
 	if err != nil {
 		return nil, nil, "", err
 	}
@@ -310,7 +323,7 @@ func viewPlugin(p *plugins.Info, installer *plugins.Installer) pluginView {
 // ── list, toggle, lifecycle ─────────────────────────────────────────────────
 
 func listPlugins(r *request) (any, error) {
-	manager, err := r.pluginManager()
+	manager, err := r.pluginLoader()
 	if err != nil {
 		return nil, err
 	}
@@ -341,7 +354,7 @@ func togglePlugin(verb, code string, run func(*plugins.Manager, plugins.ID, plug
 				return nil, err
 			}
 		}
-		manager, err := r.pluginManager()
+		manager, err := r.pluginLoader()
 		if err != nil {
 			return nil, err
 		}
@@ -576,7 +589,7 @@ func providedSkills(p *plugins.Info) []providedSkill {
 func utf8Name(name string) bool { return validUTF8([]byte(name)) == nil }
 
 func pluginDetail(r *request) (any, error) {
-	_, p, _, err := r.queryPlugin()
+	_, p, _, err := r.queryPlugin(false)
 	if err != nil {
 		return nil, err
 	}
@@ -643,7 +656,7 @@ func configOf(manager *plugins.Manager, p *plugins.Info, raw string) configView 
 }
 
 func getPluginConfig(r *request) (any, error) {
-	manager, p, raw, err := r.queryPlugin()
+	manager, p, raw, err := r.queryPlugin(true)
 	if err != nil {
 		return nil, err
 	}
@@ -651,7 +664,7 @@ func getPluginConfig(r *request) (any, error) {
 }
 
 func removePluginConfig(r *request) (any, error) {
-	manager, p, raw, err := r.queryPlugin()
+	manager, p, raw, err := r.queryPlugin(true)
 	if err != nil {
 		return nil, err
 	}
@@ -718,7 +731,7 @@ func (r *request) installPath(p *plugins.Info, scope *string) (string, error) {
 }
 
 func openPluginFolder(r *request) (any, error) {
-	_, p, _, err := r.queryPlugin()
+	_, p, _, err := r.queryPlugin(false)
 	if err != nil {
 		return nil, err
 	}
@@ -773,7 +786,7 @@ func openPluginSkill(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	manager, err := r.pluginManager()
+	manager, err := r.pluginLoader()
 	if err != nil {
 		return nil, err
 	}
@@ -831,7 +844,7 @@ func pluginMarket(r *request) (any, error) {
 	if err != nil {
 		return nil, r.pluginFailure(http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to create plugin registry", err)
 	}
-	manager, err := plugins.NewManager(r.server.log)
+	manager, err := plugins.Load(r.server.log)
 	if err != nil {
 		manager = nil
 	}

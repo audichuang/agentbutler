@@ -33,7 +33,7 @@ func put(t *testing.T, dir, name, content string) {
 
 func load(t *testing.T, dir string, f agents.SubAgentFormat) []model.SubAgent {
 	t.Helper()
-	out, err := loadMarkdown(dir, f)
+	out, err := loadMarkdown(dir, f, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,12 +90,12 @@ func TestRenderedFileLoadsBack(t *testing.T) {
 	put(t, dir, "test-agent.md", render(t, named("Test Agent", "desc: with colon", "Do X.")))
 	expect(t, only(t, load(t, dir, flat)), "Test Agent", "desc: with colon", "Do X.")
 
-	// The directory is the identity of the nested layout, and SourcePath the
-	// file inside it.
+	// Frontmatter name survives round-trip in the nested layout; SourcePath is
+	// the file inside the sanitized directory.
 	dir = t.TempDir()
 	put(t, dir, "code-reviewer/agent.md", render(t, named("Code Reviewer", "d", "Do X.")))
 	a := only(t, load(t, dir, antigravity))
-	expect(t, a, "code-reviewer", "d", "Do X.")
+	expect(t, a, "Code Reviewer", "d", "Do X.")
 	if *a.SourcePath != filepath.Join(dir, "code-reviewer", "agent.md") {
 		t.Error(*a.SourcePath)
 	}
@@ -121,11 +121,11 @@ func TestLayouts(t *testing.T) {
 	}
 }
 
-func TestFileNameOutranksFrontmatterNameExceptForPlainMarkdown(t *testing.T) {
+func TestFrontmatterNameHonoredAcrossLayouts(t *testing.T) {
 	const content = "---\nname: Code Reviewer\ndescription: d\n---\n\nBody.\n"
 	dir := t.TempDir()
 	put(t, dir, "reviewer.agent.md", content)
-	expect(t, only(t, load(t, dir, copilot)), "reviewer", "d", "\nBody.\n")
+	expect(t, only(t, load(t, dir, copilot)), "Code Reviewer", "d", "\nBody.\n")
 	put(t, dir, "reviewer.md", content)
 	if err := os.Remove(filepath.Join(dir, "reviewer.agent.md")); err != nil {
 		t.Fatal(err)
@@ -167,7 +167,7 @@ func TestSymlinks(t *testing.T) {
 	if got := load(t, filepath.Join(dir, "agents"), flat); len(got) != 0 {
 		t.Error(got)
 	}
-	if got := loadCodex(filepath.Join(dir, "agents")); len(got) != 0 {
+	if got := loadCodex(filepath.Join(dir, "agents"), false); len(got) != 0 {
 		t.Error(got)
 	}
 
@@ -199,11 +199,11 @@ func TestCodexFiles(t *testing.T) {
 	dir := t.TempDir()
 	put(t, dir, "reviewer.toml", "name = \"reviewer\"\ndescription = \"PR reviewer\"\n"+
 		"developer_instructions = \"Review code like an owner.\"\nmodel = \"gpt-5.4\"\n")
-	expect(t, only(t, loadCodex(dir)), "reviewer", "PR reviewer", "Review code like an owner.")
+	expect(t, only(t, loadCodex(dir, false)), "reviewer", "PR reviewer", "Review code like an owner.")
 
 	dir = t.TempDir()
 	put(t, dir, "my-agent.toml", "developer_instructions = \"Do something.\"\n")
-	expect(t, only(t, loadCodex(dir)), "my-agent", "<none>", "Do something.")
+	expect(t, only(t, loadCodex(dir, false)), "my-agent", "<none>", "Do something.")
 
 	out := RenderCodex(named("reviewer", "Updated desc", "New instructions."),
 		"name = \"reviewer\"\ndescription = \"PR reviewer\"\ndeveloper_instructions = \"Review code.\"\n"+
@@ -216,7 +216,7 @@ func TestCodexFiles(t *testing.T) {
 
 	dir = t.TempDir()
 	put(t, dir, "test-agent.toml", RenderCodex(named("Test Agent", "A test agent", "Do X."), ""))
-	expect(t, only(t, loadCodex(dir)), "Test Agent", "A test agent", "Do X.")
+	expect(t, only(t, loadCodex(dir, false)), "Test Agent", "A test agent", "Do X.")
 }
 
 func TestMarkdownFrontmatter(t *testing.T) {
@@ -238,7 +238,7 @@ func TestAntigravityReadsBothLayouts(t *testing.T) {
 	put(t, dir, "flat.md", "flat")
 	put(t, dir, "nested/agent.md", "nested")
 	put(t, dir, "notes.txt", "skip")
-	got, err := loadMarkdown(dir, agents.Get(model.Antigravity).SubAgents.Format)
+	got, err := loadMarkdown(dir, agents.Get(model.Antigravity).SubAgents.Format, false)
 	if err != nil || len(got) != 2 || got[0].Name != "flat" || got[1].Name != "nested" {
 		t.Fatalf("%+v %v", got, err)
 	}

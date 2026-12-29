@@ -108,3 +108,27 @@ func TestUpdateSettingsKeepsByteOrderMark(t *testing.T) {
 		}
 	}
 }
+
+func TestSettingsAllowsJSONCCommentsAndTrailingCommas(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	content := "{\n  // user note\n  \"theme\": \"dark\",\n  /* block */\n  \"pluginConfig\": {\"c@d\": {\"k\": 1},},\n}\n"
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := LoadSettings(path, output.Log{})
+	if err != nil {
+		t.Fatalf("LoadSettings failed on JSONC: %v", err)
+	}
+	if _, ok := s.Config(ID{"c", "d"}); !ok {
+		t.Fatalf("missing c@d config: %v", s.PluginConfig.Keys())
+	}
+	if err := UpdateSettings(path, output.Log{}, func(o *jsonc.Object) { o.Set("a@b", "v") }); err != nil {
+		t.Fatalf("UpdateSettings failed on JSONC: %v", err)
+	}
+	text, err := os.ReadFile(path)
+	for _, want := range []string{"// user note", "/* block */", `"theme": "dark"`, `"c@d"`, `"a@b": "v"`} {
+		if err != nil || !strings.Contains(string(text), want) {
+			t.Errorf("missing %q in %s (%v)", want, text, err)
+		}
+	}
+}

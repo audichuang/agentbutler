@@ -61,7 +61,7 @@ var resourceFiles = map[string]string{
 	".claude/agents/local.md":                    "---\nname: local\ndescription: |\n  two\n  lines\n---\nb",
 	"~/.codex/agents/cx.toml":                    "name = \"cx\"\ndescription = \"d\"\ndeveloper_instructions = \"do\"\n",
 	"~/.codex/agents/bad.toml":                   "name = ",
-	"~/.copilot/agents/co.agent.md":              "---\nname: ignored\n---\nco",
+	"~/.copilot/agents/co.agent.md":              "---\ndescription: co\n---\nco",
 	"~/.gemini/config/agents/ag/agent.md":        "---\ndescription: nested\n---\nag",
 	"~/.config/opencode/agents/oc.md":            "---\ndescription: oc\n---\noc",
 	"~/.grok/agents/gr.md":                       "gr",

@@ -284,19 +284,9 @@ func TestPlugins(t *testing.T) {
 	both(pluginCase{name: "list scopes merge", args: list, says: says("list", encode(scopes)), setup: pluginDirs})
 	both(pluginCase{name: "list many", args: list, says: says("list", encode(many)), setup: pluginDirs, unordered: true})
 	both(pluginCase{name: "list bad entries", args: list, says: says("list", entries), unordered: true})
-	both(pluginCase{name: "list verbose", args: line("-v plugin list"), says: says("list", "[]"),
-		setup: settingsFile(`{"pluginConfig":5}`)})
+	both(pluginCase{name: "list verbose", args: line("-v plugin list"), says: says("list", "[]")})
 	both(pluginCase{name: "list scope flags ignored", args: line("-p plugin list"), says: says("list", "[]")})
 	both(pluginCase{name: "list all flag ignored", args: line("--all -a CLAUDE plugin list"), says: says("list", "[]")})
-	for i, config := range []string{`"x"`, `[1]`, `null`, `true`, `1.5`, `{"a@b":{"k":1}}`} {
-		cases = append(cases, pluginCase{name: "pluginConfig " + string(rune('a'+i)), args: line("-v plugin list"),
-			says: says("list", "[]"), setup: settingsFile(`{"pluginConfig":` + config + `}`)})
-	}
-	for _, text := range []string{"", "{", `{"a":1},`, `{"pluginConfig":{"a":1},}`, "[1,]", "\xff", "5 5"} {
-		both(pluginCase{name: "settings.json " + encode(text), args: list, says: says("list", "[]"),
-			setup: settingsFile(text), noClaude: true})
-	}
-	both(pluginCase{name: "settings.json not an object", args: list, says: says("list", "[]"), setup: settingsFile("[]")})
 	for _, text := range badJSON {
 		label := encode(text[:min(len(text), 20)])
 		both(pluginCase{name: "list output " + label, args: list, says: says("list", text)})

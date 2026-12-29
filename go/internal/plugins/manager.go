@@ -203,6 +203,16 @@ type Manager struct {
 	log      output.Log
 }
 
+// Load asks claude for the installed plugins. Settings are for the plugin config
+// alone and stay empty: what is wrong in settings.json stops nothing else.
+func Load(log output.Log) (*Manager, error) {
+	installed, err := load(log)
+	if err != nil {
+		return nil, err
+	}
+	return &Manager{Settings{jsonc.NewObject()}, installed, log}, nil
+}
+
 // NewManager reads settings.json, then asks claude for the installed plugins.
 func NewManager(log output.Log) (*Manager, error) {
 	path, err := SettingsPath()
@@ -339,20 +349,23 @@ func (c *rootsCache) cached(key registryKey, now time.Time, load func() ([]Root,
 var ownedRoots rootsCache
 
 // OwnedRoots lists every installed plugin's directories, what skill mutations
-// use to refuse plugin-owned skills. It fails open: nothing when the list
-// cannot be read. Cached, keyed on installed_plugins.json.
+// use to refuse plugin-owned skills. Cached, keyed on installed_plugins.json.
+// When claude cannot tell (an app started from the desktop often does not find
+// it), it is what that file lists and the whole folder Claude Code keeps plugins
+// in: too much there, and nothing anywhere else.
 func OwnedRoots(log output.Log) []Root {
 	// ~/.claude only, not CLAUDE_CONFIG_DIR, as the Rust build.
-	registry := ".claude/plugins/installed_plugins.json"
+	folder := ".claude/plugins"
 	if home := userHome(); home != "" {
-		registry = paths.Join(home, registry)
+		folder = paths.Join(home, folder)
 	}
-	return ownedRoots.cached(keyOf(registry), time.Now(), func() ([]Root, error) {
-		m, err := NewManager(log)
+	registry := paths.Join(folder, "installed_plugins.json")
+	roots := ownedRoots.cached(keyOf(registry), time.Now(), func() ([]Root, error) {
+		m, err := Load(log)
 		if err != nil {
 			return nil, err
 		}
-		var roots []Root
+		roots := []Root{}
 		for _, p := range m.Plugins {
 			for _, root := range p.AllInstallPaths() {
 				roots = append(roots, Root{p.DisplayName, root})
@@ -360,4 +373,44 @@ func OwnedRoots(log output.Log) []Root {
 		}
 		return roots, nil
 	})
+	if roots == nil {
+		roots = append(recordedRoots(registry), Root{"(name unknown)", folder})
+	}
+	return roots
+}
+
+// recordedRoots reads the install paths Claude Code keeps in registry.
+func recordedRoots(registry string) []Root {
+	data, err := readText(registry)
+	if err != nil {
+		return nil
+	}
+	parsed, _ := jsonc.Parse(string(data))
+	file, _ := parsed.(*jsonc.Object)
+	if file == nil {
+		return nil
+	}
+	listed, _ := file.Get("plugins")
+	byID, _ := listed.(*jsonc.Object)
+	if byID == nil {
+		return nil
+	}
+	var roots []Root
+	for _, id := range byID.Keys() {
+		installs, _ := byID.Get(id)
+		each, ok := installs.([]any)
+		if !ok {
+			each = []any{installs} // version 1 of the file
+		}
+		name, _, _ := strings.Cut(id, "@")
+		for _, install := range each {
+			if o, ok := install.(*jsonc.Object); ok {
+				path, _ := o.Get("installPath")
+				if path, _ := path.(string); path != "" {
+					roots = append(roots, Root{name, path})
+				}
+			}
+		}
+	}
+	return roots
 }
