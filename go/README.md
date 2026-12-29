@@ -380,6 +380,17 @@ What Rust loses:
   for aghub's own files (lock files, `agents.json`), which no editor writes.
 - `enabled = true` in a Codex server is what its absence means, so it does not stand in the way of
   renaming or moving the server, as it does in Rust. A field aghub does not know still does.
+- A server named after a nested map or container key (`env`, `headers`, `environment`, `http_headers`,
+  `mcp_servers`) still triggers the native-field guard: the entry is looked up under the dialect's
+  server container instead of searching the whole document, where Rust drills into the inner map and
+  lets `reconcile --remove` drop native fields.
+- When `transfer` or `reconcile` compares a server across agents, an absent `env` or `headers` map
+  equals an empty one (`format.Equivalent`), as `FitOf` already has it. Rust tells them apart, so
+  moving a server with `"env": {}` or `"headers": {}` to a dialect that omits empty maps fails
+  halfway and blocks retries.
+- Of a key written twice in a JSON config, an edit changes the last one, which is what agents
+  read, and leaves the others; a rename or delete also takes those, or they would be in use
+  again. Rust edits the first and reports a change that has no effect.
 - A changed value takes along the comments inside the old value (a list of args, say).
 - Still rewritten whole, comments lost: a file where the edit does not read back right. Known case:
   Hermes entries that share a YAML anchor, when the one with the anchor changes. A non-empty

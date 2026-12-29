@@ -25,7 +25,7 @@ func UnmanagedSourceFields(d *agents.Dialect, server model.McpServer, original s
 	if err != nil {
 		return false, err
 	}
-	path, ok := serverPath(canonical, server.Name)
+	want, ok := serverEntry(d, canonical, server.Name)
 	if !ok {
 		return false, invalid("cannot locate native MCP server")
 	}
@@ -41,16 +41,14 @@ func UnmanagedSourceFields(d *agents.Dialect, server model.McpServer, original s
 	if err != nil {
 		return false, err
 	}
-	var entries [3]*jsonc.Object
-	for i, document := range []any{canonical, raw, preserved} {
-		for _, step := range path {
-			document = step(document)
-		}
-		if entries[i], ok = document.(*jsonc.Object); !ok {
-			return false, invalid("cannot verify native MCP server fields")
-		}
+	got, ok := serverEntry(d, raw, server.Name)
+	if !ok {
+		return false, invalid("cannot verify native MCP server fields")
 	}
-	want, got, kept := entries[0], entries[1], entries[2]
+	kept, ok := serverEntry(d, preserved, server.Name)
+	if !ok {
+		return false, invalid("cannot verify native MCP server fields")
+	}
 	if !jsonc.Equal(kept, want) {
 		return true, nil
 	}
@@ -104,61 +102,50 @@ func hasUnrepresentedShape(raw, canonical any) bool {
 	return false
 }
 
-// serverPath finds the entry of the named server: a key holding an object, or
-// an array element with that "name".
-func serverPath(value any, name string) ([]func(any) any, bool) {
-	key := func(k string) func(any) any {
-		return func(v any) any {
-			o, _ := v.(*jsonc.Object)
-			if o == nil {
-				return nil
-			}
-			child, _ := o.Get(k)
-			return child
+// serverEntry locates the named server directly under the dialect's server
+// container instead of searching the whole document, so a server named after a
+// nested map (env, headers, ...) or container key resolves to its own entry.
+func serverEntry(d *agents.Dialect, document any, name string) (*jsonc.Object, bool) {
+	container := jsonPath(d)
+	switch d.Format {
+	case agents.CodexTOML, agents.GrokTOML, agents.MistralTOML, agents.HermesYAML:
+		container = []string{"mcp_servers"}
+	}
+	cur := document
+	for _, k := range container {
+		o, ok := cur.(*jsonc.Object)
+		if !ok {
+			return nil, false
+		}
+		cur, ok = o.Get(k)
+		if !ok {
+			return nil, false
 		}
 	}
-	named := func(v any) int {
-		list, _ := v.([]any)
-		return slices.IndexFunc(list, func(item any) bool {
-			o, ok := item.(*jsonc.Object)
-			if !ok {
-				return false
+	if d.Format == agents.MistralTOML {
+		list, ok := cur.([]any)
+		if !ok {
+			return nil, false
+		}
+		for _, item := range list {
+			if o, ok := item.(*jsonc.Object); ok {
+				if n, _ := o.Get("name"); n == name {
+					return o, true
+				}
 			}
-			n, _ := o.Get("name")
-			return n == name
-		})
+		}
+		return nil, false
 	}
-	element := func(index func(any) int) func(any) any {
-		return func(v any) any {
-			list, _ := v.([]any)
-			if i := index(v); i >= 0 && i < len(list) {
-				return list[i]
-			}
-			return nil
-		}
+	o, ok := cur.(*jsonc.Object)
+	if !ok {
+		return nil, false
 	}
-	switch x := value.(type) {
-	case *jsonc.Object:
-		for _, k := range x.Keys() {
-			child, _ := x.Get(k)
-			if path, ok := serverPath(child, name); ok {
-				return append([]func(any) any{key(k)}, path...), true
-			}
-		}
-		if _, ok := key(name)(x).(*jsonc.Object); ok {
-			return []func(any) any{key(name)}, true
-		}
-	case []any:
-		if named(x) >= 0 {
-			return []func(any) any{element(named)}, true
-		}
-		for i, child := range x {
-			if path, ok := serverPath(child, name); ok {
-				return append([]func(any) any{element(func(any) int { return i })}, path...), true
-			}
-		}
+	entry, ok := o.Get(name)
+	if !ok {
+		return nil, false
 	}
-	return nil, false
+	obj, ok := entry.(*jsonc.Object)
+	return obj, ok
 }
 
 // sourceDocument reads a config of the dialect as plain JSON values.

@@ -383,7 +383,7 @@ func copyMCP(t Target, server model.McpServer, log output.Log) (bool, error) {
 		return false, err
 	}
 	if have := m.MCP(server.Name); have != nil {
-		if format.Equal(*have, server) {
+		if format.Equivalent(*have, server) {
 			return true, nil
 		}
 		return false, model.ResourceExists("MCP server", server.Name)
@@ -561,7 +561,7 @@ func (p mcpPlan) delete(source Locator, t Target, log output.Log) error {
 			if err != nil {
 				return err
 			}
-			if have := copied.MCP(source.Name); have == nil || !format.Equal(*have, p.server) {
+			if have := copied.MCP(source.Name); have == nil || !format.Equivalent(*have, p.server) {
 				return model.InvalidConfig("MCP server '" + source.Name + "' changed in target '" +
 					string(c.Target.Agent) + "' during reconcile; source kept")
 			}

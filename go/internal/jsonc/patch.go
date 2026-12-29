@@ -235,13 +235,26 @@ func (n *node) name() string {
 	return k.text
 }
 
+// property returns the last property with name: of a key written twice, the one
+// a reader uses.
 func (n *node) property(name string) *node {
+	var last *node
 	for _, p := range n.elements() {
 		if p.name() == name {
-			return p
+			last = p
 		}
 	}
-	return nil
+	return last
+}
+
+func (n *node) properties(name string) []*node {
+	var out []*node
+	for _, p := range n.elements() {
+		if p.name() == name {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func (n *node) toValue() any {
@@ -879,10 +892,18 @@ func Rename(content string, path []string, from, to string, always bool) (string
 		}
 		at = p.propValue()
 	}
-	if at == nil || at.kind != kObject || !always && !root.commented() || at.property(from) == nil || at.property(to) != nil {
+	if at == nil || at.kind != kObject || !always && !root.commented() || at.property(to) != nil {
 		return "", false
 	}
-	at.property(from).kids[0].text = escape(to)
+	props := at.properties(from)
+	if len(props) == 0 {
+		return "", false
+	}
+	// An earlier one of that name would take effect again.
+	for _, shadowed := range props[:len(props)-1] {
+		removeProp(shadowed)
+	}
+	props[len(props)-1].kids[0].text = escape(to)
 	var b strings.Builder
 	root.write(&b)
 	return b.String(), true

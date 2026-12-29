@@ -113,3 +113,117 @@ func TestSerializeFallsBackToARewrite(t *testing.T) {
 		t.Error("Same does not tell a changed value from a comment")
 	}
 }
+
+func TestSerializeDuplicateJSONKeys(t *testing.T) {
+	const src = "{\n  // top comment\n  \"other\": 1,\n  \"mcpServers\": {\n    \"keep\": {\"command\": \"stay\"}, // keep\n    \"github\": {\"command\": \"old\"},\n    // effective github\n    \"github\": {\"command\": \"real\", \"oauth\": {\"clientId\": \"x\"}}\n  }\n}\n"
+
+	for _, c := range []struct {
+		name   string
+		id     model.AgentType
+		change func([]model.McpServer) []model.McpServer
+		check  func(t *testing.T, out string, parsed []model.McpServer)
+	}{
+		{
+			name: "update claude",
+			id:   "claude",
+			change: func(s []model.McpServer) []model.McpServer {
+				for i := range s {
+					if s[i].Name == "github" {
+						s[i].Transport.Command = "npx"
+						s[i].Transport.Args = []string{"new"}
+					}
+				}
+				return s
+			},
+			check: func(t *testing.T, out string, parsed []model.McpServer) {
+				if len(parsed) != 2 || parsed[1].Name != "github" || parsed[1].Transport.Command != "npx" {
+					t.Fatalf("unexpected parsed servers: %+v\n%s", parsed, out)
+				}
+				for _, want := range []string{"// top comment", `"other": 1`, `"keep": {"command": "stay"}, // keep`, "// effective github", `"oauth"`} {
+					if !strings.Contains(out, want) {
+						t.Errorf("lost %q:\n%s", want, out)
+					}
+				}
+				if !strings.Contains(out, `"github": {"command": "old"},`) {
+					t.Errorf("the one not in use changed:\n%s", out)
+				}
+			},
+		},
+		{
+			name: "disable cline",
+			id:   "cline",
+			change: func(s []model.McpServer) []model.McpServer {
+				for i := range s {
+					if s[i].Name == "github" {
+						s[i].Enabled = false
+					}
+				}
+				return s
+			},
+			check: func(t *testing.T, out string, parsed []model.McpServer) {
+				if len(parsed) != 2 || parsed[1].Name != "github" || parsed[1].Enabled || parsed[1].Transport.Command != "real" {
+					t.Fatalf("unexpected parsed servers: %+v\n%s", parsed, out)
+				}
+				if !strings.Contains(out, `"github": {"command": "old"},`) || !strings.Contains(out, "// effective github") {
+					t.Errorf("unexpected output:\n%s", out)
+				}
+			},
+		},
+		{
+			name: "rename claude",
+			id:   "claude",
+			change: func(s []model.McpServer) []model.McpServer {
+				for i := range s {
+					if s[i].Name == "github" {
+						s[i].Name = "gh"
+					}
+				}
+				return s
+			},
+			check: func(t *testing.T, out string, parsed []model.McpServer) {
+				if len(parsed) != 2 || parsed[1].Name != "gh" || parsed[1].Transport.Command != "real" {
+					t.Fatalf("unexpected parsed servers: %+v\n%s", parsed, out)
+				}
+				if strings.Contains(out, `"github"`) || strings.Contains(out, `"old"`) || !strings.Contains(out, "// effective github") || !strings.Contains(out, `"oauth"`) {
+					t.Errorf("unexpected rename output:\n%s", out)
+				}
+			},
+		},
+		{
+			name: "delete claude",
+			id:   "claude",
+			change: func(s []model.McpServer) []model.McpServer {
+				return slices.DeleteFunc(s, func(m model.McpServer) bool { return m.Name == "github" })
+			},
+			check: func(t *testing.T, out string, parsed []model.McpServer) {
+				if len(parsed) != 1 || parsed[0].Name != "keep" {
+					t.Fatalf("github survived delete: %+v\n%s", parsed, out)
+				}
+				if strings.Contains(out, `"github"`) || strings.Contains(out, `"old"`) || strings.Contains(out, `"real"`) {
+					t.Errorf("github bytes survived delete:\n%s", out)
+				}
+				if !strings.Contains(out, "// top comment") || !strings.Contains(out, "// keep") {
+					t.Errorf("comments lost:\n%s", out)
+				}
+			},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d := agents.Get(c.id).MCP
+			servers, err := Parse(d, src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			next := c.change(servers)
+			out, err := Serialize(d, next, renameNative(d, next, src))
+			if err != nil {
+				t.Fatal(err)
+			}
+			reread, err := Parse(d, out)
+			if err != nil {
+				t.Fatalf("reparse failed: %v\n%s", err, out)
+			}
+			c.check(t, out, reread)
+		})
+	}
+}

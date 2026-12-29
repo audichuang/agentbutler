@@ -1,6 +1,7 @@
 package parity
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -125,4 +126,146 @@ func TestAPICodexEnabledTrue(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A server named like an inner map ("env", "http_headers") must still be
+// checked at the dialect's server container, not inside its own child table.
+func TestReconcileNamedEnvKeepsUnmanagedGuard(t *testing.T) {
+	for _, c := range []struct {
+		name, config string
+	}{
+		{"env", "[mcp_servers.env]\ncommand = \"npx\"\nargs = [\"-y\", \"env-mcp\"]\nstartup_timeout_sec = 30\n[mcp_servers.env.env]\nFOO = \"bar\"\n"},
+		{"http_headers", "[mcp_servers.http_headers]\nurl = \"https://example.test/mcp\"\nstartup_timeout_sec = 30\n[mcp_servers.http_headers.http_headers]\nX = \"1\"\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			fixedDefect(t, put("home/.codex/config.toml", c.config), func(s *sandbox, bin string) string {
+				r := s.exec(bin, line("-g reconcile mcp --from-agent codex --name "+c.name+" --add claude --remove codex --yes")...)
+				if r.code != 1 || !strings.Contains(r.stdout+r.stderr, "unmanaged fields") {
+					return fmt.Sprintf("expected unmanaged-fields refusal: %+v", r)
+				}
+				if got := s.text("home/.codex/config.toml"); got != c.config {
+					return "codex config changed:\n" + got
+				}
+				if s.has("home/.claude.json") {
+					return "claude config was written"
+				}
+				return ""
+			})
+		})
+	}
+}
+
+// An empty env or headers map equals an absent one across dialects: moving a
+// server with one, and retrying after a half-finished move, must succeed.
+func TestReconcileAndTransferEmptyEnvOrHeaders(t *testing.T) {
+	cases := []struct {
+		name, claude, codex string
+	}{
+		{
+			"env",
+			`{"mcpServers":{"srv":{"command":"npx","args":["-y","foo"],"env":{}}}}`,
+			"[mcp_servers.srv]\nargs = [\"-y\", \"foo\"]\ncommand = \"npx\"\n",
+		},
+		{
+			"headers",
+			`{"mcpServers":{"srv":{"type":"http","url":"https://example.test/mcp","headers":{}}}}`,
+			"[mcp_servers.srv]\nurl = \"https://example.test/mcp\"\n",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name+" fresh", func(t *testing.T) {
+			fixedDefect(t, put("home/.claude.json", c.claude), func(s *sandbox, bin string) string {
+				r := s.exec(bin, line("-g reconcile mcp --from-agent claude --name srv --add codex --remove claude --yes")...)
+				if r.code != 0 {
+					return fmt.Sprintf("reconcile failed: %+v", r)
+				}
+				if !strings.Contains(s.text("home/.codex/config.toml"), "[mcp_servers.srv]") {
+					return "codex missing srv:\n" + s.text("home/.codex/config.toml")
+				}
+				if strings.Contains(s.text("home/.claude.json"), `"srv"`) {
+					return "claude kept srv:\n" + s.text("home/.claude.json")
+				}
+				return ""
+			})
+		})
+		t.Run(c.name+" retry", func(t *testing.T) {
+			seed := all(put("home/.claude.json", c.claude), put("home/.codex/config.toml", c.codex))
+			fixedDefect(t, seed, func(s *sandbox, bin string) string {
+				if r := s.exec(bin, line("-g transfer mcp --from-agent claude --name srv --to codex")...); r.code != 0 {
+					return fmt.Sprintf("transfer retry failed: %+v", r)
+				}
+				if r := s.exec(bin, line("-g reconcile mcp --from-agent claude --name srv --add codex --remove claude --yes")...); r.code != 0 {
+					return fmt.Sprintf("reconcile retry failed: %+v", r)
+				}
+				if strings.Contains(s.text("home/.claude.json"), `"srv"`) {
+					return "claude kept srv after retry:\n" + s.text("home/.claude.json")
+				}
+				return ""
+			})
+		})
+	}
+}
+
+// In a JSONC config with duplicate server keys, the last one is in effect:
+// update, disable and delete must act on it, keeping comments and the rest of
+// the file.
+func TestDuplicateJSONMCPKeys(t *testing.T) {
+	const dup = "{\n  // file note\n  \"other\": 1,\n  \"mcpServers\": {\n    \"keep\": {\"command\": \"stay\"}, // keep\n    \"github\": {\"command\": \"old\"},\n    // real github\n    \"github\": {\"command\": \"real\"}\n  }\n}\n"
+
+	t.Run("claude update", func(t *testing.T) {
+		fixedDefect(t, put("home/.claude.json", dup), func(s *sandbox, bin string) string {
+			if r := s.exec(bin, words("-g -a claude update mcps github --command npx+new")...); r.code != 0 {
+				return fmt.Sprintf("update failed: %+v", r)
+			}
+			r := s.exec(bin, line("-g -a claude get mcps --json")...)
+			if r.code != 0 || !strings.Contains(r.stdout, `"command": "npx"`) || strings.Contains(r.stdout, `"command": "real"`) {
+				return fmt.Sprintf("update did not take effect: %+v", r)
+			}
+			text := s.text("home/.claude.json")
+			if !strings.Contains(text, `"github": {"command": "old"},`) {
+				return "the one not in use changed:\n" + text
+			}
+			for _, keep := range []string{"// file note", `"other": 1`, `"keep": {"command": "stay"}, // keep`, "// real github"} {
+				if !strings.Contains(text, keep) {
+					return "lost " + keep + ":\n" + text
+				}
+			}
+			return ""
+		})
+	})
+
+	t.Run("cline disable", func(t *testing.T) {
+		const path = "home/.cline/data/settings/cline_mcp_settings.json"
+		fixedDefect(t, put(path, dup), func(s *sandbox, bin string) string {
+			if r := s.exec(bin, line("-g -a cline disable mcps github")...); r.code != 0 {
+				return fmt.Sprintf("disable failed: %+v", r)
+			}
+			r := s.exec(bin, line("-g -a cline get mcps --json")...)
+			if r.code != 0 || !strings.Contains(r.stdout, `"enabled": false`) || !strings.Contains(r.stdout, `"command": "real"`) {
+				return fmt.Sprintf("disable did not take effect: %+v", r)
+			}
+			text := s.text(path)
+			if !strings.Contains(text, `"github": {"command": "old"},`) || !strings.Contains(text, "// real github") {
+				return "unexpected file after disable:\n" + text
+			}
+			return ""
+		})
+	})
+
+	t.Run("claude delete", func(t *testing.T) {
+		s := newSandbox(t, tempBase(t), "g")
+		defer s.wipe()
+		put("home/.claude.json", dup)(s)
+		if r := s.exec(goBin, line("-g -a claude delete mcps github --yes")...); r.code != 0 {
+			t.Fatalf("delete failed: %+v", r)
+		}
+		r := s.exec(goBin, line("-g -a claude get mcps --json")...)
+		if r.code != 0 || strings.Contains(r.stdout, `"github"`) || !strings.Contains(r.stdout, `"keep"`) {
+			t.Fatalf("github survived delete: %+v", r)
+		}
+		text := s.text("home/.claude.json")
+		if strings.Contains(text, `"github"`) || !strings.Contains(text, "// file note") || !strings.Contains(text, "// keep") {
+			t.Fatalf("unexpected file after delete:\n%s", text)
+		}
+	})
 }

@@ -180,13 +180,20 @@ func equalSeconds(a, b *uint64) bool {
 	return a == nil && b == nil || a != nil && b != nil && *a == *b
 }
 
-// Equal is Rust's equality of two loaded servers: unlike FitOf it tells an
-// absent map from an empty one.
-func Equal(a, b model.McpServer) bool {
+// Equivalent reports whether two servers carry the same configuration: like
+// FitOf, an absent env or headers map equals an empty one.
+func Equivalent(a, b model.McpServer) bool {
 	x, y := a.Transport, b.Transport
 	return a.Name == b.Name && a.Enabled == b.Enabled && equalSeconds(a.Timeout, b.Timeout) &&
 		x.Type == y.Type && x.Command == y.Command && x.URL == y.URL && slices.Equal(x.Args, y.Args) &&
-		(x.Env == nil) == (y.Env == nil) && maps.Equal(x.Env, y.Env) &&
-		(x.Headers == nil) == (y.Headers == nil) && maps.Equal(x.Headers, y.Headers) &&
+		maps.Equal(x.Env, y.Env) && maps.Equal(x.Headers, y.Headers) &&
 		equalSeconds(x.Timeout, y.Timeout)
+}
+
+// Equal is Rust's equality of two loaded servers: unlike FitOf it tells an
+// absent map from an empty one.
+func Equal(a, b model.McpServer) bool {
+	return Equivalent(a, b) &&
+		(a.Transport.Env == nil) == (b.Transport.Env == nil) &&
+		(a.Transport.Headers == nil) == (b.Transport.Headers == nil)
 }
