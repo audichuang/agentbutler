@@ -74,11 +74,11 @@ func (m *Manager) switcher() {
 
 	button := ui.ButtonBase().Style(
 		s.Height(kit.Control), s.PaddingLeft(kit.Space3), s.PaddingRight(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusField),
-		s.Background(kit.Surface), s.Shadow(kit.SurfaceShadow), s.Hover(s.Background(kit.FieldHover)), s.Align(s.Center), s.Justify(s.Start), s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(kit.DefaultHover.Alpha(.6))), s.Align(s.Center), s.Justify(s.Start), s.Cursor(s.CursorPointer),
 	).Label(t.T("connSwitcherLabel")).Value(current)
 	button.Children(func() {
 		statusDot(status)
-		kit.Line(current, kit.TextSm, kit.LineSm, kit.AccentSoftForeground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
+		kit.Line(current, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
 		kit.Icon("ChevronUpDown", 16, kit.Muted)
 	})
 	kit.Dropdown(button, items, 216)

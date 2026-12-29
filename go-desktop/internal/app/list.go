@@ -42,7 +42,7 @@ func (m *Model) listColumn() {
 		s.Width(320), s.NoShrink(true), s.Align(s.Stretch),
 		s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 	).Children(func() {
-		ui.Column().Style(s.PaddingX(kit.Space3), s.PaddingTop(kit.Space3), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.PaddingX(kit.Space3), s.PaddingTop(kit.Space6), s.Align(s.Stretch)).Children(func() {
 			ui.Dynamic(m.filters)
 		})
 		m.searchHeader()
@@ -95,7 +95,7 @@ func (m *Model) filters() {
 	selected := m.agent.Get()
 	rows, total := m.agentCounts(selected)
 	showSelect := len(rows) >= 2 || selected != ""
-	ui.Row().Style(s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
+	ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 		parsed := logic.PageScope{Scope: m.scope.scope}
 		if m.scope.path != "" {
 			parsed.ProjectPath = &m.scope.path
@@ -120,7 +120,7 @@ func (m *Model) filters() {
 		})
 	})
 	if cost, ok := m.cost(rows, selected); ok {
-		ui.Box().Style(s.PaddingTop(kit.Space1_5)).Children(func() { m.costLine(cost) })
+		ui.Box().Style(s.PaddingTop(kit.Space2)).Children(func() { m.costLine(cost) })
 	}
 }
 
@@ -134,7 +134,7 @@ func (m *Model) searchHeader() {
 			}
 			kit.IconButton("RectangleStack", 16, 32, kit.Muted, m.t.T("multiSelect"), m.toggleMulti).Tooltip(m.t.T("multiSelect"))
 		})
-		kit.Dropdown(kit.IconButton("Plus", 16, 32, kit.DefaultForeground, m.t.T("addSkill"), nil), []kit.MenuItem{
+		kit.Dropdown(kit.IconButton("Plus", 16, 32, kit.Muted, m.t.T("addSkill"), nil), []kit.MenuItem{
 			{Label: m.t.T("createCustomSkill"), OnClick: func() { m.openPanel("create") }},
 			{Label: m.t.T("importFromFile"), OnClick: func() { m.openPanel("import") }},
 			{Label: m.t.T("importRemoteSource"), OnClick: func() { m.openPanel("import-github") }},
@@ -142,7 +142,7 @@ func (m *Model) searchHeader() {
 		ui.Dynamic(func() {
 			m.version.Get()
 			busy := m.loadingSkills || m.checking || m.refreshing
-			b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, m.t.T("refreshSkills"), m.refreshSkills)
+			b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, m.t.T("refreshSkills"), m.refreshSkills)
 			kit.TwoLineTip(b, m.t.T("refreshSkills"), m.lastChecked())
 			switch {
 			case busy:
@@ -185,7 +185,7 @@ func (m *Model) statusStrip() {
 func strip(icon string, color s.Color, text, detail string, action func()) {
 	ui.Row().Role(ui.RoleStatus).Style(
 		s.MarginX(kit.Space3), s.MarginBottom(kit.Space2), s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true),
-		s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.BorderWidth(1), s.BorderColor(kit.Separator),
+		s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary),
 	).Children(func() {
 		kit.Icon(icon, 16, color)
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0))).Children(func() {

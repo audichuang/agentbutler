@@ -11,7 +11,7 @@ import (
 func Tabs(selected *ui.Signal[int], label string, names ...string) ui.Element {
 	tabs := ui.TabsBase(selected)
 	tabs.List.Label(label).Style(
-		s.Direction(s.Horizontal), s.AlignSelf(s.Start), s.NoShrink(true), s.Padding(Space0_5), s.Radius(RadiusField),
+		s.Direction(s.Horizontal), s.AlignSelf(s.Start), s.NoShrink(true), s.Padding(TrackInset), s.Radius(RadiusField),
 		s.Background(Default),
 	)
 	tabs.List.Children(func() {

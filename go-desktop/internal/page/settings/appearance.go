@@ -18,11 +18,6 @@ var (
 	languages = []string{"en", "zh-Hans", "zh-Hant"}
 )
 
-var sidebarIcons = map[string]string{
-	"mcp": "Server", "skills": "BookOpen", "coverage": "TableCells",
-	"skillsSh": "SquaresPlus", "subAgents": "CpuChip", "plugins": "PuzzlePiece",
-}
-
 func (v *view) appearance() {
 	t := v.e.T
 	card().Children(func() {
@@ -153,14 +148,14 @@ func (v *view) sidebarList(q *page.Query[[]logic.SidebarItem]) {
 				return slices.IndexFunc(items(), func(i logic.ResolvedSidebarItem) bool { return i.ID == item.ID })
 			}
 			ui.Row().Style(
-				s.Gap(kit.Space3), s.Align(s.Center), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary),
+				s.Gap(kit.Space3), s.Align(s.Center), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary),
 			).Children(func() {
 				checked := ui.NewSignal(item.Visible)
 				box := kit.Checkbox(checked, "", kit.CheckOptions{Secondary: true}).Label(name)
 				box.Style(s.Grow(1), s.MinWidth(s.Px(0)), s.AlignSelf(s.Center))
 				box.Children(func() {
 					ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
-						kit.Icon(sidebarIcons[item.ID], 16, kit.Muted)
+						kit.Icon(page.Marks[item.ID].Icon, 16, page.Marks[item.ID].Hue.Ink)
 						kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 					})
 				})
@@ -203,7 +198,7 @@ func (v *view) sidebarList(q *page.Query[[]logic.SidebarItem]) {
 func (v *view) alert(message string, retry func()) {
 	ui.Row().Role(ui.RoleAlert).Label(message).Style(
 		s.Background(kit.Surface), s.Radius(kit.RadiusCard), s.Shadow(kit.SurfaceShadow),
-		s.Padding(kit.Space3, kit.Space5), s.Gap(kit.Space5), s.Align(s.Start),
+		s.Padding(kit.Space3, kit.Space4), s.Gap(kit.Space4), s.Align(s.Start),
 	).Children(func() {
 		// An icon centers itself unless told otherwise, whatever the row says.
 		kit.Icon("Danger", 16, kit.DangerSoftForeground).Style(s.MarginTop(kit.Space1), s.AlignSelf(s.Start))

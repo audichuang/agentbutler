@@ -20,7 +20,7 @@ import (
 func (v *view) listColumn() {
 	t := v.e.T
 	ui.Column().Style(
-		s.Width(320), s.NoShrink(true), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
+		s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 	).Children(func() {
 		page.SearchHeader(v.search, t.T("searchPlugins"), v.actions)
 		// A refresh that failed keeps what was read, and says why.
@@ -43,10 +43,10 @@ func (v *view) listColumn() {
 
 func (v *view) actions() {
 	t := v.e.T
-	kit.IconButton("Plus", 16, 32, kit.DefaultForeground, t.T("installFromMarket"), func() { v.market.open.Set(true) })
 	v.checked.Button(t)
+	kit.IconButton("Plus", 16, 32, kit.Muted, t.T("installFromMarket"), func() { v.market.open.Set(true) })
 	kit.DynamicOn(func() bool { return v.list.State().Fetching }, func(busy bool) {
-		b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("refreshPlugins"), func() {
+		b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, t.T("refreshPlugins"), func() {
 			v.e.Queries.Refetch([]string{"plugins"})
 			v.e.Queries.Refetch([]string{"skills"})
 		})
@@ -113,9 +113,9 @@ func (v *view) groups() {
 				v.collapsed[g.Key] = !open
 				return open
 			}),
-			Head: func() { groupHead(g.Label, g.IsGithub, len(g.Items)) },
+			Head: func() { groupHead(g.Label, len(g.Items)) },
 			Body: func() {
-				ui.Column().Style(s.Padding(kit.Space1), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
+				ui.Column().Style(s.PaddingY(kit.Space1), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 					for _, p := range g.Items {
 						v.row(p, ordered[i])
 					}
@@ -123,8 +123,8 @@ func (v *view) groups() {
 			},
 		}
 	}
-	ui.Column().Style(s.Padding(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
-		kit.PlainAccordion(folds)
+	ui.Column().Style(s.Padding(0, kit.Space3, kit.Space3), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		kit.PlainAccordion(folds).Style(s.Gap(kit.Space2))
 	})
 }
 
@@ -139,20 +139,15 @@ func openSignal(open bool, apply func(open bool) bool) *ui.Signal[bool] {
 	return signal
 }
 
-func groupHead(label string, github bool, count int) {
-	icon := "GlobeAlt"
-	if github {
-		icon = "GitHub"
-	}
-	kit.Icon(icon, 14, kit.Muted)
-	kit.Line(label, kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
-	kit.Line(fmt.Sprint(count), kit.TextXS, kit.LineXS, kit.Muted)
+func groupHead(label string, count int) {
+	kit.Line(label, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Shrink(1), s.MinWidth(s.Px(0)))
+	kit.Line(fmt.Sprint(count), kit.TextXS, kit.LineXS, kit.Muted).Style(s.NoShrink(true))
 }
 
 func (v *view) row(p api.CCPluginResponse, ordered []string) {
 	t := v.e.T
 	c := ui.Current()
-	page.ListItem(p.Name, func() bool {
+	page.Entry(p.Name, deref(p.Description), func() bool {
 		if v.checked.On() {
 			v.e.Version()
 			if len(v.chosen()) > 0 {
@@ -161,8 +156,8 @@ func (v *view) row(p api.CCPluginResponse, ordered []string) {
 		}
 		return v.activeID() == p.ID
 	}, func() { v.click(p.ID, ordered, c.Modifiers()) }, func() {
-		kit.Icon("PuzzlePiece", 16, kit.Muted)
-		kit.Line(p.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
+		kit.Monogram(kit.HuePlugin, p.Name, 32)
+	}, func() {
 		color, state := kit.Muted, t.T("disabled")
 		if p.Enabled {
 			color, state = kit.Success, t.T("enabled")

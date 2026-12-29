@@ -28,12 +28,12 @@ func CheckboxNative(checked *ui.Signal[bool], label, description string) ui.Elem
 	enterDoesNothing(b)
 	b.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		if b.FocusVisible() {
-			p.FocusRing(ui.Rect{X: r.X, Y: r.Y + Space0_5, W: Space4, H: Space4}, 2)
+			p.FocusRing(ui.Rect{X: r.X, Y: r.Y + Nudge, W: Space4, H: Space4}, 2)
 		}
 	})
 	b.Children(func() {
 		box := ui.Box().Style(
-			s.Width(Space4), s.Height(Space4), s.MarginTop(Space0_5), s.AlignSelf(s.Start), s.Radius(2), s.Align(s.Center), s.Justify(s.Center),
+			s.Width(Space4), s.Height(Space4), s.MarginTop(Nudge), s.AlignSelf(s.Start), s.Radius(2), s.Align(s.Center), s.Justify(s.Center),
 			s.NoShrink(true), s.BorderWidth(1), s.BorderColor(nativeCheckBorder), s.Background(nativeCheckBack),
 			s.When(checked.Get, s.BorderColor(Accent), s.Background(Accent)),
 		)

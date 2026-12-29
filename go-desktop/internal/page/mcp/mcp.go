@@ -215,7 +215,7 @@ func (v *view) body() {
 	bulk := v.newBulk()
 	ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
 		ui.Column().Style(
-			s.Width(320), s.NoShrink(true), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
+			s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 		).Children(func() {
 			page.SearchHeader(v.search, v.e.T.T("searchServers"), v.actions)
 			v.staleNotice()
@@ -256,7 +256,7 @@ func (v *view) staleNotice() {
 			return
 		}
 		t := v.e.T
-		ui.Column().Style(s.PaddingX(kit.Space2), s.PaddingBottom(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingX(kit.Space3), s.PaddingBottom(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			kit.Notice(kit.NoticeOptions{
 				Status: kit.StatusDanger, Title: t.T("errorBoundaryTitle"), Description: message,
 				Action: func() { kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("retry"), v.mcps.Refetch) },
@@ -281,7 +281,7 @@ func (v *view) unreadNotice() {
 		if all == "" {
 			return
 		}
-		ui.Column().Style(s.PaddingX(kit.Space2), s.PaddingBottom(kit.Space2), s.Gap(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingX(kit.Space3), s.PaddingBottom(kit.Space2), s.Gap(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			for _, one := range strings.Split(all, "\x01") {
 				title, body, _ := strings.Cut(one, "\x00")
 				kit.Notice(kit.NoticeOptions{Status: kit.StatusDanger, Title: title, Description: body})
@@ -299,14 +299,14 @@ func (v *view) refresh() {
 func (v *view) actions() {
 	t := v.e.T
 	v.sel.Button(t)
-	add := kit.IconButton("Plus", 16, 32, kit.DefaultForeground, t.T("addMcpServer"), nil)
+	add := kit.IconButton("Plus", 16, 32, kit.Muted, t.T("addMcpServer"), nil)
 	add.Disabled(func() bool { return len(v.capable()) == 0 })
 	kit.Dropdown(add, []kit.MenuItem{
 		{Label: t.T("manualCreation"), OnClick: func() { v.open("create") }},
 		{Label: t.T("importFromJson"), OnClick: func() { v.open("import") }},
 	})
 	kit.DynamicOn(func() bool { return v.mcps.State().Fetching }, func(busy bool) {
-		b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("refreshServers"), v.refresh)
+		b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, t.T("refreshServers"), v.refresh)
 		if busy {
 			kit.Spin(b, time.Second)
 		}
@@ -361,11 +361,12 @@ func (v *view) noSelection() {
 				kit.Text(t.T("noTargetAgents"), kit.TextSm, kit.LineSm, kit.Muted)
 				return
 			}
+			kit.HueTile(kit.HueMCP, "Server", 48)
 			ui.Column().Style(s.Align(s.Center), s.Gap(kit.Space2)).Children(func() {
 				kit.Text(t.T("selectServer"), kit.TextSm, kit.LineSm, kit.Muted)
 				kit.Text(t.T("orCreateNew"), kit.TextXS, kit.LineXS, kit.Muted)
 			})
-			kit.SpacedButton(kit.Primary, kit.ButtonMd, kit.Space2, "Plus", t.T("addMcpServer"), func() { v.open("create") })
+			kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addMcpServer"), func() { v.open("create") })
 		})
 	})
 }

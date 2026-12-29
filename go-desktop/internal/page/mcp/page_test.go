@@ -262,7 +262,7 @@ func TestListSearchAndDetail(t *testing.T) {
 	h.has("filesystem")
 	h.lacks(h.tr("mcpOutsideSearchResults"))
 	h.click("context7")
-	h.has("(Streamable HTTP)", "https://mcp.context7.com/mcp", strings.ToUpper(h.tr("headersCount", "count", 3)), h.tr("disabled"))
+	h.has("(Streamable HTTP)", "https://mcp.context7.com/mcp", h.tr("headersCount", "count", 3), h.tr("disabled"))
 	if got := h.Env.Router.Query("server"); got != logic.McpMergeKey(context7) {
 		t.Errorf("?server= %q", got)
 	}

@@ -216,7 +216,7 @@ func (v *view) importPanel() {
 			})
 			field := func(label string, values ...string) {
 				ui.Column().Style(s.Gap(kit.Space1)).Children(func() {
-					kit.Text(strings.ToUpper(label), kit.TextXS, kit.LineXS, kit.Muted).Style(s.LetterSpacing(0.3))
+					kit.Text(label, kit.TextXS, kit.LineXS, kit.Muted).Style(s.LetterSpacing(0.3))
 					for _, value := range values {
 						kit.Text(value, kit.TextSm, kit.LineSm, kit.Foreground)
 					}

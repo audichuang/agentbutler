@@ -402,7 +402,7 @@ func TestSyncFromSource(t *testing.T) {
 	a.press(zh.T("syncFromSource"))
 	a.button(zh.T("scanRepo"))
 	a.wrote("POST /skills/git/scan", `"url":"https://github.com/anthropics/skills.git"`)
-	a.sees(strings.ToUpper(zh.T("skillFoundInRepo")), "v2.1.0")
+	a.sees(zh.T("skillFoundInRepo"), "v2.1.0")
 	a.button(zh.T("confirm"))
 	a.wrote("POST /skills/git/sync", `"session_id":"scan-1"`, `"skill_path":"skills/pdf"`, `"/Users/demo/.claude/skills/pdf/SKILL.md"`)
 	a.sees(zh.T("skillSyncedSuccessfully"))

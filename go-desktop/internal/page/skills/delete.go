@@ -149,8 +149,8 @@ func (d *Dialogs) deleteTargets(tg logic.DeleteTargets, include *ui.Signal[bool]
 		})
 	}
 	heading := func(text string) {
-		kit.Line(strings.ToUpper(text), kit.TextXS, kit.LineXS, kit.Muted).Role(ui.RoleHeading).Level(4).
-			Style(s.FontWeight(s.Medium), s.LetterSpacing(.3))
+		kit.Line(text, kit.TextXS, kit.LineXS, kit.Muted).Role(ui.RoleHeading).Level(4).
+			Style(s.FontWeight(s.Medium))
 	}
 	kit.Text(t.T("deleteSkillWarning", "count", len(tg.Named)-len(tg.Absent)), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginBottom(kit.Space4))
 	ui.Column().Style(s.Gap(kit.Space4), s.Align(s.Stretch)).Children(func() {
@@ -259,7 +259,7 @@ func (d *Dialogs) DeleteLocation(name string, l logic.LocationGroup, projectPath
 				s.MarginTop(kit.Space4), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusSm),
 				s.Background(kit.SurfaceSecondary), s.Align(s.Stretch), s.NoShrink(true),
 			).Children(func() {
-				kit.Text(place, 11, 16.5, kit.Muted)
+				kit.Text(place, kit.TextXS, kit.LineXS, kit.Muted)
 				kit.Text(logic.Dir(l.SourcePath), kit.TextXS, kit.LineXS, kit.Foreground).Style(s.Font("monospace"), s.MarginTop(kit.Space1))
 			})
 		})

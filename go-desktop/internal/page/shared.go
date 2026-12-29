@@ -24,22 +24,22 @@ import (
 
 // SearchHeader is the search field over a list, and the list's actions.
 func SearchHeader(query *ui.Signal[string], label string, actions func()) {
-	ui.Row().Style(s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+	ui.Row().Style(s.Padding(kit.Space3, kit.Space4, kit.Space3, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		kit.SearchField(query, label)
 		ui.Row().Style(s.Gap(kit.Space1)).Children(actions)
 	})
 }
 
 // SectionHeader titles one kind of resource in a list.
-func SectionHeader(icon, title string, count int) {
+func SectionHeader(h kit.Hue, icon, title string, count int) {
 	ui.Row().Style(
-		s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true), s.Background(kit.Background),
+		s.Padding(kit.Space2, kit.Space6), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true), s.Background(kit.Background),
 	).Children(func() {
-		kit.Icon(icon, 14, kit.Muted)
-		kit.Line(strings.ToUpper(title), kit.TextXS, kit.LineXS, kit.Muted).
-			Style(s.FontWeight(s.Medium), s.LetterSpacing(0.3), s.Grow(1), s.Basis(s.Px(0))).Role(ui.RoleHeading)
+		kit.Icon(icon, 16, h.Ink)
+		kit.Line(title, kit.TextSm, kit.LineSm, kit.Foreground).
+			Style(s.FontWeight(s.Semibold), s.Grow(1), s.Basis(s.Px(0))).Role(ui.RoleHeading)
 		if count > 0 {
-			kit.TextChip(kit.Default, fmt.Sprint(count))
+			kit.Line(fmt.Sprint(count), kit.TextXS, kit.LineXS, kit.Muted)
 		}
 	})
 }
@@ -47,12 +47,70 @@ func SectionHeader(icon, title string, count int) {
 // ListItem is a row of a list, filled while selected, which it follows.
 func ListItem(label string, selected func() bool, click func(), body func()) ui.Element {
 	item := ui.ButtonBase().Style(
-		s.Height(kit.Control), s.PaddingX(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusItem), s.Align(s.Center), s.Justify(s.Start),
+		s.Height(kit.Control), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.Align(s.Center), s.Justify(s.Start),
 		s.Hover(s.Background(kit.SurfaceSecondary)), s.Cursor(s.CursorPointer), s.NoShrink(true), s.TextColor(kit.Foreground),
 		s.Checked(s.Background(kit.Default), s.TextColor(kit.Foreground)),
 	)
 	item.Label(label).Selected(selected).OnClick(click).Children(body)
 	return item
+}
+
+// Mark is how an entry of the sidebar looks wherever it is named.
+type Mark struct {
+	Icon string
+	Hue  kit.Hue
+}
+
+// Marks has the entries by their id.
+var Marks = map[string]Mark{
+	"mcp": {"Server", kit.HueMCP}, "skills": {"BookOpen", kit.HueSkill}, "coverage": {"TableCells", kit.HueCoverage},
+	"skillsSh": {"SquaresPlus", kit.HueMarket}, "subAgents": {"CpuChip", kit.HueSubAgent}, "plugins": {"PuzzlePiece", kit.HuePlugin},
+}
+
+// Entry is a ListItem of two lines, a name over what it is about, between what
+// leads it and what ends it.
+func Entry(name, about string, selected func() bool, click, lead, trail func()) ui.Element {
+	return entry(name, func() { aboutLine(about) }, selected, click, lead, trail)
+}
+
+// aboutLine is one line, however the description is laid out.
+func aboutLine(about string) {
+	if about = strings.Join(strings.Fields(about), " "); about != "" {
+		kit.Line(about, kit.TextXS, kit.LineXS, kit.Muted)
+	}
+}
+
+func entry(name string, below func(), selected func() bool, click, lead, trail func()) ui.Element {
+	return ListItem(name, selected, click, func() {
+		lead()
+		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
+			kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
+			below()
+		})
+		trail()
+	}).Style(s.Height(kit.Row), s.PaddingX(kit.Space2), s.Gap(kit.Space3))
+}
+
+// DetailHead is the name of what a page shows beside its tile, what is said
+// under it, and at the end of its line the actions on all of it, the removal
+// last.
+func DetailHead(tile func(), name string, below, actions func()) {
+	ui.Row().Style(s.Gap(kit.Space4), s.Align(s.Start)).Children(func() {
+		tile()
+		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Start)).Children(func() {
+			kit.Text(name, kit.TextHero, kit.LineHero, kit.Foreground).Style(s.FontWeight(s.Semibold)).
+				Role(ui.RoleHeading).Level(2).Selectable()
+			if below != nil {
+				below()
+			}
+		})
+		ui.Row().Style(s.Gap(kit.Space1), s.Align(s.Center), s.NoShrink(true)).Children(actions)
+	})
+}
+
+// DetailButtons are what a detail is mostly opened for, the main one first.
+func DetailButtons(body func()) {
+	ui.Row().Style(s.Wrap(true), s.Gap(kit.Space2), s.PaddingTop(kit.Space3)).Children(body)
 }
 
 //go:embed icons
@@ -87,10 +145,6 @@ const (
 // framed with outline. An agent without a mark shows its initial.
 func AgentIcon(id, name string, size float32, outline bool) ui.Element {
 	svg := agentSVG(id)
-	if svg == nil {
-		first, _ := utf8.DecodeRuneInString(name)
-		return kit.Avatar(name, strings.ToUpper(string(first)), max(size, kit.AvatarSm), false)
-	}
 	mark := map[float32]float32{IconXS: 14, IconSM: 20, IconLG: 32}[size]
 	box := ui.Box().Style(
 		s.Width(size), s.Height(size), s.NoShrink(true), s.Radius(kit.RadiusSm), s.Align(s.Center), s.Justify(s.Center),
@@ -98,11 +152,18 @@ func AgentIcon(id, name string, size float32, outline bool) ui.Element {
 	if outline {
 		box.Style(s.BorderWidth(1), s.BorderColor(kit.Border), s.Background(kit.SurfaceSecondary))
 	}
-	box.Children(func() { ui.Icon(svg).Style(s.Width(mark), s.Height(mark), s.TextColor(kit.Foreground)) })
+	box.Children(func() {
+		if svg == nil {
+			first, _ := utf8.DecodeRuneInString(name)
+			kit.Line(strings.ToUpper(string(first)), kit.TextXS, kit.LineXS, kit.Foreground).Style(s.FontWeight(s.Medium))
+			return
+		}
+		ui.Icon(svg).Style(s.Width(mark), s.Height(mark), s.TextColor(kit.Foreground))
+	})
 	return box
 }
 
-// AgentIcons overlaps the marks of the usable agents among ids, three at most
+// AgentIcons is the marks of the usable agents among ids, three at most
 // and the number of the others.
 func AgentIcons(a Agents, ids []string) {
 	var shown, roster []string
@@ -118,22 +179,12 @@ func AgentIcons(a Agents, ids []string) {
 		return
 	}
 	shown = logic.SortAgents(shown, roster)
-	ring := s.Shadow(s.BoxShadow{Spread: 1, Color: kit.Surface})
 	ui.Row().Style(s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		for i, id := range shown[:min(3, len(shown))] {
-			circle := ui.Box().Style(s.Radius(IconXS/2), s.Background(kit.Surface), ring, s.ZIndex(3-i)).Tooltip(a.Name(id))
-			if i > 0 {
-				circle.Style(s.MarginLeft(-kit.Space1))
-			}
-			circle.Children(func() { AgentIcon(id, a.Name(id), IconXS, false) })
+		for _, id := range shown[:min(3, len(shown))] {
+			AgentIcon(id, a.Name(id), IconXS, false).Tooltip(a.Name(id))
 		}
 		if n := len(shown) - 3; n > 0 {
-			ui.Box().Style(
-				s.Width(IconXS), s.Height(IconXS), s.MarginLeft(-kit.Space1), s.Radius(IconXS/2), s.Background(kit.Default), ring,
-				s.Align(s.Center), s.Justify(s.Center),
-			).Children(func() {
-				kit.Line(fmt.Sprintf("+%d", n), 10, 15, kit.Muted).Style(s.FontWeight(s.Medium))
-			})
+			kit.Line(fmt.Sprintf("+%d", n), kit.TextXS, kit.LineXS, kit.Muted)
 		}
 	})
 }
@@ -240,7 +291,7 @@ func ProjectSelector(t i18n.Table, projects []logic.Project, selected *ui.Signal
 // "pending", "success" or "error", whose reason replaces statusText.
 func ResultStatus(name, status, statusText, reason string) {
 	ui.Row().Style(s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Start), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary)).Children(func() {
-		top := s.MarginTop(kit.Space0_5)
+		top := s.MarginTop(kit.Nudge)
 		switch status {
 		case "pending":
 			kit.Spin(kit.Icon("ArrowPath", 16, kit.Muted).Style(top), time.Second)
@@ -369,7 +420,7 @@ func FloatingBar(t i18n.Table, count, total func() int, manageAgents, manageTags
 		kit.FloatingBar(func() string { return fmt.Sprintf("%d/%d", count(), total()) }, func() {
 			button := func(v kit.Variant, icon, label string, click func()) {
 				if click != nil {
-					kit.SpacedButton(v, kit.ButtonSm, kit.Space1_5, icon, label, click)
+					kit.Button(v, kit.ButtonSm, icon, label, click)
 				}
 			}
 			button(kit.Secondary, "UserGroup", t.T("manageAgents"), manageAgents)

@@ -449,9 +449,9 @@ func patterns() {
 	at(24, 400, 832, func() {
 		ui.Box().Style(s.Height(100)).Children(func() {
 			kit.FloatingBar(func() string { return "2/14" }, func() {
-				kit.SpacedButton(kit.Secondary, kit.ButtonSm, kit.Space1_5, "UserGroup", "Manage agents", func() {})
-				kit.SpacedButton(kit.Secondary, kit.ButtonSm, kit.Space1_5, "Tag", "Manage tags", func() {})
-				kit.SpacedButton(kit.Destructive, kit.ButtonSm, kit.Space1_5, "Trash", "Delete selected", func() {})
+				kit.Button(kit.Secondary, kit.ButtonSm, "UserGroup", "Manage agents", func() {})
+				kit.Button(kit.Secondary, kit.ButtonSm, "Tag", "Manage tags", func() {})
+				kit.Button(kit.Destructive, kit.ButtonSm, "Trash", "Delete selected", func() {})
 			})
 		})
 	})

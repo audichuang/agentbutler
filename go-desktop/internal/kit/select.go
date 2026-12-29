@@ -88,7 +88,6 @@ func SelectBox(selected *ui.Signal[string], options []string, o SelectOptions) u
 			).Children(func() {
 				item := sel.Item(actionValue).Label(o.Action)
 				optionLook(item)
-				item.Style(s.PaddingX(Space2_5))
 				tabStays(item)
 				// Choosing has just put actionValue in selected.
 				item.OnClick(func() {
@@ -116,7 +115,7 @@ func tabStays(item ui.Element) {
 
 func selectTrigger(trigger ui.Element, selected *ui.Signal[string], open func() bool, o SelectOptions) {
 	trigger.Style(
-		s.Height(Control), s.PaddingLeft(Space2_5), s.PaddingRight(Space2), s.Radius(RadiusField), s.Align(s.Center),
+		s.Height(Control), s.PaddingLeft(Space3), s.PaddingRight(Space2), s.Radius(RadiusField), s.Align(s.Center),
 		s.Justify(s.Start), s.Cursor(s.CursorPointer), s.Background(Surface), s.Shadow(SurfaceShadow),
 		s.Hover(s.Background(FieldHover)), s.Invalid(s.Shadow(InvalidShadow)), faded,
 	)
@@ -162,7 +161,7 @@ func selectPanel(panel ui.Element) {
 // room for all.
 func selectList(body func()) ui.Element {
 	list := ui.Column().Style(
-		s.Padding(Space1), s.Gap(Space0_5), s.Align(s.Stretch), s.MinHeight(s.Px(0)), s.Overflow(s.Scroll),
+		s.Padding(Space1), s.Gap(Space1), s.Align(s.Stretch), s.MinHeight(s.Px(0)), s.Overflow(s.Scroll),
 	)
 	list.Children(body)
 	return list
@@ -171,9 +170,8 @@ func selectList(body func()) ui.Element {
 func selectRow(row ui.Element, value string, on bool, o SelectOptions) {
 	row.Label(o.now(value))
 	optionLook(row)
-	row.Style(s.PaddingX(Space2_5))
 	if !o.NoMark {
-		row.Style(s.PaddingRight(28))
+		row.Style(s.PaddingRight(Space8))
 	}
 	if o.Disabled != nil {
 		row.Disabled(o.Disabled(value))
@@ -187,7 +185,7 @@ func selectRow(row ui.Element, value string, on bool, o SelectOptions) {
 		if on && !o.NoMark {
 			// In the middle of a row of any height.
 			ui.Box().Style(
-				s.Position(s.Absolute), s.Right(Space2+3), s.Top(0), s.Bottom(0), s.Justify(s.Center),
+				s.Position(s.Absolute), s.Right(Space3), s.Top(0), s.Bottom(0), s.Justify(s.Center),
 			).Children(func() { Icon("Check", 10, DefaultForeground) })
 		}
 	})
@@ -285,7 +283,7 @@ func searchSelect(selected *ui.Signal[string], o SelectOptions) ui.Element {
 				ui.Show(func() bool { return loading() != "" }, func() {
 					row := ui.Row()
 					optionLook(row)
-					row.Style(s.PaddingX(Space2_5), s.Gap(Space2), s.Cursor(s.CursorDefault), s.Hover(s.Background(s.Transparent)))
+					row.Style(s.Cursor(s.CursorDefault), s.Hover(s.Background(s.Transparent)))
 					row.Children(func() {
 						SpinnerColor(Space4, Muted)
 						ui.Text(loading).Style(s.FontSize(TextSm), s.FixedLineHeight(LineSm), s.TextColor(Muted))
@@ -309,7 +307,7 @@ func searchSelect(selected *ui.Signal[string], o SelectOptions) ui.Element {
 // popoverLook is the panel of a select's or a menu's popover.
 func popoverLook(panel ui.Element) {
 	panel.Style(
-		s.Background(Overlay), s.Radius(RadiusPopover), s.Padding(Space1), s.Gap(Space0_5), s.BorderWidth(0),
+		s.Background(Overlay), s.Radius(RadiusPopover), s.Padding(Space1), s.Gap(Space1), s.BorderWidth(0),
 		s.Shadow(OverlayShadow), s.Align(s.Stretch),
 	)
 }
@@ -317,7 +315,7 @@ func popoverLook(panel ui.Element) {
 // optionLook is HeroUI's list box item.
 func optionLook(el ui.Element) {
 	el.Style(
-		s.MinHeight(Control), s.PaddingX(Space2), s.PaddingY(Space1), s.Gap(Space2_5), s.Radius(RadiusSm),
+		s.MinHeight(Control), s.PaddingX(Space3), s.PaddingY(Space1), s.Gap(Space2), s.Radius(RadiusSm),
 		s.Align(s.Center), s.Justify(s.Start), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(Default)), s.Pressed(s.Scale(.98)), s.NoShrink(true),
 	)
@@ -463,7 +461,7 @@ func listBox(label string, options []Option, selected *ui.Signal[[]string], mode
 // variant for tags on the page rather than on a card. invalid, when given and
 // true, frames every tag red.
 func TagGroup(label string, options []Option, selected *ui.Signal[[]string], multiple, surface bool, invalid ...bool) ui.Element {
-	g := ui.Row().Style(s.Wrap(true), s.Gap(Space1_5), s.Align(s.Center)).Role(ui.RoleList).Label(label).Multiselectable(multiple)
+	g := ui.Row().Style(s.Wrap(true), s.Gap(Space2), s.Align(s.Center)).Role(ui.RoleList).Label(label).Multiselectable(multiple)
 	mode := pickOne
 	if multiple {
 		mode = pickMany

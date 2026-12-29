@@ -32,12 +32,12 @@ func AlertContent(open *ui.Signal[bool], o AlertOptions, pendingLabel string, bo
 					}
 					if o.Danger {
 						ui.Box().Style(
-							s.Width(Space10), s.Height(Space10), s.Radius(RadiusField), s.Background(StatusDanger.soft()),
+							s.Width(Tile), s.Height(Tile), s.Radius(RadiusField), s.Background(StatusDanger.soft()),
 							s.Align(s.Center), s.Justify(s.Center), s.AlignSelf(s.Start), s.MarginBottom(Space3),
-						).Children(func() { Icon(StatusDanger.icon(), Space5, StatusDanger.text()) })
+						).Children(func() { Icon(StatusDanger.icon(), IconLg, StatusDanger.text()) })
 					}
 					heading(o.Title)
-					dialogBody(body).Style(s.Padding(Space2+3, Space1, 3, Space1))
+					dialogBody(body).Style(s.Padding(Space3, Space1, Space1, Space1))
 					dialogFooter(func() {
 						Button(Tertiary, ButtonMd, "", o.Cancel, cancel).Disabled(pending)
 						v := Primary
@@ -67,7 +67,7 @@ func PendingLabelButton(v Variant, height float32, label, busy string, pending f
 		ui.Show(pending, func() {
 			SpinnerColor(16, fg)
 			Line(busy, TextSm, LineSm, fg).Style(s.FontWeight(s.Medium))
-		}, func() { buttonContent(v, height, -Space0_5, "", label) })
+		}, func() { buttonContent(v, height, "", label) })
 	})
 	return b
 }

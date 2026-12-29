@@ -55,20 +55,24 @@ func (v *view) detail(key string) {
 			}
 			ids = logic.SortAgents(ids, roster)
 			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-				ui.Column().Style(s.Padding(kit.Space6), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
-					kit.Card().Children(func() {
-						ui.Row().Style(s.Gap(kit.Space3), s.Align(s.Start), s.Justify(s.SpaceBetween)).Children(func() {
-							ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Children(func() {
-								kit.Line(first.Name, kit.TextXl, kit.LineXl, kit.Foreground).
-									Style(s.FontWeight(s.Semibold)).Role(ui.RoleHeading).Level(2)
-								if first.Description != nil && *first.Description != "" {
-									kit.Text(*first.Description, kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(kit.Space1))
-								}
+				ui.Column().Style(s.Padding(kit.Space6), s.Gap(kit.Space6), s.MaxWidth(848), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+					ui.Column().Style(s.Gap(kit.Space8), s.MaxWidth(800), s.Align(s.Stretch)).Children(func() {
+						page.DetailHead(func() { kit.Monogram(kit.HueSubAgent, first.Name, 48) }, first.Name, func() {
+							if first.Description != nil && *first.Description != "" {
+								kit.Text(*first.Description, kit.TextSm, kit.LineSm, kit.Muted)
+							}
+							page.DetailButtons(func() {
+								kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addToAgent"), manage.show)
+								kit.Button(kit.Secondary, kit.ButtonMd, "DocumentDuplicate", t.T("transfer"), func() {
+									// Without an agent there is nothing to copy from.
+									if first.Agent != nil {
+										transfer.show()
+									}
+								})
 							})
-							ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-								iconButton("Pencil", t.T("editSubAgent"), kit.Muted, func() { v.panel.Set(panel{editPanel, key}) })
-								iconButton("Trash", t.T("deleteSubAgent"), kit.Danger, ask)
-							})
+						}, func() {
+							kit.IconButton("Pencil", 16, 32, kit.Muted, t.T("editSubAgent"), func() { v.panel.Set(panel{editPanel, key}) })
+							kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteSubAgent"), ask)
 						})
 						if len(ids) > 0 {
 							kit.Section(t.T("agents"), func() {
@@ -79,17 +83,6 @@ func (v *view) detail(key string) {
 								})
 							})
 						}
-						ui.Row().Style(
-							s.Wrap(true), s.Gap(kit.Space3), s.PaddingTop(kit.Space4), s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Separator),
-						).Children(func() {
-							kit.Button(kit.Secondary, kit.ButtonMd, "DocumentDuplicate", t.T("transfer"), func() {
-								// Without an agent there is nothing to copy from.
-								if first.Agent != nil {
-									transfer.show()
-								}
-							})
-							kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addToAgent"), manage.show)
-						})
 					})
 					if first.Instruction == nil || *first.Instruction == "" {
 						v.instruction.Set(false)
@@ -122,24 +115,9 @@ func (v *view) detail(key string) {
 	transfer.build()
 }
 
-// iconButton is a 44 DIP ghost button, muted until hovered.
-func iconButton(icon, label string, hover s.Color, click func()) {
-	b := ui.ButtonBase().Style(
-		s.Width(kit.Control), s.Height(kit.Control), s.Radius(kit.RadiusSm), s.NoShrink(true), s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(kit.Default)), s.Pressed(s.Scale(.97)),
-	).Label(label).Tooltip(label).OnClick(click)
-	b.Group()
-	b.Children(func() {
-		mark := kit.Icon(icon, 16, kit.Muted)
-		if hover == kit.Danger {
-			mark.Style(s.GroupHover(s.TextColor(hover)))
-		}
-	})
-}
-
 // agentChip is HeroUI's soft chip holding an agent's mark and name.
 func agentChip(id, name string) {
-	kit.Chip(kit.DefaultSoft, 32).Style(s.PaddingLeft(kit.Space1), s.PaddingRight(kit.Space3), s.Gap(kit.Space1_5)).Children(func() {
+	kit.Chip(kit.DefaultSoft, 32).Style(s.PaddingLeft(kit.Space1), s.PaddingRight(kit.Space3), s.Gap(kit.Space1)).Children(func() {
 		page.AgentIcon(id, name, page.IconSM, false)
 		kit.Line(name, kit.TextXS, kit.LineXS, kit.DefaultForeground).Style(s.FontWeight(s.Medium))
 	})

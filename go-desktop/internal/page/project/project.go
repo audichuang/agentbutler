@@ -361,7 +361,7 @@ func (d *detail) nothing() {
 		).Children(func() { kit.Icon("Folder", 32, kit.Muted) })
 		ui.Column().Style(s.Align(s.Center), s.Gap(kit.Space1), s.MaxWidth(384)).Children(func() {
 			ui.Text(d.project.Name).Role(ui.RoleHeading).Level(3).Style(
-				s.FontSize(18), s.FixedLineHeight(28), s.FontWeight(s.Semibold), s.TextColor(kit.Foreground),
+				s.FontSize(kit.TextXl), s.FixedLineHeight(kit.LineXl), s.FontWeight(s.Semibold), s.TextColor(kit.Foreground),
 				s.TextAlign(s.Center),
 			)
 			kit.Text(d.e.T.T("selectResourceToView"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.TextAlign(s.Center))

@@ -84,7 +84,7 @@ func checkMark(radius float32, o CheckOptions, state func() ui.CheckState) ui.El
 func CheckboxRow(checked *ui.Signal[bool], label string, body func()) ui.Element {
 	b := ui.CheckboxBase(checked)
 	b.Style(
-		s.Padding(Space2_5, Space3), s.Radius(RadiusItem), s.Align(s.Center), s.Justify(s.Start), s.AlignSelf(s.Stretch),
+		s.Padding(Space2, Space3), s.Radius(RadiusField), s.Align(s.Center), s.Justify(s.Start), s.AlignSelf(s.Stretch),
 		s.Cursor(s.CursorPointer), s.NoShrink(true), s.When(checked.Get, s.Background(Default)),
 		faded,
 	).Label(label).FocusRing(false)
@@ -129,11 +129,11 @@ func Switch(on *ui.Signal[bool], label string) ui.Element {
 		b.Label(label)
 	}
 	enterDoesNothing(b)
-	ringAtStart(b, 34, Space5, RadiusField)
+	ringAtStart(b, 34, 20, RadiusField)
 	b.Children(func() {
 		slide := ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 250 * time.Millisecond}, Colors: true, Pose: true})
 		track := ui.Row().Style(
-			s.Width(34), s.Height(Space5), s.Radius(RadiusField), s.Align(s.Center), s.PaddingLeft(Space0_5),
+			s.Width(34), s.Height(20), s.Radius(RadiusField), s.Align(s.Center), s.PaddingLeft(TrackInset),
 			s.NoShrink(true), s.Background(Scrollbar), s.GroupHover(s.Background(Scrollbar.Alpha(.8))),
 			s.When(on.Get, s.Background(Accent), s.GroupHover(s.Background(AccentHover))), slide,
 		)
@@ -173,7 +173,7 @@ type ToggleItem struct{ Icon, Label string }
 // Tabs do. The arrows move the focus among them; Space and Enter choose.
 func ToggleGroup(selected *ui.Signal[int], label string, items []ToggleItem) ui.Element {
 	g := ui.Row().Style(
-		s.AlignSelf(s.Start), s.NoShrink(true), s.Padding(Space0_5), s.Radius(RadiusField), s.Background(Default),
+		s.AlignSelf(s.Start), s.NoShrink(true), s.Padding(TrackInset), s.Radius(RadiusField), s.Background(Default),
 	).Role(ui.RoleRadioGroup).Label(label)
 	g.Children(func() {
 		els := make([]ui.Element, len(items))
@@ -186,7 +186,7 @@ func ToggleGroup(selected *ui.Signal[int], label string, items []ToggleItem) ui.
 				return Muted
 			}
 			el := ui.ButtonBase().Style(
-				s.Height(ButtonSm), s.PaddingX(Space2_5), s.Gap(Space1_5), s.Radius(RadiusSm), s.Cursor(s.CursorPointer), faded,
+				s.Height(ButtonSm), s.PaddingX(Space3), s.Gap(Space2), s.Radius(RadiusSm), s.Cursor(s.CursorPointer), faded,
 				s.When(on, s.Background(Segment), s.Shadow(ShadowSm)),
 			).Role(ui.RoleRadio).Label(item.Label).Checked(on).FocusRingOffset(-2)
 			el.OnClick(func() { selected.Set(i) })

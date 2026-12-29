@@ -311,7 +311,7 @@ func (d *dialog) modal() {
 func reviewSkill(t i18n.Table, x *review) {
 	ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
 		ui.Column().Style(
-			s.Gap(kit.Space2), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary), s.Padding(10, kit.Space3), s.Align(s.Stretch),
+			s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary), s.Padding(10, kit.Space3), s.Align(s.Stretch),
 		).Children(func() {
 			name := x.intent.Title
 			if name == "" {
@@ -322,12 +322,12 @@ func reviewSkill(t i18n.Table, x *review) {
 			if name != x.intent.Name {
 				title.Tooltip(x.intent.Name)
 			}
-			ui.Row().Style(s.Gap(kit.Space1_5), s.Align(s.Center)).Children(func() {
+			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 				icon := "GlobeAlt"
 				if strings.HasPrefix(x.intent.Source, "github/") {
 					icon = "GitHub"
 				}
-				kit.Icon(icon, kit.Space3_5, kit.Muted)
+				kit.Icon(icon, 16, kit.Muted)
 				kit.Line(x.intent.Source, kit.TextSm, kit.LineSm, kit.Muted).Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).
 					Tooltip(x.intent.Source)
 			})
@@ -403,7 +403,7 @@ func reviewMcp(t i18n.Table, x *review) {
 				})
 				ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 					kit.Text(t.T("details"), kit.TextSm, kit.LineSm, kit.Muted)
-					ui.Box().Style(s.Padding(kit.Space2, kit.Space3), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary), s.Align(s.Stretch)).Children(func() {
+					ui.Box().Style(s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary), s.Align(s.Stretch)).Children(func() {
 						kit.Text(logic.TransportSummary(tr), kit.TextSm, kit.LineSm, kit.Foreground).Selectable()
 					})
 				})
@@ -412,7 +412,7 @@ func reviewMcp(t i18n.Table, x *review) {
 						ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 							kit.Text(f.label, kit.TextSm, kit.LineSm, kit.Muted)
 							ui.Column().Role(ui.RoleGroup).Label(f.label).Value(f.value).Style(
-								s.MaxHeight(112), s.Overflow(s.Scroll), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.Radius),
+								s.MaxHeight(112), s.Overflow(s.Scroll), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusField),
 								s.Background(kit.SurfaceSecondary), s.Align(s.Stretch),
 							).Children(func() {
 								kit.Text(f.value, kit.TextXS, kit.LineXS, kit.Foreground).Style(s.Font("monospace")).Selectable()
@@ -433,7 +433,7 @@ func consent(t i18n.Table, checked *ui.Signal[bool]) {
 	text := t.T("confirmExecutableMcp")
 	b := ui.CheckboxBase(checked)
 	b.Style(
-		s.Gap(kit.Space3), s.Padding(kit.Space3), s.Align(s.Center), s.Justify(s.Start), s.AlignSelf(s.Stretch), s.Radius(kit.Radius),
+		s.Gap(kit.Space3), s.Padding(kit.Space3), s.Align(s.Center), s.Justify(s.Start), s.AlignSelf(s.Stretch), s.Radius(kit.RadiusField),
 		s.Background(kit.Warning.Alpha(.1)), s.BorderWidth(1), s.BorderColor(kit.Warning.Alpha(.4)), s.Cursor(s.CursorPointer),
 		s.NoShrink(true),
 	).Label(text)
@@ -512,7 +512,7 @@ func result(name, status, statusText, reason string) {
 		s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Start), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.NoShrink(true),
 	).Children(func() {
 		icon := func(name string, color s.Color) ui.Element {
-			return kit.Icon(name, 16, color).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Space0_5))
+			return kit.Icon(name, 16, color).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Nudge))
 		}
 		switch status {
 		case "pending":

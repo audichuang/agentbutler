@@ -32,7 +32,7 @@ func Field(label string, o FieldOptions, control func() ui.Element) ui.Element {
 	invalid := func() bool { return message() != "" }
 	col := ui.Column().Style(s.Gap(Space1), s.Align(s.Stretch))
 	col.Children(func() {
-		head := ui.Row().Style(s.Gap(Space0_5), s.AlignSelf(s.Start))
+		head := ui.Row().Style(s.Gap(Space1), s.AlignSelf(s.Start))
 		var name ui.Element
 		head.Children(func() {
 			name = Label(label)
@@ -118,7 +118,7 @@ func TextArea(value *ui.Signal[string], rows int, secondary bool) *ui.TextAreaEl
 
 func inputLook(el ui.Element, secondary bool) {
 	el.FocusRing(false).Style(
-		s.PaddingX(Space2_5), s.PaddingY(Space1_5), s.Radius(RadiusField), s.FontSize(TextSm), s.FixedLineHeight(LineSm),
+		s.PaddingX(Space3), s.PaddingY((Control-LineSm)/2), s.Radius(RadiusField), s.FontSize(TextSm), s.FixedLineHeight(LineSm),
 		s.TextColor(Foreground), s.PlaceholderColor(Muted), s.MinWidth(s.Px(0)), faded,
 	)
 	if secondary {

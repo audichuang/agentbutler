@@ -94,7 +94,7 @@ func (d *Dialogs) agentList(l agentList) {
 			faded := s.When(locked, s.Opacity(.5))
 			row := kit.CheckboxRow(checked, a.DisplayName, func() {
 				page.AgentIcon(a.ID, a.DisplayName, page.IconSM, false).Style(s.AlignSelf(s.Start))
-				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5), s.Align(s.Start)).Children(func() {
+				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Start)).Children(func() {
 					kit.Line(a.DisplayName, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), faded)
 					// Only those listed: most agents share the folder, few are here.
 					var names []string
@@ -111,12 +111,12 @@ func (d *Dialogs) agentList(l agentList) {
 						diff  string
 					}
 					kit.DynamicOn(func() under { return under{l.states.Get()[a.ID], l.diff(a.ID)} }, func(u under) {
-						ui.Column().Style(s.Gap(kit.Space0_5), s.Align(s.Start)).Children(func() {
+						ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Start)).Children(func() {
 							// React names these marks with keys no language has
 							// ("processing", "success", "failed").
 							switch {
 							case u.state.pending:
-								kit.Spin(kit.Icon("ArrowPath", 14, kit.Muted), time.Second).Label(t.T("applying")).Style(s.AlignSelf(s.Start))
+								kit.Spin(kit.Icon("ArrowPath", 16, kit.Muted), time.Second).Label(t.T("applying")).Style(s.AlignSelf(s.Start))
 							case u.state.done:
 								mark("CheckCircle", kit.Success, t.T("done"))
 							case u.state.failed:

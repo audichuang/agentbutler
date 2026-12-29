@@ -84,6 +84,17 @@ func ShownMcps(groups []McpGroup, query string, starred []string) []McpGroup {
 	return out
 }
 
+// McpTile tells a server run here from one reached over the network.
+func McpTile(t api.TransportDto, size float32) { kit.HueTile(kit.HueMCP, McpIcon(t), size) }
+
+// McpIcon is the glyph of how a server is reached.
+func McpIcon(t api.TransportDto) string {
+	if t.Type == "stdio" {
+		return "CommandLine"
+	}
+	return "GlobeAlt"
+}
+
 // McpList makes a row for each group, or says that nothing matches. Selected
 // is followed; click gets the keys in the order shown. The caller scrolls.
 func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, selected func(key string) bool, click func(key string, ordered []string)) {
@@ -95,21 +106,19 @@ func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, select
 	for i, g := range groups {
 		keys[i] = g.Key
 	}
-	ui.Column().Style(s.Padding(kit.Space2), s.Gap(kit.Space0_5), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+	ui.Column().Style(s.Padding(0, kit.Space3, kit.Space3), s.Gap(kit.Space1), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 		for _, g := range groups {
 			first := g.Items[0]
-			ListItem(first.Name, func() bool { return selected(g.Key) }, func() { click(g.Key, keys) }, func() {
-				ui.Box().Style(s.Width(16), s.Height(16), s.NoShrink(true)).Children(func() {
-					icon := "GlobeAlt"
-					if first.Transport.Type == "stdio" {
-						icon = "CommandLine"
-					}
-					kit.Icon(icon, 16, kit.Muted)
-					if slices.Contains(starred, g.Key) {
-						kit.Icon("Star", 10, kit.Warning).Style(s.Position(s.Absolute), s.Left(-kit.Space1), s.Bottom(-kit.Space1))
-					}
-				})
-				kit.Line(first.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
+			about := first.Transport.URL
+			if first.Transport.Type == "stdio" {
+				about = first.Transport.Command + " " + strings.Join(first.Transport.Args, " ")
+			}
+			Entry(first.Name, about, func() bool { return selected(g.Key) }, func() { click(g.Key, keys) }, func() {
+				McpTile(first.Transport, 32)
+			}, func() {
+				if slices.Contains(starred, g.Key) {
+					kit.Icon("Star", 12, kit.Warning)
+				}
 				var agents []string
 				for _, m := range g.Items {
 					agents = append(agents, text(m.Agent))

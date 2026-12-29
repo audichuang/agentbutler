@@ -41,11 +41,7 @@ func (l *TaggedSkillList) Virtual(label string) ui.Element {
 }
 
 func (l *TaggedSkillList) taggedItem(r listRow) {
-	height := float32(34)
-	if r.last {
-		height = 32
-	}
-	ui.Column().Style(s.Width(s.Fill), s.Height(height), s.NoShrink(true), s.PaddingX(kit.Space2), s.Align(s.Stretch)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(kit.Row+kit.Space1), s.NoShrink(true), s.PaddingX(kit.Space3), s.Align(s.Stretch)).Children(func() {
 		click := func() {
 			var siblings []string
 			for _, x := range l.rows() {
@@ -55,14 +51,12 @@ func (l *TaggedSkillList) taggedItem(r listRow) {
 			}
 			l.Click(r.name, siblings)
 		}
-		ListItem(r.name, func() bool { return l.Selected(r.name) }, click, func() {
-			ui.Box().Style(s.Width(kit.Space4), s.Height(14), s.NoShrink(true)).Children(func() {
-				if r.starred {
-					kit.Icon("Star", 14, kit.Warning)
-				}
-			})
-			kit.Line(r.name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
-			l.chips(r.name)
+		entry(r.name, func() { l.below(r) }, func() bool { return l.Selected(r.name) }, click, func() {
+			kit.Monogram(kit.HueSkill, r.name, 32)
+		}, func() {
+			if r.starred {
+				kit.Icon("Star", 12, kit.Warning)
+			}
 			if r.update == "uncheckable" && r.reason == "auth" && l.OnResolveAuth != nil {
 				ui.ButtonBase().Style(s.NoShrink(true), s.Cursor(s.CursorPointer)).Label(l.T.T("skillNeedsCredential")).
 					OnClick(func() { l.OnResolveAuth(r.name) }).Children(func() { StatusBadge(l.T, r.update, r.reason) })
@@ -77,19 +71,23 @@ func (l *TaggedSkillList) taggedItem(r listRow) {
 	})
 }
 
-// chips are up to two tags and a count of the rest: a long list must not push
-// the badge and the count off the row.
-func (l *TaggedSkillList) chips(name string) {
-	joined := func() string { return strings.Join(l.Tags(name), "\x00") }
-	ui.Show(func() bool { return joined() != "" }, func() {
+// below is the line under a name: up to two tags and a count of the rest, or
+// what the skill is about when it has none.
+func (l *TaggedSkillList) below(r listRow) {
+	joined := func() string { return strings.Join(l.Tags(r.name), "\x00") }
+	ui.Column().Style(s.Align(s.Stretch), s.MinWidth(s.Px(0))).Children(func() {
 		kit.DynamicOn(joined, func(all string) {
+			if all == "" {
+				aboutLine(r.about)
+				return
+			}
 			tags := strings.Split(all, "\x00")
 			ui.Row().Style(s.Gap(kit.Space1), s.NoShrink(true), s.Align(s.Center)).Children(func() {
 				for _, tag := range tags[:min(2, len(tags))] {
-					kit.TextChip(kit.Default, tag).Style(s.MaxWidth(96))
+					kit.TextChip(kit.DefaultHover, tag).Style(s.MaxWidth(96))
 				}
 				if len(tags) > 2 {
-					kit.TextChip(kit.Default, fmt.Sprintf("+%d", len(tags)-2))
+					kit.TextChip(kit.DefaultHover, fmt.Sprintf("+%d", len(tags)-2))
 				}
 			})
 		})

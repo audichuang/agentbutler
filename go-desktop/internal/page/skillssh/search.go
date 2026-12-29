@@ -127,7 +127,7 @@ func results(e *page.Env, locks *installed, in *installer, q string) {
 	})
 	text := ui.NewSignal(q)
 	ui.Row().Style(s.PaddingBottom(kit.Space4), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		title(e, kit.TextLg, kit.LineLg)
+		title(e, kit.TextXl, kit.LineXl)
 		searchRow(e, text, func(next string) {
 			if next != x.q {
 				e.Router.Replace(searchURL(next))

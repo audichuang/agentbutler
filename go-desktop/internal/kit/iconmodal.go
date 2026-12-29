@@ -17,7 +17,7 @@ func IconModal(open *ui.Signal[bool], o ModalOptions, icon string, color s.Color
 				closeAt(o.Close, func() { open.Set(false) })
 			}
 			ui.Row().Style(s.Gap(Space2), s.Align(s.Center)).Children(func() {
-				Icon(icon, Space5, color)
+				Icon(icon, IconLg, color)
 				heading(o.Title)
 			})
 			dialogBody(body)

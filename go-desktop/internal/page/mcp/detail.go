@@ -92,36 +92,32 @@ func (v *view) detail(key string) {
 				}
 				g := group()
 				first := g.Items[0]
-				kit.Card().Children(func() {
-					ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
-						kit.Text(first.Name, kit.TextXl, kit.LineXl, kit.Foreground).Style(s.FontWeight(s.Semibold)).Role(ui.RoleHeading)
-						ui.Row().Style(s.Gap(kit.Space1), s.Wrap(true), s.MarginLeft(-kit.Space2)).Children(func() {
-							icon, label, color := "StarOutline", t.T("starServer"), kit.Muted
-							if slices.Contains(ui.Untrack(v.stars.State).Data, key) {
-								icon, label, color = "Star", t.T("unstarServer"), kit.Warning
-							}
-							kit.IconButton(icon, 16, 32, color, label, star)
-							kit.IconButton("Pencil", 16, 32, kit.Muted, t.T("editTooltip"), func() { v.panel.Set(panel{kind: "edit", key: key}) })
-							kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteTooltip"), deleting)
-						})
-					})
-					ui.Column().Style(s.Gap(kit.Space6), s.Align(s.Stretch)).Children(func() {
-						v.agentChips(g)
-						v.transport(g, showHeaders, showEnv)
-						ui.Row().Style(
-							s.PaddingTop(kit.Space4), s.Gap(kit.Space3), s.Wrap(true), s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Separator),
-						).Children(func() {
-							icon, label := "DocumentDuplicate", t.T("copyConfig")
+				ui.Column().Style(s.Gap(kit.Space8), s.MaxWidth(800), s.Align(s.Stretch)).Children(func() {
+					page.DetailHead(func() { page.McpTile(first.Transport, 48) }, first.Name, func() {
+						page.DetailButtons(func() {
+							icon, label := "ClipboardDocument", t.T("copyConfig")
 							if copied.Peek() > 0 {
 								icon, label = "CheckCircle", t.T("copied")
 							}
+							kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addToAgent"), manage.show)
+							kit.Button(kit.Secondary, kit.ButtonMd, "DocumentDuplicate", t.T("transfer"), transfer.show)
 							b := kit.Button(kit.Secondary, kit.ButtonMd, icon, label, copyConfig)
 							if copied.Peek() > 0 {
-								b.Style(s.TextColor(kit.Success))
+								b.Style(s.TextColor(kit.SuccessSoftForeground))
 							}
-							kit.Button(kit.Secondary, kit.ButtonMd, "Plus", t.T("transfer"), transfer.show)
-							kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addToAgent"), manage.show)
 						})
+					}, func() {
+						icon, label, color := "StarOutline", t.T("starServer"), kit.Muted
+						if slices.Contains(ui.Untrack(v.stars.State).Data, key) {
+							icon, label, color = "Star", t.T("unstarServer"), kit.Warning
+						}
+						kit.IconButton(icon, 16, 32, color, label, star)
+						kit.IconButton("Pencil", 16, 32, kit.Muted, t.T("editTooltip"), func() { v.panel.Set(panel{kind: "edit", key: key}) })
+						kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteTooltip"), deleting)
+					})
+					ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
+						v.agentChips(g)
+						v.transport(g, showHeaders, showEnv)
 					})
 				})
 			})
@@ -132,8 +128,8 @@ func (v *view) detail(key string) {
 }
 
 func sectionTitle(text string) ui.Element {
-	return kit.Line(strings.ToUpper(text), kit.TextXS, kit.LineXS, kit.Muted).
-		Style(s.FontWeight(s.Medium), s.LetterSpacing(0.6)).Role(ui.RoleHeading)
+	return kit.Line(text, kit.TextSm, kit.LineSm, kit.Foreground).
+		Style(s.FontWeight(s.Semibold)).Role(ui.RoleHeading)
 }
 
 // visible are the group's servers of usable agents.
@@ -178,12 +174,8 @@ func (v *view) agentChips(g page.McpGroup) {
 				items := by[id]
 				label := v.agentName(items[0].Agent)
 				off := !slices.ContainsFunc(items, func(m api.McpResponse) bool { return m.Enabled })
-				bg := kit.DefaultSoft
-				if off {
-					bg = s.Transparent
-				}
-				chip := kit.Chip(bg, 32)
-				chip.Style(s.PaddingRight(kit.Space3), s.Gap(kit.Space1_5))
+				chip := kit.Chip(kit.DefaultSoft, 32)
+				chip.Style(s.PaddingLeft(kit.Space1), s.PaddingRight(kit.Space3), s.Gap(kit.Space1))
 				chip.Children(func() {
 					page.AgentIcon(id, label, page.IconSM, false)
 					kit.Line(label, kit.TextXS, kit.LineXS, kit.DefaultForeground).Style(s.FontWeight(s.Medium))
@@ -191,7 +183,7 @@ func (v *view) agentChips(g page.McpGroup) {
 						kit.Text(fmt.Sprintf("(%d)", len(items)), kit.TextXS, kit.LineXS, kit.Muted)
 					}
 					if off {
-						kit.Text("("+t.T("disabled")+")", kit.TextXS, kit.LineXS, kit.Warning)
+						kit.Text("("+t.T("disabled")+")", kit.TextXS, kit.LineXS, kit.WarningSoftForeground)
 					}
 				})
 				if len(items) > 1 {
@@ -214,20 +206,18 @@ func transportName(kind string) string {
 }
 
 // labeled is a value under its label, as React's CodeBlock and MetaRow draw it.
-func labeled(label string, padding float32, value func()) {
-	ui.Column().Style(s.PaddingY(padding), s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
-		kit.Line(strings.ToUpper(label), 11, 16, kit.Muted).Style(s.FontWeight(s.Medium), s.LetterSpacing(.3))
+func labeled(label string, value func()) {
+	ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
+		kit.Line(label, kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium))
 		value()
 	})
 }
 
 // code is monospace text in a filled box.
-func code(value string) ui.Element {
-	box := ui.Column().Style(s.PaddingX(kit.Space3), s.PaddingY(kit.Space2), s.Align(s.Stretch), s.Background(kit.SurfaceSecondary))
-	box.Children(func() {
+func code(value string) {
+	ui.Column().Style(s.PaddingX(kit.Space3), s.PaddingY(kit.Space2), s.Radius(kit.RadiusField), s.Align(s.Stretch), s.Background(kit.SurfaceSecondary)).Children(func() {
 		kit.Text(value, kit.TextXS, kit.LineSm, kit.Foreground).Style(s.Font("monospace")).Selectable()
 	})
-	return box
 }
 
 // moreButton is the small muted line that shows the rest of a list.
@@ -235,7 +225,7 @@ func moreButton(icon, label string, click func()) {
 	b := ui.ButtonBase().Label(label).Style(s.AlignSelf(s.Start), s.Gap(kit.Space1), s.Align(s.Center), s.Cursor(s.CursorPointer))
 	b.OnClick(click)
 	b.Children(func() {
-		kit.Icon(icon, 14, kit.Muted)
+		kit.Icon(icon, 16, kit.Muted)
 		kit.Line(label, kit.TextXS, kit.LineXS, kit.Muted)
 	})
 }
@@ -250,28 +240,22 @@ func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool])
 			kit.Text("("+transportName(tr.Type)+")", kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
 		})
 		if tr.Type == "stdio" {
-			labeled(t.T("command"), 0, func() {
-				code(strings.TrimSpace(tr.Command+" "+strings.Join(tr.Args, " "))).
-					Style(s.Radius(kit.Radius), s.BorderWidth(1), s.BorderColor(kit.Separator))
-			})
+			labeled(t.T("command"), func() { code(strings.TrimSpace(tr.Command + " " + strings.Join(tr.Args, " "))) })
 		} else {
 			url := []rune(tr.URL)
 			if len(url) > 200 {
 				url = append(url[:200], '.', '.', '.')
 			}
-			labeled(t.T("url"), kit.Space1, func() { code(string(url)).Style(s.Radius(kit.RadiusSm)) })
+			labeled(t.T("url"), func() { code(string(url)) })
 		}
-		// React has a row for the timeout even without one, gap and all.
 		timeout := first.Timeout
 		if timeout == nil {
 			timeout = tr.Timeout
 		}
 		if timeout != nil && *timeout != 0 {
-			labeled(t.T("timeout"), kit.Space1, func() {
+			labeled(t.T("timeout"), func() {
 				kit.Text(t.T("timeoutSeconds", "seconds", *timeout), kit.TextSm, kit.LineSm, kit.Foreground).Selectable()
 			})
-		} else {
-			ui.Box()
 		}
 	})
 	values, show, title := tr.Env, showEnv, "envCount"
@@ -289,14 +273,14 @@ func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool])
 		if !show.Peek() {
 			shown = keys[:min(2, len(keys))]
 		}
-		ui.Column().Style(s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 				for _, k := range shown {
 					ui.Column().Style(
-						s.PaddingX(kit.Space3), s.PaddingY(kit.Space2), s.Gap(kit.Space1), s.Align(s.Stretch), s.Radius(kit.Radius),
-						s.BorderWidth(1), s.BorderColor(kit.Separator), s.Background(kit.SurfaceSecondary),
+						s.PaddingX(kit.Space3), s.PaddingY(kit.Space2), s.Gap(kit.Space1), s.Align(s.Stretch), s.Radius(kit.RadiusField),
+						s.Background(kit.SurfaceSecondary),
 					).Children(func() {
-						kit.Text(k, 11, 16, kit.Muted).Style(s.Font("monospace"))
+						kit.Text(k, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
 						kit.Text((*values)[k], kit.TextXS, kit.LineSm, kit.Foreground).Style(s.Font("monospace")).Selectable()
 					})
 				}

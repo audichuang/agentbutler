@@ -512,7 +512,7 @@ func TestDirectoryPicker(t *testing.T) {
 		}
 	}
 	// The list keeps its 288 however many folders it has.
-	if height != 508 {
+	if height != 504 {
 		t.Errorf("the dialog is %v high", height)
 	}
 

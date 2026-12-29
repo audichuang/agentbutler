@@ -95,7 +95,7 @@ func (v *view) logs() {
 	exporting := ui.NewSignal(false)
 
 	kit.Card().Style(s.Padding(0), s.Gap(0)).Children(func() {
-		ui.Row().Style(s.Padding(kit.Space2_5, kit.Space4), s.Gap(kit.Space3), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Padding(kit.Space3, kit.Space4), s.Gap(kit.Space3), s.Align(s.Center)).Children(func() {
 			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center), s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Children(func() {
 				kit.Line(t.T("diagnosticLogs"), kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Semibold)).Role(ui.RoleHeading)
 				summary := func() string {
@@ -252,7 +252,7 @@ func (v *view) logList(q *page.Query[logPage]) {
 
 func logRow(e logEntry) {
 	ui.Column().Style(
-		s.Padding(kit.Space1_5, kit.Space3), s.Gap(kit.Space0_5), s.Align(s.Stretch),
+		s.Padding(kit.Space1, kit.Space3), s.Gap(kit.Space1), s.Align(s.Stretch),
 		s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Border), s.Font("monospace"),
 	).Children(func() {
 		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
@@ -361,7 +361,7 @@ func (v *view) logConfig(open *ui.Signal[bool]) {
 	}
 	kit.Modal(open, kit.ModalOptions{Title: t.T("logRotationSettings"), Width: 400}, func() {
 		// Where a browser puts React's inline labels and inputs, 16 apart.
-		ui.Column().Style(s.Gap(kit.Space4), s.Padding(3, 0), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.Gap(kit.Space4), s.PaddingY(kit.Space1), s.Align(s.Stretch)).Children(func() {
 			kit.DynamicOn(problem.Get, func(message string) {
 				if message != "" {
 					v.failed(message, load)
@@ -378,7 +378,7 @@ func (v *view) logConfig(open *ui.Signal[bool]) {
 						in := ui.TextInputBase(value).Keyboard(ui.KeyboardNumber)
 						in.LabelledBy(name).Invalid(invalid)
 						in.FocusRing(false).Style(
-							s.Height(34), s.SingleLine(true), s.PaddingX(kit.Space3), s.PaddingY(kit.Space1_5), s.Radius(kit.RadiusCheck),
+							s.Height(kit.Control), s.SingleLine(true), s.PaddingX(kit.Space3), s.Radius(kit.RadiusCheck),
 							s.FontSize(kit.TextSm), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Foreground),
 							s.BorderWidth(1), s.BorderColor(kit.Border), s.Focused(s.BorderColor(kit.Accent)),
 							s.When(invalid, s.BorderColor(kit.Danger)),

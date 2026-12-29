@@ -134,7 +134,7 @@ func directoryRows(e *page.Env, state func() query.State[DirectoryListing], goTo
 				text = e.T.T("remoteDirectoryLoadFailed")
 			}
 			centered(func() {
-				kit.Icon("FolderOpenOutline", 32, kit.Muted)
+				kit.Icon("FolderOpen", 32, kit.Muted)
 				kit.Text(text, kit.TextSm, kit.LineSm, kit.Muted)
 			})
 		default:
@@ -146,7 +146,7 @@ func directoryRows(e *page.Env, state func() query.State[DirectoryListing], goTo
 							name = e.T.T("parentDirectory")
 						}
 						page.ListItem(name, func() bool { return false }, func() { goTo(entry.Path) }, func() {
-							kit.Icon("FolderOutline", 16, kit.Muted)
+							kit.Icon("Folder", 16, kit.Muted)
 							kit.Line(name, kit.TextSm, kit.LineSm, kit.Muted).Style(s.Shrink(1))
 							kit.Line(entry.Path, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Shrink(1))
 						}).Key(entry.Path)

@@ -20,7 +20,7 @@ func (r *Resources) ShowOr(failed func() bool, unread func()) {
 			return
 		}
 		ui.Column().Style(
-			s.Width(320), s.NoShrink(true), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
+			s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 		).Children(func() {
 			SearchHeader(r.Query, r.Env.T.T("searchResources"), r.actions)
 			ui.Column().Style(s.Padding(kit.Space6, kit.Space3), s.Align(s.Center)).Children(unread)

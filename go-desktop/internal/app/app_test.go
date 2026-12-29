@@ -464,12 +464,25 @@ func TestFiveHundredSkills(t *testing.T) {
 	}
 	at := ui.Point{X: area.X + area.W/2, Y: area.Y}
 	start := time.Now()
-	for range 200 {
+	for range 300 {
 		tt.Scroll(at, 0, 120)
 		tt.Frame()
 	}
-	t.Logf("200 scrolled frames in %v", time.Since(start))
+	t.Logf("300 scrolled frames in %v", time.Since(start))
 	if !tt.HasExactText("skill-499") || tt.HasExactText("skill-010") {
 		t.Error("the list did not scroll to its end")
+	}
+}
+
+// The panel of the page goes up over the title bar on a Mac, and the window
+// still moves by its top edge.
+func TestWindowMovesByTheTopOfThePage(t *testing.T) {
+	_, tt := open(t, stub.New(stub.Options{}))
+	for _, p := range []ui.Point{{X: 150, Y: 14}, {X: 700, Y: 14}} {
+		before := tt.WindowDrags()
+		tt.Drag(p, ui.Point{X: p.X + 60, Y: p.Y + 60})
+		if tt.WindowDrags() != before+1 {
+			t.Errorf("the window does not move by %v", p)
+		}
 	}
 }

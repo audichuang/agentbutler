@@ -166,6 +166,7 @@ type listRow struct {
 	kind  rowKind
 	group string // the source; "" for the unrecorded ones
 	name  string // the skill; a header's first
+	about string // its description
 	count int    // skills of a group, or agents of a skill
 	open  bool
 	last  bool
@@ -208,7 +209,7 @@ func (l *SkillList) rows() []listRow {
 			continue
 		}
 		for i, sk := range g.Skills {
-			r := listRow{kind: skillRow, group: g.Source, name: sk.Name, last: i == len(g.Skills)-1, starred: slices.Contains(d.Starred, sk.Name)}
+			r := listRow{kind: skillRow, group: g.Source, name: sk.Name, about: sk.Description(), last: i == len(g.Skills)-1, starred: slices.Contains(d.Starred, sk.Name)}
 			if d.Agent == "" {
 				r.count = len(sk.Items)
 			}
@@ -249,7 +250,7 @@ func (l *SkillList) Virtual(label string) ui.Element {
 	return list.Element
 }
 
-// inertRule keeps the line under a group out of the keyboard's and a screen
+// inertRule keeps the gap under a group out of the keyboard's and a screen
 // reader's way: as a row of the list it would be an option with no name.
 func inertRule(r listRow, row ui.ListRow) {
 	if r.kind == footerRow {
@@ -267,7 +268,7 @@ func (l *SkillList) row(r listRow) {
 	case headerRow:
 		l.header(r)
 	case footerRow:
-		ui.Box().Style(s.Width(s.Fill), s.Height(9), s.NoShrink(true), s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Separator))
+		ui.Box().Style(s.Width(s.Fill), s.Height(kit.Space2), s.NoShrink(true))
 	case skillRow:
 		l.item(r)
 	}
@@ -280,19 +281,14 @@ func (l *SkillList) header(r listRow) {
 	}
 	view := l.OnViewSource != nil && r.group != ""
 	manage := l.OnManageAgents != nil && r.group != ""
-	// A header without the source's 32px buttons is as tall as its chevron.
-	bar := float32(40)
-	if view || manage {
-		bar = 48
-	}
-	height := bar + 4
-	if !r.open {
-		height = bar
-	}
 	ui.Column().Style(
-		s.Width(s.Fill), s.Height(height), s.NoShrink(true), s.Align(s.Stretch),
+		s.Width(s.Fill), s.Height(kit.Control+kit.Space1), s.NoShrink(true), s.PaddingX(kit.Space3), s.Align(s.Stretch),
 	).Children(func() {
-		row := ui.Row().Style(s.Height(bar), s.PaddingX(kit.Space3), s.Gap(kit.Space1), s.Align(s.Center), s.Hover(s.Background(kit.SurfaceSecondary)))
+		row := ui.Row().Style(
+			// The chevron stands over the icons of the rows, the last button over their counts.
+			s.Height(kit.Control), s.PaddingLeft(kit.Space2), s.PaddingRight(kit.Space1), s.Gap(kit.Space1), s.Radius(kit.RadiusField),
+			s.Align(s.Center), s.Hover(s.Background(kit.SurfaceSecondary)),
+		)
 		if r.selected {
 			row.Style(s.Background(kit.Default))
 		}
@@ -317,9 +313,7 @@ func (l *SkillList) header(r listRow) {
 			}
 			head.Style(s.Grow(1), s.Basis(s.Px(0)), s.Gap(kit.Space2), s.Align(s.Center), s.Justify(s.Start), s.Overflow(s.Clip)).Children(func() {
 				kit.Line(title, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Shrink(1))
-				kit.Chip(kit.Default, 20).Children(func() {
-					kit.Line(fmt.Sprint(r.count), kit.TextXS, kit.LineSm, kit.DefaultForeground).Style(s.FontWeight(s.Medium), s.PaddingX(kit.Space0_5))
-				})
+				kit.Line(fmt.Sprint(r.count), kit.TextXS, kit.LineXS, kit.Muted).Style(s.NoShrink(true))
 			})
 			switch r.reason {
 			case "":
@@ -345,11 +339,7 @@ func (l *SkillList) header(r listRow) {
 }
 
 func (l *SkillList) item(r listRow) {
-	height := float32(34)
-	if r.last {
-		height = 32
-	}
-	ui.Column().Style(s.Width(s.Fill), s.Height(height), s.NoShrink(true), s.PaddingX(kit.Space2), s.Align(s.Stretch)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(kit.Row+kit.Space1), s.NoShrink(true), s.PaddingX(kit.Space3), s.Align(s.Stretch)).Children(func() {
 		click := func() {
 			var siblings []string
 			for _, x := range l.rows() {
@@ -359,13 +349,12 @@ func (l *SkillList) item(r listRow) {
 			}
 			l.Click(r.name, siblings)
 		}
-		item := ListItem(r.name, func() bool { return l.Selected(r.name) }, click, func() {
-			ui.Box().Style(s.Width(kit.Space4), s.Height(14), s.NoShrink(true)).Children(func() {
-				if r.starred {
-					kit.Icon("Star", 14, kit.Warning)
-				}
-			})
-			kit.Line(r.name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
+		item := Entry(r.name, r.about, func() bool { return l.Selected(r.name) }, click, func() {
+			kit.Monogram(kit.HueSkill, r.name, 32)
+		}, func() {
+			if r.starred {
+				kit.Icon("Star", 12, kit.Warning)
+			}
 			if r.edited {
 				EditedMark(l.T)
 			}
@@ -385,13 +374,13 @@ func (l *SkillList) item(r listRow) {
 // EditedMark says before anything is pressed that an update would replace the
 // user's edits (native app only).
 func EditedMark(t i18n.Table) {
-	kit.Icon("PencilSquare", 14, kit.Muted).Label(t.T("guardEditedMark")).Tooltip(t.T("guardEditedTooltip"))
+	kit.Icon("PencilSquare", 16, kit.Muted).Label(t.T("guardEditedMark")).Tooltip(t.T("guardEditedTooltip"))
 }
 
 // StatusBadge is SkillStatusBadge: only what the user can act on shows.
 func StatusBadge(t i18n.Table, status, reason string) {
 	var icon, label, tip string
-	color := kit.Warning
+	color := kit.WarningSoftForeground
 	switch status {
 	case "updateAvailable":
 		icon, label = "ArrowPath", t.T("skillUpdateAvailableBadge")
@@ -406,11 +395,7 @@ func StatusBadge(t i18n.Table, status, reason string) {
 	default:
 		return
 	}
-	bg := kit.Default.Alpha(.5)
-	if status == "uncheckable" {
-		bg = s.Transparent
-	}
-	chip := kit.Chip(bg, 16)
+	chip := kit.Chip(s.Transparent, 16).Style(s.PaddingX(0))
 	if tip != "" {
 		chip.Tooltip(tip)
 	}

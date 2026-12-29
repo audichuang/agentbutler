@@ -79,24 +79,22 @@ const svg = (component) => {
 	return markup + "\n";
 };
 
-// Every heroicon the app imports: the solid ones by their name, the outline
-// ones with "Outline" after it.
-const icons = {};
+// Every heroicon the app imports, drawn as an outline. A filled one is a state:
+// how something went, or a star that is set (StarOutline is one that is not).
+const filled = /^(CheckCircle|XCircle|Exclamation\w+|Star)$/;
+const icons = { StarOutline: svg(outline.StarIcon) };
 for (const file of globSync("src/**/*.{ts,tsx}", { cwd: desktop })) {
 	const source = readFileSync(path.join(desktop, file), "utf8");
-	for (const [, names, set] of source.matchAll(
-		/import\s*\{([^}]*)\}\s*from\s*"@heroicons\/react\/24\/(solid|outline)"/g,
+	for (const [, names] of source.matchAll(
+		/import\s*\{([^}]*)\}\s*from\s*"@heroicons\/react\/24\/(?:solid|outline)"/g,
 	)) {
 		for (const [icon] of names.matchAll(/\b\w+Icon\b/g)) {
-			const component = (set === "solid" ? solid : outline)[icon];
-			if (component)
-				icons[icon.replace(/Icon$/, set === "solid" ? "" : "Outline")] =
-					svg(component);
+			const name = icon.replace(/Icon$/, "");
+			const component = (filled.test(name) ? solid : outline)[icon];
+			if (component) icons[name] = svg(component);
 		}
 	}
 }
-// What a row of the app turns its outline chevron to when open.
-icons.ChevronUpOutline = svg(outline.ChevronUpIcon);
 // Check is HeroUI's own glyph, below.
 icons.CheckMark = icons.Check;
 icons.SelectChevron = svg(heroui.IconChevronDown);

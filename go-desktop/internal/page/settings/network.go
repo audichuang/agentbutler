@@ -113,7 +113,7 @@ func (v *view) network() {
 						if !route.OK {
 							icon, color, said = "XCircle", kit.Danger, t.T("networkRouteFailed")
 						}
-						kit.Icon(icon, 16, color).Style(s.MarginTop(kit.Space0_5)).Label(said)
+						kit.Icon(icon, 16, color).Style(s.MarginTop(kit.Nudge)).Label(said)
 						ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 							kit.Text(names[route.Route], kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 							kit.Text(route.Detail, kit.TextXS, kit.LineXS, kit.Muted).Selectable()

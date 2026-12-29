@@ -25,7 +25,7 @@ func CheckboxDescribed(checked *ui.Signal[bool], label, description string, o Ch
 			}
 			return ui.CheckOff
 		}).Style(s.When(checked.Get, s.GroupHover(s.Background(AccentHover))))
-		ui.Column().Style(s.Gap(Space0_5), s.Align(s.Start), s.Shrink(1), s.MinWidth(s.Px(0))).Children(func() {
+		ui.Column().Style(s.Gap(Space1), s.Align(s.Start), s.Shrink(1), s.MinWidth(s.Px(0))).Children(func() {
 			// HeroUI fades a disabled label twice, on its own and with the whole.
 			Text(label, TextSm, LineSm, Foreground).Style(s.FontWeight(s.Medium), faded)
 			Text(description, TextXS, LineXS, Muted).Style(s.FontWeight(s.Medium))

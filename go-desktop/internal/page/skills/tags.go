@@ -74,7 +74,7 @@ func (d *Dialogs) tagChips(tags []string, remove func(string)) {
 		}
 		for _, tag := range tags {
 			ui.Row().Style(
-				s.Padding(kit.Space0_5, kit.Space2), s.Gap(kit.Space1), s.Align(s.Center), s.Radius(100), s.Background(kit.SurfaceSecondary),
+				s.Padding(kit.Space1, kit.Space2), s.Gap(kit.Space1), s.Align(s.Center), s.Radius(100), s.Background(kit.SurfaceSecondary),
 			).Children(func() {
 				kit.Line(tag, kit.TextXS, kit.LineXS, kit.Foreground)
 				label := t.T("removeTag", "tag", tag)

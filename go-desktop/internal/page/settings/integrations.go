@@ -179,7 +179,7 @@ func (v *view) credentialCard(credentials *page.Query[[]api.CredentialResponse])
 					case 1:
 						kit.Text(t.T("githubCredential"), kit.TextSm, kit.LineSm, kit.Foreground)
 					default:
-						kit.IconOnly(kit.Tertiary, kit.ButtonSm, "TrashOutline", t.T("deleteCredential")+" "+c.Name, func() {
+						kit.IconOnly(kit.Ghost, kit.ButtonSm, "Trash", t.T("deleteCredential")+" "+c.Name, func() {
 							target = c.ID
 							deleting.Set(true)
 						})
@@ -315,7 +315,7 @@ func (v *view) tokenField(token *ui.Signal[string], problem func() string) {
 	ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 		var label ui.Element
 		ui.Row().Style(s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-			ui.Row().Style(s.Gap(kit.Space0_5)).Children(func() {
+			ui.Row().Style(s.Gap(kit.Space1)).Children(func() {
 				label = kit.Label(t.T("credentialToken"))
 				label.Style(s.When(invalid, s.TextColor(kit.Danger)))
 				kit.Text("*", kit.TextSm, kit.LineSm, kit.Danger).AccessHidden(true)

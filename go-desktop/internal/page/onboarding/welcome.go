@@ -30,8 +30,8 @@ func (c *controller) welcomeDialog() {
 		ui.Column().Style(s.PaddingBottom(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			// The subtitle sits 4px under the heading, which is the dialog's.
 			kit.Text(t.T("onboardingWizardSubtitle"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(-kit.Space1))
-			ui.Row().Style(s.MarginTop(kit.Space2), s.Gap(kit.Space5), s.Align(s.Stretch)).Children(func() {
-				ui.Column().Style(s.Grow(2), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Justify(s.Center), s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
+			ui.Row().Style(s.MarginTop(kit.Space2), s.Gap(kit.Space6), s.Align(s.Stretch)).Children(func() {
+				ui.Column().Style(s.Grow(2), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Justify(s.Center), s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 					kit.DynamicOn(c.step.Get, func(current int) {
 						for i := range wizard {
 							c.stepButton(i, i == current)
@@ -79,9 +79,9 @@ func (c *controller) stepButton(i int, chosen bool) {
 	b := ui.ButtonBase().Label(title).Style(
 		s.Gap(kit.Space3), s.Padding(kit.Space3), s.Radius(kit.RadiusPopover), s.Align(s.Start), s.Justify(s.Start), s.Cursor(s.CursorPointer),
 	)
-	text, mark, tile := kit.Muted.Alpha(.4), kit.Muted.Alpha(.3), kit.Surface.Alpha(.4)
+	text, mark, tile := kit.Muted, kit.Muted, kit.Default
 	if chosen {
-		text, mark, tile = kit.Foreground, kit.Background, kit.Foreground
+		text, mark, tile = kit.Foreground, kit.AccentForeground, kit.Accent
 		b.Style(s.Background(kit.SurfaceSecondary))
 	} else {
 		b.Style(s.Hover(s.Background(kit.SurfaceSecondary.Alpha(.3))))

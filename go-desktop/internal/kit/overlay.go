@@ -3,7 +3,6 @@ package kit
 import (
 	"fmt"
 	"slices"
-	"strings"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -44,11 +43,11 @@ func Dropdown(trigger ui.Element, items []MenuItem, minWidth ...float32) {
 	}
 	menu.Popup(func(panel ui.Element) {
 		popoverLook(panel)
-		panel.Style(s.MinWidth(width), s.Gap(Space0_5))
+		panel.Style(s.MinWidth(width), s.Gap(Space1))
 		for i := 0; i < len(items); i++ {
 			switch item := items[i]; {
 			case item.Separator:
-				menu.Separator().Style(s.Height(1), s.Margin(0, Space1_5), s.Background(Separator))
+				menu.Separator().Style(s.Height(1), s.Margin(0, Space2), s.Background(Separator))
 			case item.Header != "":
 				end := i + 1
 				for end < len(items) && !items[end].Separator && items[end].Header == "" {
@@ -70,15 +69,15 @@ func Dropdown(trigger ui.Element, items []MenuItem, minWidth ...float32) {
 }
 
 func menuHeader(item MenuItem) {
-	row := ui.Row().Style(s.Padding(Space1_5, Space2, Space1, Space2), s.Align(s.Center))
+	row := ui.Row().Style(s.Padding(Space2, Space3, Space1, Space3), s.Align(s.Center))
 	row.Children(func() {
 		if item.Icon == "" {
 			Line(item.Header, TextXS, LineXS, Muted).Style(s.FontWeight(s.Medium))
 			return
 		}
-		ui.Row().Style(s.Padding(Space1_5, Space2), s.Gap(Space2), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(Space2), s.Align(s.Center)).Children(func() {
 			Icon(item.Icon, Space4, Muted)
-			Line(strings.ToUpper(item.Header), TextXS, LineXS, Muted).Style(s.FontWeight(s.Medium), s.LetterSpacing(.6))
+			Line(item.Header, TextXS, LineXS, Muted).Style(s.FontWeight(s.Medium))
 		})
 	})
 }
@@ -93,9 +92,9 @@ func menuRow(menu *ui.MenuParts, item MenuItem) {
 	}
 	row := menu.Item().Label(item.Label)
 	optionLook(row)
-	row.Style(s.PaddingX(Space2_5), s.Focused(s.Background(Default))).Disabled(item.Disabled)
+	row.Style(s.Focused(s.Background(Default))).Disabled(item.Disabled)
 	if item.Checked != nil {
-		row.Role(ui.RoleMenuItemRadio).Checked(item.Checked).Style(s.PaddingLeft(28))
+		row.Role(ui.RoleMenuItemRadio).Checked(item.Checked).Style(s.PaddingLeft(Space8))
 	}
 	if item.OnClick != nil {
 		row.OnClick(item.OnClick)
@@ -105,7 +104,7 @@ func menuRow(menu *ui.MenuParts, item MenuItem) {
 	row.Children(func() {
 		if item.Checked != nil {
 			ui.Show(item.Checked, func() {
-				ui.Box().Style(s.Position(s.Absolute), s.Left(Space2), s.Top(13), s.Padding(0, 3)).Children(func() {
+				ui.Box().Style(s.Position(s.Absolute), s.Left(Space3), s.Top(13)).Children(func() {
 					Icon("Check", 10, Muted)
 				})
 			})
@@ -177,7 +176,7 @@ func dialogBody(body func()) ui.Element {
 }
 
 func dialogFooter(footer func()) {
-	ui.Row().Style(s.PaddingTop(Space5), s.Gap(Space2), s.Justify(s.End), s.Align(s.Center), s.NoShrink(true)).Children(footer)
+	ui.Row().Style(s.PaddingTop(Space4), s.Gap(Space2), s.Justify(s.End), s.Align(s.Center), s.NoShrink(true)).Children(footer)
 }
 
 // ModalOptions describe a Modal.
@@ -263,14 +262,14 @@ func AlertDialog(open *ui.Signal[bool], o AlertOptions) {
 					}
 					if circle != StatusDefault {
 						ui.Box().Style(
-							s.Width(Space10), s.Height(Space10), s.Radius(RadiusField), s.Background(circle.soft()),
+							s.Width(Tile), s.Height(Tile), s.Radius(RadiusField), s.Background(circle.soft()),
 							s.Align(s.Center), s.Justify(s.Center), s.AlignSelf(s.Start), s.MarginBottom(Space3),
-						).Children(func() { Icon(circle.icon(), Space5, circle.text()) })
+						).Children(func() { Icon(circle.icon(), IconLg, circle.text()) })
 					}
 					heading(o.Title)
 					// The 3px the body keeps for focus rings, which the Modal's
 					// callers replace with a padding of their own.
-					dialogBody(func() { ui.Text(o.Body) }).Style(s.Padding(Space2+3, Space1, 3, Space1))
+					dialogBody(func() { ui.Text(o.Body) }).Style(s.Padding(Space3, Space1, Space1, Space1))
 					dialogFooter(func() {
 						Button(Tertiary, ButtonMd, "", o.Cancel, cancel).Disabled(pending)
 						v := Primary
@@ -421,7 +420,7 @@ func Toasts(close string) {
 		if t.Description != "" || t.Action != "" {
 			align = s.Align(s.Start)
 		}
-		ui.Row().Style(s.Gap(Space1_5), align, s.Overflow(s.Clip), s.MinHeight(s.Px(0)), s.Shrink(1), s.Opacity(func() float32 {
+		ui.Row().Style(s.Gap(Space2), align, s.Overflow(s.Clip), s.MinHeight(s.Px(0)), s.Shrink(1), s.Opacity(func() float32 {
 			if depth() > 0 {
 				return 0
 			}
@@ -439,12 +438,12 @@ func Toasts(close string) {
 				t.ActionButton().Style(
 					s.Height(ButtonMd), s.PaddingX(Space3), s.Gap(Space2), s.Radius(RadiusField), s.NoShrink(true), s.Align(s.Center),
 					s.Justify(s.Center), s.Background(bg), s.Hover(s.Background(hover)), s.Pressed(s.Scale(.97)), s.Cursor(s.CursorPointer),
-				).Children(func() { buttonContent(variant, ButtonMd, 0, "", t.Action) })
+				).Children(func() { buttonContent(variant, ButtonMd, "", t.Action) })
 			}
 		})
 		x := t.CloseButton()
 		x.Label(close).Style(
-			s.Position(s.Absolute), s.Top(-Space1), s.Right(-Space1), s.Width(Space5), s.Height(Space5), s.Radius(10),
+			s.Position(s.Absolute), s.Top(-Space1), s.Right(-Space1), s.Width(20), s.Height(20), s.Radius(10),
 			s.Align(s.Center), s.Justify(s.Center), s.Background(Overlay), s.BorderWidth(1), s.BorderColor(Border),
 			s.GroupHover(s.Opacity(1)), s.FocusVisible(s.Opacity(1)),
 			s.Opacity(func() float32 {

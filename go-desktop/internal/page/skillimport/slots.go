@@ -103,9 +103,9 @@ func (sl slots) picker(e *page.Env, chosen *ui.Signal[[]string], problem func() 
 		if len(sl.shared) == 0 {
 			return
 		}
-		ui.Column().Style(s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			kit.Text(t.T("sourceInstallSharedSlotHint"), kit.TextXS, kit.LineXS, kit.Muted)
-			ui.Row().Style(s.Wrap(true), s.Gap(kit.Space1_5), s.PaddingTop(kit.Space1)).Children(func() {
+			ui.Row().Style(s.Wrap(true), s.Gap(kit.Space2), s.PaddingTop(kit.Space1)).Children(func() {
 				for _, names := range sl.shared {
 					kit.StatusChip(names, kit.StatusDefault, kit.ChipSecondary)
 				}

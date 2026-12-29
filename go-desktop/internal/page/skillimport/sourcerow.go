@@ -13,7 +13,7 @@ import (
 // skillList is the bordered list the rows of a section stand in.
 func skillList(body func()) {
 	ui.Column().Style(
-		s.BorderWidth(1), s.BorderColor(kit.Border), s.Radius(kit.Radius), s.Overflow(s.Clip), s.Align(s.Stretch),
+		s.BorderWidth(1), s.BorderColor(kit.Border), s.Radius(kit.RadiusField), s.Overflow(s.Clip), s.Align(s.Stretch),
 	).Role(ui.RoleList).Children(body)
 }
 
@@ -65,7 +65,7 @@ func (s2 sourceRow) draw(v *sourceView, gitRef string) {
 			text.Description(t.T("guardEditedTooltip"))
 		}
 		text.Label(skill.Name).Children(func() {
-			ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch), s.Gap(kit.Space0_5)).Children(func() {
+			ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch), s.Gap(kit.Space1)).Children(func() {
 				ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 					color := kit.Foreground
 					if s2.muted {
@@ -78,7 +78,7 @@ func (s2 sourceRow) draw(v *sourceView, gitRef string) {
 					if skill.Edited {
 						page.EditedMark(t)
 					}
-					kit.Line(skill.SkillPath, 11, kit.LineXS, kit.Muted.Alpha(.8)).Style(s.Font("monospace"), s.Shrink(1), s.MinWidth(s.Px(0)))
+					kit.Line(skill.SkillPath, kit.TextXS, kit.LineXS, kit.Muted.Alpha(.8)).Style(s.Font("monospace"), s.Shrink(1), s.MinWidth(s.Px(0)))
 				})
 				detail := skill.SkillPath
 				if skill.Description != nil && *skill.Description != "" {
@@ -95,7 +95,7 @@ func (s2 sourceRow) draw(v *sourceView, gitRef string) {
 					kit.Text(said(*skill.Reason), kit.TextXS, kit.LineXS, kit.Muted)
 				}
 				if skill.State == api.SourceSkillStateDtoRenamed && skill.PreviousName != nil {
-					kit.Text(t.T("sourceRenamedHint", "oldName", *skill.PreviousName, "newName", skill.Name), kit.TextXS, kit.LineXS, kit.Warning)
+					kit.Text(t.T("sourceRenamedHint", "oldName", *skill.PreviousName, "newName", skill.Name), kit.TextXS, kit.LineXS, kit.WarningSoftForeground)
 				}
 			})
 		})
@@ -106,7 +106,7 @@ func (s2 sourceRow) draw(v *sourceView, gitRef string) {
 				s.Cursor(s.CursorPointer), s.Hover(s.Background(kit.SurfaceSecondary)),
 			).Label(t.T("sourceViewSkillLabel", "name", skill.Name))
 			link.Children(func() {
-				kit.Icon("ArrowTopRightOnSquareOutline", 14, kit.Accent)
+				kit.Icon("ArrowTopRightOnSquare", 16, kit.Accent)
 				kit.Line(t.T("sourceViewSkill"), kit.TextXS, kit.LineXS, kit.Accent)
 			})
 		}

@@ -95,16 +95,16 @@ func (m *Model) View() {
 	})
 }
 
+const titleBar = 32
+
 // frame is the overlay title bar over the sidebar and the page.
 func (m *Model) frame() {
-	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch), s.Background(kit.Background)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch), s.Background(kit.Sidebar)).Children(func() {
 		ui.Row().DragWindow().Style(
-			s.Height(32), s.NoShrink(true), s.Align(s.Stretch),
+			s.Height(titleBar), s.NoShrink(true), s.Align(s.Stretch),
 		).Children(func() {
-			// The sidebar goes up to the top of the window.
 			head := ui.Row().Style(
-				s.Width(sidebarWidth), s.NoShrink(true), s.Align(s.Center), s.PaddingLeft(kit.Space5), s.Background(kit.Sidebar),
-				s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
+				s.Width(sidebarWidth), s.NoShrink(true), s.Align(s.Center), s.PaddingLeft(kit.Space6),
 			) // macOS draws its traffic lights here; elsewhere the system's
 			// window buttons sit at the right end.
 			head.Children(func() {
@@ -114,9 +114,21 @@ func (m *Model) frame() {
 				kit.Line("AgentButler", kit.TextXS, kit.LineXS, kit.Foreground.Alpha(.5)).Style(s.FontWeight(s.Medium), s.LetterSpacing(0.3))
 			})
 		})
-		ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 			m.sidebar()
-			m.pages()
+			// The page is a sheet lying on the window. On a Mac nothing else is at
+			// the top of its part of the window, so it goes up beside the lights.
+			up := float32(0)
+			if isDarwin {
+				up = titleBar - kit.Space2
+			}
+			ui.Column().Style(
+				s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(0), s.Margin(-up, kit.Space2, kit.Space2, 0), s.Align(s.Stretch),
+				s.Background(kit.Background), s.Radius(kit.RadiusCard), s.Shadow(kit.SurfaceShadow), s.Overflow(s.Clip),
+			).Children(func() {
+				m.pages()
+				ui.Row().DragWindow().Style(s.Position(s.Absolute), s.Top(0), s.Left(0), s.Right(0), s.Height(kit.Space3))
+			})
 		})
 	})
 }
@@ -137,7 +149,7 @@ func (m *Model) pages() {
 		if logic.IsSidebarHrefActive(m.env.Router.Path(), "/settings") {
 			least = settingsPageMin
 		}
-		return max(size.Get().Width-sidebarWidth, least)
+		return max(size.Get().Width-sidebarWidth-kit.Space2, least)
 	}
 	ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(0), s.Align(s.Stretch), s.Overflow(s.ScrollX)).Children(func() {
 		ui.Column().Style(s.Width(width), s.NoShrink(true), s.Align(s.Stretch), s.Overflow(s.Clip)).

@@ -187,7 +187,7 @@ func (d *detail) readFailed(title string, err error) {
 func (d *detail) card(g page.SkillGroup) {
 	t := d.e.T
 	ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-		ui.Column().Style(s.Padding(kit.Space6), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.Padding(kit.Space6), s.Gap(kit.Space6), s.MaxWidth(848), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			d.info(g)
 			if d.content == nil {
 				return
@@ -225,19 +225,23 @@ func (d *detail) card(g page.SkillGroup) {
 func (d *detail) info(g page.SkillGroup) {
 	t := d.e.T
 	skill := g.Items[0]
-	kit.Card().Style(s.Padding(kit.Space4), s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
-		ui.Column().Style(s.Align(s.Start)).Children(func() {
-			kit.Text(g.Name, kit.TextXl, kit.LineXl, kit.Foreground).Style(s.FontWeight(s.Semibold)).Selectable()
+	ui.Column().Style(s.Gap(kit.Space8), s.MaxWidth(800), s.Align(s.Stretch)).Children(func() {
+		page.DetailHead(func() { kit.Monogram(kit.HueSkill, g.Name, 48) }, g.Name, func() {
 			if text := deref(skill.Description); text != "" {
-				kit.Text(text, kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(kit.Space2)).Selectable()
+				kit.Text(text, kit.TextSm, kit.LineSm, kit.Muted).Selectable()
 			}
 			d.usageLine(g.Name)
-		})
-		d.actions(g)
-		ui.Column().Style(s.Gap(kit.Space6), s.Align(s.Stretch)).Children(func() {
+			page.DetailButtons(func() {
+				kit.Button(kit.Primary, kit.ButtonMd, "Cog6Tooth", t.T("manageAgents"), func() {
+					d.o.Dialogs.ManageAgents(func() (page.SkillGroup, bool) { return d.o.Skill(g.Name) }, d.o.ProjectPath)
+				})
+				kit.Button(kit.Secondary, kit.ButtonMd, "DocumentDuplicate", t.T("transfer"), func() { d.o.Dialogs.Transfer(g, d.o.ProjectPath) })
+			})
+		}, func() { d.actions(g) })
+		ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
 			if len(skill.Tools) > 0 {
 				kit.Section(fmt.Sprintf("%s (%d)", t.T("tools"), len(skill.Tools)), func() {
-					ui.Row().Style(s.Wrap(true), s.Gap(kit.Space1_5)).Children(func() {
+					ui.Row().Style(s.Wrap(true), s.Gap(kit.Space2)).Children(func() {
 						for _, tool := range skill.Tools {
 							kit.TextChip(kit.Default.Alpha(.5), tool)
 						}
@@ -246,15 +250,6 @@ func (d *detail) info(g page.SkillGroup) {
 			}
 			d.locations(g)
 			d.source(g)
-			ui.Row().Style(
-				s.PaddingTop(kit.Space4), s.Gap(kit.Space3), s.Wrap(true),
-				s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Separator),
-			).Children(func() {
-				kit.Button(kit.Secondary, kit.ButtonMd, "Plus", t.T("transfer"), func() { d.o.Dialogs.Transfer(g, d.o.ProjectPath) })
-				kit.Button(kit.Primary, kit.ButtonMd, "Cog6Tooth", t.T("manageAgents"), func() {
-					d.o.Dialogs.ManageAgents(func() (page.SkillGroup, bool) { return d.o.Skill(g.Name) }, d.o.ProjectPath)
-				})
-			})
 		})
 	})
 }
@@ -269,11 +264,11 @@ func (d *detail) usageLine(name string) {
 		return
 	}
 	t, u := d.e.T, rows[i]
-	ui.Row().Style(s.MarginTop(kit.Space2), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 		if u.UsageCount == 0 {
-			kit.TextChip(kit.Warning.Alpha(.15), t.T("skillUsageNever"))
+			kit.Line(t.T("skillUsageNever"), kit.TextXS, kit.LineXS, kit.WarningSoftForeground)
 		} else {
-			kit.TextChip(kit.Default.Alpha(.5), t.T("skillUsageUsed", "count", u.UsageCount))
+			kit.Line(t.T("skillUsageUsed", "count", u.UsageCount), kit.TextXS, kit.LineXS, kit.Muted)
 		}
 		if u.LastUsedAt != nil && *u.LastUsedAt != 0 {
 			// As toLocaleDateString: the system's locale, not the app's language.
@@ -285,23 +280,21 @@ func (d *detail) usageLine(name string) {
 
 func (d *detail) actions(g page.SkillGroup) {
 	t, name := d.e.T, g.Name
-	ui.Row().Style(s.Gap(kit.Space1), s.Align(s.Center), s.MarginLeft(-kit.Space2)).Children(func() {
-		// As React, a name too short to search for leaves the button dead.
-		term := strings.TrimSpace(name)
-		search := kit.IconButton("MagnifyingGlass", 16, 32, kit.Muted, t.T("searchOnSkillsSh"), func() {
-			d.e.Go("/skills-sh/search?" + url.Values{"q": {term}}.Encode())
-		})
-		if len([]rune(term)) < 2 {
-			search.Disabled(true)
-		}
-		star, color, label := "StarOutline", kit.Muted, t.T("starSkill")
-		if slices.Contains(ui.Untrack(d.stars.State).Data, name) {
-			star, color, label = "Star", kit.Warning, t.T("unstarSkill")
-		}
-		kit.IconButton(star, 16, 32, color, label, func() { d.toggleStar(name) })
-		kit.IconButton("Tag", 16, 32, kit.Muted, t.T("manageTags"), func() { d.o.Dialogs.Tags([]string{name}) })
-		kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteSkill"), func() { d.o.Dialogs.Delete(g, d.o.ProjectPath) })
+	// As React, a name too short to search for leaves the button dead.
+	term := strings.TrimSpace(name)
+	search := kit.IconButton("MagnifyingGlass", 16, 32, kit.Muted, t.T("searchOnSkillsSh"), func() {
+		d.e.Go("/skills-sh/search?" + url.Values{"q": {term}}.Encode())
 	})
+	if len([]rune(term)) < 2 {
+		search.Disabled(true)
+	}
+	star, color, label := "StarOutline", kit.Muted, t.T("starSkill")
+	if slices.Contains(ui.Untrack(d.stars.State).Data, name) {
+		star, color, label = "Star", kit.Warning, t.T("unstarSkill")
+	}
+	kit.IconButton(star, 16, 32, color, label, func() { d.toggleStar(name) })
+	kit.IconButton("Tag", 16, 32, kit.Muted, t.T("manageTags"), func() { d.o.Dialogs.Tags([]string{name}) })
+	kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteSkill"), func() { d.o.Dialogs.Delete(g, d.o.ProjectPath) })
 }
 
 func (d *detail) toggleStar(name string) {
@@ -324,7 +317,7 @@ func (d *detail) locations(g page.SkillGroup) {
 		shown = all[:2]
 	}
 	kit.Section(fmt.Sprintf("%s (%d)", t.T("locations"), len(all)), func() {
-		ui.Column().Style(s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			for _, l := range shown {
 				d.location(g.Name, l)
 			}
@@ -338,7 +331,7 @@ func (d *detail) locations(g page.SkillGroup) {
 						d.allLocations = !d.allLocations
 						d.changed()
 					}).Children(func() {
-					kit.Icon(icon, 14, kit.Muted)
+					kit.Icon(icon, 16, kit.Muted)
 					kit.Line(label, kit.TextXS, kit.LineXS, kit.Muted)
 				})
 			}
@@ -365,7 +358,7 @@ func (d *detail) location(skill string, l logic.LocationGroup) {
 					kit.IconButton("Link", 12, 24, kit.Muted, t.T("symlink"), func() {}).Tooltip(t.T("symlink") + "\n" + logic.Dir(canonical))
 				}
 			})
-			kit.Text(strings.Join(names, ", "), 11, 16.5, kit.Muted).Style(s.MarginTop(kit.Space0_5))
+			kit.Text(strings.Join(names, ", "), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space1))
 		})
 		ui.Row().Style(s.Gap(kit.Space1), s.NoShrink(true)).Children(func() {
 			kit.IconButton("Trash", 16, 32, kit.Muted, t.T("delete"), func() { d.o.Dialogs.DeleteLocation(skill, l, d.o.ProjectPath) })
@@ -395,12 +388,12 @@ func (d *detail) source(g page.SkillGroup) {
 	kit.Section(t.T("installedFrom"), func() {
 		kit.Well().Children(func() {
 			ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Start), s.Gap(kit.Space1)).Children(func() {
-				ui.Row().Style(s.Gap(kit.Space1_5), s.Align(s.Center)).Children(func() {
+				ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 					icon := "GlobeAlt"
 					if strings.EqualFold(entry.SourceType, "github") {
 						icon = "GitHub"
 					}
-					kit.Icon(icon, 14, kit.Muted)
+					kit.Icon(icon, 16, kit.Muted)
 					kit.Line(entry.Source, kit.TextSm, kit.LineSm, kit.Foreground)
 				})
 				ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
@@ -594,7 +587,7 @@ func (d *detail) openURL(c *ui.Context, link string) {
 
 func treeRows(n api.SkillTreeNodeResponse, depth int) {
 	for _, child := range n.Children {
-		ui.Row().Style(s.Padding(kit.Space1_5, kit.Space2), s.PaddingLeft(float32(depth)*kit.Space4+kit.Space2), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Padding(kit.Space1, kit.Space2), s.PaddingLeft(float32(depth)*kit.Space4+kit.Space2), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 			if child.Kind == api.SkillTreeNodeKindDirectory {
 				kit.Icon("Folder", 16, kit.Accent)
 			} else {
