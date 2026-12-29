@@ -62,7 +62,7 @@
 		"skills": "查看、修改和删除已有的技能。",
 		"skillsSh": "找别人分享的技能并安装。",
 		"subAgents": "创建专门做某类工作的小帮手。",
-		"plugins": "安装、更新和停用 Claude Code 插件。",
+		"plugins": "安装、更新和停用 Claude Code 与 Codex 的插件。",
 		"update": "检查有没有新版本，一次更新全部技能。",
 		"repair": "修好代理找不到的技能，旧的那份会留着。",
 		"createSkill": "自己写一个新技能。",
@@ -233,5 +233,14 @@
 	"manageAgentsConfirmRemoveBody": "这会从 {{agents}} 移除此技能，且无法复原。",
 	"bulkAgentsConfirmRemoveBody": "这会从 {{agents}} 移除 {{count}} 个 skill，且无法复原。",
 	"bulkMcpAgentsConfirmRemoveBody": "这会从 {{agents}} 移除 {{count}} 个 MCP 服务器，且无法复原。",
-	"deleteSkillSharedToo": "共用文件夹里的这个技能也会一并移除：这台电脑上没有代理从那里读取它。"
+	"deleteSkillSharedToo": "共用文件夹里的这个技能也会一并移除：这台电脑上没有代理从那里读取它。",
+	"claudeCodePlugins": "插件",
+	"codexBuiltIn": "内置",
+	"codexPluginBuiltIn": "这个插件随 Codex 提供，移除后会再装回来。不想用的话，把它关掉就好。",
+	"codexConfigOverridden": "另一个 Codex 设置（例如组织管理的设置）决定了这个插件的开关，所以没有改成功。",
+	"codexMarketplaceInUse": "请先移除这个来源的插件：{{names}}。",
+	"codexPluginUpdateRestartHint": "重启 Codex 以加载新版本。",
+	"codexNotInstalled": "找不到 Codex CLI。安装后再点重试。",
+	"codexPluginsTooOld": "那台电脑上的 agentbutler 太旧，还不能管理 Codex 插件。请先更新它。",
+	"pluginMarketMore": "只列出前 {{count}} 个。输入名称可以找到其他插件。"
 }

@@ -18,7 +18,7 @@ import (
 func (c *Client) TogglePlugin(ctx context.Context, a *api.Client, current api.CCPluginResponse, enabled bool) (api.CCPluginResponse, error) {
 	id := current.ID
 	set := func(p api.CCPluginResponse) api.CCPluginResponse { p.Enabled = enabled; return p }
-	restore := c.editPlugin(id, enabled, set, func(d api.CCPluginDetailResponse) api.CCPluginDetailResponse {
+	restore := c.editPlugin(a, id, enabled, set, func(d api.CCPluginDetailResponse) api.CCPluginDetailResponse {
 		d.Enabled = enabled
 		return d
 	})
@@ -32,7 +32,7 @@ func (c *Client) TogglePlugin(ctx context.Context, a *api.Client, current api.CC
 		restore()
 		return answer, err
 	}
-	c.editPlugin(id, answer.Enabled,
+	c.editPlugin(a, id, answer.Enabled,
 		func(p api.CCPluginResponse) api.CCPluginResponse { return overlay(p, answer) },
 		func(d api.CCPluginDetailResponse) api.CCPluginDetailResponse { return overlay(d, answer) })
 	c.PluginToggled()
@@ -40,11 +40,11 @@ func (c *Client) TogglePlugin(ctx context.Context, a *api.Client, current api.CC
 }
 
 // editPlugin changes one plugin wherever it is cached.
-func (c *Client) editPlugin(id string, enabled bool,
+func (c *Client) editPlugin(a *api.Client, id string, enabled bool,
 	entry func(api.CCPluginResponse) api.CCPluginResponse,
 	detail func(api.CCPluginDetailResponse) api.CCPluginDetailResponse,
 ) (restore func()) {
-	list := Edit(c, Key{"plugins", "list"}, func(old api.CCPluginListResponse) api.CCPluginListResponse {
+	list := Edit(c, pluginKey(a, "list"), func(old api.CCPluginListResponse) api.CCPluginListResponse {
 		old.Plugins = slices.Clone(old.Plugins)
 		for i, p := range old.Plugins {
 			if p.ID == id {
@@ -53,8 +53,8 @@ func (c *Client) editPlugin(id string, enabled bool,
 		}
 		return old
 	})
-	one := Edit(c, Key{"plugins", "detail", id}, detail)
-	market := Edit(c, Key{"plugins", "market"}, func(old []api.CCPluginMarketResponse) []api.CCPluginMarketResponse {
+	one := Edit(c, pluginKey(a, "detail", id), detail)
+	market := Edit(c, pluginKey(a, "market"), func(old []api.CCPluginMarketResponse) []api.CCPluginMarketResponse {
 		old = slices.Clone(old)
 		for i := range old {
 			if old[i].ID == id {

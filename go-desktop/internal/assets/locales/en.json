@@ -35,7 +35,7 @@
 	"subAgentNamePlaceholder": "e.g. code-reviewer",
 	"subAgentDescriptionPlaceholder": "What does this sub-agent do?",
 	"subAgentInstructionPlaceholder": "System prompt / instruction for this sub-agent...",
-	"claudeCodePlugins": "Claude Code Plugins",
+	"claudeCodePlugins": "Plugins",
 	"plugins": "Plugins",
 	"pluginsDescription": "Manage Claude Code plugins — enable or disable installed plugins.",
 	"noPluginsInstalled": "No plugins installed.",
@@ -1111,7 +1111,7 @@
 		"skills": "See, edit and remove the skills you have.",
 		"skillsSh": "Find skills others share and install them.",
 		"subAgents": "Create helpers that do one kind of task.",
-		"plugins": "Install, update and turn off Claude Code plugins.",
+		"plugins": "Install, update and turn off plugins of Claude Code and Codex.",
 		"update": "Check for new versions and update all skills at once.",
 		"repair": "Fix skills an agent can no longer find. The old copy is kept.",
 		"createSkill": "Write a new skill of your own.",
@@ -1206,5 +1206,13 @@
 	"resourceGone": "It no longer exists; another program may have removed it. Refresh to see the current list.",
 	"requestTimedOut": "No answer in time, but the work may still have been done. Refresh and check before trying again.",
 	"cloneFailed": "The content of this source could not be read.",
-	"deleteSkillSharedToo": "The skill also goes from the shared folder: no agent on this computer reads it there."
+	"deleteSkillSharedToo": "The skill also goes from the shared folder: no agent on this computer reads it there.",
+	"codexBuiltIn": "Built-in",
+	"codexPluginBuiltIn": "This plugin comes with Codex, which would install it again. Turn it off instead.",
+	"codexConfigOverridden": "Another Codex setting, such as one your organization manages, decides whether this plugin is on, so nothing changed.",
+	"codexMarketplaceInUse": "Uninstall the plugins of this marketplace first: {{names}}.",
+	"codexPluginUpdateRestartHint": "Restart Codex to load the new version.",
+	"codexNotInstalled": "Codex CLI not found. Install it, then retry.",
+	"codexPluginsTooOld": "The agentbutler on that computer is too old to manage Codex plugins. Update it first.",
+	"pluginMarketMore": "Only the first {{count}} are listed. Type a name to find others."
 }

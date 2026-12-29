@@ -220,8 +220,16 @@ func NextMarketOffset(last []api.MarketSkill, total int) (int, bool) {
 	return total, len(last) >= marketPage && total < marketMax
 }
 
+// pluginKey keeps the plugins of Claude Code and Codex apart.
+func pluginKey(a *api.Client, parts ...string) Key {
+	if a.IsCodex() {
+		parts = append([]string{"codex"}, parts...)
+	}
+	return append(Key{"plugins"}, parts...)
+}
+
 func Plugins(a *api.Client) Options[api.CCPluginListResponse] {
-	return simple(Key{"plugins", "list"}, listStale, a.ListPlugins)
+	return simple(pluginKey(a, "list"), listStale, a.ListPlugins)
 }
 
 func PluginDetail(a *api.Client, pluginID string) Options[api.CCPluginDetailResponse] {
@@ -229,7 +237,7 @@ func PluginDetail(a *api.Client, pluginID string) Options[api.CCPluginDetailResp
 	if key == "" {
 		key = "__no_plugin__"
 	}
-	o := simple(Key{"plugins", "detail", key}, listStale, func(ctx context.Context) (api.CCPluginDetailResponse, error) {
+	o := simple(pluginKey(a, "detail", key), listStale, func(ctx context.Context) (api.CCPluginDetailResponse, error) {
 		return a.PluginDetail(ctx, pluginID)
 	})
 	o.Disabled = pluginID == ""
@@ -237,13 +245,13 @@ func PluginDetail(a *api.Client, pluginID string) Options[api.CCPluginDetailResp
 }
 
 func PluginMarket(a *api.Client) Options[[]api.CCPluginMarketResponse] {
-	return simple(Key{"plugins", "market"}, listStale, a.PluginMarket)
+	return simple(pluginKey(a, "market"), listStale, a.PluginMarket)
 }
 
 func Marketplaces(a *api.Client) Options[api.CCMarketplaceListResponse] {
-	return simple(Key{"plugins", "marketplaces"}, listStale, a.ListMarketplaces)
+	return simple(pluginKey(a, "marketplaces"), listStale, a.ListMarketplaces)
 }
 
 func PluginCliStatus(a *api.Client) Options[api.CCPluginCliStatusResponse] {
-	return simple(Key{"plugins", "cli-status"}, bodyStale, a.PluginCliStatus)
+	return simple(pluginKey(a, "cli-status"), bodyStale, a.PluginCliStatus)
 }

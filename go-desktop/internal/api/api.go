@@ -28,6 +28,7 @@ type Client struct {
 	// keeps the server's English.
 	Worded func(code, message string) string
 
+	pluginsAt  string        // where Codex's plugins are, "" for claude's
 	zips       *zipState     // shared by the copies of a client
 	retryDelay time.Duration // tests shorten it
 }

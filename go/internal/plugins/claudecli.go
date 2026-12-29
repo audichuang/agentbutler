@@ -282,8 +282,9 @@ func lenient[T any](values []any, what string, log output.Log, decode func(any) 
 // spawnTimeout guards against a claude process that never returns.
 const spawnTimeout = 300 * time.Second
 
-// CLI runs the official `claude` binary.
+// CLI runs the official `claude` binary, or the one named tool.
 type CLI struct {
+	tool   string
 	Binary string
 	Log    output.Log
 	// ctx, when set, ends the claude that runs.
@@ -292,27 +293,34 @@ type CLI struct {
 
 // NewCLI finds claude on PATH or in the usual install locations.
 func NewCLI(log output.Log) (*CLI, error) {
-	// A relative PATH entry is accepted, as the Rust `which` does.
-	if path, err := exec.LookPath("claude"); err == nil || errors.Is(err, exec.ErrDot) {
-		return &CLI{Binary: path, Log: log}, nil
-	}
-	for _, path := range claudeCandidates() {
-		if isExecutableFile(path) {
-			return &CLI{Binary: path, Log: log}, nil
-		}
+	if path := findTool("claude"); path != "" {
+		return &CLI{tool: "claude", Binary: path, Log: log}, nil
 	}
 	return nil, errors.New("claude CLI not found in PATH or common install locations. " +
 		"Install Claude Code: https://code.claude.com/docs/setup")
 }
 
-func claudeCandidates() []string {
+func findTool(name string) string {
+	// A relative PATH entry is accepted, as the Rust `which` does.
+	if path, err := exec.LookPath(name); err == nil || errors.Is(err, exec.ErrDot) {
+		return path
+	}
+	for _, path := range toolCandidates(name) {
+		if isExecutableFile(path) {
+			return path
+		}
+	}
+	return ""
+}
+
+func toolCandidates(name string) []string {
 	var out []string
 	if home := userHome(); home != "" {
 		for _, dir := range []string{".local", ".npm-global", ".bun", ".volta", ".nvm/current"} {
-			out = append(out, paths.Join(home, dir+"/bin/claude"))
+			out = append(out, paths.Join(home, dir+"/bin/"+name))
 		}
 	}
-	return append(out, "/opt/homebrew/bin/claude", "/usr/local/bin/claude", "/home/linuxbrew/.linuxbrew/bin/claude")
+	return append(out, "/opt/homebrew/bin/"+name, "/usr/local/bin/"+name, "/home/linuxbrew/.linuxbrew/bin/"+name)
 }
 
 func isExecutableFile(path string) bool {
@@ -333,7 +341,7 @@ func unsafeForBatch(binary string, args []string) bool {
 func (c *CLI) spawn(args ...string) ([]byte, error) {
 	line := strings.Join(args, " ")
 	if unsafeForBatch(c.Binary, args) {
-		return nil, wrap(errors.New("batch file arguments are invalid"), "failed to spawn claude %s", line)
+		return nil, wrap(errors.New("batch file arguments are invalid"), "failed to spawn %s %s", c.tool, line)
 	}
 	ctx := c.ctx
 	if ctx == nil {
@@ -342,7 +350,7 @@ func (c *CLI) spawn(args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, spawnTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, c.Binary, args...)
-	// claude's git goes the way ours does.
+	// Its git goes the way ours does.
 	cmd.Env = append(os.Environ(), git.GitProxyEnv()...)
 	// Do not wait forever on a grandchild that kept the pipes.
 	cmd.WaitDelay = time.Second
@@ -354,16 +362,16 @@ func (c *CLI) spawn(args ...string) ([]byte, error) {
 	var exit *exec.ExitError
 	switch {
 	case ctx.Err() != nil:
-		return nil, wrap(errors.New("deadline has elapsed"), "claude %s timed out", line)
+		return nil, wrap(errors.New("deadline has elapsed"), "%s %s timed out", c.tool, line)
 	case err != nil && !errors.As(err, &exit) && !errors.Is(err, exec.ErrWaitDelay):
-		return nil, wrap(osError(err), "failed to spawn claude %s", line)
+		return nil, wrap(osError(err), "failed to spawn %s %s", c.tool, line)
 	case !cmd.ProcessState.Success():
 		text := Lossy(stderr.String())
 		message := cliError(text)
 		if message == "" {
 			message = strings.TrimSpace(text)
 		}
-		return nil, fmt.Errorf("claude %s: %s", line, message)
+		return nil, fmt.Errorf("%s %s: %s", c.tool, line, message)
 	}
 	return stdout.Bytes(), nil
 }

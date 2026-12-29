@@ -38,6 +38,10 @@ type backend struct {
 	sent []string
 	// fails answers a request whose "METHOD path" or body holds the key.
 	fails map[string]string
+	// code is that of the failures, "" for PLUGIN_FAILED.
+	code string
+	// gone answers 404 below that path.
+	gone string
 	// answers takes the place of the recording for a path.
 	answers map[string]string
 	// hold, while open, keeps every write unanswered.
@@ -65,9 +69,14 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			failure = reason
 		}
 	}
-	answer := b.answers[path]
+	answer, code := b.answers[path], b.code
+	gone := b.gone != "" && strings.HasPrefix(path, b.gone)
 	held := b.holdReads != "" && b.holdReads == path
 	b.mu.Unlock()
+	if gone {
+		http.NotFound(w, r)
+		return
+	}
 	if held {
 		<-r.Context().Done()
 		return
@@ -82,7 +91,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if failure != "" {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		json.NewEncoder(w).Encode(map[string]string{"error": failure, "code": "PLUGIN_FAILED"})
+		json.NewEncoder(w).Encode(map[string]string{"error": failure, "code": cmp.Or(code, "PLUGIN_FAILED")})
 		return
 	}
 	if answer != "" {

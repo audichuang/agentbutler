@@ -106,6 +106,24 @@ var table = []route{
 	{method: "GET", pattern: "/skills/sources"},
 	{method: "GET", pattern: "/skills/sources/diff"},
 
+	// Go only, see codexplugins.go. Paths of their own: a server without them
+	// answers 404, where one ignoring a parameter would change claude's plugins.
+	{method: "GET", pattern: "/codex-plugins"},
+	{method: "GET", pattern: "/codex-plugins/detail"},
+	{method: "POST", pattern: "/codex-plugins/enable"},
+	{method: "POST", pattern: "/codex-plugins/disable"},
+	{method: "POST", pattern: "/codex-plugins/install"},
+	{method: "POST", pattern: "/codex-plugins/uninstall"},
+	{method: "POST", pattern: "/codex-plugins/update"},
+	{method: "POST", pattern: "/codex-plugins/open-folder"},
+	{method: "POST", pattern: "/codex-plugins/open-skill-in-editor"},
+	{method: "GET", pattern: "/codex-plugins/cli/status"},
+	{method: "GET", pattern: "/codex-plugins/marketplaces"},
+	{method: "POST", pattern: "/codex-plugins/marketplaces"},
+	{method: "DELETE", pattern: "/codex-plugins/marketplaces/{name}"},
+	{method: "POST", pattern: "/codex-plugins/marketplaces/{name}/update"},
+	{method: "GET", pattern: "/codex-plugins-market"},
+
 	{method: "GET", pattern: "/plugins"},
 	{method: "GET", pattern: "/plugins/detail"},
 	{method: "POST", pattern: "/plugins/enable"},

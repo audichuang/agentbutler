@@ -129,8 +129,10 @@ func decodeManifest(v any) (*Manifest, error) {
 }
 
 // findManifest returns the plugin's manifest path, "" when it has none.
-func findManifest(dir string) string {
-	for _, name := range manifestCandidates {
+func findManifest(dir string) string { return firstManifest(dir, manifestCandidates) }
+
+func firstManifest(dir string, names []string) string {
+	for _, name := range names {
 		if path := paths.Join(dir, name); paths.Exists(path) {
 			return path
 		}
@@ -140,7 +142,10 @@ func findManifest(dir string) string {
 
 // readManifest is nil, nil for a plugin without one.
 func readManifest(installPath string) (*Manifest, error) {
-	path := findManifest(installPath)
+	return manifestAt(findManifest(installPath))
+}
+
+func manifestAt(path string) (*Manifest, error) {
 	if path == "" {
 		return nil, nil
 	}

@@ -251,6 +251,16 @@ func (e *Env) Why(code, message string) string {
 		return e.T.T("credentialNotGitHub")
 	case "SKILL_MUTATION_LOCK_BUSY":
 		return e.T.T("mutationBusy")
+	case "CODEX_PLUGIN_BUILT_IN":
+		return e.T.T("codexPluginBuiltIn")
+	case "CODEX_PLUGIN_NOT_INSTALLED":
+		return e.T.T("resourceGone")
+	case "CODEX_CONFIG_OVERRIDDEN":
+		return e.T.T("codexConfigOverridden")
+	case "CODEX_MARKETPLACE_IN_USE":
+		if _, names, ok := strings.Cut(message, " first: "); ok {
+			return e.T.T("codexMarketplaceInUse", "names", names)
+		}
 	case "RESOURCE_NOT_FOUND":
 		return e.T.T("resourceGone")
 	case api.CodeTimeout:

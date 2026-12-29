@@ -44,7 +44,7 @@ func (v *view) run(key string, send func(context.Context) error, done func(error
 func (v *view) toggle(p api.CCPluginResponse) {
 	enable := !p.Enabled
 	v.run("toggle "+p.ID, func(ctx context.Context) error {
-		_, err := v.e.Queries.TogglePlugin(ctx, v.e.API, p, enable)
+		_, err := v.e.Queries.TogglePlugin(ctx, v.api, p, enable)
 		return err
 	}, func(err error) {
 		if err == nil {
@@ -88,7 +88,7 @@ func (v *view) update(p api.CCPluginResponse, scope string) {
 	var answer api.CCPluginUpdateResponse
 	var via api.ZIPNote
 	v.run("update "+p.ID, func(ctx context.Context) (err error) {
-		answer, err = v.e.API.UpdatePlugin(via.Context(ctx), api.CCPluginUpdateRequest{PluginID: p.ID, Scope: scope})
+		answer, err = v.api.UpdatePlugin(via.Context(ctx), api.CCPluginUpdateRequest{PluginID: p.ID, Scope: scope})
 		if err == nil {
 			v.e.Queries.PluginsWritten()
 		}
@@ -101,6 +101,9 @@ func (v *view) update(p api.CCPluginResponse, scope string) {
 		hint := ""
 		if answer.RestartRequired {
 			hint = v.e.T.T("pluginUpdateRestartHint")
+			if v.codex() {
+				hint = v.e.T.T("codexPluginUpdateRestartHint")
+			}
 		}
 		v.success(page.ViaZIP(v.e.T, v.updatedTitle(answer, installed), &via), hint)
 	})
@@ -111,7 +114,7 @@ func (v *view) update(p api.CCPluginResponse, scope string) {
 func (v *view) reinstall(p api.CCPluginResponse, scope string) {
 	var via api.ZIPNote
 	v.run("reinstall "+p.ID, func(ctx context.Context) error {
-		_, err := v.e.API.ReinstallPlugin(via.Context(ctx), p.ID, scope, true)
+		_, err := v.api.ReinstallPlugin(via.Context(ctx), p.ID, scope, true)
 		v.e.Queries.PluginsRemoved()
 		return err
 	}, func(err error) {
@@ -125,7 +128,7 @@ func (v *view) reinstall(p api.CCPluginResponse, scope string) {
 
 func (v *view) uninstall(p api.CCPluginResponse, scope string) {
 	v.run("uninstall "+p.ID, func(ctx context.Context) error {
-		_, err := v.e.API.UninstallPlugin(ctx, api.CCPluginUninstallRequest{PluginID: p.ID, Scope: scope})
+		_, err := v.api.UninstallPlugin(ctx, api.CCPluginUninstallRequest{PluginID: p.ID, Scope: scope})
 		// A request that timed out may still have removed it.
 		v.e.Queries.PluginsRemoved()
 		return err
@@ -164,7 +167,7 @@ func (v *view) askReinstall(p api.CCPluginResponse, scope string) {
 
 func (v *view) openFolder(id, scope string) {
 	v.run("folder "+id, func(ctx context.Context) error {
-		return v.e.API.OpenPluginFolder(ctx, id, scope)
+		return v.api.OpenPluginFolder(ctx, id, scope)
 	}, func(err error) {
 		if err != nil {
 			v.danger(v.e.T.T("openFolder"), err.Error())
@@ -174,7 +177,7 @@ func (v *view) openFolder(id, scope string) {
 
 func (v *view) openInEditor(id, scope, skill string, editor api.CodeEditorType) {
 	v.run("edit "+id+" "+skill, func(ctx context.Context) error {
-		return v.e.API.OpenPluginSkillInEditor(ctx, api.CCPluginOpenSkillInEditorRequest{
+		return v.api.OpenPluginSkillInEditor(ctx, api.CCPluginOpenSkillInEditorRequest{
 			PluginID: id, Scope: scope, SkillName: skill, Editor: editor,
 		})
 	}, func(err error) {

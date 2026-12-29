@@ -20,7 +20,7 @@ import (
 func (v *view) listColumn() {
 	t := v.e.T
 	ui.Column().Style(
-		s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
+		s.Width(320), s.NoShrink(true), s.PaddingTop(tabsHeight), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 	).Children(func() {
 		page.SearchHeader(v.search, t.T("searchPlugins"), v.actions)
 		// A refresh that failed keeps what was read, and says why.
@@ -151,7 +151,7 @@ func (v *view) row(p api.CCPluginResponse, ordered []string) {
 		if v.checked.On() {
 			v.e.Version()
 			if len(v.chosen()) > 0 {
-				return v.checked.Has(p.ID)
+				return v.checked.Has(p.ID) && !p.BuiltIn
 			}
 		}
 		return v.activeID() == p.ID

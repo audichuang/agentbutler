@@ -44,7 +44,7 @@ func (m *Model) functions(addProject func()) []function {
 		"skills":    "skill list prompt installed skill.md 清單 已安裝 列表 已安装",
 		"skillsSh":  "market marketplace store find discover download install 市集 商店 搜尋 尋找 下載 安裝 市场 搜索 寻找 下载 安装",
 		"subAgents": "subagent assistant role reviewer 助手 角色 子代理",
-		"plugins":   "plugin extension marketplace claude 外掛 擴充 市集 插件 扩展",
+		"plugins":   "plugin extension marketplace claude codex 外掛 擴充 市集 插件 扩展",
 	}
 	var out []function
 	for _, x := range logic.SidebarEntries {

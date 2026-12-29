@@ -1,0 +1,28 @@
+{
+	"marketplaces": [
+		{
+			"name": "acme-tools",
+			"source": {
+				"kind": "github",
+				"repo": "acme/codex-plugins"
+			},
+			"install_location": "…/.codex/.tmp/marketplaces/acme-tools"
+		},
+		{
+			"name": "my-plugins",
+			"source": {
+				"kind": "local",
+				"path": "/Users/me/my-plugins"
+			},
+			"install_location": "/Users/me/my-plugins"
+		},
+		{
+			"name": "openai-bundled",
+			"source": {
+				"kind": "local",
+				"path": "/Applications/Codex.app/plugins/openai-bundled"
+			},
+			"install_location": "/Applications/Codex.app/plugins/openai-bundled"
+		}
+	]
+}

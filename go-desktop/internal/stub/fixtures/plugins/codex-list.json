@@ -1,0 +1,111 @@
+{
+	"plugins": [
+		{
+			"id": "review-kit@acme-tools",
+			"name": "review-kit",
+			"version": "1.4.0",
+			"display_scope": "global",
+			"description": "Review pull requests with your team's checklist",
+			"enabled": true,
+			"source": "acme-tools",
+			"has_skills": true,
+			"has_hooks": false,
+			"has_mcp": true,
+			"source_info": {
+				"label": "acme/codex-plugins",
+				"url": "https://github.com/acme/codex-plugins",
+				"is_github": true,
+				"can_reinstall": true
+			},
+			"scopes": [
+				{
+					"scope": "global",
+					"folder_path": "…/acme-tools/review-kit/1.4.0",
+					"version": "1.4.0",
+					"installed_at": "",
+					"updated_at": ""
+				}
+			]
+		},
+		{
+			"id": "release-notes@acme-tools",
+			"name": "release-notes",
+			"version": "0.9.2",
+			"display_scope": "global",
+			"description": "Draft release notes from merged changes",
+			"enabled": false,
+			"source": "acme-tools",
+			"has_skills": true,
+			"has_hooks": false,
+			"has_mcp": false,
+			"source_info": {
+				"label": "acme/codex-plugins",
+				"url": "https://github.com/acme/codex-plugins",
+				"is_github": true,
+				"can_reinstall": true
+			},
+			"scopes": [
+				{
+					"scope": "global",
+					"folder_path": "…/acme-tools/release-notes/0.9.2",
+					"version": "0.9.2",
+					"installed_at": "",
+					"updated_at": ""
+				}
+			]
+		},
+		{
+			"id": "browser@openai-bundled",
+			"name": "browser",
+			"version": "26.1201.1",
+			"display_scope": "global",
+			"description": "Control the in-app browser",
+			"enabled": true,
+			"source": "openai-bundled",
+			"has_skills": true,
+			"has_hooks": false,
+			"has_mcp": false,
+			"source_info": {
+				"label": "openai-bundled",
+				"is_github": false,
+				"can_reinstall": false
+			},
+			"scopes": [
+				{
+					"scope": "global",
+					"folder_path": "…/openai-bundled/browser/26.1201.1",
+					"version": "26.1201.1",
+					"installed_at": "",
+					"updated_at": ""
+				}
+			],
+			"built_in": true
+		},
+		{
+			"id": "gmail@openai-curated-remote",
+			"name": "gmail",
+			"version": "0.1.5",
+			"display_scope": "global",
+			"description": "Read and manage Gmail",
+			"enabled": true,
+			"source": "openai-curated-remote",
+			"has_skills": true,
+			"has_hooks": false,
+			"has_mcp": false,
+			"source_info": {
+				"label": "openai-curated-remote",
+				"is_github": false,
+				"can_reinstall": false
+			},
+			"scopes": [
+				{
+					"scope": "global",
+					"folder_path": "…/openai-curated-remote/gmail/0.1.5",
+					"version": "0.1.5",
+					"installed_at": "",
+					"updated_at": ""
+				}
+			]
+		}
+	]
+}

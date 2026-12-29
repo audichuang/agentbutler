@@ -20,4 +20,23 @@ func init() {
 	} {
 		serve(pattern, "plugins/"+name)
 	}
+	// Codex's, in the shapes go/internal/api/codexplugins.go answers.
+	for pattern, name := range map[string]string{
+		"GET codex-plugins":                             "codex-list",
+		"GET codex-plugins/detail":                      "codex-detail",
+		"GET codex-plugins-market":                      "codex-market",
+		"GET codex-plugins/marketplaces":                "codex-marketplaces",
+		"POST codex-plugins/enable":                     "codex-enabled",
+		"POST codex-plugins/disable":                    "codex-disabled",
+		"POST codex-plugins/install":                    "install",
+		"POST codex-plugins/uninstall":                  "uninstall",
+		"POST codex-plugins/update":                     "update",
+		"POST codex-plugins/open-folder":                "nothing",
+		"POST codex-plugins/open-skill-in-editor":       "nothing",
+		"POST codex-plugins/marketplaces":               "marketplace-add",
+		"DELETE codex-plugins/marketplaces/{name}":      "marketplace-mutation",
+		"POST codex-plugins/marketplaces/{name}/update": "marketplace-mutation",
+	} {
+		serve(pattern, "plugins/"+name)
+	}
 }

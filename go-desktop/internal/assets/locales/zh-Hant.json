@@ -35,7 +35,7 @@
 	"subAgentNamePlaceholder": "例如：code-reviewer",
 	"subAgentDescriptionPlaceholder": "這個子代理的作用是什麼？",
 	"subAgentInstructionPlaceholder": "子代理的系統提示詞/指令...",
-	"claudeCodePlugins": "Claude Code 外掛",
+	"claudeCodePlugins": "外掛",
 	"plugins": "外掛",
 	"pluginsDescription": "管理 Claude Code 外掛 — 啟用或停用已安裝的外掛。",
 	"noPluginsInstalled": "暫無已安裝的外掛。",
@@ -1111,7 +1111,7 @@
 		"skills": "檢視、修改和刪除你有的技能。",
 		"skillsSh": "找別人分享的技能來安裝。",
 		"subAgents": "建立專門做某類工作的小幫手。",
-		"plugins": "安裝、更新和停用 Claude Code 外掛。",
+		"plugins": "安裝、更新和停用 Claude Code 與 Codex 的外掛。",
 		"update": "檢查有沒有新版，一次更新全部技能。",
 		"repair": "修好代理找不到的技能，舊的那份會留著。",
 		"createSkill": "自己寫一個新技能。",
@@ -1206,5 +1206,13 @@
 	"resourceGone": "它已經不存在，可能被其他程式刪除了。請重新整理查看目前的清單。",
 	"requestTimedOut": "等候逾時，但動作可能已經完成。請先重新整理確認結果，再決定要不要重試。",
 	"cloneFailed": "讀不到這個來源的內容。",
-	"deleteSkillSharedToo": "共用資料夾裡的這個技能也會一併移除：這台電腦上沒有代理從那裡讀取它。"
+	"deleteSkillSharedToo": "共用資料夾裡的這個技能也會一併移除：這台電腦上沒有代理從那裡讀取它。",
+	"codexBuiltIn": "內建",
+	"codexPluginBuiltIn": "這個外掛隨 Codex 提供，移除後會再裝回來。不想用的話，把它關掉就好。",
+	"codexConfigOverridden": "另一個 Codex 設定（例如組織管理的設定）決定了這個外掛的開關，所以沒有改成功。",
+	"codexMarketplaceInUse": "請先移除這個來源的外掛：{{names}}。",
+	"codexPluginUpdateRestartHint": "重新啟動 Codex 以載入新版本。",
+	"codexNotInstalled": "找不到 Codex CLI。安裝後再按重試。",
+	"codexPluginsTooOld": "那台電腦上的 agentbutler 太舊，還不能管理 Codex 外掛。請先更新它。",
+	"pluginMarketMore": "只列出前 {{count}} 個。輸入名稱可以找到其他外掛。"
 }

@@ -58,6 +58,7 @@ func Guard() func(code int) int {
 // with the home in place.
 func Main(m *testing.M, setup ...func(home string)) {
 	actAsClaude()
+	actAsCodex()
 	check := Guard()
 	paths.FoldersFromEnv = true
 	home, inherited := os.LookupEnv(marker)

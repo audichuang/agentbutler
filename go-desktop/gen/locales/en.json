@@ -62,7 +62,7 @@
 		"skills": "See, edit and remove the skills you have.",
 		"skillsSh": "Find skills others share and install them.",
 		"subAgents": "Create helpers that do one kind of task.",
-		"plugins": "Install, update and turn off Claude Code plugins.",
+		"plugins": "Install, update and turn off plugins of Claude Code and Codex.",
 		"update": "Check for new versions and update all skills at once.",
 		"repair": "Fix skills an agent can no longer find. The old copy is kept.",
 		"createSkill": "Write a new skill of your own.",
@@ -233,5 +233,14 @@
 	"manageAgentsConfirmRemoveBody": "This removes the skill from {{agents}}. This cannot be undone.",
 	"bulkAgentsConfirmRemoveBody": "This removes {{count}} skill(s) from {{agents}}. This cannot be undone.",
 	"bulkMcpAgentsConfirmRemoveBody": "This removes {{count}} MCP server(s) from {{agents}}. This cannot be undone.",
-	"deleteSkillSharedToo": "The skill also goes from the shared folder: no agent on this computer reads it there."
+	"deleteSkillSharedToo": "The skill also goes from the shared folder: no agent on this computer reads it there.",
+	"claudeCodePlugins": "Plugins",
+	"codexBuiltIn": "Built-in",
+	"codexPluginBuiltIn": "This plugin comes with Codex, which would install it again. Turn it off instead.",
+	"codexConfigOverridden": "Another Codex setting, such as one your organization manages, decides whether this plugin is on, so nothing changed.",
+	"codexMarketplaceInUse": "Uninstall the plugins of this marketplace first: {{names}}.",
+	"codexPluginUpdateRestartHint": "Restart Codex to load the new version.",
+	"codexNotInstalled": "Codex CLI not found. Install it, then retry.",
+	"codexPluginsTooOld": "The agentbutler on that computer is too old to manage Codex plugins. Update it first.",
+	"pluginMarketMore": "Only the first {{count}} are listed. Type a name to find others."
 }
