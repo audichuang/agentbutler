@@ -87,7 +87,8 @@ func TestEveryPastedCommandIsRealAndHarmless(t *testing.T) {
 		withScope := sync
 		withScope.Global = "-p -a claude,codex"
 		for line, placeholders := range map[string][]string{
-			paste.Repair(value):                                 {`"<NAME>"`},
+			paste.Repair("-g", value):                           {`"<NAME>"`},
+			paste.Repair("-p", value):                           {`"<NAME>"`},
 			paste.AcceptRename(value, value):                    {`"<NAME>"`, `"<NEW_NAME>"`},
 			paste.DeleteSkill(value):                            {`"<NAME>"`},
 			paste.UpdateSkill(value):                            {`"<NAME>"`},

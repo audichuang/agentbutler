@@ -118,6 +118,14 @@ func ensureWithin(dir, root string) error {
 	}
 }
 
+func fileName(name string) (string, error) {
+	safe := sanitizeFile(name)
+	if safe == "" || safe == "." || safe == ".." {
+		return "", model.InvalidConfig("Sub-agent name " + jsonc.Quote(name) + " has no usable file name")
+	}
+	return safe, nil
+}
+
 // sanitizeFile is the file name a sub-agent is written under.
 func sanitizeFile(name string) string {
 	mapped := strings.Map(func(r rune) rune {
@@ -161,11 +169,11 @@ func saveMarkdown(dir string, f agents.SubAgentFormat, a model.SubAgent, file, o
 	if err := safeDir(dir, followDir); err != nil {
 		return err
 	}
-	safe := sanitizeFile(a.Name)
+	safe, err := fileName(a.Name)
 	switch {
 	case file != "":
-	case safe == "" || safe == "." || safe == "..":
-		return model.InvalidConfig("Sub-agent name " + jsonc.Quote(a.Name) + " has no usable file name")
+	case err != nil:
+		return err
 	case f.NestedFile != "":
 		sub := paths.Join(dir, safe)
 		file = paths.Join(sub, f.NestedFile)
@@ -232,6 +240,13 @@ func readCodex(file, dir string) (string, bool, error) {
 }
 
 func saveCodex(dir string, a model.SubAgent, file, source string, followDir bool) error {
+	if file == "" {
+		name, err := fileName(a.Name)
+		if err != nil {
+			return err
+		}
+		file = paths.Join(dir, name+".toml")
+	}
 	if err := paths.MkdirAll(dir); err != nil {
 		return model.IOError(err)
 	}
@@ -245,9 +260,6 @@ func saveCodex(dir string, a model.SubAgent, file, source string, followDir bool
 	real, err := paths.Canonicalize(dir)
 	if err != nil {
 		return model.IOError(err)
-	}
-	if file == "" {
-		file = paths.Join(dir, sanitizeFile(a.Name)+".toml")
 	}
 	original, exists, err := readCodex(file, real)
 	if err != nil {

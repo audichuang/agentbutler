@@ -153,17 +153,31 @@ func yamlMap(m map[string]string) *serdeyaml.Node {
 	return out
 }
 
+// onlyComments reports a YAML text without a value, not even a written null.
+func onlyComments(text string) bool {
+	for line := range strings.Lines(text) {
+		if line = strings.TrimSpace(line); line != "" && !strings.HasPrefix(line, "#") {
+			return false
+		}
+	}
+	return true
+}
+
 func serializeHermes(servers []model.McpServer, original string) (string, error) {
-	root := serdeyaml.NewMapping()
+	root, comments := serdeyaml.NewMapping(), ""
 	if strings.TrimSpace(original) != "" {
 		parsed, err := serdeyaml.Parse(original)
 		if err != nil {
 			return "", invalid("failed to parse existing Hermes config: %v", err)
 		}
-		if parsed == nil || parsed.Kind != serdeyaml.Mapping {
+		switch {
+		case parsed == nil || isNull(parsed) && onlyComments(original):
+			comments = strings.TrimRight(original, "\r\n") + "\n"
+		case parsed.Kind != serdeyaml.Mapping:
 			return "", invalid("Hermes config root is not a mapping")
+		default:
+			root = parsed
 		}
-		root = parsed
 	}
 	existing := serdeyaml.Get(root, "mcp_servers")
 	if existing == nil || isNull(existing) {
@@ -215,5 +229,5 @@ func serializeHermes(servers []model.McpServer, original string) (string, error)
 	if err != nil {
 		return "", invalid("failed to serialize Hermes config: %v", err)
 	}
-	return text, nil
+	return comments + text, nil
 }

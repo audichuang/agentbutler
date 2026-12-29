@@ -202,11 +202,11 @@ func Report(scope model.WriteScope, roster []model.AgentType) ([]Row, error) {
 
 func buildRows(scope, store string, lockFile map[string]locked) []Row {
 	var rows []Row
-	claimed := map[string]bool{}
+	var claimed []string
 	for _, name := range slices.Sorted(maps.Keys(lockFile)) {
 		entry, dir := lockFile[name], sanitize.Name(name)
-		claimed[dir] = true
 		path := paths.Join(store, dir)
+		claimed = append(claimed, path)
 		state := masterState(path)
 		valid := false
 		if state == MasterDir {
@@ -218,14 +218,14 @@ func buildRows(scope, store string, lockFile map[string]locked) []Row {
 			state, healthOf(true, state, valid), LinkAudit{State: notRequested}})
 	}
 	for _, dir := range storeDirs(store) {
+		path := paths.Join(store, dir)
 		// A folder a lock key claims is that skill's row, valid or not.
-		if claimed[dir] {
+		if slices.ContainsFunc(claimed, func(c string) bool { return paths.Same(path, c) || paths.SameEntry(path, c) }) {
 			continue
 		}
-		path := paths.Join(store, dir)
 		state := masterState(path)
 		name, valid := dir, false
-		if parsed, err := skill.ParseSkillDir(path); err == nil && state == MasterDir && sanitize.Name(parsed.Name) == dir {
+		if parsed, err := skill.ParseSkillDir(path); err == nil && state == MasterDir && paths.SameName(path, sanitize.Name(parsed.Name)) {
 			name, valid = parsed.Name, true
 		}
 		rows = append(rows, Row{scope, name, "—", false, state, healthOf(false, state, valid), LinkAudit{State: notRequested}})

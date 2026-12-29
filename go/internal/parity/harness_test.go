@@ -72,14 +72,16 @@ func unavailable(t *testing.T, why string) {
 
 // sandbox is one isolated world for one binary run.
 type sandbox struct {
-	t       *testing.T
-	Root    string // temp tree, replaced by <ROOT> in output
-	Home    string
-	Project string            // empty directory; add a marker to make it one
-	Dir     string            // cwd of the run
-	Vars    map[string]string // the complete child environment
-	oracle  bool              // the last run was the oracle's
-	Program string            // argv[0] of both binaries, "" = the oracle's path, under our name for ours
+	t            *testing.T
+	Root         string // temp tree, replaced by <ROOT> in output
+	Home         string
+	Project      string            // empty directory; add a marker to make it one
+	Dir          string            // cwd of the run
+	Vars         map[string]string // the complete child environment
+	oracle       bool              // the last run was the oracle's
+	projectScope bool              // the last run asked for project scope
+	bothScopes   bool              // it named none
+	Program      string            // argv[0] of both binaries, "" = the oracle's path, under our name for ours
 	// flagged: what --from installs has warning signs (vendored code), so the Go
 	// build is given --accept-findings, which Rust does not have.
 	flagged bool
@@ -315,6 +317,8 @@ func (s *sandbox) command(bin string, args ...string) *exec.Cmd {
 func (s *sandbox) exec(bin string, args ...string) result {
 	s.t.Helper()
 	s.oracle = bin == oracleBin || bin == "/bin/sh" && slices.Contains(args, oracleBin)
+	s.projectScope = slices.Contains(args, "-p") || slices.Contains(args, "--project")
+	s.bothScopes = !s.projectScope && !slices.Contains(args, "-g") && !slices.Contains(args, "--global")
 	if s.flagged && !s.oracle && !slices.Contains(args, oracleBin) && slices.Contains(args, "--from") {
 		args = append(slices.Clone(args), "--accept-findings")
 	}

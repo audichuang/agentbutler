@@ -120,8 +120,18 @@ func doctorNotes(c *Context, rows []skills.Row) {
 		return n
 	}
 	if n := health("orphan-lock"); n > 0 {
+		orphan := func(scope string) bool {
+			return slices.ContainsFunc(rows, func(r skills.Row) bool { return r.Health == "orphan-lock" && r.Scope == scope })
+		}
+		prune := "-g prune-lock"
+		if orphan("project") {
+			prune = "-p prune-lock"
+			if orphan("global") {
+				prune = "prune-lock --all"
+			}
+		}
 		note("%d orphan lock ent(y/ies) — get a skill back with `agentbutler <-g|-p> source sync <source> --skill <name> "+
-			"--install-missing --yes`, or run `agentbutler prune-lock` to forget it; agents' links to it then stay, to be removed by hand", n)
+			"--install-missing --yes`, or run `agentbutler %s` to forget it; agents' links to it then stay, to be removed by hand", n, prune)
 	}
 	if n := health("untracked"); n > 0 {
 		note("%d untracked skill(s) on disk with no lock — compare or back up local content, then delete "+
@@ -169,10 +179,10 @@ func doctorNotes(c *Context, rows []skills.Row) {
 			"dangle that link.", b.agents)
 	}
 	if b := buckets[skills.Reinstall]; b.agents > 0 {
-		note("%d agent referrer issue(s) — repair a missing or dangling link with:\n  agentbutler %s -a <agent> "+
+		note("%d agent referrer issue(s) — repair a missing link with:\n  agentbutler %s -a <agent> "+
 			"source sync <source> --skill <name> --install-missing --yes\n(<source> is the SOURCE column of "+
-			"`agentbutler source list`.) Sync leaves a slot alone that holds a link to elsewhere or a "+
-			"real directory: preview `agentbutler %s repair <name>`, then add --yes.", b.agents, scopeFlag(b), scopeFlag(b))
+			"`agentbutler source list`.) Sync leaves a slot alone that holds a link, a dangling "+
+			"one too, or a real directory: preview `agentbutler %s repair <name>`, then add --yes.", b.agents, scopeFlag(b), scopeFlag(b))
 	}
 	if b := buckets[skills.Relink]; b.agents > 0 {
 		note("%d agent referrer(s) reaching the master through ANOTHER link (`chain`) — re-point them with:\n"+

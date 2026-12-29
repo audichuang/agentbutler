@@ -98,3 +98,23 @@ func TestAPIDeleteAMasterThatStays(t *testing.T) {
 		return ""
 	})
 }
+
+func TestAPIRenameKeepsForeignLink(t *testing.T) {
+	seed := func(s *sandbox) {
+		foo := skillAt(s, s.at("home/"+s.store()+"/foo"), "foo")
+		ext := skillAt(s, s.at("home/ext/bar"), "bar")
+		dirLink(s, foo, s.at("home/.claude/skills/foo"))
+		dirLink(s, foo, s.at("home/.agents/skills/foo"))
+		dirLink(s, ext, s.at("home/.agents/skills/bar"))
+	}
+	fixedAPIDefect(t, seed, func(s *sandbox, call func(apiCall) apiAnswer) string {
+		a := call(send("PUT /agents/claude/skills/foo?scope=global", `{"name":"bar","description":"shared foo"}`))
+		if a.status == 200 {
+			return fmt.Sprintf("rename into occupied slot succeeded: %+v", a)
+		}
+		if !s.has("home/.agents/skills/bar") || !s.has("home/"+s.store()+"/foo/SKILL.md") || !s.has("home/.claude/skills/foo") {
+			return fmt.Sprintf("rename rollback lost the foreign link or master: %+v", a)
+		}
+		return ""
+	})
+}

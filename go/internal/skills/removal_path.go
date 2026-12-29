@@ -61,7 +61,7 @@ func skillNameAt(dir string) (string, error) {
 	if err != nil {
 		return "", errNotSkillRoot
 	}
-	if paths.FileName(dir) != sanitize.Name(parsed.Name) {
+	if !paths.SameName(dir, sanitize.Name(parsed.Name)) {
 		return "", errNotSkillRoot
 	}
 	return parsed.Name, nil

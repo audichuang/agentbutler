@@ -362,6 +362,69 @@ func TestForkedCopies(t *testing.T) {
 	})
 }
 
+func TestProjectDeleteKeepsGlobalLink(t *testing.T) {
+	r, root := project(t)
+	globalMaster := writeSkill(t, filepath.Join(paths.Home(), ".agentbutler", "s"), "s")
+	globalClaude := filepath.Join(paths.Home(), ".claude", "skills")
+	globalLink := filepath.Join(globalClaude, "s")
+	link(t, globalMaster, globalLink)
+	link(t, globalClaude, filepath.Join(root, ".claude", "skills"))
+
+	// Single-agent (sole holder -> exhaustive): preview is kept with empty paths,
+	// commit refuses, and the global link and master stay untouched.
+	dryOne, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude}, DryRun: true})
+	if err != nil || dryOne.Rows[0].outcome != removalKept || len(dryOne.Rows[0].paths) != 0 {
+		t.Fatalf("dry single-agent: %+v %v", dryOne, err)
+	}
+	if _, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude}}); wireCode(err) != model.CodeUnsupportedOperation || !isLink(globalLink) || !there(globalMaster) {
+		t.Fatalf("single-agent commit must refuse and keep global link: err=%v link=%v", err, isLink(globalLink))
+	}
+
+	// Single-agent when another agent also holds s (non-exhaustive): both preview
+	// and commit answer kept with empty paths.
+	projCodex := filepath.Join(root, ".codex", "skills", "s")
+	link(t, globalMaster, projCodex)
+	for _, dryRun := range []bool{true, false} {
+		resp, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude}, DryRun: dryRun})
+		if err != nil || resp.Rows[0].outcome != removalKept || len(resp.Rows[0].paths) != 0 {
+			t.Fatalf("non-exhaustive dry=%t: %+v %v", dryRun, resp, err)
+		}
+		if !isLink(globalLink) || !there(globalMaster) {
+			t.Fatalf("non-exhaustive dry=%t: global link or master was removed", dryRun)
+		}
+	}
+	if err := os.Remove(projCodex); err != nil {
+		t.Fatal(err)
+	}
+
+	// --all-agents preview stays kept with empty paths, and commit refuses.
+	dryAll, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude}, AllAgents: true, DryRun: true})
+	if err != nil || dryAll.Rows[0].outcome != removalKept || len(dryAll.Rows[0].paths) != 0 {
+		t.Fatalf("dry all-agents: %+v %v", dryAll, err)
+	}
+	if _, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude}, AllAgents: true}); err == nil || !isLink(globalLink) || !there(globalMaster) {
+		t.Fatalf("all-agents commit must refuse and keep global link: err=%v link=%v", err, isLink(globalLink))
+	}
+
+	// A link in that same global folder that points to the project's own
+	// .agentbutler still goes (both preview and commit).
+	projMaster := writeSkill(t, filepath.Join(root, ".agentbutler", "p"), "p")
+	projLink := filepath.Join(globalClaude, "p")
+	link(t, projMaster, projLink)
+
+	dryProj, err := r.Remove(RemovalRequest{Name: "p", Agents: []model.AgentType{model.Claude}, DryRun: true})
+	if err != nil || dryProj.Rows[0].outcome != removalPreview || len(dryProj.Rows[0].paths) != 2 {
+		t.Fatalf("project-master dry run: %+v %v", dryProj, err)
+	}
+	doneProj, err := r.Remove(RemovalRequest{Name: "p", Agents: []model.AgentType{model.Claude}})
+	if err != nil || doneProj.Rows[0].outcome != removalRemoved || isLink(projLink) || there(projMaster) {
+		t.Fatalf("project-master commit: %+v %v link=%v master=%v", doneProj, err, isLink(projLink), there(projMaster))
+	}
+	if !isLink(globalLink) || !there(globalMaster) {
+		t.Fatalf("global skill was disturbed when removing project-owned link")
+	}
+}
+
 func TestSettleReportsASkippedPathAsPartial(t *testing.T) {
 	r, root := projectRemover(t)
 	dir := writeSkill(t, filepath.Join(root, "skills", "skipped"), "skipped")

@@ -66,6 +66,9 @@ func deleteSkill(c *Context, cmd *cobra.Command, args []string) error {
 	others := response.Others()
 	report := func(a removalAnswer) string {
 		a.Skipped = slices.DeleteFunc(slices.Clone(a.Skipped), func(p string) bool { return slices.Contains(others, p) })
+		if advice := remover.GlobalAdvice(name, a.Skipped, c.Agents.List); advice != "" && a.Outcome == "kept" {
+			return "skill '" + name + "' was NOT removed: " + advice + ".\n"
+		}
 		return removalReport(name, a, preview, allAgents)
 	}
 	if c.AgentList {

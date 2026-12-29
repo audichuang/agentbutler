@@ -207,3 +207,39 @@ func TestShownAndExpand(t *testing.T) {
 		}
 	}
 }
+
+func TestSameEntryAndSameName(t *testing.T) {
+	dir := t.TempDir()
+	capDir := Join(dir, "My-Skill")
+	if err := os.Mkdir(capDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a, errA := os.Lstat(capDir)
+	b, errB := os.Lstat(Join(dir, "my-skill"))
+	insensitive := errA == nil && errB == nil && os.SameFile(a, b)
+
+	if !SameName(capDir, "My-Skill") {
+		t.Error("exact match failed")
+	}
+	if got := SameName(capDir, "my-skill"); got != insensitive {
+		t.Errorf("SameName(%q, my-skill) = %v, want %v", capDir, got, insensitive)
+	}
+	if SameName(capDir, "../My-Skill") || SameName(capDir, "other") {
+		t.Error("non-matching or traversal name matched")
+	}
+	// A symlink pointing at capDir is a distinct directory entry, never SameEntry.
+	sym := Join(dir, "alias")
+	if err := os.Symlink(capDir, sym); err == nil {
+		if SameEntry(sym, capDir) {
+			t.Error("symlink matched its target as SameEntry")
+		}
+	}
+	// A dangling symlink still matches its own entry under different casing on a
+	// case-insensitive volume.
+	dangling := Join(dir, "Dead-Link")
+	if err := os.Symlink(Join(dir, "nowhere"), dangling); err == nil {
+		if got := SameName(dangling, "dead-link"); got != insensitive {
+			t.Errorf("SameName(dangling, dead-link) = %v, want %v", got, insensitive)
+		}
+	}
+}

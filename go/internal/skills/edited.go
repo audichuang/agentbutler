@@ -38,12 +38,16 @@ const editedMark = "edited"
 
 var sha256Hex = regexp.MustCompile("^[0-9a-f]{64}$")
 
+func scopeFlag(scope model.WriteScope) string {
+	if scope.ProjectRoot != "" {
+		return "-p"
+	}
+	return "-g"
+}
+
 // OverwriteCommand is the command line that updates name in spite of its edits.
 func (m Mutation) OverwriteCommand(name string) string {
-	flag := "-g"
-	if m.Scope.ProjectRoot != "" {
-		flag = "-p"
-	}
+	flag := scopeFlag(m.Scope)
 	if m.UpdateFrom == nil {
 		return paste.OverwriteEdits(flag, name)
 	}

@@ -585,7 +585,7 @@ func TestRepairSaysHowToLetGoOfATrackedFolder(t *testing.T) {
 	if i < 0 {
 		t.Fatalf("not refused: %+v", rows)
 	}
-	_, fix := refusalText(rows[i], "demo")
+	_, fix := refusalText(rows[i], "demo", model.WriteScope{ProjectRoot: w.root})
 	command := strings.Split(fix, "`")[1]
 	paste := exec.Command("sh", "-c", command)
 	paste.Dir = t.TempDir()
@@ -614,7 +614,7 @@ func TestTheUntrackCommandSurvivesTheShell(t *testing.T) {
 			if i < 0 {
 				t.Fatalf("not refused: %+v", rows)
 			}
-			_, fix := refusalText(rows[i], "demo")
+			_, fix := refusalText(rows[i], "demo", model.WriteScope{ProjectRoot: w.root})
 			command := strings.Split(fix, "`")[1]
 			paste := exec.Command("/bin/sh", "-c", command)
 			paste.Dir = w.root
@@ -648,7 +648,7 @@ func TestTheUntrackCommandOfASubmodule(t *testing.T) {
 	if i < 0 {
 		t.Fatalf("not refused: %+v", rows)
 	}
-	_, fix := refusalText(rows[i], "demo")
+	_, fix := refusalText(rows[i], "demo", model.WriteScope{ProjectRoot: w.root})
 	command := strings.Split(fix, "`")[1]
 	paste := exec.Command("/bin/sh", "-c", command)
 	paste.Dir = w.root

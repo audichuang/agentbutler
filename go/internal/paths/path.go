@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"unicode/utf8"
 )
 
@@ -119,6 +120,33 @@ func SameFile(a, b string) bool {
 	x, errA := os.Stat(a)
 	y, errB := os.Stat(b)
 	return errA == nil && errB == nil && os.SameFile(x, y)
+}
+
+// IsLoop reports an error over a link that leads back to itself.
+func IsLoop(err error) bool {
+	const cantResolve = syscall.Errno(1921) // Windows: ERROR_CANT_RESOLVE_FILENAME
+	return errors.Is(err, syscall.ELOOP) || runtime.GOOS == "windows" && errors.Is(err, cantResolve)
+}
+
+// SameEntry reports whether a and b name the same existing directory entry on
+// disk, without following symlinks. On a case-insensitive volume two spellings
+// of one entry agree; on a case-sensitive one they do not.
+func SameEntry(a, b string) bool {
+	x, errA := os.Lstat(a)
+	y, errB := os.Lstat(b)
+	return errA == nil && errB == nil && os.SameFile(x, y)
+}
+
+// SameName reports whether path's file name is name, or names the same
+// directory entry in path's parent on a case-insensitive volume.
+func SameName(path, name string) bool {
+	if FileName(path) == name {
+		return true
+	}
+	if FileName(name) != name || Parent(path) == "" {
+		return false
+	}
+	return SameEntry(path, Join(Parent(path), name))
 }
 
 // IsDir is Path::is_dir (follows symlinks).

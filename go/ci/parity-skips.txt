@@ -148,3 +148,4 @@ windows-long internal/parity TestWriteScenarios/sub-agent_project_opencode # Rus
 windows-long internal/parity TestWriteScenarios/sub-agent_project_copilot # Rust cannot write past MAX_PATH
 windows-long internal/parity TestWriteScenarios/sub-agent_project_antigravity # Rust cannot write past MAX_PATH
 windows-long internal/parity TestWriteScenarios/sub-agent_project_grok # Rust cannot write past MAX_PATH
+linux internal/parity TestCapitalFolderKeptByDoctorAndPrune # its file system tells My-Skill from my-skill

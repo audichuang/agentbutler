@@ -21,14 +21,22 @@ import (
 var oracleStore = regexp.MustCompile(`\.aghub([^a-zA-Z0-9_-]|$)`)
 var oracleProgram = regexp.MustCompile(`\baghub-cli\b`)
 
-func ownName(out string) string {
+func ownName(out string) string { return ownNameScope(out, "") }
+
+func ownNameScope(out, scope string) string {
 	out = oracleStore.ReplaceAllString(out, ".agentbutler$1")
 	out = ownAdvice.Replace(oracleProgram.ReplaceAllString(out, "agentbutler"))
+	if scope != "" {
+		out = repairNoScope.ReplaceAllString(out, "`agentbutler "+scope+" repair ")
+		out = notADirAdvice.ReplaceAllString(out, "$1. An agent whose file you moved gets the skill back with "+
+			"`agentbutler "+scope+" -a <agent> source sync <source> --skill <name> --install-missing --yes` (or `agentbutler "+scope+" -a <agent> add skills --from <dir>`)")
+	}
 	out = untrack.ReplaceAllString(out, "`git -C $1 rm -r --cached $1$2$3`")
 	out = consolidate.ReplaceAllString(out, "$1. An agent whose copy you moved gets the skill back with "+
 		"`agentbutler <-g|-p> -a <agent> source sync <source> --skill <name> --install-missing --yes`")
 	out = forkedAdvice.ReplaceAllString(out, "$1, or delete both copies for every agent (--all-agents).")
-	return inspectThose.ReplaceAllString(out, "$1 $2 -a$3 Sync leaves a slot alone that holds a link to elsewhere or a real directory: preview `agentbutler $2 repair <name>`, then add --yes.")
+	out = strings.ReplaceAll(out, "repair a missing or dangling link with:", "repair a missing link with:")
+	return inspectThose.ReplaceAllString(out, "$1 $2 -a$3 Sync leaves a slot alone that holds a link, a dangling one too, or a real directory: preview `agentbutler $2 repair <name>`, then add --yes.")
 }
 
 // Advice of the oracle's that does not work when it is followed, in this build's words.
@@ -46,10 +54,12 @@ var (
 		"`agentbutler source sync <source> --skill <name> --install-missing`", "`agentbutler <-g|-p> source sync <source> --skill <name> --install-missing --yes`",
 		"`agentbutler source sync <owner/repo> -a <agent>` (or `agentbutler -a <agent> add skill --from <dir>`)", "`agentbutler <-g|-p> -a <agent> source sync <owner/repo> "+
 			"--skill <name> --install-missing --yes` (or `agentbutler <-g|-p> -a <agent> add skill --from <dir>`)")
-	untrack      = regexp.MustCompile("`git rm -r --cached ([^ `<]*[^ `</\\\\])([/\\\\]+[^ /\\\\`]+)([^`]*)`") // it works in its repository only; JSON doubles a backslash
-	inspectThose = regexp.MustCompile("(agentbutler) (\\S+) -a( <agent> source sync <source> [^\\n]*\\n\\(<source> [^\\n]*?) Foreign links and real-path conflicts are not repaired by sync — inspect those\\.")
-	forkedAdvice = regexp.MustCompile("(its content may exist nowhere else\\. Run `agentbutler repair [^`]*` first); deleting now could destroy content aghub cannot recover\\.") // repair refuses one that git tracks
-	consolidate  = regexp.MustCompile("(move the copy you do not want aside and re-run `agentbutler repair [^`]*`)")
+	untrack       = regexp.MustCompile("`git rm -r --cached ([^ `<]*[^ `</\\\\])([/\\\\]+[^ /\\\\`]+)([^`]*)`") // it works in its repository only; JSON doubles a backslash
+	inspectThose  = regexp.MustCompile("(agentbutler) (\\S+) -a( <agent> source sync <source> [^\\n]*\\n\\(<source> [^\\n]*?) Foreign links and real-path conflicts are not repaired by sync — inspect those\\.")
+	repairNoScope = regexp.MustCompile("`agentbutler repair ")
+	notADirAdvice = regexp.MustCompile("(move [^`]*? aside yourself, then re-run `agentbutler (?:-g|-p) repair [^`]*`)")
+	forkedAdvice  = regexp.MustCompile("(its content may exist nowhere else\\. Run `agentbutler (?:(?:-g|-p) )?repair [^`]*` first); deleting now could destroy content aghub cannot recover\\.") // repair refuses one that git tracks
+	consolidate   = regexp.MustCompile("(move the copy you do not want aside and re-run `agentbutler (?:(?:-g|-p) )?repair [^`]*`)")
 )
 
 // printed is normalize for what a run printed or a route answered.
@@ -59,7 +69,16 @@ func (s *sandbox) forPeople(out string) string {
 	if !s.oracle {
 		return out
 	}
-	if out = ownName(out); runtime.GOOS == "windows" {
+	scope := "-g"
+	if s.projectScope || s.Project != "" && (strings.Contains(out, s.Project) || strings.Contains(out, strings.ReplaceAll(s.Project, `\`, `\\`))) {
+		scope = "-p"
+	}
+	prune := scope + " prune-lock"
+	if s.bothScopes {
+		prune = "prune-lock --all"
+	}
+	out = strings.ReplaceAll(ownNameScope(out, scope), "or run `agentbutler prune-lock` to forget", "or run `agentbutler "+prune+"` to forget")
+	if runtime.GOOS == "windows" {
 		return forPeople(out, s.Home, s.Root)
 	}
 	return out

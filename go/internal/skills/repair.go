@@ -135,7 +135,7 @@ func (m Mutation) Repair(name *string, dryRun bool) ([]RepairReport, error) {
 			report = newReport(n, "", dryRun)
 			report.Outcome = Outcome{Failed, err.Error(), fmt.Sprintf("fix the cause above (most often a permission on the skill "+
 				"directory), then re-run `%s` — repair is idempotent, so a partly-applied skill "+
-				"is picked up where it stands", paste.Repair(n))}
+				"is picked up where it stands", paste.Repair(scopeFlag(m.Scope), n))}
 		case report.Outcome.Kind == Conformant && name == nil:
 			continue // a batch stays quiet about healthy skills
 		}
@@ -196,7 +196,7 @@ func (m Mutation) executeRepair(plan repairPlan, dryRun bool) (RepairReport, err
 	// readable from nowhere.
 	for _, row := range plan.rows {
 		if row.action == actRefuse {
-			reason, fix := refusalText(row, plan.name)
+			reason, fix := refusalText(row, plan.name, plan.scope)
 			report.Outcome = Outcome{Refused, reason, fix}
 			return report, nil
 		}
@@ -214,7 +214,7 @@ func (m Mutation) executeRepair(plan repairPlan, dryRun bool) (RepairReport, err
 			report.Outcome = Outcome{Refused,
 				fmt.Sprintf("cannot hash %s to compare it with the master: %s", paths.Native(row.path), err),
 				fmt.Sprintf("make it readable, or move it aside yourself (`mv %s %s.bak`) and re-run `%s`",
-					paths.Native(row.path), paths.Native(row.path), paste.Repair(plan.name))}
+					paths.Native(row.path), paths.Native(row.path), paste.Repair(scopeFlag(plan.scope), plan.name))}
 			return report, nil
 		case fork != master:
 			report.Outcome = Outcome{Refused,
@@ -222,7 +222,7 @@ func (m Mutation) executeRepair(plan repairPlan, dryRun bool) (RepairReport, err
 				fmt.Sprintf("both copies are preserved; aghub will not choose which one to discard. Compare them first: "+
 					"`diff -r %s %s`. If you choose to consolidate them, move the copy you do not want aside and re-run "+
 					"`%s`. An agent whose copy you moved gets the skill back with "+
-					"`agentbutler <-g|-p> -a <agent> source sync <source> --skill <name> --install-missing --yes`", paths.Native(row.path), paths.Native(plan.master), paste.Repair(plan.name))}
+					"`agentbutler <-g|-p> -a <agent> source sync <source> --skill <name> --install-missing --yes`", paths.Native(row.path), paths.Native(plan.master), paste.Repair(scopeFlag(plan.scope), plan.name))}
 			return report, nil
 		}
 	}
@@ -439,8 +439,9 @@ func copyPreservingLinks(src, dst, final string) error {
 	return nil
 }
 
-func refusalText(row plannedReferrer, name string) (reason, fix string) {
-	at, again := paths.Native(row.path), paste.Repair(name)
+func refusalText(row plannedReferrer, name string, scope model.WriteScope) (reason, fix string) {
+	flag := scopeFlag(scope)
+	at, again := paths.Native(row.path), paste.Repair(flag, name)
 	replace := fmt.Sprintf("replace the store entry with a real directory, then re-run `%s`", again)
 	switch row.refuse {
 	case refuseAliasedMaster:
@@ -453,7 +454,9 @@ func refusalText(row plannedReferrer, name string) (reason, fix string) {
 		return "something that is not a directory occupies the master path", replace
 	case refuseReferrerIsNotADir:
 		return at + " is neither a link nor a directory",
-			fmt.Sprintf("move %s aside yourself, then re-run `%s`", at, again)
+			fmt.Sprintf("move %s aside yourself, then re-run `%s`. An agent whose file you moved gets the skill back with "+
+				"`agentbutler %s -a <agent> source sync <source> --skill <name> --install-missing --yes` (or `agentbutler %s -a <agent> add skills --from <dir>`)",
+				at, again, flag, flag)
 	case refuseMasterMissing:
 		return "there is no master and nothing that may be adopted as one",
 			fmt.Sprintf("nothing to repair from — install it again with `agentbutler <-g|-p> -a <agent> source sync <owner/repo> "+

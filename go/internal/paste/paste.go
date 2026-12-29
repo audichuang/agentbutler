@@ -32,7 +32,7 @@ func word(value, placeholder string) string {
 func name(value string) string { return word(value, "NAME") }
 
 // Repair previews the repair of a skill.
-func Repair(skill string) string { return "agentbutler repair " + name(skill) }
+func Repair(scope, skill string) string { return "agentbutler " + scope + " repair " + name(skill) }
 
 // AcceptRename previews the rename of a skill.
 func AcceptRename(from, to string) string {
@@ -50,6 +50,16 @@ func DeleteSubAgent(project bool, subAgent string, agents []string) string {
 	}
 	return "agentbutler " + scope + " reconcile sub-agent --from-agent " + agents[0] + " --name " + name(subAgent) +
 		" --remove " + strings.Join(agents, ",") + " --yes"
+}
+
+// DeleteGlobalSkill deletes a skill of the global scope from every enabled agent
+// and from those named.
+func DeleteGlobalSkill(skill string, agents []string) string {
+	named := ""
+	if len(agents) > 0 {
+		named = " -a " + strings.Join(agents, ",")
+	}
+	return "agentbutler -g" + named + " delete skills " + name(skill) + " --all-agents --yes"
 }
 
 // UpdateSkill changes the metadata of a skill.

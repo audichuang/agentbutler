@@ -159,11 +159,21 @@ func (w *walker) dir(dir string) {
 	}
 }
 
+// group walks a folder that is no skill, but not a link to a folder above
+// itself, which has no end. Such a link to a skill is read by entry.
+func (w *walker) group(path string) {
+	if isLink(path) && paths.Within(paths.ResolveExisting(paths.Parent(path)), paths.ResolveExisting(path)) {
+		return
+	}
+	w.dir(path)
+}
+
 func (w *walker) entry(path string) {
 	info, err := os.Stat(path)
 	if err != nil {
 		// A dangling link is doctor's to report.
-		if !errors.Is(err, fs.ErrNotExist) {
+		// A link that leads to itself holds as little.
+		if !errors.Is(err, fs.ErrNotExist) && !paths.IsLoop(err) {
 			w.unlisted = true
 			w.fail(path, model.IOMessage(err))
 		}
@@ -175,7 +185,7 @@ func (w *walker) entry(path string) {
 	// No marker at all makes it a group directory. An unreadable marker does
 	// not: the parse below reports it.
 	if rootMarker(path) == markerAbsent {
-		w.dir(path)
+		w.group(path)
 		return
 	}
 	parsed, err := skill.ParseSkillDir(path)
@@ -184,7 +194,7 @@ func (w *walker) entry(path string) {
 			w.fail(path, message)
 		} else {
 			w.unparsed = append(w.unparsed, path)
-			w.dir(path)
+			w.group(path)
 		}
 		return
 	}

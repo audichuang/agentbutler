@@ -96,14 +96,19 @@ func TestBulkDeleteTakesWhatItWasOpenedWith(t *testing.T) {
 		}
 	}
 	read := func() bool { return !b.Holders().Reading }
-	done := false
+	done, told := false, false
+	failed := p.Env.T.T("bulkDeleteFailedItems", "count", 2, "items", "db (codex): read only, foreign: "+p.Env.T.T("bulkDeleteKept"))
 	run := func() (sent, asked []string) {
 		t.Helper()
 		mu.Lock()
 		writes, reads = nil, nil
 		mu.Unlock()
 		b.Run(func() { done = true })
-		wait("end of the run", func() bool { return !b.Pending.Peek() && read() })
+		// The message goes away by itself, and may do so while a slow machine still reads.
+		wait("end of the run", func() bool {
+			told = told || p.HasText(failed)
+			return !b.Pending.Peek() && read()
+		})
 		mu.Lock()
 		defer mu.Unlock()
 		return writes, reads
@@ -130,8 +135,7 @@ func TestBulkDeleteTakesWhatItWasOpenedWith(t *testing.T) {
 	if done {
 		t.Error("it closes with something left")
 	}
-	want := p.Env.T.T("bulkDeleteFailedItems", "count", 2, "items", "db (codex): read only, foreign: "+p.Env.T.T("bulkDeleteKept"))
-	wait(want, func() bool { return p.HasText(want) })
+	wait(failed, func() bool { return told || p.HasText(failed) })
 	// Who has the rest is asked again, but not of a skill that has gone.
 	if !slices.Equal(asked, []string{"foreign"}) {
 		t.Errorf("asked who has %q", asked)

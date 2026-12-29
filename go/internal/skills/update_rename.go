@@ -1,7 +1,9 @@
 package skills
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
 
@@ -38,6 +40,9 @@ func (m Mutation) renameFiles(path string, current model.Skill, renamed string) 
 	return path, nil
 }
 
+// beforeRelink is where a test injects a race after the pre-check and rename.
+var beforeRelink = func() {}
+
 // renameMaster renames a skill folder and, for a linked skill, repoints every
 // agent's link to it. A failed repoint puts the folder and the links back.
 func (m Mutation) renameMaster(from, to, old, fresh string, linked bool) error {
@@ -59,6 +64,26 @@ func (m Mutation) renameMaster(from, to, old, fresh string, linked bool) error {
 	if paths.Exists(to) {
 		return model.ResourceExists("skill", fresh)
 	}
+	// Refuse before the first write if any target slot is already occupied.
+	if linked {
+		var occupied, failed []string
+		for _, dir := range referrers {
+			slot := paths.Join(dir, fresh)
+			switch info, err := os.Lstat(slot); {
+			case err == nil:
+				// Link takes over an empty folder.
+				if inside, unread := os.ReadDir(slot); info.IsDir() && !isLink(slot) && unread == nil && len(inside) == 0 {
+					continue
+				}
+				occupied = append(occupied, paths.Native(slot)+" (occupied)")
+			case !errors.Is(err, fs.ErrNotExist):
+				failed = append(failed, paths.Native(slot)+" ("+model.IOMessage(err)+")")
+			}
+		}
+		if err := repointError(occupied, failed); err != nil {
+			return model.IOError(err)
+		}
+	}
 	if err := os.Rename(from, to); err != nil {
 		return model.IOError(fmt.Errorf("Failed to rename skill directory '%s' -> '%s': %s", from, to, model.IOMessage(err)))
 	}
@@ -79,6 +104,7 @@ func (m Mutation) renameMaster(from, to, old, fresh string, linked bool) error {
 		}
 		return master
 	}
+	var created []string
 	relink := func() error {
 		for _, dir := range referrers {
 			if link := paths.Join(dir, old); isLink(link) {
@@ -87,8 +113,11 @@ func (m Mutation) renameMaster(from, to, old, fresh string, linked bool) error {
 				}
 			}
 		}
-		return linkAll(spelled(to), referrers, relative)
+		var err error
+		created, err = linkAll(spelled(to), referrers, relative)
+		return err
 	}
+	beforeRelink()
 	failure := relink()
 	if failure == nil {
 		return nil
@@ -101,35 +130,43 @@ func (m Mutation) renameMaster(from, to, old, fresh string, linked bool) error {
 		return model.IOError(fmt.Errorf("skill relink failed (IO error: %s) and rollback also failed (%s); "+
 			"remove the broken link %s and retry", failure, err, paths.Native(link)))
 	}
-	for _, dir := range referrers {
-		if link := paths.Join(dir, fresh); isLink(link) {
+	for _, link := range created {
+		if isLink(link) {
 			if err := Unlink(link); err != nil {
 				return broken(model.IOMessage(err), link)
 			}
 		}
 	}
-	if err := linkAll(spelled(from), referrers, relative); err != nil {
+	if _, err := linkAll(spelled(from), referrers, relative); err != nil {
 		return broken(err.Error(), from)
 	}
 	return model.IOError(failure)
 }
 
-// linkAll links master into every dir, and says which ones could not be.
-func linkAll(master string, dirs []string, relative bool) error {
-	name := paths.FileName(master)
-	var occupied, failed []string
-	for _, dir := range dirs {
-		switch outcome, err := Link(master, dir, name, relative); {
-		case err != nil:
-			failed = append(failed, paths.Native(paths.Join(dir, name))+" ("+err.Error()+")")
-		case outcome == Occupied:
-			occupied = append(occupied, paths.Native(paths.Join(dir, name))+" (occupied)")
-		}
-	}
+func repointError(occupied, failed []string) error {
 	blocked := append(occupied, failed...)
 	if len(blocked) == 0 {
 		return nil
 	}
 	return fmt.Errorf("could not re-point %d skill referrer(s) at the renamed master: %s",
 		len(blocked), strings.Join(blocked, ", "))
+}
+
+// linkAll links master into every dir, returning the links it created and any
+// slots that could not be linked.
+func linkAll(master string, dirs []string, relative bool) ([]string, error) {
+	name := paths.FileName(master)
+	var created, occupied, failed []string
+	for _, dir := range dirs {
+		slot := paths.Join(dir, name)
+		switch outcome, err := Link(master, dir, name, relative); {
+		case err != nil:
+			failed = append(failed, paths.Native(slot)+" ("+err.Error()+")")
+		case outcome == Created:
+			created = append(created, slot)
+		case outcome == Occupied:
+			occupied = append(occupied, paths.Native(slot)+" (occupied)")
+		}
+	}
+	return created, repointError(occupied, failed)
 }

@@ -90,6 +90,11 @@ func Link(master, agentDir, name string, relative bool) (LinkOutcome, error) {
 	requested := master
 	if relative {
 		requested = relativePath(agentDir, master)
+		// ".." starts from where agentDir really is, which a link on the way changes.
+		at := paths.ResolveExisting(agentDir)
+		if got, err := paths.Canonicalize(paths.Join(at, requested)); err != nil || !paths.Same(got, real) {
+			requested = relativePath(at, real)
+		}
 	}
 	if err := createLink(requested, master, slot); err != nil {
 		return 0, fmt.Errorf("could not link %s -> %s: %s", paths.Native(slot), paths.Native(requested), model.IOMessage(err))

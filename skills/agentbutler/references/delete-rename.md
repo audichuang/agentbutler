@@ -61,6 +61,7 @@ readers. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
   `SKILL.md` cannot be read stay, as does a link of that name to such a
   directory. They are named in a warning and listed in `skipped`. Look into such a folder before removing it by hand.
 - A real directory inside `.agentbutler` is never deleted by a single-agent delete.
+- A project delete never removes a directory or link in a global skills folder reached through a symlinked project skills folder (preview and `--yes` stay `kept` or refuse), except a link there that points into the project's own `.agentbutler` or `.agents/skills`.
 
 A real directory has no Master behind it, so deleting it deletes the content and
 its lock entry for good; `source sync` can only install a fresh copy of the

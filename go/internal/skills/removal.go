@@ -499,6 +499,32 @@ func (r Remover) removalRoots(dirs []string) []string {
 	})
 }
 
+// GlobalAdvice says where to delete a skill that a project removal keeps because
+// the project's skills folder links to a global one, "" when held names no such path.
+func (r Remover) GlobalAdvice(name string, held []string, requested []model.AgentType) string {
+	if r.root() == "" {
+		return ""
+	}
+	project, global := paths.ResolveExisting(r.root()), allowedRoots(allSkillDirs("", model.GlobalOnly), "")
+	var disabled []string // --all-agents leaves them out unless they are named
+	for _, id := range requested {
+		if !r.Managed(id) {
+			disabled = append(disabled, string(id))
+		}
+	}
+	for _, path := range held {
+		if !paths.Within(path, r.root()) {
+			continue // a Master a link of the project leads to: only the link is asked for
+		}
+		dir := paths.ResolveExisting(paths.Parent(path))
+		if !paths.Within(dir, project) && has(global, dir) {
+			return "it is in the global skills folder " + paths.Native(dir) + ", which a skills folder of this project links to. " +
+				"To delete it there, for every project, run `" + paste.DeleteGlobalSkill(name, disabled) + "`"
+		}
+	}
+	return ""
+}
+
 func (r Remover) plan(s model.Skill, ownDir string, dirs []string, allAgents bool, requested []model.AgentType) removalPlan {
 	roots := r.removalRoots(dirs)
 	safe := sanitize.Name(s.Name)
@@ -528,6 +554,25 @@ func (r Remover) plan(s model.Skill, ownDir string, dirs []string, allAgents boo
 		}
 	}
 	return r.planLinks(s, safe, ownDir, dirs, roots, allAgents, unmanaged, requested)
+}
+
+// linkAllowed reports whether a link at entry (resolving to targetReal, "" if
+// unresolvable) may be unlinked by this removal: either its parent lies in
+// roots, or it leads into the project's own .agentbutler or .agents/skills.
+func (r Remover) linkAllowed(entry, targetReal string, roots []string) bool {
+	if containedIn(paths.Parent(entry), roots, false) {
+		return true
+	}
+	if r.root() == "" || targetReal == "" {
+		return false
+	}
+	return slices.ContainsFunc([]string{MasterStoreDir(r.Scope), paths.Join(r.root(), ".agents/skills")}, func(store string) bool {
+		if store == "" || isLink(store) {
+			return false
+		}
+		real, err := paths.Canonicalize(store)
+		return err == nil && paths.Within(real, paths.ResolveExisting(r.root())) && paths.Within(targetReal, real) && !paths.Same(targetReal, real)
+	})
 }
 
 // planLinks removes Referrers, and the Master only when no one is left.
@@ -572,6 +617,12 @@ func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []str
 			switch {
 			case err != nil:
 				if isLink(entry) && targeted && has(named(), entry) {
+					if !r.linkAllowed(entry, "", roots) {
+						// Nothing is read through it, so it keeps no Master.
+						otherRefs = otherRefs || !errors.Is(err, fs.ErrNotExist)
+						plan.skipped = addPath(plan.skipped, entry)
+						continue
+					}
 					if !allAgents {
 						targetedEntries = append(targetedEntries, held{dir, entry})
 					}
@@ -583,6 +634,11 @@ func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []str
 				if !targeted {
 					otherRefs = true
 					holders = append(holders, entry)
+					continue
+				}
+				if isLink(entry) && !r.linkAllowed(entry, real, roots) {
+					otherRefs = true
+					plan.skipped = addPath(plan.skipped, entry)
 					continue
 				}
 				if !allAgents {
@@ -879,6 +935,9 @@ func (r Remover) evaluate(plan *removalPlan, name string, readDirs, prior, dirs 
 					". Include them in the same request, or delete for every agent (--all-agents, which also unlinks it for them)"
 			}
 		}
+		if advice := r.GlobalAdvice(name, still, requested); advice != "" {
+			reason = "skill '" + name + "': " + advice
+		}
 		plan.masterKept = true
 		plan.stillReadFrom = still
 		refused := verdict{kind: verdictRefused, reason: reason}
@@ -938,14 +997,15 @@ func (r Remover) verifyRemovalShape(name string, explicit bool) error {
 		}
 		return paths.Native(path)
 	}
+	flag := scopeFlag(r.Scope)
 	if path, readers := r.misplaced(name, ShapeForkedCopy); path != "" && !explicit {
 		return model.Unsupported("Cannot remove skill '" + name + "': a forked copy at " + at(path, readers) + " — a real directory sits in the shared slot " +
-			"where a link to the store belongs, and its content may exist nowhere else. Run `" + paste.Repair(name) +
+			"where a link to the store belongs, and its content may exist nowhere else. Run `" + paste.Repair(flag, name) +
 			"` first, or delete both copies for every agent (--all-agents).")
 	}
 	if path, readers := r.misplaced(name, ShapeAliasedMaster); path != "" {
 		return model.Unsupported("Cannot remove skill '" + name + "': an aliased master at " + at(path, readers) + " — it IS the master reached through a " +
-			"symlinked parent, so the \"duplicate\" is the only copy. Run `" + paste.Repair(name) +
+			"symlinked parent, so the \"duplicate\" is the only copy. Run `" + paste.Repair(flag, name) +
 			"` first; deleting now could destroy content aghub cannot recover.")
 	}
 	return nil

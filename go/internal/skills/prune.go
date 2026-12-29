@@ -47,18 +47,24 @@ func scanError(kind, dir string) error {
 // diskNames are the folder names holding a skill anywhere under dirs, leaving
 // out the entries excluded names.
 func diskNames(dirs []string, excluded func(string) bool) (map[string]bool, error) {
+	names, _, err := diskEntries(dirs, excluded)
+	return names, err
+}
+
+func diskEntries(dirs []string, excluded func(string) bool) (map[string]bool, []string, error) {
 	names := map[string]bool{}
+	var kept []string
 	for _, dir := range dirs {
 		info, err := os.Stat(dir)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {
-			return nil, scanError("Permission denied", dir)
+			return nil, nil, scanError("Permission denied", dir)
 		}
 		entries, unlisted := entryPaths(dir, false)
 		if unlisted || !info.IsDir() {
-			return nil, scanError("Permission denied", dir)
+			return nil, nil, scanError("Permission denied", dir)
 		}
 		for _, entry := range entries {
 			if rootMarker(entry) == markerAbsent || excluded != nil && excluded(entry) {
@@ -66,10 +72,25 @@ func diskNames(dirs []string, excluded func(string) bool) (map[string]bool, erro
 			}
 			if name := paths.FileName(entry); utf8.ValidString(name) {
 				names[name] = true
+				kept = append(kept, entry)
 			}
 		}
 	}
-	return names, nil
+	return names, kept, nil
+}
+
+// onDisk reports whether key matches a surviving folder on disk, accounting for
+// case-insensitive volumes where My-Skill is the same entry as my-skill.
+func onDisk(key string, disk map[string]bool, kept []string) bool {
+	if sanitize.PresentOnDisk(key, disk) {
+		return true
+	}
+	for _, entry := range kept {
+		if paths.SameName(entry, sanitize.Name(key)) || paths.SameName(entry, sanitize.Legacy(key)) || paths.SameName(entry, key) {
+			return true
+		}
+	}
+	return false
 }
 
 // lockedKeys are the names in the scope's lock, false when it cannot be read.
@@ -81,10 +102,10 @@ func lockedKeys(scope model.WriteScope) ([]string, bool) {
 	return slices.Sorted(maps.Keys(entries)), true
 }
 
-func absentKeys(keys []string, disk map[string]bool) []string {
+func absentKeys(keys []string, disk map[string]bool, kept []string) []string {
 	out := []string{}
 	for _, key := range keys {
-		if !sanitize.PresentOnDisk(key, disk) {
+		if !onDisk(key, disk, kept) {
 			out = append(out, key)
 		}
 	}
@@ -93,7 +114,7 @@ func absentKeys(keys []string, disk map[string]bool) []string {
 
 // PreviewPrune lists what Prune would drop.
 func PreviewPrune(scope model.WriteScope) ([]string, error) {
-	disk, err := diskNames(scopeSkillDirs(scope), nil)
+	disk, kept, err := diskEntries(scopeSkillDirs(scope), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +127,7 @@ func PreviewPrune(scope model.WriteScope) ([]string, error) {
 		return nil, errors.New("the skill lock could not be read, so no prune can be planned: " + which +
 			"; resolve it (unresolved merge conflict?) and retry")
 	}
-	return absentKeys(keys, disk), nil
+	return absentKeys(keys, disk, kept), nil
 }
 
 // Prune drops the scope's orphaned lock entries and returns their names, under
@@ -118,11 +139,19 @@ func Prune(scope model.WriteScope) ([]string, error) {
 		return nil, errors.New(err.Error())
 	}
 	defer held.Release()
-	disk, err := diskNames(scopeSkillDirs(scope), nil)
+	disk, kept, err := diskEntries(scopeSkillDirs(scope), nil)
 	if err != nil {
 		return nil, err
 	}
-	removed, err := lock.Retain(lock.For(scope.ProjectRoot), disk)
+	var removed []string
+	err = lock.Modify(lock.For(scope.ProjectRoot), func(entries map[string]lock.Entry) {
+		for _, key := range slices.Sorted(maps.Keys(entries)) {
+			if !onDisk(key, disk, kept) {
+				removed = append(removed, key)
+				delete(entries, key)
+			}
+		}
+	})
 	if err != nil {
 		// The lock package words its own refusals; model.IOMessage would keep only the errno.
 		return nil, PruneError{"failed to write lock", lock.IOError(err).Msg}
@@ -163,11 +192,17 @@ func (r Remover) previewPrune(removing []string) PruneStatus {
 		disk, known = r.reads.names[key]
 	}
 	if !known {
+		var kept []string
 		var err error
-		if disk, err = diskNames(scopeSkillDirs(r.Scope), func(found string) bool {
+		if disk, kept, err = diskEntries(scopeSkillDirs(r.Scope), func(found string) bool {
 			return has(removing, found) || has(gone, entryIdentity(found))
 		}); err != nil {
 			return PruneStatus{}
+		}
+		for _, k := range keys {
+			if !sanitize.PresentOnDisk(k, disk) && onDisk(k, disk, kept) {
+				disk[k] = true
+			}
 		}
 		if r.reads != nil {
 			if r.reads.names == nil {
@@ -176,5 +211,5 @@ func (r Remover) previewPrune(removing []string) PruneStatus {
 			r.reads.names[key] = disk
 		}
 	}
-	return PruneStatus{Would: absentKeys(keys, disk)}
+	return PruneStatus{Would: absentKeys(keys, disk, nil)}
 }

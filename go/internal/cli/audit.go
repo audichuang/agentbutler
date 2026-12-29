@@ -139,7 +139,7 @@ func runAudit(c *Context, args []string, path string) error {
 		name := args[0]
 		var matched []auditTarget
 		for _, t := range targets {
-			if folder := filepath.Base(t.dir); t.name == name || folder == name || folder == sanitize.Name(name) {
+			if t.name == name || paths.SameName(t.dir, name) || paths.SameName(t.dir, sanitize.Name(name)) {
 				matched = append(matched, t)
 			}
 		}

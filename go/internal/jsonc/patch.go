@@ -838,7 +838,7 @@ func patch(content string, value *Object, keepBlank bool, path []string) (string
 	}
 	object := root.value()
 	if object == nil || object.kind != kObject {
-		if object != nil || !isNew {
+		if object != nil { // a file with nothing but comments has no value
 			return "", errors.New("expected JSON object")
 		}
 		root.setRootValue(NewObject())

@@ -406,7 +406,9 @@ func extract(file *zipFile, out string) error {
 }
 
 func isSkillMD(name string) bool {
-	return strings.HasSuffix(name, "SKILL.md") || strings.HasSuffix(name, "skill.md")
+	// Not a suffix: macOS puts "._SKILL.md" beside each file in an archive.
+	base := name[strings.LastIndexAny(name, "/\\")+1:]
+	return base == "SKILL.md" || base == "skill.md"
 }
 
 // findArchiveSkillMD returns the text and name of the first SKILL.md entry.
