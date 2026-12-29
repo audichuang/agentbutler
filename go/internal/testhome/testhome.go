@@ -77,6 +77,7 @@ func Main(m *testing.M, setup ...func(home string)) {
 		f(home)
 	}
 	code := m.Run()
+	ShrinkTestLog()
 	if !inherited {
 		if err := os.RemoveAll(home); err != nil {
 			fmt.Fprintln(os.Stderr, "testhome: left behind:", err)

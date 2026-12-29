@@ -54,7 +54,9 @@ func TestMain(m *testing.M) {
 		}
 	}
 	check := testhome.Guard()
-	os.Exit(check(m.Run())) // without an oracle every test skips, or fails under CI
+	code := m.Run() // without an oracle every test skips, or fails under CI
+	testhome.ShrinkTestLog()
+	os.Exit(check(code))
 }
 
 var oracleVersion string
