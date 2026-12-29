@@ -49,7 +49,12 @@ func Reads(d *agents.Descriptor, root string, scope model.ResourceScope, file st
 	} else if !strings.HasSuffix(file, f.Suffix) {
 		return false
 	}
-	return dir != "" && paths.Same(paths.ResolveExisting(dir), paths.ResolveExisting(folder))
+	if dir == "" || !paths.Same(paths.ResolveExisting(dir), paths.ResolveExisting(folder)) {
+		return false
+	}
+	// Of a project loadMarkdown lists no folder that is a link.
+	info, err := statDir(dir, f.TOML || scope != model.ProjectOnly)
+	return err == nil && info.IsDir()
 }
 
 func statDir(dir string, followLink bool) (fs.FileInfo, error) {

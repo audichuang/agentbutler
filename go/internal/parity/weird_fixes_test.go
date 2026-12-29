@@ -202,6 +202,18 @@ func TestLinkedGlobalSubAgentDirs(t *testing.T) {
 		}
 	})
 
+	// Grok lists nothing through such a link, so Claude's delete takes nothing from it.
+	t.Run("a project folder another agent only links to", func(t *testing.T) {
+		s := newSandbox(t, tempBase(t), "g")
+		defer s.wipe()
+		s.write(s.at("proj/.claude/agents/x.md"), "---\nname: x\ndescription: d\n---\nbody\n")
+		dirLink(s, s.at("proj/.claude/agents"), s.at("proj/.grok/agents"))
+		s.Dir = s.Project
+		if r := s.exec(goBin, "-p", "-a", "claude", "delete", "sub-agents", "x", "--yes"); r.code != 0 || s.has("proj/.claude/agents/x.md") {
+			t.Errorf("not deleted: %+v", r)
+		}
+	})
+
 	t.Run("a link inside the project", func(t *testing.T) {
 		s := newSandbox(t, tempBase(t), "g")
 		defer s.wipe()
