@@ -9,7 +9,6 @@ import (
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
-	"github.com/audichuang/agentbutler/go-desktop/internal/page/coverage"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/mcp"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/plugins"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/project"
@@ -28,8 +27,6 @@ func (m *Model) route(r *ui.Route) {
 	switch {
 	case r.Match("/skills"):
 		m.skillsPage(r)
-	case r.Match("/coverage"):
-		coverage.View(e, r)
 	case r.Match("/mcp"):
 		mcp.View(e, r)
 	case r.Match("/skills-sh/search"):
@@ -60,7 +57,7 @@ func (m *Model) route(r *ui.Route) {
 func (m *Model) pageName(path string) string {
 	for _, x := range logic.SidebarEntries {
 		if logic.IsSidebarHrefActive(path, x.Href) {
-			return m.t.T(x.LabelKey) //keys: mcpServers skills coverage skillsSh subAgents claudeCodePlugins
+			return m.t.T(x.LabelKey) //keys: mcpServers skills skillsSh subAgents claudeCodePlugins
 		}
 	}
 	switch {

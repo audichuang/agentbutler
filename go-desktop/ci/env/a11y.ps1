@@ -151,7 +151,6 @@ function OpenPage($hwnd, $page) {
 $pages = @(
     @{ id = 'skills'; nav = 'skills' }
     @{ id = 'mcp'; nav = 'mcpServers' }
-    @{ id = 'coverage'; nav = 'coverage' }
     @{ id = 'skills-sh'; nav = 'skillsSh' }
     @{ id = 'sub-agents'; nav = 'subAgents' }
     @{ id = 'plugins'; nav = 'claudeCodePlugins' }

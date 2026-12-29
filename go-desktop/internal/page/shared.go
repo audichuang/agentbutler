@@ -63,7 +63,7 @@ type Mark struct {
 
 // Marks has the entries by their id.
 var Marks = map[string]Mark{
-	"mcp": {"Server", kit.HueMCP}, "skills": {"BookOpen", kit.HueSkill}, "coverage": {"TableCells", kit.HueCoverage},
+	"mcp": {"Server", kit.HueMCP}, "skills": {"BookOpen", kit.HueSkill},
 	"skillsSh": {"SquaresPlus", kit.HueMarket}, "subAgents": {"CpuChip", kit.HueSubAgent}, "plugins": {"PuzzlePiece", kit.HuePlugin},
 }
 

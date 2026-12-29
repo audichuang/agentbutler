@@ -92,8 +92,9 @@ func (d *Dialogs) bulkUnmanaged(of *page.BulkDelete) {
 	})
 }
 
-// BulkManage sets which agents have the skills of source.
-func (d *Dialogs) BulkManage(source string, groups []page.SkillGroup, scope, projectPath string) {
+// BulkManage sets which agents have the skills of groups; note says which
+// those are.
+func (d *Dialogs) BulkManage(title, note string, groups []page.SkillGroup, scope, projectPath string) {
 	e, t := d.e, d.e.T
 	resources := make([]logic.InstalledSkill, len(groups))
 	var holding []string
@@ -124,9 +125,9 @@ func (d *Dialogs) BulkManage(source string, groups []page.SkillGroup, scope, pro
 		ready := func() bool { st := coverage.State(); return st.HasData && st.Err == nil }
 		of := page.NewGroupAgents(e, page.Place{Kind: "skill", Scope: scope, Root: projectPath})
 		of.Start(resources)
-		kit.Modal(open, kit.ModalOptions{Title: t.T("bulkManageGroupAgents"), Width: dialogWidth, Close: t.T("menu.close")}, func() {
+		kit.Modal(open, kit.ModalOptions{Title: title, Width: dialogWidth, Close: t.T("menu.close")}, func() {
 			ui.Column().Style(bodyInset, s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
-				kit.Text(t.T("bulkManageGroupAgentsHint", "source", source, "count", len(resources)), kit.TextSm, kit.LineSm, kit.Muted).
+				kit.Text(note, kit.TextSm, kit.LineSm, kit.Muted).
 					Style(s.MarginBottom(kit.Space3))
 				kit.DynamicOn(func() string {
 					if err := coverage.State().Err; err != nil {

@@ -95,6 +95,11 @@ command (exit 2) and the routes answer 404. What aghub 2.x stored stays as it is
 the API keys in the system keyring and the entries it wrote into the configs of Claude Code, Codex and
 OpenCode, so an agent bound to a provider keeps working and an aghub beside this build still manages it.
 
+## Coverage page
+
+The desktop app has no page of its own for which agent has what: the list of a skill or server says it, and
+"manage agents" changes it for one or for several. The `coverage` command and the `skills/coverage` route stay.
+
 ## audit
 
 Exists in the Go build only (#121). `agentbutler audit [NAME]` checks installed skills (scope flags

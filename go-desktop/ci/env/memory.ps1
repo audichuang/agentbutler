@@ -11,7 +11,7 @@ Scenario 'memory after a tour of every page' {
     foreach ($i in 1..50) { SetSkill (P '.claude') "tour-$i" "Skill number $i of the tour." }
     $app = StartApp 'tour'
     # Found once: a UI Automation query makes the app build its whole tree.
-    $places = foreach ($key in 'mcpServers', 'skills', 'coverage', 'subAgents', 'claudeCodePlugins', 'settings') {
+    $places = foreach ($key in 'mcpServers', 'skills', 'subAgents', 'claudeCodePlugins', 'settings') {
         $b = Box (Find $app.hwnd (T $key) 'Button')
         @{ x = [int](($b.Left + $b.Right) / 2); y = [int](($b.Top + $b.Bottom) / 2) }
     }

@@ -77,11 +77,10 @@ var (
 	HueMCP      = hue(s.RGB(37, 99, 235), s.RGB(110, 160, 255))
 	HueSubAgent = hue(s.RGB(124, 58, 237), s.RGB(176, 140, 255))
 	HuePlugin   = hue(s.RGB(4, 120, 87), s.RGB(62, 207, 155))
-	HueCoverage = hue(s.RGB(14, 116, 144), s.RGB(74, 200, 226))
 	HueMarket   = hue(s.RGB(190, 24, 93), s.RGB(250, 125, 175))
 	HuePlain    = hue(s.RGB(108, 101, 95), s.RGB(163, 156, 149))
 
-	hues = []*Hue{&HueSkill, &HueMCP, &HueSubAgent, &HuePlugin, &HueCoverage, &HueMarket, &HuePlain}
+	hues = []*Hue{&HueSkill, &HueMCP, &HueSubAgent, &HuePlugin, &HueMarket, &HuePlain}
 )
 
 // Backdrop dims the window behind a dialog.

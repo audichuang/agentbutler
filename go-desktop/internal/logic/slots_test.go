@@ -1,7 +1,6 @@
 package logic
 
 import (
-	"reflect"
 	"slices"
 	"testing"
 
@@ -39,24 +38,5 @@ func TestSlotPeers(t *testing.T) {
 	}
 	if got := OncePerSlot(agents, []string{"antigravity", "claude", "codex", "kimi"}, "global"); !slices.Equal(got, []string{"antigravity", "claude", "kimi"}) {
 		t.Errorf("one for each folder: %v", got)
-	}
-}
-
-func TestPlanSlotToggle(t *testing.T) {
-	peers := []string{"codex", "antigravity"}
-	none := []string{}
-	for name, c := range map[string]struct {
-		installed []string
-		want      CellTogglePlan
-	}{
-		"on":               {[]string{"claude"}, CellTogglePlan{Kind: "reconcile", SourceAgent: "claude", Added: peers, Removed: none}},
-		"off":              {[]string{"codex", "claude", "antigravity"}, CellTogglePlan{Kind: "reconcile", SourceAgent: "claude", Added: none, Removed: peers}},
-		"on, one has it":   {[]string{"antigravity"}, CellTogglePlan{Kind: "reconcile", SourceAgent: "antigravity", Added: []string{"codex"}, Removed: none}},
-		"last of its kind": {peers, CellTogglePlan{Kind: "blocked", Reason: "last-install"}},
-		"nowhere":          {nil, CellTogglePlan{Kind: "noop"}},
-	} {
-		if got := PlanSlotToggle(c.installed, "codex", peers); !reflect.DeepEqual(got, c.want) {
-			t.Errorf("%s: %+v, want %+v", name, got, c.want)
-		}
 	}
 }

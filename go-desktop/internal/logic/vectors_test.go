@@ -126,9 +126,6 @@ var answers = map[string]any{
 	"connection-logic.deriveSupportsCredentialForwarding": SupportsCredentialForwarding,
 	"connection-logic.projectStatus":                      ProjectStatus,
 	"connection-logic.selectConnectionView":               SelectConnectionView,
-	"coverage-matrix.groupResourcesByName":                GroupResourcesByName,
-	"coverage-matrix.buildCoverageRows":                   BuildCoverageRows,
-	"coverage-matrix.planCellToggle":                      PlanCellToggle,
 	"deep-link.parseDeepLink": func(raw string) any {
 		intent, key := ParseDeepLink(raw)
 		if intent == nil {

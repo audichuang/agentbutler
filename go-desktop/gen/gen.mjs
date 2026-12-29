@@ -20,10 +20,11 @@ const desktop = path.resolve(process.argv[2] ?? "../rust/crates/desktop");
 const out = path.resolve(process.argv[3] ?? "internal/assets");
 const load = (file) => import(pathToFileURL(path.join(desktop, file)).href);
 
-// Inference providers are not in this build (go/README.md): their strings, and
+// Inference providers and the coverage page are not in this build
+// (go/README.md): their strings, and
 // those only their page shows.
 const gone =
-	/provider|inference|^(active|codexActiveProfile|codexNoProfiles|codexProfileUpdateError|codexUseForActiveProfile|codingAgents|noCodingAgentsMatch|saveWithoutAgentSync|team|headDev|developer|designer|showConfigFolder(Failed)?)$/i;
+	/provider|inference|^coverage|^(active|codexActiveProfile|codexNoProfiles|codexProfileUpdateError|codexUseForActiveProfile|codingAgents|noCodingAgentsMatch|saveWithoutAgentSync|team|headDev|developer|designer|showConfigFolder(Failed)?)$/i;
 
 mkdirSync(path.join(out, "locales"), { recursive: true });
 for (const lang of ["en", "zh-Hans", "zh-Hant"]) {

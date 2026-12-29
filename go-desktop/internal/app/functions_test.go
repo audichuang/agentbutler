@@ -78,7 +78,7 @@ func TestEveryPageHasAFunction(t *testing.T) {
 		}
 		return true
 	})
-	if pages < 9 || tabs < 5 {
+	if pages < 8 || tabs < 5 {
 		t.Fatalf("read %d pages and %d tabs", pages, tabs)
 	}
 	for _, lang := range []string{"en", "zh-Hans", "zh-Hant"} {
@@ -108,7 +108,7 @@ func TestFindFunctions(t *testing.T) {
 			"blocked": "network importFile", "proxy": "network", "backup": "repair importFile", "Restore": "repair importFile",
 			"公司": "network importGit importFile", "擋": "network importFile", "挡": "network importFile",
 			"公司網路擋住了": "network", "備份": "repair importFile", "还原": "repair importFile", "刪除": "several", "升級": "update",
-			"dark mode": "appearance", "token": "integrations", "coverage": "coverage", "how to restore": "repair", "links": "repair",
+			"dark mode": "appearance", "token": "integrations", "how to restore": "repair", "links": "repair",
 			"sync": "update", "同步": "update", "打不開": "repair", "不能用": "repair", "看不到技能": "repair", "not working": "repair",
 			"zzz": "", " ": "mcp welcome",
 		} {
@@ -254,10 +254,10 @@ func TestHintOneAgent(t *testing.T) {
 	text := zh.T("hintOneAgent", "count", 6, "agent", "Claude Code")
 	a.sees(text)
 	a.press(zh.T("hintOneAgentOpen"))
-	if got := a.Location(); got != "/coverage" {
-		t.Errorf("it goes to %s", got)
-	}
-	a.Navigate("/skills")
+	a.sees(zh.T("bulkAgentsApply"), "0/6")
+	a.press("Codex")
+	a.button(zh.T("bulkAgentsApply"))
+	a.wrote("POST /skills/reconcile", `"only-0"`, `"codex"`)
 	a.settle()
 	a.press(zh.T("hintDismiss"))
 	a.Navigate("/mcp")

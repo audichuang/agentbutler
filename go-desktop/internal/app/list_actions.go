@@ -91,7 +91,18 @@ func (m *Model) manageGroup(source string) {
 	groups := slices.DeleteFunc(slices.Clone(data.Groups), func(g group) bool {
 		return data.Sources[g.Name] != source || !g.HeldBy(data.Agent) || !matchesSearch(g, data.Query)
 	})
-	m.dialogs.BulkManage(source, groups, m.scope.scope, m.scope.path)
+	m.dialogs.BulkManage(m.t.T("bulkManageGroupAgents"), m.t.T("bulkManageGroupAgentsHint", "source", source, "count", len(groups)), groups, m.scope.scope, m.scope.path)
+}
+
+// shareOnly offers the other agents the skills that agent alone has.
+func (m *Model) shareOnly(agent string) {
+	groups := slices.DeleteFunc(slices.Clone(m.groups), func(g group) bool {
+		return !g.HeldBy(agent) || slices.ContainsFunc(g.Items, func(item api.SkillResponse) bool {
+			id := deref(item.Agent)
+			return id != "" && id != agent
+		})
+	})
+	m.dialogs.BulkManage(m.t.T("hintOneAgentOpen"), m.t.T("hintOneAgent", "count", len(groups), "agent", m.agents.Name(agent)), groups, m.scope.scope, m.scope.path)
 }
 
 // refreshing the page reads the list, the sources and the layout again, and
@@ -283,10 +294,9 @@ func (m *Model) statusRows() {
 			facts = append(facts, fact{id: "source", icon: "Info", color: kit.Accent, text: m.t.T("hintNoSource"),
 				button: m.t.T("menu.discoverSkills"), press: func() { m.env.Go("/skills-sh") },
 				other: m.t.T("importFromGitRepository"), pressOther: func() { m.openPanel("import-github") }})
-		// The coverage page opens on the global skills.
 		case agent != "" && usable > 1 && m.scope.scope == "global" && m.hints.Shows("coverage"):
 			facts = append(facts, fact{id: "coverage", icon: "Info", color: kit.Accent, text: m.t.T("hintOneAgent", "count", n, "agent", m.agents.Name(agent)),
-				button: m.t.T("hintOneAgentOpen"), press: func() { m.env.Go("/coverage") }})
+				button: m.t.T("hintOneAgentOpen"), press: func() { m.shareOnly(agent) }})
 		}
 	}
 	if len(facts) == 0 {

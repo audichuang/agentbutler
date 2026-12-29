@@ -17,7 +17,7 @@
 ## 顏色
 
 - 彩色只有三種用途：`Accent` 是主要動作與開啟的控件；`Hue*` 是東西的種類；`Danger`、`Success`、`Warning` 是狀態。不為了好看另外上色。
-- 一種東西在側邊欄、清單、詳情、空白畫面都用同一個 `Hue*`：技能橘、MCP 藍、子代理紫、外掛綠、覆蓋青、skills.sh 粉。側邊欄入口的圖示與顏色只從 `page.Marks` 取。
+- 一種東西在側邊欄、清單、詳情、空白畫面都用同一個 `Hue*`：技能橘、MCP 藍、子代理紫、外掛綠、skills.sh 粉。側邊欄入口的圖示與顏色只從 `page.Marks` 取。
 - 層次：`Sidebar`（視窗底）→ `Background`（面板）→ `Surface`（控件、需要框起來的卡片）→ `Overlay`（選單、對話框）。凹槽與唯讀欄位用 `SurfaceSecondary`。
 - 說明文字用 `Muted`。狀態顏色的文字用 `*SoftForeground`，`Success`、`Warning` 本身只給圓點、圖示與實心底，當小字會看不清楚。
 - 新的顏色在 `theme.go` 用 `pair(淺, 深)` 建，並列進 `contrast.go`，否則 Windows 高對比佈景會漏掉它。頁面裡不寫 RGB。
@@ -45,7 +45,7 @@
 - **清單列**：`page.Entry`：左邊圖磚，中間名稱與一行說明，右邊狀態。圖磚放名稱的第一個字（`kit.Monogram`）；MCP 放它是本機指令還是網址。每列都一樣的圖示不放。
 - **詳情**：`page.DetailHead`：圖磚、大標題、說明，下面 `page.DetailButtons` 放最常用的動作，右上角放其餘的圖示按鈕。
 - **按鈕**：一個畫面或對話框最多一顆 `Primary`；其他用 `Secondary`（外框）或 `Ghost`。刪除用 `Destructive`。對話框的按鈕在右下，主要動作在最右邊。
-- **已選**：側邊欄是浮起的白塊，清單列用淡灰底，標籤與勾選框用 `Accent` 實心，覆蓋表的格子用 `AccentSoft`，分頁和二選一用 `Tabs`／`ToggleGroup`。
+- **已選**：側邊欄是浮起的白塊，清單列用淡灰底，標籤與勾選框用 `Accent` 實心，分頁和二選一用 `Tabs`／`ToggleGroup`。
 - **對齊**：對話框內容的左緣對齊標題。圖示按鈕排在文字下面時往左收 `Space2`，讓圖示而不是按鈕外框對齊文字。
 - **分組**：先用距離，不夠再用一條 `Separator`。不用斑馬紋，不在卡片裡再放有邊框的卡片。計數寫成純文字，不放進膠囊。
 - **文字**：放不下就截斷並附 tooltip，不縮小字級。
