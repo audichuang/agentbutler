@@ -31,12 +31,15 @@ of AI coding agents. Skill masters live under `.agentbutler` in the home or proj
 - The same for a program run by hand, in a review or an acceptance check:
   `env -i` with `PATH` and those variables. With only `HOME` changed, an
   inherited `CODEX_HOME` once put a link into the real Codex folder. No variable
-  hides the system keyring, so run nothing that stores a credential. Run
-  `go build` and `go test` outside `env -i`, or pass it `GOFLAGS="$(go env GOFLAGS)"`:
-  without the user's `-trimpath` each worktree fills the Go cache with its own
-  copy. On Windows
+  hides the system keyring, so run nothing that stores a credential. On Windows
   `HOME` moves nothing: Go tests go through `go/internal/testhome`, those of
   `go-desktop/` through `go/server/servertest`.
+- `env -i` is for the built program, not for `go`: the tests make their own home,
+  and with a new `HOME` or `TMPDIR` each time the test cache never hits.
+- `go test` reruns what changed by itself; `-count=1` is only to repeat an
+  unchanged test that is flaky. While editing, test the packages you touch: one
+  line added to `go-desktop/internal/logic` stores 300 MB more under `./...`. Of
+  `internal/parity` run the tests you touched with `-run`; CI runs all of it.
 - A new test must fail on a real regression. A skip is listed with its reason
   in `go/ci/parity-skips.txt`, or CI fails.
 - To turn a test green, do not set a variable users do not have, widen a
