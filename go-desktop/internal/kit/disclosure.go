@@ -32,7 +32,7 @@ func AccordionGroup(items []FoldItem) ui.Element {
 	return folds(items, foldLook{
 		hover: Default, line: Foreground.Alpha(.06), inset: Space3, radius: RadiusCard,
 		icon: "SelectChevron", up: "SelectChevronUp",
-	}).Style(s.Background(Surface), s.Radius(RadiusCard))
+	}).Style(s.Background(Surface), s.Radius(RadiusCard), s.Shadow(SurfaceShadow))
 }
 
 // PlainAccordion is HeroUI's Accordion on no surface of its own, with a line

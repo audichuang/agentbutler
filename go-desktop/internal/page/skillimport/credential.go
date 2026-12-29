@@ -107,7 +107,7 @@ func (d *credentialDialog) view() {
 			})
 			d.tokenField(tokenError)
 		}, d.submit)
-		form.Style(s.Padding(kit.Space2, bodyInset(kit.Space2)), s.Gap(kit.Space6))
+		form.Style(s.PaddingY(kit.Space2), s.Gap(kit.Space6))
 	}, func() {
 		kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { d.open.Set(false) })
 		kit.Button(kit.Primary, kit.ButtonMd, "", t.T("create"), d.submit).Disabled(d.pending.Get)
@@ -275,7 +275,7 @@ func bindingDialog(e *page.Env, open, pending *ui.Signal[bool], o BindingOptions
 	})
 
 	kit.Modal(open, kit.ModalOptions{Title: t.T("bindCredentialToSource"), Width: 448, Close: t.T("menu.close")}, func() {
-		ui.Column().Style(s.Padding(kit.Space2, bodyInset(kit.Space2)), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			ui.Column().Style(s.Align(s.Stretch)).Children(func() {
 				kit.Label(t.T("source"))
 				ui.Box().Style(s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.Padding(kit.Space1_5, kit.Space2), s.Align(s.Stretch)).Children(func() {

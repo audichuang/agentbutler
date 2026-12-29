@@ -60,9 +60,9 @@ func follow(chosen ...string) {
 	kit.FollowListBox("Coding agents", rows, ui.NewSignalFunc(chosen, nil)).Style(s.Padding(kit.Space2))
 }
 
-func agentRow(name string, on, disabled bool, tint s.Color) {
+func agentRow(name string, on, disabled bool) {
 	faded := s.When(func() bool { return disabled }, s.Opacity(.5))
-	kit.CheckboxRow(ui.NewSignal(on), name, tint, func() {
+	kit.CheckboxRow(ui.NewSignal(on), name, func() {
 		kit.Icon("Folder", 32, kit.Foreground).Style(s.AlignSelf(s.Start))
 		ui.Column().Style(s.Grow(1), s.Gap(kit.Space0_5)).Children(func() {
 			kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), faded)
@@ -76,18 +76,15 @@ func lists() {
 	at(296, 24, 248, func() { follow("Codex") })
 	at(568, 24, 280, func() {
 		ui.Column().Style(s.Gap(kit.Space0_5), s.Align(s.Stretch)).Children(func() {
-			agentRow("Claude Code", true, false, kit.SurfaceSecondary)
-			agentRow("Codex", false, false, kit.SurfaceSecondary)
-			agentRow("Cursor", false, true, kit.SurfaceSecondary)
+			agentRow("Claude Code", true, false)
+			agentRow("Codex", false, false)
+			agentRow("Cursor", false, true)
 		})
 	})
-	accent := kit.Accent.Alpha(.1)
-	at(568, 224, 280, func() { agentRow("Claude Code", true, false, accent) })
-	at(568, 296, 280, func() { agentRow("Codex", false, false, accent) })
 	at(24, 192, 0, func() { kit.AvatarImage("egoist", kit.AvatarLg, picture(photo), nil) })
 	at(96, 192, 0, func() { kit.AvatarImage("egoist", kit.AvatarLg, picture(nil), nil) })
 	at(296, 196, 0, func() {
-		kit.ToggleGroupSurface(ui.NewSignal(0), "Filter", []kit.ToggleItem{{Label: "All"}, {Label: "Enabled"}, {Label: "Disabled"}})
+		kit.ToggleGroup(ui.NewSignal(0), "Filter", []kit.ToggleItem{{Label: "All"}, {Label: "Enabled"}, {Label: "Disabled"}})
 	})
 	at(24, 264, 248, func() {
 		ui.Row().Children(func() {

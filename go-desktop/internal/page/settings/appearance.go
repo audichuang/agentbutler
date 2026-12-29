@@ -153,8 +153,7 @@ func (v *view) sidebarList(q *page.Query[[]logic.SidebarItem]) {
 				return slices.IndexFunc(items(), func(i logic.ResolvedSidebarItem) bool { return i.ID == item.ID })
 			}
 			ui.Row().Style(
-				s.Gap(kit.Space3), s.Align(s.Center), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusSm+2),
-				s.BorderWidth(1), s.BorderColor(kit.Border), s.Background(kit.SurfaceSecondary),
+				s.Gap(kit.Space3), s.Align(s.Center), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary),
 			).Children(func() {
 				checked := ui.NewSignal(item.Visible)
 				box := kit.Checkbox(checked, "", kit.CheckOptions{Secondary: true}).Label(name)

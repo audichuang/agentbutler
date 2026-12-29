@@ -5,7 +5,9 @@ of AI coding agents. Skill masters live under `.agentbutler` in the home or proj
 
 - `go/`: `agentbutler`, the API server and their packages; layout and how it
   differs from Rust in [go/README.md](go/README.md).
-- `go-desktop/`: the native desktop app, a module of its own.
+- `go-desktop/`: the native desktop app, a module of its own. Its look follows
+  [DESIGN.md](DESIGN.md): read it before a change to a screen, and go through its
+  checklist on real screenshots after.
 - `skills/agentbutler/`: the skill users' agents read. It is part of the CLI's
   contract: a change of flags or behaviour changes it in the same commit.
 

@@ -347,7 +347,7 @@ func (v *view) body() {
 
 func (v *view) table(cols []column) {
 	card := ui.Box().Style(
-		s.Radius(12), s.BorderWidth(1), s.BorderColor(kit.Separator), s.Background(kit.Surface), s.Shadow(shadowXS),
+		s.Radius(kit.RadiusCard), s.BorderWidth(1), s.BorderColor(kit.Border), s.Background(kit.Surface), s.Shadow(shadowXS),
 		s.Overflow(s.ScrollBoth), s.MinHeight(s.Px(0)), s.Shrink(1), s.Align(s.Stretch),
 	).Role(ui.RoleTable).Label(v.e.T.T("coverage"))
 	// As a browser lays the table out: the names take what the agents leave,
@@ -402,16 +402,15 @@ func (v *view) head(cols []column) {
 }
 
 func (v *view) sectionRow(r row) {
-	mark, title := kit.Accent, "skills"
+	title := "skills"
 	if r.Kind == "mcp" {
-		mark, title = kit.Success, "mcpServers"
+		title = "mcpServers"
 	}
 	name := v.e.T.T(title) //keys: skills mcpServers
 	ui.Row().Role(ui.RoleRow).Style(
 		s.Background(kit.SurfaceSecondary.Alpha(.7)), s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Separator.Alpha(.3)),
 	).Children(func() {
 		ui.Row().Style(s.Padding(kit.Space2_5, kit.Space4), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
-			ui.Box().Style(s.Width(kit.Space1), s.Height(kit.Space3_5), s.Radius(2), s.Background(mark))
 			kit.Line(strings.ToUpper(name), kit.TextXS, kit.LineXS, kit.Foreground.Alpha(.8)).
 				Style(s.FontWeight(s.Bold), s.LetterSpacing(.6)).Role(ui.RoleHeading)
 			ui.Box().Style(s.PaddingX(kit.Space1_5), s.PaddingY(kit.Space0_5), s.Radius(10), s.Background(kit.Separator.Alpha(.5))).Children(func() {
@@ -433,14 +432,10 @@ func (v *view) sectionRow(r row) {
 
 func (v *view) resourceRow(r row, cols []column) {
 	t := v.e.T
-	bg := kit.Surface
-	if r.Even {
-		bg = kit.SurfaceSecondary
-	}
-	line := ui.Row().Role(ui.RoleRow).Style(s.Align(s.Stretch), s.Background(bg), s.Hover(s.Background(kit.SurfaceTertiary)))
+	line := ui.Row().Role(ui.RoleRow).Style(s.Align(s.Stretch), s.Background(kit.Surface), s.Hover(s.Background(kit.SurfaceSecondary)))
 	line.Group()
 	line.Children(func() {
-		nameCell().Role(ui.RoleCell).Style(s.Background(bg), s.GroupHover(s.Background(kit.SurfaceTertiary))).Children(func() {
+		nameCell().Role(ui.RoleCell).Style(s.Background(kit.Surface), s.GroupHover(s.Background(kit.SurfaceSecondary))).Children(func() {
 			// The span sits on the cell's 24px lines.
 			kit.Text(r.Name, kit.TextSm, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Medium), s.MinWidth(s.Px(0)))
 		})
@@ -466,20 +461,19 @@ func (v *view) resourceRow(r row, cols []column) {
 func (v *view) toggle(r row, agent, label string, installed bool) {
 	key := r.Kind + "\x00" + r.Name + "\x00" + agent
 	b := ui.ButtonBase().Style(
-		s.Width(kit.Space6), s.Height(kit.Space6), s.Radius(kit.RadiusSm), s.BorderWidth(1), s.Align(s.Center), s.Justify(s.Center),
-		s.Shadow(shadowXS), s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.6), s.Cursor(s.CursorNotAllowed)),
+		s.Width(kit.Space6), s.Height(kit.Space6), s.Radius(kit.RadiusSm), s.Align(s.Center), s.Justify(s.Center),
+		s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.6), s.Cursor(s.CursorNotAllowed)),
 	)
 	busy := func() bool { return v.pending.Get() == key }
-	mark, color := "Plus", kit.Muted
+	mark, color, over := "Plus", kit.Muted.Alpha(.75), kit.Foreground
 	// The cell being written is the one just clicked: a browser keeps its hover
 	// look though it is disabled, which MyGo drops.
 	if installed {
-		mark, color = "CheckMark", kit.Accent
-		b.Style(s.BorderColor(kit.Accent), s.Background(kit.Accent.Alpha(.15)), s.Hover(s.Background(kit.Accent.Alpha(.25))),
-			s.When(busy, s.Background(kit.Accent.Alpha(.25))))
+		mark, color, over = "CheckMark", kit.AccentForeground, kit.AccentForeground
+		b.Style(s.Background(kit.Accent), s.Hover(s.Background(kit.AccentHover)), s.When(busy, s.Background(kit.AccentSoftHover)))
 	} else {
-		over := s.Of(s.BorderColor(kit.Accent.Alpha(.5)), s.Background(kit.Accent.Alpha(.1)))
-		b.Style(s.BorderColor(kit.Separator), s.Background(kit.SurfaceSecondary.Alpha(.4)), s.Hover(over), s.When(busy, over))
+		fill := s.Background(kit.AccentSoftHover)
+		b.Style(s.Hover(fill), s.When(busy, fill))
 	}
 	// One write at a time: the next one is planned from what the list says.
 	b.Label(label).AccessSelected(func() bool { return installed }).Disabled(func() bool { return v.pending.Get() != "" })
@@ -500,7 +494,7 @@ func (v *view) toggle(r row, agent, label string, installed bool) {
 				kit.Spinner(kit.Space4)
 				return
 			}
-			kit.Icon(mark, kit.Space3_5, color).Style(s.GroupHover(s.TextColor(kit.Accent)))
+			kit.Icon(mark, kit.Space3_5, color).Style(s.GroupHover(s.TextColor(over)))
 		})
 	})
 }

@@ -305,7 +305,7 @@ func TestPlainAccordion(t *testing.T) {
 
 func TestCheckboxRow(t *testing.T) {
 	on := ui.NewSignal(false)
-	tt := newTester(t, func() { CheckboxRow(on, "Codex", SurfaceSecondary, func() { ui.Text("Codex") }) })
+	tt := newTester(t, func() { CheckboxRow(on, "Codex", func() { ui.Text("Codex") }) })
 	if _, ok := tt.AccessByRole(ui.RoleCheckBox, "Codex"); !ok {
 		t.Fatal("no check box of that name")
 	}

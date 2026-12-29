@@ -171,9 +171,9 @@ func (m *Model) overview(addProject func()) {
 		query := ui.NewSignal("")
 		var box *ui.ComboboxParts
 		ui.Row().Style(
-			s.Height(36), s.NoShrink(true), s.Align(s.Center), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Margin(2),
-			s.Radius(kit.RadiusField), s.Background(kit.Default),
-			s.FocusWithin(s.Shadow(s.BoxShadow{Spread: 2, Color: kit.Accent})),
+			s.Height(kit.Control), s.NoShrink(true), s.Align(s.Center), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Margin(2),
+			s.Radius(kit.RadiusField), s.Background(kit.Surface), s.Shadow(kit.SurfaceShadow),
+			s.FocusWithin(s.Shadow(kit.FocusShadow)),
 		).Children(func() {
 			kit.Icon("Search", 16, kit.Muted)
 			box = ui.ComboboxBase(query)

@@ -22,7 +22,7 @@ func ScrollModal(open *ui.Signal[bool], o ModalOptions, height, pad, gap float32
 			var scroll ui.Element
 			scroll = ScrollShadow(Space6, func() { body(&scroll) })
 			scroll.Style(
-				s.Shrink(1), s.Margin(Space2, -3, 0, -3), s.Padding(pad), s.Gap(gap),
+				s.Shrink(1), s.Margin(Space2, -Space1, 0, -Space1), s.Padding(pad, Space1), s.Gap(gap),
 				s.TextColor(Muted), s.FontSize(TextSm), s.FixedLineHeight(LineSm),
 			)
 			if footer != nil {

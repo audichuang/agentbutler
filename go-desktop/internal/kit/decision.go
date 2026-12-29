@@ -25,12 +25,12 @@ func DecisionDialog(open *ui.Signal[bool], o DecisionOptions, body func()) {
 		panel.Role(ui.RoleAlertDialog).Children(func() {
 			closeAt(o.Close, func() { open.Set(false) })
 			ui.Box().Style(
-				s.Width(Space10), s.Height(Space10), s.Radius(RadiusCard), s.Background(StatusDanger.soft()),
+				s.Width(Space10), s.Height(Space10), s.Radius(RadiusField), s.Background(StatusDanger.soft()),
 				s.Align(s.Center), s.Justify(s.Center), s.AlignSelf(s.Start), s.MarginBottom(Space3), s.NoShrink(true),
 			).Children(func() { Icon(StatusDanger.icon(), Space5, StatusDanger.text()) })
 			heading(o.Title)
 			// The 3px keep the focus rings inside the scroll.
-			dialogBody(body).Style(s.Padding(Space2+3, 3, 3, 3))
+			dialogBody(body).Style(s.Padding(Space2+3, Space1, 3, Space1))
 			dialogFooter(func() {
 				Button(Tertiary, ButtonMd, "", o.Keep, func() { open.Set(false) }).AutoFocus()
 				danger := Button(Destructive, ButtonMd, "", o.Danger, func() {

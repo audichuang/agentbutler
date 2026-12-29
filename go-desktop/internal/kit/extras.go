@@ -123,7 +123,7 @@ func NumberField(value *ui.Signal[string], lo, hi int, o NumberOptions) GroupEle
 	}
 
 	group := ui.Row().Role(ui.RoleGroup).Label(o.Name).Style(
-		s.Height(36), s.Align(s.Stretch), s.Radius(RadiusField),
+		s.Height(Control), s.Align(s.Stretch), s.Radius(RadiusField),
 		s.Background(Surface), s.Shadow(SurfaceShadow), s.Overflow(s.Clip),
 		s.Hover(s.Background(FieldHover)), s.FocusWithin(s.Background(Surface), s.Shadow(FocusShadow)),
 	)
@@ -146,7 +146,7 @@ func NumberField(value *ui.Signal[string], lo, hi int, o NumberOptions) GroupEle
 		button("StepMinus", o.Decrease, -1, lo, s.BorderWidth(0, 1, 0, 0))
 		in = ui.TextInputBase(text).Placeholder(o.Placeholder).Keyboard(ui.KeyboardNumber)
 		in.Label(o.Name).FocusRing(false).Style(
-			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.SingleLine(true), s.PaddingX(Space3), s.PaddingY(Space2),
+			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.SingleLine(true), s.PaddingX(Space3), s.PaddingY(Space1_5),
 			s.FontSize(TextSm), s.FixedLineHeight(LineSm), s.TextColor(Foreground), s.PlaceholderColor(Muted),
 			s.FontFeatures("tnum"),
 		)

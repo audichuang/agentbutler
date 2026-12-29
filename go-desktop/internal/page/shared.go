@@ -33,7 +33,7 @@ func SearchHeader(query *ui.Signal[string], label string, actions func()) {
 // SectionHeader titles one kind of resource in a list.
 func SectionHeader(icon, title string, count int) {
 	ui.Row().Style(
-		s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true), s.Background(kit.SurfaceSecondary),
+		s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true), s.Background(kit.Background),
 	).Children(func() {
 		kit.Icon(icon, 14, kit.Muted)
 		kit.Line(strings.ToUpper(title), kit.TextXS, kit.LineXS, kit.Muted).
@@ -44,13 +44,12 @@ func SectionHeader(icon, title string, count int) {
 	})
 }
 
-// ListItem is a row of a list: what HeroUI's ListBox.Item looks like, on the
-// surface color while selected, which it follows.
+// ListItem is a row of a list, filled while selected, which it follows.
 func ListItem(label string, selected func() bool, click func(), body func()) ui.Element {
 	item := ui.ButtonBase().Style(
-		s.Height(36), s.PaddingX(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusItem), s.Align(s.Center), s.Justify(s.Start),
-		s.Hover(s.Background(kit.Default)), s.Cursor(s.CursorPointer), s.NoShrink(true), s.TextColor(kit.Foreground),
-		s.Checked(s.Background(kit.Surface), s.TextColor(kit.Foreground)),
+		s.Height(kit.Control), s.PaddingX(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusItem), s.Align(s.Center), s.Justify(s.Start),
+		s.Hover(s.Background(kit.SurfaceSecondary)), s.Cursor(s.CursorPointer), s.NoShrink(true), s.TextColor(kit.Foreground),
+		s.Checked(s.Background(kit.Default), s.TextColor(kit.Foreground)),
 	)
 	item.Label(label).Selected(selected).OnClick(click).Children(body)
 	return item
@@ -175,10 +174,14 @@ func AgentSelector(t i18n.Table, agents []api.AgentInfo, selected *ui.Signal[[]s
 			options[i] = kit.Option{ID: a.ID, Label: a.DisplayName}
 			if o.MarkSelected {
 				options[i].Content = func() {
-					kit.Line(a.DisplayName, kit.TextXS, kit.LineXS, kit.DefaultForeground).Style(s.FontWeight(s.Medium))
-					ui.Show(func() bool { return slices.Contains(selected.Get(), a.ID) }, func() {
-						kit.Icon("Plus", 12, kit.DefaultForeground)
-					})
+					on := func() bool { return slices.Contains(selected.Get(), a.ID) }
+					kit.Line(a.DisplayName, kit.TextXS, kit.LineXS, kit.DefaultForeground).Style(s.FontWeight(s.Medium), s.TextColor(func() s.Color {
+						if on() {
+							return kit.AccentForeground
+						}
+						return kit.DefaultForeground
+					}))
+					ui.Show(on, func() { kit.Icon("Plus", 12, kit.AccentForeground) })
 				}
 			}
 		}

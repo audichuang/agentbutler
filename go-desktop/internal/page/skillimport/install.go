@@ -61,7 +61,7 @@ func InstallModal(e *page.Env, open *ui.Signal[bool], o InstallModalOptions) {
 	installing := func() bool { return o.Installing != nil && o.Installing() }
 	done := func() bool { return o.Results != nil && len(o.Results.Get()) > 0 }
 	kit.Modal(open, kit.ModalOptions{Title: heading, Width: 512, Close: t.T("menu.close")}, func() {
-		ui.Column().Style(s.Padding(kit.Space4, bodyInset(kit.Space4)), s.Align(s.Stretch), s.NoShrink(true), s.TextColor(kit.Foreground)).Children(func() {
+		ui.Column().Style(s.PaddingY(kit.Space2), s.Align(s.Stretch), s.NoShrink(true), s.TextColor(kit.Foreground)).Children(func() {
 			if o.Source != "" {
 				// Nothing is between the card and what follows it: its "mb-0"
 				// undoes the React body's spacing below it.

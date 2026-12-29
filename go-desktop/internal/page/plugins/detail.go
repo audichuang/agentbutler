@@ -129,18 +129,18 @@ func (v *view) header(p api.CCPluginResponse, scope string) {
 		})
 		ui.Row().Style(s.Gap(kit.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			if p.SourceInfo.CanReinstall {
-				b := iconButton("ArrowPath", 44, t.T("reinstallPlugin"), func() { v.askReinstall(p, scope) })
+				b := iconButton("ArrowPath", 32, t.T("reinstallPlugin"), func() { v.askReinstall(p, scope) })
 				if v.busy["reinstall "+p.ID] {
 					b.Disabled(true)
 					kit.Spin(b, time.Second)
 				}
 			}
 			if v.busy["uninstall "+p.ID] {
-				ui.Box().Style(s.Width(44), s.Height(44), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 					kit.SpinnerColor(16, kit.Muted)
 				})
 			} else {
-				iconButton("Trash", 44, t.T("uninstallPlugin"), func() { v.askUninstall(p, scope, p.Name) })
+				iconButton("Trash", 32, t.T("uninstallPlugin"), func() { v.askUninstall(p, scope, p.Name) })
 			}
 			v.enableSwitch(p, "")
 		})
@@ -200,14 +200,14 @@ func (v *view) sourceCard(p api.CCPluginResponse, scope string) {
 			})
 			ui.Row().Style(s.Gap(kit.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 				if p.SourceInfo.CanReinstall {
-					b := iconButton("ArrowPath", 44, t.T("updatePlugin"), func() { v.update(p, scope) })
+					b := iconButton("ArrowPath", 32, t.T("updatePlugin"), func() { v.update(p, scope) })
 					if v.busy["update "+p.ID] {
 						b.Disabled(true)
 						kit.Spin(b, time.Second)
 					}
 				}
 				if url := p.SourceInfo.URL; url != nil && *url != "" {
-					iconButton("Link", 44, t.T("openRepository"), func() { v.openURL(c, *url) })
+					iconButton("Link", 32, t.T("openRepository"), func() { v.openURL(c, *url) })
 				}
 			})
 		})

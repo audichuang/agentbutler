@@ -95,14 +95,14 @@ func (v *view) detail(key string) {
 				kit.Card().Children(func() {
 					ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
 						kit.Text(first.Name, kit.TextXl, kit.LineXl, kit.Foreground).Style(s.FontWeight(s.Semibold)).Role(ui.RoleHeading)
-						ui.Row().Style(s.Gap(kit.Space2), s.Wrap(true)).Children(func() {
+						ui.Row().Style(s.Gap(kit.Space1), s.Wrap(true), s.MarginLeft(-kit.Space2)).Children(func() {
 							icon, label, color := "StarOutline", t.T("starServer"), kit.Muted
 							if slices.Contains(ui.Untrack(v.stars.State).Data, key) {
 								icon, label, color = "Star", t.T("unstarServer"), kit.Warning
 							}
-							kit.IconButton(icon, 20, 44, color, label, star)
-							kit.IconButton("Pencil", 16, 44, kit.Muted, t.T("editTooltip"), func() { v.panel.Set(panel{kind: "edit", key: key}) })
-							kit.IconButton("Trash", 16, 44, kit.Muted, t.T("deleteTooltip"), deleting)
+							kit.IconButton(icon, 16, 32, color, label, star)
+							kit.IconButton("Pencil", 16, 32, kit.Muted, t.T("editTooltip"), func() { v.panel.Set(panel{kind: "edit", key: key}) })
+							kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteTooltip"), deleting)
 						})
 					})
 					ui.Column().Style(s.Gap(kit.Space6), s.Align(s.Stretch)).Children(func() {
@@ -367,8 +367,8 @@ func (v *view) deleteDialog(group func() page.McpGroup) (show func()) {
 		}
 		ui.Text(text)
 	}, func() {
-		kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
-		kit.PendingButton(kit.Destructive, 44, "", t.T("deleteMcpServer"), pending.Get, remove).Style(s.MinWidth(120))
+		kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
+		kit.PendingButton(kit.Destructive, kit.ButtonMd, "", t.T("deleteMcpServer"), pending.Get, remove).Style(s.MinWidth(120))
 	})
 	return func() {
 		target = group()

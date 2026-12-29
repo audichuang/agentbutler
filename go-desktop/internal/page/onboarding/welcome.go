@@ -27,9 +27,9 @@ func (c *controller) welcomeDialog() {
 	t := c.e.T
 	full := ui.NewSignal[*ui.VideoPlayer](nil)
 	kit.Modal(c.welcome, kit.ModalOptions{Title: t.T("onboardingWizardTitle"), Width: 896, Close: t.T("menu.close")}, func() {
-		ui.Column().Style(s.Padding(0, 21, kit.Space2, 21), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingBottom(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			// The subtitle sits 4px under the heading, which is the dialog's.
-			kit.Text(t.T("onboardingWizardSubtitle"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(-kit.Space1), s.MarginX(-21))
+			kit.Text(t.T("onboardingWizardSubtitle"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(-kit.Space1))
 			ui.Row().Style(s.MarginTop(kit.Space2), s.Gap(kit.Space5), s.Align(s.Stretch)).Children(func() {
 				ui.Column().Style(s.Grow(2), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Justify(s.Center), s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
 					kit.DynamicOn(c.step.Get, func(current int) {
@@ -77,7 +77,7 @@ func (c *controller) stepButton(i int, chosen bool) {
 	t, st := c.e.T, wizard[i]
 	title := t.T(st.title) //keys: onboardingStepMcpTitle onboardingStepSkillsTitle onboardingStepProjectsTitle
 	b := ui.ButtonBase().Label(title).Style(
-		s.Gap(kit.Space3), s.Padding(kit.Space3), s.Radius(12), s.Align(s.Start), s.Justify(s.Start), s.Cursor(s.CursorPointer),
+		s.Gap(kit.Space3), s.Padding(kit.Space3), s.Radius(kit.RadiusPopover), s.Align(s.Start), s.Justify(s.Start), s.Cursor(s.CursorPointer),
 	)
 	text, mark, tile := kit.Muted.Alpha(.4), kit.Muted.Alpha(.3), kit.Surface.Alpha(.4)
 	if chosen {
@@ -89,7 +89,7 @@ func (c *controller) stepButton(i int, chosen bool) {
 	b.OnClick(func() { c.step.Set(i) })
 	b.Children(func() {
 		ui.Box().Style(
-			s.Width(36), s.Height(36), s.Radius(8), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Background(tile),
+			s.Width(36), s.Height(36), s.Radius(kit.RadiusSm), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Background(tile),
 		).Children(func() { kit.Icon(st.icon, 20, mark) })
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 			kit.Text(title, kit.TextSm, kit.LineSm, text).Style(s.FontWeight(s.Semibold))
@@ -112,7 +112,7 @@ func (c *controller) illustration(clip string, full *ui.Signal[*ui.VideoPlayer])
 		})
 	}
 	box := ui.Column().Role(ui.RoleGroup).Style(
-		s.MinHeight(320), s.Grow(1), s.Align(s.Stretch), s.Justify(s.Center), s.Radius(16), s.BorderWidth(1), s.BorderColor(kit.Border),
+		s.MinHeight(320), s.Grow(1), s.Align(s.Stretch), s.Justify(s.Center), s.Radius(kit.RadiusCard), s.BorderWidth(1), s.BorderColor(kit.Border),
 		s.Background(kit.SurfaceSecondary.Alpha(.6)), s.Overflow(s.Clip),
 	).Group()
 	box.Children(func() {
@@ -128,7 +128,7 @@ func (c *controller) illustration(clip string, full *ui.Signal[*ui.VideoPlayer])
 				ui.Row().Style(s.Justify(s.Center)).Children(func() { kit.Spinner(32) })
 			})
 			b := ui.ButtonBase().Label(t.T("onboardingVideoFullscreen")).Style(
-				s.Position(s.Absolute), s.Right(kit.Space2), s.Top(kit.Space2), s.Width(32), s.Height(32), s.Radius(8),
+				s.Position(s.Absolute), s.Right(kit.Space2), s.Top(kit.Space2), s.Width(32), s.Height(32), s.Radius(kit.RadiusSm),
 				s.Align(s.Center), s.Justify(s.Center), s.Background(kit.Foreground.Alpha(.7)), s.Cursor(s.CursorPointer),
 				s.Opacity(0), s.GroupHover(s.Opacity(1)), s.FocusVisible(s.Opacity(1)),
 			)

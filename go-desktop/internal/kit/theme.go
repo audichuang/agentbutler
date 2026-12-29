@@ -7,84 +7,80 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The colors of crates/desktop/src/styles/theme.css, light then dark, every
-// one of hue 253.83 unless it says otherwise.
+// The palette, light then dark: DESIGN.md says what each is for. It is neutral
+// gray, and a hue means a status or a brand, never decoration.
 var (
-	Accent           = pair(ok(.6204, .195), ok(.6204, .195))
-	AccentForeground = pair(ok(.9911, 0), ok(.9911, 0))
-	Background       = pair(ok(.9702, .002), ok(.12, .002))
-	Border           = pair(ok(.90, .002), ok(.28, .002))
-	Danger           = pair(s.Oklch(.6532, .2337, 25.74), s.Oklch(.594, .1975, 24.63))
-	Default          = pair(ok(.94, .002), ok(.274, .002))
-	Foreground       = pair(ok(.2103, .002), ok(.9911, .002))
-	Muted            = pair(ok(.5517, .004), ok(.705, .004))
-	Overlay          = pair(ok(1, .0006), ok(.2103, .004))
-	Scrollbar        = pair(ok(.871, .002), ok(.705, .002))
-	Segment          = pair(ok(1, .002), ok(.3964, .002)) // the chosen tab
-	Separator        = pair(ok(.92, .002), ok(.25, .002))
-	Success          = pair(s.Oklch(.7329, .1943, 150.81), s.Oklch(.7329, .1943, 150.81))
-	Surface          = pair(ok(1, .001), ok(.2103, .004))
-	SurfaceSecondary = pair(ok(.9524, .0016), ok(.257, .003))
-	Warning          = pair(s.Oklch(.7819, .1591, 72.33), s.Oklch(.8203, .1394, 76.34))
-)
+	Background = pair(gray(255), gray(15)) // the page
+	Sidebar    = pair(gray(250), gray(10))
+	Surface    = pair(gray(255), gray(20)) // cards
+	Overlay    = pair(gray(255), gray(24)) // menus, dialogs, toasts
 
-// The tokens @heroui/styles derives from them, as the browser computed them.
-var (
-	// Text of secondary buttons (accent-soft-foreground).
-	AccentSoftForeground = pair(ok(.49737, .1371), ok(.7215, .14236))
-	// Text of default chips and ghost buttons (default-foreground).
-	DefaultForeground = pair(ok(.2103, .0059), ok(.9911, 0))
-	DefaultHover      = pair(ok(.9123, .0021), ok(.3036, .0019))
-	AccentHover       = pair(ok(.6575, .1755), ok(.6575, .1755))
-)
+	// Fills on any of the above: a well, a control or what is chosen, hovered.
+	SurfaceSecondary = pair(gray(247), gray(28))
+	SurfaceTertiary  = pair(gray(242), gray(34))
+	Default          = pair(gray(243), gray(35))
+	DefaultHover     = pair(gray(235), gray(44))
+	Segment          = pair(gray(255), gray(52)) // the chosen tab
 
-// The rest of @heroui/styles' color-mix() formulas, with the shares it gives
-// each theme. MyGo mixes each side of a pair on its own, as the CSS does.
-var (
-	DangerForeground = pair(ok(.9911, 0), ok(.9911, 0))
-	// What is under hovered rows of the coverage page.
-	SurfaceTertiary = pair(ok(.9373, .0016), ok(.2721, .003))
+	Foreground = pair(gray(38), gray(245))
+	Muted      = pair(gray(103), gray(150))
+	Border     = pair(gray(232), gray(40))
+	Separator  = pair(gray(238), gray(34))
+	Scrollbar  = pair(gray(212), gray(82))
+	Focus      = pair(gray(115), gray(150))
 
-	// The text on a solid success or warning chip (eclipse).
-	OnStatus = pair(s.Oklch(.2103, .0059, 150.81), s.Oklch(.2103, .0059, 150.81))
+	// The one strong color is the ink itself.
+	Accent               = pair(gray(38), gray(245))
+	AccentForeground     = pair(gray(255), gray(15))
+	AccentSoftForeground = pair(gray(38), gray(245))
+	DefaultForeground    = pair(gray(38), gray(245))
 
+	Danger  = pair(s.RGB(220, 38, 38), s.RGB(239, 68, 68))
+	Success = pair(s.RGB(16, 185, 129), s.RGB(16, 185, 129))
+	Warning = pair(s.RGB(217, 119, 6), s.RGB(245, 158, 11))
+
+	DangerForeground = pair(gray(255), gray(255))
+	OnStatus         = pair(gray(15), gray(15)) // on solid success and warning
+
+	// Text in a status color.
+	DangerSoftForeground  = pair(s.RGB(185, 28, 28), s.RGB(248, 113, 113))
+	SuccessSoftForeground = pair(s.RGB(4, 120, 87), s.RGB(52, 211, 153))
+	WarningSoftForeground = pair(s.RGB(180, 83, 9), s.RGB(251, 191, 36))
+
+	AccentHover  = hover(Accent, AccentForeground)
 	DangerHover  = hover(Danger, DangerForeground)
 	SuccessHover = hover(Success, OnStatus)
 	WarningHover = hover(Warning, OnStatus)
 
-	AccentSoft      = soft(Accent, .15, .12)
-	AccentSoftHover = soft(Accent, .20, .16)
-	DangerSoft      = soft(Danger, .15, .15)
-	DangerSoftHover = soft(Danger, .20, .20)
-	SuccessSoft     = soft(Success, .15, .12)
-	WarningSoft     = soft(Warning, .15, .12)
-	DefaultSoft     = soft(Default, .50, .50)
+	AccentSoft      = soft(Accent, .08, .12)
+	AccentSoftHover = soft(Accent, .12, .16)
+	DangerSoft      = soft(Danger, .08, .14)
+	DangerSoftHover = soft(Danger, .13, .20)
+	SuccessSoft     = soft(Success, .10, .12)
+	WarningSoft     = soft(Warning, .10, .12)
+	DefaultSoft     = soft(Default, .80, .80)
 
-	DangerSoftForeground  = softText(Danger, .70, .40, .80, .30)
-	SuccessSoftForeground = softText(Success, .80, .60, .80, .30)
-	WarningSoftForeground = softText(Warning, .80, .70, .80, .30)
-
-	// A hovered field (field-hover), 90% of the field and 2% of its text,
-	// which leaves it 92% opaque; a hovered secondary one is DefaultHover.
-	FieldHover = pair(ok(.9823, .001), ok(.2266, .004)).Alpha(.92)
+	FieldHover = pair(gray(252), gray(24))
 )
 
 // Backdrop dims the window behind a dialog.
-var Backdrop = pair(s.RGBA(0, 0, 0, .5), s.RGBA(0, 0, 0, .6))
+var Backdrop = pair(s.RGBA(0, 0, 0, .32), s.RGBA(0, 0, 0, .6))
 
-// OverlayShadow is --overlay-shadow, of popovers, menus, dialogs and toasts:
-// a lit inner edge in dark, three drops in light.
+// edge is the hairline round everything raised. It is a shadow, so that it takes
+// no room and shows in dark, where a drop shadow does not.
+var edge = s.BoxShadow{Spread: 1, Color: pair(s.RGBA(0, 0, 0, .08), s.RGBA(255, 255, 255, .09))}
+
+// OverlayShadow lifts popovers, menus, dialogs and toasts.
 var OverlayShadow = []s.BoxShadow{
-	{Y: 2, Blur: 8, Color: shade(.06)},
-	{Y: -6, Blur: 12, Color: shade(.03)},
-	{Y: 14, Blur: 28, Color: shade(.08)},
-	{Blur: 1, Inset: true, Color: pair(s.Transparent, s.RGBA(255, 255, 255, .3))},
+	{Y: 4, Blur: 10, Spread: -4, Color: pair(s.RGBA(0, 0, 0, .06), s.RGBA(0, 0, 0, .4))},
+	{Y: 12, Blur: 28, Spread: -6, Color: pair(s.RGBA(0, 0, 0, .12), s.RGBA(0, 0, 0, .5))},
+	edge,
 }
 
 // InvalidShadow is the 1px outline of a field with an error.
 var InvalidShadow = []s.BoxShadow{{Spread: 1, Color: Danger}}
 
-// hover is color-mix(in oklab, base 90%, its foreground 10%).
+// hover is a tenth of the way to the foreground.
 func hover(base, on s.Color) s.Color {
 	l, d := sides(base)
 	ol, od := sides(on)
@@ -106,22 +102,20 @@ func soft(c s.Color, light, dark float32) s.Color {
 	return pair(l.Alpha(light), d.Alpha(dark))
 }
 
-// softText is color-mix(in oklab, c a%, foreground b%), whose shares CSS
-// scales to 100% together.
-func softText(c s.Color, a, b, darkA, darkB float32) s.Color {
-	l, d := sides(c)
-	fl, fd := sides(Foreground)
-	return pair(l.MixOklab(fl, b/(a+b)), d.MixOklab(fd, darkB/(darkA+darkB)))
-}
-
-// Corner radii in DIPs: --radius is 8, --field-radius 12.
+// Corner radii in DIPs. What sits in a corner has the outer radius less the
+// padding between them.
 const (
-	RadiusSm    = 6  // rounded-md
-	Radius      = 8  // rounded-lg
-	RadiusField = 12 // inputs and select triggers
-	RadiusItem  = 16 // list box items, chips
-	RadiusCard  = 24 // cards, accordions, buttons
+	RadiusCheck   = 5  // the 16px check box
+	RadiusSm      = 8  // small buttons, menu items, tabs inside their list
+	Radius        = 10 // wells, notices
+	RadiusField   = 10 // buttons, inputs, select triggers
+	RadiusItem    = 10 // list rows, navigation, chips
+	RadiusPopover = 12 // menus and popovers
+	RadiusCard    = 16 // cards, dialogs
 )
+
+// Control is the height of an input, a select and a normal button in a row.
+const Control = 32
 
 // Tailwind's 4px spacing scale, for gaps, paddings and margins: Space1_5 is the
 // 1.5 of gap-1.5.
@@ -154,16 +148,12 @@ const (
 // draws, so that a button's color shows through its text.
 var faded = s.Disabled(s.Opacity(.5))
 
-// SurfaceShadow is --surface-shadow and --field-shadow, which dark has not.
-var SurfaceShadow = []s.BoxShadow{
-	{Y: 2, Blur: 4, Color: shade(.04)},
-	{Y: 1, Blur: 2, Color: shade(.06)},
-	{Blur: 1, Color: shade(.06)},
-}
+// SurfaceShadow is the edge of a card or a control, just off the page.
+var SurfaceShadow = []s.BoxShadow{{Y: 1, Blur: 2, Color: shade(.04)}, edge}
 
-// FocusShadow is HeroUI's ring around a focused field. The ring comes last:
-// MyGo paints the last shadow on top, CSS the first.
-var FocusShadow = append(SurfaceShadow[:len(SurfaceShadow):len(SurfaceShadow)], s.BoxShadow{Spread: 2, Color: Accent})
+// FocusShadow is the ring around a focused field. The ring comes last: MyGo
+// paints the last shadow on top, CSS the first.
+var FocusShadow = append(SurfaceShadow[:len(SurfaceShadow):len(SurfaceShadow)], s.BoxShadow{Spread: 1.5, Color: Focus})
 
 // ShadowSm is Tailwind's shadow-sm, the same in dark.
 var ShadowSm = []s.BoxShadow{
@@ -173,7 +163,7 @@ var ShadowSm = []s.BoxShadow{
 
 func shade(a float32) s.Color { return pair(s.RGBA(0, 0, 0, a), s.Transparent) }
 
-func ok(l, c float32) s.Color { return s.Oklch(l, c, 253.83) }
+func gray(v uint8) s.Color { return s.RGB(v, v, v) }
 
 // pair is a token with an entry of its own in MyGo's table, even with one color
 // for both themes, so that a contrast theme can replace it (recolor).
@@ -203,7 +193,7 @@ func Themes(c *ui.Context) {
 	theme := func(base *ui.Theme) *ui.Theme {
 		t := *base
 		side := func(col s.Color) s.Color { return base.Resolve(col) }
-		t.Background = side(SurfaceSecondary)
+		t.Background = side(Background)
 		t.Surface = side(Overlay)
 		t.SurfaceHover = side(Default)
 		t.Border = side(Border)
@@ -214,7 +204,7 @@ func Themes(c *ui.Context) {
 		t.Danger = side(Danger)
 		t.Warning = side(Warning)
 		t.Success = side(Success)
-		t.Focus = side(Accent)
+		t.Focus = side(Focus)
 		t.Scrollbar = side(Scrollbar)
 		t.FontSize = TextSm
 		// HeroUI's ring is 2px, 2px outside the control; its disabled controls
@@ -234,7 +224,7 @@ func Themes(c *ui.Context) {
 		c.SetThemes(theme(ui.LightTheme()), theme(ui.DarkTheme()))
 	})
 	c.SetTooltipStyle(s.Of(
-		s.Padding(Space2), s.Radius(RadiusField), s.Background(Overlay), s.TextColor(Foreground),
+		s.Padding(Space1_5, Space2), s.Radius(RadiusSm), s.Background(Overlay), s.TextColor(Foreground),
 		s.FontSize(TextXS), s.FixedLineHeight(LineXS), s.MaxWidth(320), s.BorderWidth(0), s.Shadow(OverlayShadow),
 	))
 }

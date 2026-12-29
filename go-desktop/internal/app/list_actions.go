@@ -377,7 +377,7 @@ func (m *Model) tagRow() {
 		on := slices.Contains(selected, tag)
 		color, fill := kit.Muted, s.Color{}
 		if on {
-			color, fill = kit.Accent, kit.Accent.Alpha(.1)
+			color, fill = kit.AccentForeground, kit.Accent
 		}
 		b := ui.ButtonBase().Style(
 			s.Padding(kit.Space0_5, kit.Space2), s.Radius(100), s.BorderWidth(1), s.BorderColor(kit.Separator),

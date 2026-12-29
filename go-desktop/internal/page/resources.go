@@ -205,7 +205,7 @@ func (r *Resources) body() {
 	}
 	if len(subAgents) > 0 {
 		SectionHeader("CpuChip", t.T("subAgents"), len(subAgents))
-		ui.Column().Style(s.Padding(kit.Space2), s.Gap(kit.Space1), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.Padding(kit.Space2), s.Gap(kit.Space0_5), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			for _, g := range subAgents {
 				name := g.items[0].Name
 				if !strings.Contains(strings.ToLower(name), strings.ToLower(query)) {
@@ -216,7 +216,7 @@ func (r *Resources) body() {
 					r.OnShow("sub-agent", g.key)
 				}, func() {
 					kit.Icon("CpuChip", 16, kit.Muted)
-					kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
+					kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
 				}).Key(g.key)
 			}
 		})

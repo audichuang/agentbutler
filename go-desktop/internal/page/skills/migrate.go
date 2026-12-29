@@ -150,11 +150,11 @@ func (d *Dialogs) Migrate(scope, projectPath string) {
 				return t.T("skillLayoutApplyN", "count", m.count)
 			}, func(label string) {
 				if label == "" {
-					kit.Button(kit.Secondary, 44, "", t.T("done"), func() { open.Set(false) })
+					kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("done"), func() { open.Set(false) })
 					return
 				}
-				kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
-				kit.PendingButton(kit.Primary, 44, "", label, pending.Get, run).Style(s.MinWidth(140)).
+				kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
+				kit.PendingButton(kit.Primary, kit.ButtonMd, "", label, pending.Get, run).Style(s.MinWidth(140)).
 					Disabled(func() bool { return pending.Get() || model().count == 0 })
 			})
 		})

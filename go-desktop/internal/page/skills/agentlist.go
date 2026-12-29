@@ -83,13 +83,7 @@ func (d *Dialogs) agentList(l agentList) {
 		kit.Text(l.empty, kit.TextSm, kit.LineSm, kit.Muted)
 		return
 	}
-	// The skills list is spaced by gap-1 and tints a checked row, the other by
-	// gap-0.5; HeroUI's CheckboxGroup puts 16 over every box on top of it.
-	gap, chosen := float32(kit.Space4+kit.Space0_5), kit.SurfaceSecondary
-	if l.coverage != nil {
-		gap, chosen = kit.Space4+kit.Space1, kit.Accent.Alpha(.1)
-	}
-	ui.Column().Style(s.PaddingTop(kit.Space4), s.Gap(gap), s.Align(s.Stretch), s.NoShrink(true)).
+	ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).
 		Role(ui.RoleGroup).Label(l.name).Children(func() {
 		for _, a := range l.agents {
 			on := func() bool { return slices.Contains(l.selected(), a.ID) }
@@ -98,7 +92,7 @@ func (d *Dialogs) agentList(l agentList) {
 			locked := func() bool { return l.locked != nil && l.locked(a.ID) }
 			// HeroUI fades a disabled row's text once more.
 			faded := s.When(locked, s.Opacity(.5))
-			row := kit.CheckboxRow(checked, a.DisplayName, chosen, func() {
+			row := kit.CheckboxRow(checked, a.DisplayName, func() {
 				page.AgentIcon(a.ID, a.DisplayName, page.IconSM, false).Style(s.AlignSelf(s.Start))
 				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5), s.Align(s.Start)).Children(func() {
 					kit.Line(a.DisplayName, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), faded)

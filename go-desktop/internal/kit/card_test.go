@@ -36,68 +36,55 @@ func on(view func()) func() {
 	}
 }
 
-func TestCardTagGroup(t *testing.T) {
-	chosen := ui.NewSignalFunc[[]string](nil, slices.Equal[[]string])
-	tt := newTester(t, on(func() {
-		CardTagGroup("Agents", []Option{{ID: "a", Label: "Alpha"}, {ID: "b", Label: "Beta"}}, chosen, true)
-	}))
-	// The background is the most common color; blue is what the accent paints,
-	// told by the net tint of what is drawn over it: ClearType (Windows) fringes
-	// black text blue on one edge and orange on the other, which cancel out.
-	look := func(name string) (background color.RGBA, blue bool) {
-		all := pixels(t, tt, name)
-		count := map[color.RGBA]int{}
-		for _, c := range all {
-			count[c]++
+// readable is whether an element shows anything over its fill, the most common
+// color of it, that stands out: its text.
+func readable(t *testing.T, tt *ui.Tester, name string) (fill color.RGBA, ok bool) {
+	t.Helper()
+	all := pixels(t, tt, name)
+	count := map[color.RGBA]int{}
+	for _, c := range all {
+		count[c]++
+		if count[c] > count[fill] {
+			fill = c
 		}
-		for c, n := range count {
-			if n > count[background] {
-				background = c
-			}
-		}
-		tint, ink := 0, 0
-		for _, c := range all {
-			if max(int(c.R)-int(background.R), int(background.R)-int(c.R), int(c.B)-int(background.B), int(background.B)-int(c.B)) > 24 {
-				tint += int(c.B) - int(c.R)
-				ink++
-			}
-		}
-		// On a Windows runner black text nets under 5 and the accent's over 70.
-		return background, ink > 0 && tint/ink > 30
 	}
-	before, blue := look("Alpha")
-	if blue {
-		t.Error("a tag not chosen is blue")
-	}
-	if err := tt.Click("Alpha"); err != nil {
-		t.Fatal(err)
-	}
-	tt.Advance(time.Second)
-	if !slices.Equal(chosen.Peek(), []string{"a"}) {
-		t.Fatalf("chosen %q", chosen.Peek())
-	}
-	after, blue := look("Alpha")
-	if !blue {
-		t.Error("the text of the chosen tag is not in the accent's color")
-	}
-	if after != before {
-		t.Errorf("choosing turned the background from %v to %v", before, after)
-	}
-	if _, blue := look("Beta"); blue {
-		t.Error("the other tag turned blue")
-	}
+	return fill, slices.ContainsFunc(all, func(c color.RGBA) bool { return max(int(c.G)-int(fill.G), int(fill.G)-int(c.G)) > 120 })
 }
 
-func TestCheckboxDescribedDisabled(t *testing.T) {
-	tt := newTester(t, on(func() {
-		CheckboxDescribed(ui.NewSignal(false), "MMMM", "", CheckOptions{Secondary: true}).Disabled(true)
-	}))
-	darkest := uint8(255)
-	for _, c := range pixels(t, tt, "MMMM") {
-		darkest = min(darkest, c.R)
-	}
-	// Faded twice, 24 comes out at 197 as in the React app; once, at 139.
-	if darkest < 185 || darkest > 210 {
-		t.Errorf("the disabled label is %d, want about 197", darkest)
+// Every tag group tells a chosen tag by its fill, on which its text must show.
+func TestChosenTagIsFilledAndReadable(t *testing.T) {
+	options := []Option{{ID: "a", Label: "Alpha"}, {ID: "b", Label: "Beta"}}
+	for name, group := range map[string]func(*ui.Signal[[]string]){
+		"card":    func(v *ui.Signal[[]string]) { CardTagGroup("Agents", options, v, true) },
+		"filled":  func(v *ui.Signal[[]string]) { FilledTagGroup("Agents", options, v, false) },
+		"invalid": func(v *ui.Signal[[]string]) { InvalidTagGroup("Agents", options, v, func() bool { return false }) },
+		"plain":   func(v *ui.Signal[[]string]) { TagGroup("Agents", options, v, true, true) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			chosen := ui.NewSignalFunc[[]string](nil, slices.Equal[[]string])
+			tt := newTester(t, on(func() { group(chosen) }))
+			before, ok := readable(t, tt, "Alpha")
+			if !ok {
+				t.Error("the text of a tag does not show")
+			}
+			if err := tt.Click("Alpha"); err != nil {
+				t.Fatal(err)
+			}
+			tt.MoveTo(ui.Point{X: 700, Y: 500})
+			tt.Advance(time.Second)
+			if !slices.Equal(chosen.Peek(), []string{"a"}) {
+				t.Fatalf("chosen %q", chosen.Peek())
+			}
+			after, ok := readable(t, tt, "Alpha")
+			if !ok {
+				t.Error("the text of a chosen tag does not show")
+			}
+			if after == before {
+				t.Errorf("a chosen tag keeps the fill %v", before)
+			}
+			if other, _ := readable(t, tt, "Beta"); other != before {
+				t.Errorf("the other tag turned %v", other)
+			}
+		})
 	}
 }

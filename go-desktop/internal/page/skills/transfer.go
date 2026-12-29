@@ -229,7 +229,7 @@ func (d *Dialogs) copyTo(heading, at string, list *page.Query[[]api.SkillRespons
 // copyButton is a primary button with a turning arrow while busy.
 func copyButton(label string, busy func() bool, click func()) ui.Element {
 	b := ui.ButtonBase().Style(
-		s.Height(kit.ButtonMd), s.PaddingX(kit.Space4), s.Gap(kit.Space2), s.Radius(kit.RadiusCard), s.NoShrink(true),
+		s.Height(kit.ButtonMd), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.NoShrink(true),
 		s.Background(kit.Accent), s.Hover(s.Background(kit.AccentHover)), s.Pressed(s.Scale(.97)),
 		s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.5)),
 	).Label(label).OnClick(click)

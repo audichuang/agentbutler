@@ -81,7 +81,7 @@ func (d *Dialogs) BindCredential(source string) {
 			}
 		})
 		kit.Modal(open, kit.ModalOptions{Title: t.T("bindCredentialToSource"), Close: t.T("menu.close")}, func() {
-			ui.Column().Style(s.Padding(kit.Space2, 5), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+			ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 				// No gap: React's label is inline, which space-y-1 does not move.
 				ui.Column().Style(s.Align(s.Stretch)).Children(func() {
 					kit.Label(t.T("source"))
@@ -189,7 +189,7 @@ func (d *Dialogs) credentialForm(open *ui.Signal[bool], defaultName string, crea
 		}()
 	}
 	kit.Modal(open, kit.ModalOptions{Title: t.T("createCredential"), Close: t.T("menu.close")}, func() {
-		ui.Column().Style(s.Padding(kit.Space2, 5), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		ui.Column().Style(s.PaddingY(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			kit.Form(func() {
 				kit.Field(t.T("credentialName"), kit.FieldOptions{Required: true, Error: func() string {
 					if missing(name) {

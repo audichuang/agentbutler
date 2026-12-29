@@ -505,14 +505,15 @@ func TestDirectoryPicker(t *testing.T) {
 	h.click(t, "BROWSE")
 	h.called(t, "list_remote_directories "+h.vm.ID+" ~")
 	h.see(t, "選擇遠端資料夾", "上一層", "專案資料夾")
-	sized := false
+	var height float32
 	for _, a := range h.AccessAll() {
 		if a.Name == "選擇遠端資料夾" && a.Role == ui.RoleDialog {
-			sized = a.Bounds.H == 512
+			height = a.Bounds.H
 		}
 	}
-	if !sized {
-		t.Error("the dialog is not as high as the React app's 512")
+	// The list keeps its 288 however many folders it has.
+	if height != 508 {
+		t.Errorf("the dialog is %v high", height)
 	}
 
 	// Reading again leaves what is typed and not sent yet.

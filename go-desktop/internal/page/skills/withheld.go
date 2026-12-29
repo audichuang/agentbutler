@@ -195,7 +195,7 @@ func (d *Dialogs) Withheld(scope, projectPath string) {
 				})
 			})
 		}, func() {
-			kit.Button(kit.Secondary, 44, "", t.T("withheldSkillsClose"), func() { open.Set(false) })
+			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("withheldSkillsClose"), func() { open.Set(false) })
 		})
 	})
 }

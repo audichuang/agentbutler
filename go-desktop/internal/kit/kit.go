@@ -55,12 +55,12 @@ const (
 	DangerSoftButton
 )
 
-// Button sizes: the height of HeroUI's sm, md and lg, and the h-6 override.
+// Button heights: in a dense row, on a card, beside fields, and on a page of its own.
 const (
 	ButtonXS = 24
-	ButtonSm = 32
-	ButtonMd = 36
-	ButtonLg = 40
+	ButtonSm = 28
+	ButtonMd = Control
+	ButtonLg = 36
 )
 
 // colors of a variant: background, hovered background and content.
@@ -69,11 +69,11 @@ func (v Variant) colors() (bg, hover, fg s.Color) {
 	case Primary:
 		return Accent, AccentHover, AccentForeground
 	case Secondary:
-		return Default, DefaultHover, AccentSoftForeground
+		return Surface, SurfaceSecondary, Foreground
 	case Tertiary:
 		return Default, DefaultHover, DefaultForeground
 	case Outline:
-		return s.Transparent, Default.Alpha(.6), DefaultForeground
+		return Surface, SurfaceSecondary, Foreground
 	case Destructive:
 		return Danger, DangerHover, DangerForeground
 	case DangerSoftButton:
@@ -82,7 +82,7 @@ func (v Variant) colors() (bg, hover, fg s.Color) {
 	return s.Transparent, Default, DefaultForeground
 }
 
-// Button is a HeroUI button: a pill holding an optional icon and a label. A
+// Button is a button holding an optional icon and a label. A
 // nil click leaves it showing and doing nothing. Disabled on the result fades
 // it.
 func Button(v Variant, height float32, icon, label string, click func()) ui.Element {
@@ -120,7 +120,7 @@ func PendingButton(v Variant, height float32, icon, label string, pending func()
 	return b
 }
 
-// IconOnly is a HeroUI icon-only button, a circle as high as height, named by
+// IconOnly is a square button of one icon, as wide as height, named by
 // label.
 func IconOnly(v Variant, height float32, icon, label string, click func()) ui.Element {
 	_, _, fg := v.colors()
@@ -134,25 +134,25 @@ func IconOnly(v Variant, height float32, icon, label string, click func()) ui.El
 
 func buttonShell(v Variant, height float32) ui.Element {
 	bg, hover, _ := v.colors()
-	pad, press := float32(Space4), float32(.97)
+	pad, press := float32(Space3), float32(.97)
 	switch height {
 	case ButtonXS:
 		pad = Space1_5
 	case ButtonSm:
-		pad, press = Space3, .98
+		pad, press = Space2_5, .98
 	case ButtonLg:
 		press = .96
 	}
 	b := ui.ButtonBase().Style(
-		s.Height(height), s.PaddingX(pad), s.Gap(Space2), s.Radius(RadiusCard), s.NoShrink(true),
+		s.Height(height), s.PaddingX(pad), s.Gap(Space2), s.Radius(RadiusField), s.NoShrink(true),
 		s.Background(bg), s.Hover(s.Background(hover)), s.Pressed(s.Background(hover), s.Scale(press)),
 		s.Cursor(s.CursorPointer), faded,
 	)
-	switch {
-	case height == ButtonXS:
-		b.Style(s.Gap(Space1))
-	case v == Outline:
-		b.Style(s.BorderWidth(1), s.BorderColor(Border))
+	if height == ButtonXS {
+		b.Style(s.Gap(Space1), s.Radius(RadiusSm))
+	}
+	if v == Secondary || v == Outline {
+		b.Style(s.Shadow(SurfaceShadow))
 	}
 	return b
 }
@@ -163,8 +163,6 @@ func buttonContent(v Variant, height, after float32, icon, label string) {
 	switch height {
 	case ButtonXS:
 		size, line, mark = TextXS, LineXS, 14
-	case ButtonLg:
-		size, line = TextBase, LineBase
 	}
 	if icon != "" {
 		// HeroUI pulls a button's icons 2px into the padding and gap.
@@ -173,11 +171,11 @@ func buttonContent(v Variant, height, after float32, icon, label string) {
 	Line(label, size, line, fg).Style(s.FontWeight(s.Medium))
 }
 
-// CloseButton is HeroUI's 24px round close button.
+// CloseButton is the 24px X of what closes.
 func CloseButton(label string, click func()) ui.Element {
 	b := ui.ButtonBase().Style(
-		s.Width(Space6), s.Height(Space6), s.Radius(RadiusField), s.NoShrink(true), s.Background(Default),
-		s.Hover(s.Background(DefaultHover)), s.Pressed(s.Scale(.93)), s.Cursor(s.CursorPointer),
+		s.Width(Space6), s.Height(Space6), s.Radius(RadiusSm), s.NoShrink(true),
+		s.Hover(s.Background(Default)), s.Pressed(s.Scale(.93)), s.Cursor(s.CursorPointer),
 	).Label(label)
 	if click != nil {
 		b.OnClick(click)
@@ -189,7 +187,7 @@ func CloseButton(label string, click func()) ui.Element {
 // IconButton is a ghost button holding one icon, named and tipped by label.
 func IconButton(icon string, mark, box float32, color s.Color, label string, click func()) ui.Element {
 	b := ui.ButtonBase().Style(
-		s.Width(box), s.Height(box), s.Radius(box/2), s.NoShrink(true),
+		s.Width(box), s.Height(box), s.Radius(RadiusSm), s.NoShrink(true),
 		s.Hover(s.Background(Default)), s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.5)),
 	).Label(label).Tooltip(label).TooltipPlacement(ui.Placement{Side: ui.SideTop, Offset: 3})
 	if click != nil {
@@ -257,11 +255,10 @@ func Well() ui.Element {
 }
 
 // Accordion is a card that opens and closes under its title. An empty subtitle
-// leaves the title alone. HeroUI's surface accordion has no shadow, so this is
-// not a Card.
+// leaves the title alone.
 func Accordion(title, subtitle string, open *ui.Signal[bool], body func()) {
 	ui.Column().Style(
-		s.Background(Surface), s.Radius(RadiusCard), s.NoShrink(true), s.Align(s.Stretch), s.Overflow(s.Clip),
+		s.Background(Surface), s.Radius(RadiusCard), s.Shadow(SurfaceShadow), s.NoShrink(true), s.Align(s.Stretch), s.Overflow(s.Clip),
 	).Children(func() {
 		head := ui.ButtonBase().Style(
 			s.Padding(Space4), s.Gap(Space2), s.Align(s.Center), s.Justify(s.Start), s.Cursor(s.CursorPointer),
@@ -295,8 +292,9 @@ func Accordion(title, subtitle string, open *ui.Signal[bool], body func()) {
 // grow parts of the width its row leaves. An empty icon shows none.
 func Select(icon, value, label string, grow float32, menu func(*ui.Menu)) {
 	ui.ButtonBase().Style(
-		s.Grow(grow), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Height(36),
-		s.PaddingLeft(Space3), s.PaddingRight(Space2), s.Radius(RadiusField), s.Background(Default),
+		s.Grow(grow), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Height(Control),
+		s.PaddingLeft(Space2_5), s.PaddingRight(Space2), s.Radius(RadiusField), s.Background(Surface),
+		s.Shadow(SurfaceShadow), s.Hover(s.Background(FieldHover)),
 		s.Align(s.Center), s.Justify(s.Start), s.Cursor(s.CursorPointer),
 	).Label(label).Value(value).PopoverMenuButton(menu).Children(func() {
 		if icon != "" {
@@ -314,22 +312,19 @@ func SearchField(query *ui.Signal[string], label string) (ui.Element, *ui.TextIn
 	return search(query, label, false)
 }
 
-// SearchFieldSecondary is the filled SearchField used on cards.
+// SearchFieldSecondary is the flat SearchField used on cards.
 func SearchFieldSecondary(query *ui.Signal[string], label string) (ui.Element, *ui.TextInputElement) {
 	return search(query, label, true)
 }
 
 func search(query *ui.Signal[string], label string, secondary bool) (ui.Element, *ui.TextInputElement) {
 	field := ui.Row().Style(
-		s.Grow(1), s.Basis(s.Px(0)), s.Height(36), s.Align(s.Center), s.PaddingLeft(Space3), s.PaddingRight(Space0_5),
+		s.Grow(1), s.Basis(s.Px(0)), s.Height(Control), s.Align(s.Center), s.PaddingLeft(Space2_5), s.PaddingRight(Space0_5),
 		s.Radius(RadiusField), s.Background(Surface), s.Shadow(SurfaceShadow),
 		s.FocusWithin(s.Shadow(FocusShadow)), s.Overflow(s.Clip), faded,
 	)
 	if secondary {
-		field.Style(
-			s.Background(Default), s.Shadow(s.BoxShadow{}), s.Hover(s.Background(DefaultHover)),
-			s.FocusWithin(s.Background(Default), s.Shadow(s.BoxShadow{Spread: 2, Color: Accent})),
-		)
+		field.Style(s.Shadow(edge), s.FocusWithin(s.Shadow(FocusShadow)))
 	}
 	var in *ui.TextInputElement
 	field.Children(func() {
@@ -351,7 +346,7 @@ func search(query *ui.Signal[string], label string, secondary bool) (ui.Element,
 		})
 		ui.Show(func() bool { return query.Get() != "" }, func() {
 			clear := ui.ButtonBase().Style(
-				s.Width(20), s.Height(20), s.MarginRight(Space1_5), s.Radius(RadiusField), s.NoShrink(true),
+				s.Width(20), s.Height(20), s.MarginRight(Space1), s.Radius(RadiusSm), s.NoShrink(true),
 				s.Background(Default), s.Cursor(s.CursorPointer),
 			).Label("Clear search").TabStop(false).OnClick(func() {
 				query.Set("")

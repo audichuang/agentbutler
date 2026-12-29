@@ -100,7 +100,7 @@ func (c *controller) overlay(t *tour) {
 		shade := ui.Box().Role(ui.RoleGroup).Style(s.Position(s.Absolute), s.Insets(0))
 		shade.Draw(func(p *ui.Painter, r ui.Rect) {
 			hole := stage.Peek()
-			p.FillPath(around(r, hole, stageRadius), s.RGBA(12, 18, 28, t.shade))
+			p.FillPath(around(r, hole, stageRadius), s.RGBA(0, 0, 0, t.shade))
 		})
 		shade.HitTest(func(x, y float32, _ ui.Rect) bool { return !stage.Peek().Contains(ui.Point{X: x, Y: y}) }).OnClick(c.close)
 		ui.Watch(stage.Get, func(ui.Rect, ui.Rect) { shade.Repaint() })
@@ -199,7 +199,7 @@ func (c *controller) popover(panel ui.Element, t *tour, i int, target func() ui.
 
 func tourButton(label string, click func()) ui.Element {
 	b := ui.ButtonBase().Label(label).Style(
-		s.Height(32), s.PaddingX(kit.Space3), s.Radius(10), s.Align(s.Center), s.Justify(s.Center), s.Background(kit.Surface),
+		s.Height(32), s.PaddingX(kit.Space3), s.Radius(kit.RadiusField), s.Align(s.Center), s.Justify(s.Center), s.Background(kit.Surface),
 		s.BorderWidth(1), s.BorderColor(kit.Border), s.Hover(s.Background(kit.Default)), s.Cursor(s.CursorPointer),
 		s.Disabled(s.Opacity(.5)),
 	)

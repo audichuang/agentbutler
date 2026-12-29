@@ -96,8 +96,8 @@ func (d *detail) bulkDelete() {
 			}
 		})
 	}, func() {
-		kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
-		kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSelected"), of.Pending.Get, remove).
+		kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(of.Pending.Get)
+		kit.PendingButton(kit.Destructive, kit.ButtonMd, "", t.T("deleteSelected"), of.Pending.Get, remove).
 			Style(s.MinWidth(120)).Disabled(of.Blocked)
 	})
 }

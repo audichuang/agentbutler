@@ -285,10 +285,10 @@ func (d *detail) usageLine(name string) {
 
 func (d *detail) actions(g page.SkillGroup) {
 	t, name := d.e.T, g.Name
-	ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
+	ui.Row().Style(s.Gap(kit.Space1), s.Align(s.Center), s.MarginLeft(-kit.Space2)).Children(func() {
 		// As React, a name too short to search for leaves the button dead.
 		term := strings.TrimSpace(name)
-		search := kit.IconButton("MagnifyingGlass", 20, 44, kit.Muted, t.T("searchOnSkillsSh"), func() {
+		search := kit.IconButton("MagnifyingGlass", 16, 32, kit.Muted, t.T("searchOnSkillsSh"), func() {
 			d.e.Go("/skills-sh/search?" + url.Values{"q": {term}}.Encode())
 		})
 		if len([]rune(term)) < 2 {
@@ -298,9 +298,9 @@ func (d *detail) actions(g page.SkillGroup) {
 		if slices.Contains(ui.Untrack(d.stars.State).Data, name) {
 			star, color, label = "Star", kit.Warning, t.T("unstarSkill")
 		}
-		kit.IconButton(star, 20, 44, color, label, func() { d.toggleStar(name) })
-		kit.IconButton("Tag", 20, 44, kit.Muted, t.T("manageTags"), func() { d.o.Dialogs.Tags([]string{name}) })
-		kit.IconButton("Trash", 16, 44, kit.Muted, t.T("deleteSkill"), func() { d.o.Dialogs.Delete(g, d.o.ProjectPath) })
+		kit.IconButton(star, 16, 32, color, label, func() { d.toggleStar(name) })
+		kit.IconButton("Tag", 16, 32, kit.Muted, t.T("manageTags"), func() { d.o.Dialogs.Tags([]string{name}) })
+		kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteSkill"), func() { d.o.Dialogs.Delete(g, d.o.ProjectPath) })
 	})
 }
 

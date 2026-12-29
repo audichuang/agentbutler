@@ -64,9 +64,8 @@ func (d *Dialogs) toast(status kit.Status, title string) {
 	d.e.Toast(kit.ToastOptions{Status: status, Title: title})
 }
 
-// bodyInset is the p-4 of a dialog's body, less the 3 HeroUI's -m-[3px] takes
-// back at the sides.
-var bodyInset = s.Padding(kit.Space4, 13)
+// bodyInset is the room over and under a dialog's body.
+var bodyInset = s.PaddingY(kit.Space2)
 
 // readFailed is the React delete dialogs' error box, with the retry they lack.
 func (d *Dialogs) readFailed(err error, retry func()) {

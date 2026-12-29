@@ -113,8 +113,8 @@ func (v *view) detail(key string) {
 	kit.WarningModal(confirm, kit.ModalOptions{Title: t.T("deleteSubAgent"), Close: t.T("menu.close")}, func() {
 		ui.Text(t.T("deleteSubAgentConfirm", "name", name))
 	}, func() {
-		kit.Button(kit.Secondary, 44, "", t.T("cancel"), func() { confirm.Set(false) }).Disabled(v.deleting.Get)
-		kit.PendingButton(kit.Destructive, 44, "", t.T("deleteSubAgent"), v.deleting.Get, func() {
+		kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { confirm.Set(false) }).Disabled(v.deleting.Get)
+		kit.PendingButton(kit.Destructive, kit.ButtonMd, "", t.T("deleteSubAgent"), v.deleting.Get, func() {
 			v.delete(key, func() { confirm.Set(false) })
 		}).Style(s.MinWidth(s.Px(120)))
 	})
@@ -125,7 +125,7 @@ func (v *view) detail(key string) {
 // iconButton is a 44 DIP ghost button, muted until hovered.
 func iconButton(icon, label string, hover s.Color, click func()) {
 	b := ui.ButtonBase().Style(
-		s.Width(44), s.Height(44), s.Radius(22), s.NoShrink(true), s.Cursor(s.CursorPointer),
+		s.Width(kit.Control), s.Height(kit.Control), s.Radius(kit.RadiusSm), s.NoShrink(true), s.Cursor(s.CursorPointer),
 		s.Hover(s.Background(kit.Default)), s.Pressed(s.Scale(.97)),
 	).Label(label).Tooltip(label).OnClick(click)
 	b.Group()
