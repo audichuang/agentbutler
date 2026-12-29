@@ -1,0 +1,27 @@
+{
+	"id": "review-kit@acme-tools",
+	"name": "review-kit",
+	"version": "1.4.0",
+	"display_scope": "global",
+	"description": "Review pull requests with your team's checklist",
+	"enabled": false,
+	"source": "acme-tools",
+	"has_skills": true,
+	"has_hooks": false,
+	"has_mcp": true,
+	"source_info": {
+		"label": "acme/codex-plugins",
+		"url": "https://github.com/acme/codex-plugins",
+		"is_github": true,
+		"can_reinstall": true
+	},
+	"scopes": [
+		{
+			"scope": "global",
+			"folder_path": "…/acme-tools/review-kit/1.4.0",
+			"version": "1.4.0",
+			"installed_at": "",
+			"updated_at": ""
+		}
+	]
+}

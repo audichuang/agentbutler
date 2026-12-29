@@ -24,12 +24,20 @@ func actAsClaude() {
 // binary under that name, so it runs on every OS; Main answers for it.
 func InstallClaude(t *testing.T, stdout string) string {
 	t.Helper()
+	bin := installSelf(t, "claude")
+	t.Setenv(fakeClaude, stdout)
+	return bin
+}
+
+// installSelf puts this test binary first on PATH under name.
+func installSelf(t *testing.T, name string) string {
+	t.Helper()
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	bin := filepath.Join(dir, "claude")
+	bin := filepath.Join(dir, name)
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
@@ -51,6 +59,5 @@ func InstallClaude(t *testing.T, stdout string) string {
 		}
 	}
 	t.Setenv("PATH", dir)
-	t.Setenv(fakeClaude, stdout)
 	return bin
 }

@@ -34,7 +34,7 @@ func (v *view) detailPane() {
 				return
 			}
 			q := detailQueries{
-				detail:  page.Use(v.e, query.PluginDetail(v.e.API, id)),
+				detail:  page.Use(v.e, query.PluginDetail(v.api, id)),
 				editors: page.Use(v.e, query.CodeEditors(v.e.API)),
 				prefs:   page.Use(v.e, query.IntegrationPreferences(v.e.Store)),
 			}
@@ -68,7 +68,7 @@ func fromDetail(d api.CCPluginDetailResponse) api.CCPluginResponse {
 		ID: d.ID, Name: d.Name, Version: d.Version, DisplayScope: d.DisplayScope, Description: d.Description,
 		Enabled: d.Enabled, Source: d.Source, HasSkills: d.HasSkills, HasHooks: d.HasHooks, HasMCP: d.HasMCP,
 		Author: d.Author, Repository: d.Repository, License: d.License, Keywords: d.Keywords,
-		SourceInfo: d.SourceInfo, Scopes: d.Scopes,
+		SourceInfo: d.SourceInfo, Scopes: d.Scopes, BuiltIn: d.BuiltIn,
 	}
 }
 
@@ -124,18 +124,22 @@ func (v *view) header(p api.CCPluginResponse, scope string) {
 				})
 		})
 	}, func() {
-		if p.SourceInfo.CanReinstall {
+		// Updating Codex's installs it anew already.
+		if p.SourceInfo.CanReinstall && !v.codex() {
 			b := iconButton("ArrowPath", 32, t.T("reinstallPlugin"), func() { v.askReinstall(p, scope) })
 			if v.busy["reinstall "+p.ID] {
 				b.Disabled(true)
 				kit.Spin(b, time.Second)
 			}
 		}
-		if v.busy["uninstall "+p.ID] {
+		switch {
+		case p.BuiltIn:
+			kit.TextChip(kit.Default, t.T("codexBuiltIn")).Tooltip(t.T("codexPluginBuiltIn")).Style(s.AlignSelf(s.Center))
+		case v.busy["uninstall "+p.ID]:
 			ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
 				kit.SpinnerColor(16, kit.Muted)
 			})
-		} else {
+		default:
 			iconButton("Trash", 32, t.T("uninstallPlugin"), func() { v.askUninstall(p, scope, p.Name) })
 		}
 		v.enableSwitch(p, "")

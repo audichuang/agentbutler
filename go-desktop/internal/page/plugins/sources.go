@@ -54,7 +54,7 @@ var claudeCode = ui.MustParseSVG(claudeCodeSVG)
 var reveal = mygo.Shell.ShowItemInFolder
 
 func (v *view) sourcesTab() {
-	listed := page.Use(v.e, query.Marketplaces(v.e.API))
+	listed := page.Use(v.e, query.Marketplaces(v.api))
 	ui.Column().Style(
 		s.MinHeight(256), s.MaxHeight(416), s.Align(s.Stretch), s.Shrink(1), s.Overflow(s.Clip),
 	).Children(func() {
@@ -63,6 +63,15 @@ func (v *view) sourcesTab() {
 			ui.Dynamic(func() { v.marketplaces(listed) })
 		})
 	})
+}
+
+// refreshable are the marketplaces a refresh does something for: Codex refuses
+// one that is not from git, and reads a folder anew each time.
+func (v *view) refreshable(listed []api.CCMarketplaceEntryResponse) []api.CCMarketplaceEntryResponse {
+	if !v.codex() {
+		return listed
+	}
+	return slices.DeleteFunc(slices.Clone(listed), func(m api.CCMarketplaceEntryResponse) bool { return m.Source.Kind == "local" })
 }
 
 func (v *view) addForm(listed *page.Query[api.CCMarketplaceListResponse]) {
@@ -87,8 +96,8 @@ func (v *view) addForm(listed *page.Query[api.CCMarketplaceListResponse]) {
 				kit.Button(kit.Primary, kit.ButtonSm, "Plus", t.T("marketplaceAddSubmit"), v.addMarketplace).Style(s.Height(kit.Control), s.NoShrink(true)).
 					Disabled(func() bool { return blank() || held() || m.adding })
 				kit.BusyButton(kit.Secondary, kit.ButtonSm, "ArrowPath", t.T("marketplaceRefreshAll"),
-					func() bool { v.e.Version(); return m.updatingAll }, func() { v.refreshAll(listed.State().Data.Marketplaces) }).Style(s.Height(kit.Control), s.NoShrink(true)).
-					Disabled(func() bool { return held() || len(listed.State().Data.Marketplaces) == 0 })
+					func() bool { v.e.Version(); return m.updatingAll }, func() { v.refreshAll(v.refreshable(listed.State().Data.Marketplaces)) }).Style(s.Height(kit.Control), s.NoShrink(true)).
+					Disabled(func() bool { return held() || len(v.refreshable(listed.State().Data.Marketplaces)) == 0 })
 			})
 		}, v.addMarketplace)
 	})
@@ -146,7 +155,11 @@ func (v *view) marketplaceName(entry api.CCMarketplaceEntryResponse) {
 	ui.Column().Style(s.PaddingY(kit.Space1), s.Gap(kit.Space1), s.Align(s.Stretch), s.MinWidth(s.Px(0))).Children(func() {
 		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 			kit.Line(entry.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Shrink(1), s.MinWidth(s.Px(0)))
-			link := logic.MarketplaceSourceLink(entry.Name, entry.Source)
+			name := entry.Name
+			if v.codex() {
+				name = "" // claude's own marketplace is one like others there
+			}
+			link := logic.MarketplaceSourceLink(name, entry.Source)
 			if link.Text == "" {
 				return
 			}
@@ -193,13 +206,15 @@ func (v *view) marketplaceActions(entry api.CCMarketplaceEntryResponse) {
 	name := entry.Name
 	updating, removing := m.updating[name], m.removing[name]
 	ui.Row().Style(s.Gap(kit.Space1), s.Justify(s.End)).Children(func() {
-		b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("marketplaceRefresh"), func() { v.refreshOne(name) }).
-			Label(t.T("marketplaceRefresh") + " " + name)
-		b.Disabled(updating || m.updatingAll || removing)
-		if updating {
-			kit.Spin(b, time.Second)
+		if len(v.refreshable([]api.CCMarketplaceEntryResponse{entry})) > 0 {
+			b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("marketplaceRefresh"), func() { v.refreshOne(name) }).
+				Label(t.T("marketplaceRefresh") + " " + name)
+			b.Disabled(updating || m.updatingAll || removing)
+			if updating {
+				kit.Spin(b, time.Second)
+			}
 		}
-		if logic.MarketplaceProtected(name) {
+		if v.codex() && logic.CodexMarketplaceProtected(name) || !v.codex() && logic.MarketplaceProtected(name) {
 			return
 		}
 		if removing {
@@ -224,7 +239,7 @@ func (v *view) addMarketplace() {
 	v.e.Changed()
 	go func() {
 		var via api.ZIPNote
-		answer, err := v.e.API.AddMarketplace(via.Context(context.Background()),
+		answer, err := v.api.AddMarketplace(via.Context(context.Background()),
 			api.CCMarketplaceAddRequest{Source: source, Scope: scope, Sparse: []string{}})
 		if err == nil {
 			v.e.Queries.MarketplacesChanged()
@@ -253,7 +268,7 @@ func (v *view) removeMarketplace(name string) {
 	m.removing[name] = true
 	v.e.Changed()
 	go func() {
-		_, err := v.e.API.RemoveMarketplace(context.Background(), name)
+		_, err := v.api.RemoveMarketplace(context.Background(), name)
 		if err == nil {
 			v.e.Queries.MarketplacesChanged()
 		}
@@ -275,7 +290,7 @@ func (v *view) refresh(name string, done func(error, *api.ZIPNote)) {
 	go func() {
 		start := time.Now()
 		var via api.ZIPNote
-		_, err := v.e.API.UpdateMarketplace(via.Context(context.Background()), name)
+		_, err := v.api.UpdateMarketplace(via.Context(context.Background()), name)
 		if err == nil {
 			v.e.Queries.MarketplacesChanged()
 		}
@@ -300,8 +315,8 @@ func (v *view) refreshOne(name string) {
 	})
 }
 
-// refreshAll asks once, for the first one: the server updates every
-// marketplace whichever is named, and concurrent runs of the CLI deadlock. When
+// refreshAll asks once, for the first one: claude's server updates every
+// marketplace whichever is named (Codex's the named one), and concurrent runs of the CLI deadlock. When
 // git did not get through, only the named one was done, or none: then each is
 // refreshed by itself, so that each is offered its ZIP as one is.
 func (v *view) refreshAll(listed []api.CCMarketplaceEntryResponse) {
@@ -325,7 +340,7 @@ func (v *view) refreshAll(listed []api.CCMarketplaceEntryResponse) {
 		m.updating[row.Name] = true
 	}
 	v.e.Changed()
-	client, queries := v.e.API, v.e.Queries
+	client, queries, codex := v.api, v.e.Queries, v.codex()
 	go func() {
 		start := time.Now()
 		var via api.ZIPNote
@@ -333,7 +348,7 @@ func (v *view) refreshAll(listed []api.CCMarketplaceEntryResponse) {
 		var failed []string
 		var done int
 		_, err := client.UpdateMarketplace(ctx, rows[0].Name)
-		if err == nil && !via.Used() && !via.Uploaded() {
+		if err == nil && !codex && !via.Used() && !via.Uploaded() {
 			done = len(rows)
 		} else {
 			for i, row := range rows {

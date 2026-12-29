@@ -72,6 +72,47 @@ func FilterMarketPlugins(plugins []api.CCPluginMarketResponse, query, category s
 	return out
 }
 
+// codexMarketShown is how much of Codex's market is listed: OpenAI's catalog
+// alone has tens of thousands of plugins.
+const codexMarketShown = 200
+
+// FilterCodexMarket keeps the first matches of query, in the server's order but
+// the closest names first, and reports whether there are more.
+func FilterCodexMarket(plugins []api.CCPluginMarketResponse, query string, transient []api.CCPluginMarketResponse) (shown []api.CCPluginMarketResponse, more bool) {
+	query = strings.ToLower(trim(query))
+	var ranked [4][]api.CCPluginMarketResponse
+	listed := map[string]bool{}
+	add := func(p api.CCPluginMarketResponse) {
+		name, rank := strings.ToLower(p.Name), 0
+		switch {
+		case query == "" || name == query:
+		case strings.HasPrefix(name, query):
+			rank = 1
+		case strings.Contains(name, query):
+			rank = 2
+		case strings.Contains(strings.ToLower(p.Description), query):
+			rank = 3
+		default:
+			return
+		}
+		ranked[rank] = append(ranked[rank], p)
+		listed[p.ID] = true
+	}
+	for _, p := range plugins {
+		add(p)
+	}
+	for _, p := range transient {
+		if !listed[p.ID] {
+			add(p)
+		}
+	}
+	all := slices.Concat(ranked[:]...)
+	return all[:min(len(all), codexMarketShown)], len(all) > codexMarketShown
+}
+
+// CodexMarketplaceProtected is true of those Codex sets up itself.
+func CodexMarketplaceProtected(name string) bool { return strings.HasPrefix(name, "openai-") }
+
 // InstalledPluginsCount counts the plugins installed in scope.
 func InstalledPluginsCount(plugins []api.CCPluginMarketResponse, scope string) int {
 	return len(filter(plugins, func(p api.CCPluginMarketResponse) bool { return slices.Contains(p.InstalledScopes, scope) }))

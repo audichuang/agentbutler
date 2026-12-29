@@ -75,7 +75,7 @@ func TestInstallScope(t *testing.T) {
 }
 
 func TestFallbackCandidates(t *testing.T) {
-	got := claudeCandidates()
+	got := toolCandidates("claude")
 	for _, want := range []string{"/opt/homebrew/bin/claude", "/home/linuxbrew/.linuxbrew/bin/claude"} {
 		if !slices.Contains(got, want) {
 			t.Errorf("missing %s", want)

@@ -314,6 +314,23 @@ and later commands give them 2 s until one answers or the 10 minutes are over.
 - A plugin claude downloads itself (source `archive`) needs claude to get through the proxy, which it
   cannot where that asks for NTLM or Negotiate.
 
+**Codex's plugins** (`internal/plugins/codex.go`, Go only) are managed over HTTP and in the desktop app;
+from a terminal `codex plugin` does it. The routes are `/codex-plugins…`, with the shapes of
+`/plugins…`: a server without them answers 404, where one that ignored a parameter would have changed
+claude's plugins. Everything goes through the `codex` program (probed with 0.180.0), which decides the
+folder and writes `config.toml`; `codex app-server` turns a plugin on and off, as no command does.
+What codex does by itself, and what is done about it:
+
+- `plugin add` turns a disabled plugin on: an update turns it off again.
+- `plugin remove` reports success for a plugin that is not there: that is asked first.
+- Removing a marketplace leaves its plugins in `config.toml` and on disk, in no list: it is refused, naming
+  them, until they are uninstalled.
+- What comes with Codex (`openai-bundled` and the like) would come back: it can be disabled, not removed.
+- Plugins of OpenAI's catalog are kept up to date by Codex: they have no update here.
+
+There is no ZIP route, project scope or description of the catalog's plugins, which `codex plugin list`
+does not give.
+
 Run against the real services: github.com with public repositories (install, check, diff). For
 gitlab.com, codeberg.org and gitea.com only the download, its commit and the default branch;
 installing from them is untested, and so is Gitea's or Forgejo's behaviour elsewhere. For private

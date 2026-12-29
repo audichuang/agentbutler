@@ -38,6 +38,8 @@ const refusal = { skill: "string", findings: "[]Finding", ...judged };
 const goOnly = {
 	AcceptRenameRequest: consent,
 	AcceptRenameResponse: refusal,
+	CCPluginResponse: { built_in: "bool" },
+	CCPluginDetailResponse: { built_in: "bool" },
 	ApplySkillUpdateRequest: consent,
 	ApplySkillUpdateResponse: refusal,
 	ApplySkillUpdatesRequest: consent,

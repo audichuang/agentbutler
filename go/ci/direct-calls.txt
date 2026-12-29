@@ -43,6 +43,7 @@ internal/git/exec_other.go exec.Command # ps
 internal/git/exec_windows.go exec.Command # taskkill
 internal/git/proxy.go exec.CommandContext # scutil
 internal/plugins/claudecli.go exec.CommandContext # claude
+internal/plugins/codex.go exec.CommandContext # codex app-server
 internal/remote/ssh.go exec.CommandContext # ssh
 internal/selfupdate/selfupdate.go exec.CommandContext # the new program, once
 internal/skills/link_windows.go exec.Command # mklink

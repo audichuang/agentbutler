@@ -29,6 +29,8 @@ type Info struct {
 	Enabled                          bool
 	CommitHash                       string
 	Scopes                           []ScopeInfo
+	// manifests, when set, are where its manifest may be, instead of claude's.
+	manifests []string
 }
 
 // AllInstallPaths lists every directory that holds this plugin, the sibling
@@ -76,8 +78,12 @@ func (p *Info) HasMCP() bool {
 
 // ReadManifest returns the first manifest found, nil when there is none.
 func (p *Info) ReadManifest() (*Manifest, error) {
+	names := p.manifests
+	if names == nil {
+		names = manifestCandidates
+	}
 	for _, root := range p.AllInstallPaths() {
-		if m, err := readManifest(root); m != nil || err != nil {
+		if m, err := manifestAt(firstManifest(root, names)); m != nil || err != nil {
 			return m, err
 		}
 	}

@@ -6,6 +6,7 @@ package api
 // a "?" or "#" left bare would address another route.
 
 import (
+	"cmp"
 	"context"
 	"encoding/json/v2"
 	"errors"
@@ -544,32 +545,44 @@ func (c *Client) DeleteCredential(ctx context.Context, id string) error {
 	return c.remove(ctx, "credentials/"+esc(id), nil)
 }
 
-// Claude Code plugins.
+// Claude Code plugins, and Codex's of a client from Codex.
+
+// Codex is c with its plugin methods meaning Codex's plugins (Go only).
+func (c *Client) Codex() *Client {
+	codex := *c
+	codex.pluginsAt = "codex-plugins"
+	return &codex
+}
+
+// IsCodex reports a client from Codex.
+func (c *Client) IsCodex() bool { return c.pluginsAt != "" }
+
+func (c *Client) plugins(path string) string { return cmp.Or(c.pluginsAt, "plugins") + path }
 
 func pluginID(id string) url.Values { return url.Values{"plugin_id": {id}} }
 
 func (c *Client) ListPlugins(ctx context.Context) (CCPluginListResponse, error) {
-	return get[CCPluginListResponse](ctx, c, "plugins", nil)
+	return get[CCPluginListResponse](ctx, c, c.plugins(""), nil)
 }
 
 func (c *Client) PluginDetail(ctx context.Context, id string) (CCPluginDetailResponse, error) {
-	return get[CCPluginDetailResponse](ctx, c, "plugins/detail", pluginID(id))
+	return get[CCPluginDetailResponse](ctx, c, c.plugins("/detail"), pluginID(id))
 }
 
 func (c *Client) EnablePlugin(ctx context.Context, id string) (CCPluginResponse, error) {
-	return fetch[CCPluginResponse](ctx, c, request{method: "POST", path: "plugins/enable", query: pluginID(id)})
+	return fetch[CCPluginResponse](ctx, c, request{method: "POST", path: c.plugins("/enable"), query: pluginID(id)})
 }
 
 func (c *Client) DisablePlugin(ctx context.Context, id string) (CCPluginResponse, error) {
-	return fetch[CCPluginResponse](ctx, c, request{method: "POST", path: "plugins/disable", query: pluginID(id)})
+	return fetch[CCPluginResponse](ctx, c, request{method: "POST", path: c.plugins("/disable"), query: pluginID(id)})
 }
 
 func (c *Client) InstallPlugin(ctx context.Context, body CCPluginInstallRequest) (CCPluginInstallResponse, error) {
-	return post[CCPluginInstallResponse](ctx, c, "plugins/install", body, 180*time.Second)
+	return post[CCPluginInstallResponse](ctx, c, c.plugins("/install"), body, 180*time.Second)
 }
 
 func (c *Client) UninstallPlugin(ctx context.Context, body CCPluginUninstallRequest) (CCPluginUninstallResponse, error) {
-	return post[CCPluginUninstallResponse](ctx, c, "plugins/uninstall", body, 60*time.Second)
+	return post[CCPluginUninstallResponse](ctx, c, c.plugins("/uninstall"), body, 60*time.Second)
 }
 
 // ReinstallPlugin uninstalls and installs. A failure may leave it uninstalled.
@@ -610,7 +623,7 @@ func (c *Client) UninstallPlugins(ctx context.Context, plugins []CCPluginRespons
 }
 
 func (c *Client) UpdatePlugin(ctx context.Context, body CCPluginUpdateRequest) (CCPluginUpdateResponse, error) {
-	return post[CCPluginUpdateResponse](ctx, c, "plugins/update", body, 180*time.Second)
+	return post[CCPluginUpdateResponse](ctx, c, c.plugins("/update"), body, 180*time.Second)
 }
 
 func (c *Client) OpenPluginFolder(ctx context.Context, id, scope string) error {
@@ -618,11 +631,11 @@ func (c *Client) OpenPluginFolder(ctx context.Context, id, scope string) error {
 	if scope != "" {
 		q.Set("scope", scope)
 	}
-	return c.call(ctx, request{method: "POST", path: "plugins/open-folder", query: q}, nil)
+	return c.call(ctx, request{method: "POST", path: c.plugins("/open-folder"), query: q}, nil)
 }
 
 func (c *Client) OpenPluginSkillInEditor(ctx context.Context, body CCPluginOpenSkillInEditorRequest) error {
-	return c.call(ctx, request{method: "POST", path: "plugins/open-skill-in-editor", body: body}, nil)
+	return c.call(ctx, request{method: "POST", path: c.plugins("/open-skill-in-editor"), body: body}, nil)
 }
 
 func (c *Client) PluginConfig(ctx context.Context, id string) (CCPluginConfigResponse, error) {
@@ -638,27 +651,27 @@ func (c *Client) DeletePluginConfig(ctx context.Context, id string) (CCPluginCon
 }
 
 func (c *Client) PluginMarket(ctx context.Context) ([]CCPluginMarketResponse, error) {
-	return fetch[[]CCPluginMarketResponse](ctx, c, request{method: "GET", path: "plugins-market", timeout: 30 * time.Second})
+	return fetch[[]CCPluginMarketResponse](ctx, c, request{method: "GET", path: c.plugins("-market"), timeout: 30 * time.Second})
 }
 
 func (c *Client) ListMarketplaces(ctx context.Context) (CCMarketplaceListResponse, error) {
-	return get[CCMarketplaceListResponse](ctx, c, "plugins/marketplaces", nil)
+	return get[CCMarketplaceListResponse](ctx, c, c.plugins("/marketplaces"), nil)
 }
 
 func (c *Client) AddMarketplace(ctx context.Context, body CCMarketplaceAddRequest) (CCMarketplaceMutationResponse, error) {
-	return post[CCMarketplaceMutationResponse](ctx, c, "plugins/marketplaces", body, repairBudget)
+	return post[CCMarketplaceMutationResponse](ctx, c, c.plugins("/marketplaces"), body, repairBudget)
 }
 
 func (c *Client) RemoveMarketplace(ctx context.Context, name string) (CCMarketplaceMutationResponse, error) {
-	return fetch[CCMarketplaceMutationResponse](ctx, c, request{method: "DELETE", path: "plugins/marketplaces/" + esc(name)})
+	return fetch[CCMarketplaceMutationResponse](ctx, c, request{method: "DELETE", path: c.plugins("/marketplaces/") + esc(name)})
 }
 
 func (c *Client) UpdateMarketplace(ctx context.Context, name string) (CCMarketplaceMutationResponse, error) {
-	return post[CCMarketplaceMutationResponse](ctx, c, "plugins/marketplaces/"+esc(name)+"/update", nil, repairBudget)
+	return post[CCMarketplaceMutationResponse](ctx, c, c.plugins("/marketplaces/")+esc(name)+"/update", nil, repairBudget)
 }
 
 func (c *Client) PluginCliStatus(ctx context.Context) (CCPluginCliStatusResponse, error) {
-	return get[CCPluginCliStatusResponse](ctx, c, "plugins/cli/status", nil)
+	return get[CCPluginCliStatusResponse](ctx, c, c.plugins("/cli/status"), nil)
 }
 
 func (c *Client) PrunePlugins(ctx context.Context, body CCPluginPruneRequest) (CCPluginPruneResponse, error) {

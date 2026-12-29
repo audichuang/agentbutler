@@ -1,5 +1,5 @@
-// Package plugins is the Claude Code plugins page (pages/plugins/index.tsx and
-// the plugin components it shows).
+// Package plugins is the plugins page (pages/plugins/index.tsx and the plugin
+// components it shows), for Claude Code and, unlike there, Codex.
 package plugins
 
 import (
@@ -21,6 +21,7 @@ import (
 // view is what the page remembers while it shows. It is used on the UI thread.
 type view struct {
 	e      *page.Env
+	api    *api.Client // of Claude Code's plugins or Codex's
 	window *ui.Context
 	list   *page.Query[api.CCPluginListResponse]
 
@@ -55,15 +56,38 @@ type confirmation struct {
 	pending, disabled func() bool
 }
 
+// codex reports that v shows Codex's plugins.
+func (v *view) codex() bool { return v.api.IsCodex() }
+
+// tabsHeight is what the left column leaves for the tabs.
+const tabsHeight = kit.Space3 + kit.ButtonSm + 2*kit.TrackInset
+
 // View makes the page.
 func View(e *page.Env, _ *ui.Route) {
+	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch), s.Position(s.Relative)).Children(func() {
+		// Over the page and not remade with it, so that the focus stays in them.
+		ui.Column().Style(
+			s.Position(s.Absolute), s.Top(0), s.Left(0), s.Width(320), s.Padding(kit.Space3, kit.Space4, 0, kit.Space3), s.ZIndex(1), s.Align(s.Stretch),
+		).Children(func() { kit.FullTabs(e.PluginsOf, e.T.T("claudeCodePlugins"), "Claude Code", "Codex") })
+		kit.DynamicOn(e.PluginsOf.Get, func(tab int) {
+			client := e.API
+			if tab == 1 {
+				client = client.Codex()
+			}
+			show(e, client)
+		})
+	})
+}
+
+// show makes the page of the plugins client reads.
+func show(e *page.Env, client *api.Client) {
 	v := &view{
-		e: e, window: ui.Current(), search: ui.NewSignal(""), current: ui.NewSignal(""), checked: page.NewSelection(),
+		e: e, api: client, window: ui.Current(), search: ui.NewSignal(""), current: ui.NewSignal(""), checked: page.NewSelection(),
 		collapsed: map[string]bool{}, busy: map[string]bool{}, expanded: map[string]bool{},
 		asking: ui.NewSignal[*confirmation](nil), askOpen: ui.NewSignal(false),
 	}
 	v.market.init()
-	v.list = page.Use(e, query.Plugins(e.API))
+	v.list = page.Use(e, query.Plugins(client))
 	ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 		type phase int
 		const loading, failed, ready phase = 0, 1, 2
@@ -85,13 +109,18 @@ func View(e *page.Env, _ *ui.Route) {
 				).Children(func() { kit.Spinner(24) })
 			case failed:
 				// The list fails without the claude CLI, and only this route says so.
-				cli := page.Use(e, query.PluginCliStatus(e.API))
+				cli := page.Use(e, query.PluginCliStatus(client))
 				ui.Column().Style(s.Grow(1), s.Align(s.Stretch), s.Justify(s.Center)).Children(func() {
 					ui.Dynamic(func() {
 						if err := v.list.State().Err; err != nil {
 							why := e.T.T("errorBoundaryDescription")
-							if st := cli.State(); st.HasData && !st.Data.Installed && st.Data.Error != nil {
+							switch st := cli.State(); {
+							case st.HasData && !st.Data.Installed && v.codex():
+								why = e.T.T("codexNotInstalled")
+							case st.HasData && !st.Data.Installed && st.Data.Error != nil:
 								why = *st.Data.Error
+							case v.codex() && api.IsStatus(err, 404):
+								why = e.T.T("codexPluginsTooOld")
 							}
 							kit.ErrorState(kit.ErrorLabels{
 								Title: e.T.T("errorBoundaryTitle"), Description: why,
@@ -161,11 +190,11 @@ func (v *view) sorted() []api.CCPluginResponse {
 	return out
 }
 
-// chosen are the checked plugins still installed.
+// chosen are the checked plugins still installed that can go.
 func (v *view) chosen() []api.CCPluginResponse {
 	var out []api.CCPluginResponse
 	for _, p := range v.plugins() {
-		if v.checked.Has(p.ID) {
+		if v.checked.Has(p.ID) && !p.BuiltIn {
 			out = append(out, p)
 		}
 	}
@@ -254,7 +283,7 @@ func (v *view) askBulk() {
 		run: func() {
 			chosen := v.chosen()
 			v.run(key, func(ctx context.Context) error {
-				err := v.e.API.UninstallPlugins(ctx, chosen)
+				err := v.api.UninstallPlugins(ctx, chosen)
 				v.e.Queries.PluginsRemoved()
 				return err
 			}, func(err error) {

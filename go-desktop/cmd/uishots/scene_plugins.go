@@ -135,6 +135,11 @@ func init() {
 		}},
 		{name: "plugins-partial-install", stub: pluginsBackend("", `"security-guidance@`), act: after(open, t.T("pluginInstallAll"))},
 		{name: "plugins-partial-uninstall", stub: pluginsBackend("", `"context7@`), act: after(t.T("multiSelect"), "context7", t.T("deleteSelected"), t.T("deleteSelected"))},
+		{name: "plugins-codex", act: click("Codex")},
+		{name: "plugins-codex-builtin", stub: pluginsBackend("", ""), act: click("Codex", "browser")},
+		{name: "plugins-codex-market", act: click("Codex", open)},
+		{name: "plugins-codex-sources", act: click("Codex", open, sources)},
+		{name: "plugins-codex-error", stub: pluginsBackend("", "GET codex-plugins "), act: click("Codex")},
 		{name: "plugins-sources-empty", stub: stub.Options{Empty: true}, act: click(open, sources)},
 		{name: "plugins-sources-error", stub: pluginsBackend("", "GET plugins/marketplaces "), act: click(open, sources)},
 	} {

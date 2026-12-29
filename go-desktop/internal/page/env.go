@@ -31,6 +31,8 @@ type Env struct {
 	Router  *ui.Router
 	// Connection is the id of the active connection.
 	Connection string
+	// PluginsOf is the tab of the plugins page: 0 Claude Code, 1 Codex.
+	PluginsOf *ui.Signal[int]
 
 	window  *ui.Context
 	version *ui.Signal[int]
@@ -53,7 +55,7 @@ type Env struct {
 // NewEnv returns the environment of a window reading from client, in the
 // language of t, keeping preferences in prefs.
 func NewEnv(t i18n.Table, client *api.Client, prefs *store.Store) *Env {
-	e := &Env{T: t, API: client, Store: prefs, Router: ui.NewRouter("/"), Connection: logic.LocalConnectionID, version: ui.NewSignal(0)}
+	e := &Env{T: t, API: client, Store: prefs, Router: ui.NewRouter("/"), Connection: logic.LocalConnectionID, version: ui.NewSignal(0), PluginsOf: ui.NewSignal(0)}
 	client.AskZIP = e.askZIP
 	client.Worded = e.Why
 	// As the React app: pages show at once and are made anew each time.

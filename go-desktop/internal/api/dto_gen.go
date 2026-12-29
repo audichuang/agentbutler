@@ -179,6 +179,7 @@ type CCPluginDetailResponse struct {
 	Keywords       []string                       `json:"keywords,omitzero"`
 	SourceInfo     CCPluginSourceInfoResponse     `json:"source_info"`
 	Scopes         []CCPluginScopeResponse        `json:"scopes"`
+	BuiltIn        bool                           `json:"built_in,omitzero"`
 }
 
 type CCPluginHookActionResponse struct {
@@ -297,6 +298,7 @@ type CCPluginResponse struct {
 	Keywords     []string                   `json:"keywords,omitzero"`
 	SourceInfo   CCPluginSourceInfoResponse `json:"source_info"`
 	Scopes       []CCPluginScopeResponse    `json:"scopes"`
+	BuiltIn      bool                       `json:"built_in,omitzero"`
 }
 
 type CCPluginScopeResponse struct {

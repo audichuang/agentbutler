@@ -31,7 +31,7 @@ func init() {
 	handle("POST /plugins/config", setPluginConfig)
 	handle("DELETE /plugins/config", removePluginConfig)
 	handle("POST /plugins/open-folder", openPluginFolder)
-	handle("POST /plugins/open-skill-in-editor", openPluginSkill)
+	handle("POST /plugins/open-skill-in-editor", openPluginSkill((*request).claudePlugin))
 	handle("POST /plugins/prune", prunePlugins)
 	handle("POST /plugins/validate", validatePlugin)
 	handle("GET /plugins/cli/status", claudeStatus)
@@ -76,6 +76,9 @@ func (r *request) pluginFailure(status int, code, message string, cause error) e
 	r.server.logf("%s: %v", message, cause)
 	if errors.As(cause, new(*model.Error)) {
 		return cause // the mutation lock, which names no path
+	}
+	if refusal := new(plugins.Refusal); errors.As(cause, &refusal) {
+		return fail(http.StatusConflict, refusal.Code, refusal.Text)
 	}
 	var zip *plugins.ZipError
 	if errors.As(cause, &zip) {
@@ -220,6 +223,7 @@ type pluginView struct {
 	Keywords     []string       `json:"keywords,omitzero"`
 	SourceInfo   sourceInfoView `json:"source_info"`
 	Scopes       []scopeView    `json:"scopes"`
+	BuiltIn      bool           `json:"built_in,omitzero"` // Codex only
 }
 
 // shortFolder is a folder as the answers name it: under ~, else its last three
@@ -593,6 +597,11 @@ func pluginDetail(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return r.detailOf(p, viewPlugin(p, r.anyInstaller())), nil
+}
+
+// detailOf is view and what the files of p hold.
+func (r *request) detailOf(p *plugins.Info, view pluginView) any {
 	var manifest *manifestView
 	m, err := p.ReadManifest()
 	if err != nil {
@@ -622,7 +631,7 @@ func pluginDetail(r *request) (any, error) {
 		Hooks     *hooksView      `json:"hooks,omitempty"`
 		MCPConfig *serversView    `json:"mcp_config,omitempty"`
 		Skills    []providedSkill `json:"provided_skills"`
-	}{viewPlugin(p, r.anyInstaller()), manifest, hooks, servers, providedSkills(p)}, nil
+	}{view, manifest, hooks, servers, providedSkills(p)}
 }
 
 // ── user config ─────────────────────────────────────────────────────────────
@@ -735,6 +744,10 @@ func openPluginFolder(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return r.openFolderOf(p)
+}
+
+func (r *request) openFolderOf(p *plugins.Info) (any, error) {
 	path, err := r.installPath(p, r.optional("scope"))
 	if err != nil {
 		return nil, err
@@ -770,53 +783,61 @@ func skillPath(p *plugins.Info, root, name string) (string, bool) {
 	return "", false
 }
 
-func openPluginSkill(r *request) (any, error) {
-	ids := &jsonc.Type{Kind: jsonc.Enum}
-	for _, e := range editors {
-		ids.Variants = append(ids.Variants, e.id)
+// openPluginSkill opens a skill of the plugin find returns.
+func openPluginSkill(find func(*request, plugins.ID) (*plugins.Info, error)) handler {
+	return func(r *request) (any, error) {
+		ids := &jsonc.Type{Kind: jsonc.Enum}
+		for _, e := range editors {
+			ids.Variants = append(ids.Variants, e.id)
+		}
+		// scope has a default, so it may be left out but not be null.
+		t := defaulted("CCPluginOpenSkillInEditorRequest", field("plugin_id", jsonString), field("scope", optString),
+			field("skill_name", jsonString), field("editor", ids))
+		body, err := r.defaultedBody(t, "scope")
+		if err != nil {
+			return nil, err
+		}
+		id, err := pluginID(str(body, "plugin_id"))
+		if err != nil {
+			return nil, err
+		}
+		p, err := find(r, id)
+		if err != nil {
+			return nil, err
+		}
+		scope := "global"
+		if s := strPtr(body, "scope"); s != nil {
+			scope = *s
+		}
+		root, err := r.installPath(p, &scope)
+		if err != nil {
+			return nil, err
+		}
+		name := str(body, "skill_name")
+		path, ok := skillPath(p, root, name)
+		if !ok {
+			return nil, notFound("Skill '" + name + "' not found in plugin '" + p.ID.String() + "' for scope '" + scope + "'")
+		}
+		editor := editors[slices.IndexFunc(editors, func(e editor) bool { return e.id == str(body, "editor") })]
+		cmd, err := editorCommand(editor.command, path)
+		if err == nil {
+			err = cmd.Start()
+		}
+		if err != nil {
+			return nil, r.pluginFailure(http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to open plugin skill in editor", err)
+		}
+		go cmd.Wait()
+		return noContent{}, nil
 	}
-	// scope has a default, so it may be left out but not be null.
-	t := defaulted("CCPluginOpenSkillInEditorRequest", field("plugin_id", jsonString), field("scope", optString),
-		field("skill_name", jsonString), field("editor", ids))
-	body, err := r.defaultedBody(t, "scope")
-	if err != nil {
-		return nil, err
-	}
-	id, err := pluginID(str(body, "plugin_id"))
-	if err != nil {
-		return nil, err
-	}
+}
+
+// claudePlugin is the installed plugin id of Claude Code.
+func (r *request) claudePlugin(id plugins.ID) (*plugins.Info, error) {
 	manager, err := r.pluginLoader()
 	if err != nil {
 		return nil, err
 	}
-	p, err := installedPlugin(manager, id)
-	if err != nil {
-		return nil, err
-	}
-	scope := "global"
-	if s := strPtr(body, "scope"); s != nil {
-		scope = *s
-	}
-	root, err := r.installPath(p, &scope)
-	if err != nil {
-		return nil, err
-	}
-	name := str(body, "skill_name")
-	path, ok := skillPath(p, root, name)
-	if !ok {
-		return nil, notFound("Skill '" + name + "' not found in plugin '" + p.ID.String() + "' for scope '" + scope + "'")
-	}
-	editor := editors[slices.IndexFunc(editors, func(e editor) bool { return e.id == str(body, "editor") })]
-	cmd, err := editorCommand(editor.command, path)
-	if err == nil {
-		err = cmd.Start()
-	}
-	if err != nil {
-		return nil, r.pluginFailure(http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to open plugin skill in editor", err)
-	}
-	go cmd.Wait()
-	return noContent{}, nil
+	return installedPlugin(manager, id)
 }
 
 // ── catalog ─────────────────────────────────────────────────────────────────
@@ -955,9 +976,10 @@ func listMarketplaces(r *request) (any, error) {
 	}{out}, nil
 }
 
+var marketplaceAddType = defaulted("CCMarketplaceAddRequest", field("source", jsonString), field("scope", optString), field("sparse", optStrings))
+
 func addMarketplace(r *request) (any, error) {
-	t := defaulted("CCMarketplaceAddRequest", field("source", jsonString), field("scope", optString), field("sparse", optStrings))
-	body, err := r.defaultedBody(t, "scope", "sparse")
+	body, err := r.defaultedBody(marketplaceAddType, "scope", "sparse")
 	if err != nil {
 		return nil, err
 	}
@@ -1065,24 +1087,32 @@ func validatePlugin(r *request) (any, error) {
 }
 
 func claudeStatus(r *request) (any, error) {
+	cli, err := plugins.NewCLI(r.server.log)
+	if err != nil {
+		return toolStatus(nil, err), nil
+	}
+	return toolStatus(cli.Version, nil), nil
+}
+
+// toolStatus describes a CLI that was found, or missing says why not.
+func toolStatus(version func() (string, error), missing error) any {
 	type status struct {
 		Installed bool    `json:"installed"`
 		Version   *string `json:"version,omitempty"`
 		Path      *string `json:"path,omitempty"`
 		Error     *string `json:"error,omitempty"`
 	}
-	cli, err := plugins.NewCLI(r.server.log)
-	if err != nil {
-		message := err.Error()
-		return status{Error: &message}, nil
+	if missing != nil {
+		message := missing.Error()
+		return status{Error: &message}
 	}
 	path := "REDACTED"
 	out := status{Installed: true, Path: &path}
-	if version, err := cli.Version(); err != nil {
+	if version, err := version(); err != nil {
 		message := err.Error()
 		out.Error = &message
 	} else {
 		out.Version = &version
 	}
-	return out, nil
+	return out
 }
