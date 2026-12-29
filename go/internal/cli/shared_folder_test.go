@@ -165,7 +165,11 @@ func TestAFolderTheSharedLinkHidStays(t *testing.T) {
 			home := sharedEnv(t)
 			before0116(t, home, append([]string{".agents/skills"}, others...)...)
 			mine := skillAt(t, filepath.Join(home, ".cursor", "skills", "foo"), "foo", "Edited by hand")
-			_, stdout, stderr := runCLI("-g", "-a", agents, "delete", "skills", "foo", "--yes")
+			_, preview, _ := runCLI("-g", "-a", agents, "delete", "skills", "foo", "--dry-run", "--json")
+			code, stdout, stderr := runCLI("-g", "-a", agents, "delete", "skills", "foo", "--yes")
+			if code != 0 || strings.Contains(preview, `"ok":false`) || others == nil && strings.Contains(stdout, "Master listed above") {
+				t.Errorf("%s %v: exit %d: %s%s\npreview: %s", agents, others, code, stdout, stderr, preview)
+			}
 			if gone(mine) || !strings.Contains(read(filepath.Join(mine, "SKILL.md")), "Edited by hand") {
 				t.Fatalf("%s %v: the folder went: %s%s", agents, others, stdout, stderr)
 			}
@@ -176,6 +180,29 @@ func TestAFolderTheSharedLinkHidStays(t *testing.T) {
 			wants(t, agents, home, append(append([]string{}, map[bool][]string{true: {".agentbutler"}}[others != nil]...), append(slices.Clone(others), ".cursor/skills")...)...)
 		}
 	}
+}
+
+// With a real folder in the shared slot both copies go, and none is said to stay.
+func TestARealSharedFolderGoesWithTheAgentsOwn(t *testing.T) {
+	home := sharedEnv(t)
+	shared := skillAt(t, filepath.Join(home, ".agents", "skills", "foo"), "foo", "one")
+	own := skillAt(t, filepath.Join(home, ".cursor", "skills", "foo"), "foo", "two")
+	_, preview, _ := runCLI("-g", "-a", "cursor,codex,antigravity", "delete", "skills", "foo", "--dry-run")
+	code, stdout, stderr := runCLI("-g", "-a", "cursor,codex,antigravity", "delete", "skills", "foo", "--yes")
+	if code != 0 || !gone(shared) || !gone(own) || strings.Contains(stdout+stderr, "kept") || !strings.Contains(preview, own) {
+		t.Errorf("exit %d: %s%s\npreview: %s", code, stdout, stderr, preview)
+	}
+}
+
+func TestReconcileKeepsAFolderTheSharedLinkHid(t *testing.T) {
+	home := sharedEnv(t)
+	before0116(t, home, ".agents/skills", ".claude/skills")
+	mine := skillAt(t, filepath.Join(home, ".cursor", "skills", "foo"), "foo", "Edited by hand")
+	code, stdout, stderr := runCLI("-g", "reconcile", "skill", "--from-agent", "claude", "--name", "foo", "--remove", "claude,codex,cursor,antigravity", "--yes")
+	if code != 0 || gone(mine) || !strings.Contains(stdout+stderr, mine) {
+		t.Errorf("exit %d: %s%s", code, stdout, stderr)
+	}
+	wants(t, "after reconcile", home, ".cursor/skills")
 }
 
 func TestAFormerFolderLinkedToTheStoreIsGuarded(t *testing.T) {

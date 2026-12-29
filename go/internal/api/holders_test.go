@@ -31,6 +31,34 @@ func TestHoldersTurnedOffAreThoseWithTheirOwn(t *testing.T) {
 	expect(t, s, "GET", "/skills/foo/holders", "", 200, `"managed":["codex"]`, `"unmanaged":["cursor"]`)
 }
 
+// The Master went and then the call answered "partial", after a preview without a word.
+func TestDeleteByNameKeepsAFolderTheSharedLinkHid(t *testing.T) {
+	s, _ := testServer(t, nil)
+	home := os.Getenv("HOME")
+	master, own := filepath.Join(home, ".agentbutler", "foo"), filepath.Join(home, ".cursor", "skills", "foo")
+	for _, dir := range []string{master, own} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: foo\ndescription: "+dir+"\n---\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(home, ".codex"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	linkDir(t, master, filepath.Join(home, ".agents", "skills", "foo"))
+	body := `{"name":"foo","scopes":[{"scope":"global","agents":["codex","cursor"]}],"confirm":`
+	expect(t, s, "DELETE", "/skills/by-name", body+"false}", 200, `"success":true`)
+	expect(t, s, "DELETE", "/skills/by-name", body+"true}", 200, `"success":true`, `"outcome":"removed"`)
+	if _, err := os.Lstat(master); !os.IsNotExist(err) {
+		t.Errorf("the Master stayed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(own, "SKILL.md")); err != nil {
+		t.Error("the folder of its own went:", err)
+	}
+}
+
 // The app lists installed agents only, so a refusal over others, turned on by a
 // saved choice, could not be acted on there.
 func TestReconcileNeedsNoAgentsThatAreNotInstalled(t *testing.T) {

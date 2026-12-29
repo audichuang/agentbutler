@@ -62,11 +62,14 @@ type RemovalResponse struct {
 	// unreadable file is observable.
 	managed                             func(model.AgentType) bool
 	masterReclaimed, wouldReclaimMaster bool
+	hidden                              []string // see Remover.hidden
 }
 
 // Others are the folders of the skill's name, or links, that stay as they are not
-// that skill, once each though every row sees them. They are among what is skipped.
+// that skill, and what a shared link hid, once each though every row sees them. They
+// are among what is skipped, and a warning named each.
 func (resp RemovalResponse) Others() (out []string) {
+	out = slices.Clone(resp.hidden)
 	for _, row := range resp.Rows {
 		for _, other := range row.others {
 			out = addPath(out, other)
@@ -317,9 +320,9 @@ func (r Remover) targets(request RemovalRequest) removalTargets {
 	return t
 }
 
-// hiddenFolders is Remover.hidden for a request that names every holder.
+// hiddenFolders is Remover.hidden for a request that names its agents.
 func (r Remover) hiddenFolders(name string, t removalTargets, request RemovalRequest) (out []string) {
-	if !t.exhaustive || request.AllAgents {
+	if request.AllAgents {
 		return nil
 	}
 	at := func(dir string) []string {
@@ -331,7 +334,7 @@ func (r Remover) hiddenFolders(name string, t removalTargets, request RemovalReq
 	for _, agent := range t.agents {
 		own := r.ownDirs(agent) // the shared one is read first
 		shared := at(own[0])
-		if len(shared) == 0 {
+		if len(shared) == 0 || !isLink(shared[0]) { // a real one goes with the agent's own, both listed
 			continue
 		}
 		for _, entry := range at(own[1]) {
@@ -546,10 +549,15 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 	}
 	done := func(out RemovalResponse) (RemovalResponse, error) {
 		out.Unreadable = t.unreadable
+		for _, own := range r.hidden {
+			r.Log.Warnf("'%s' was kept: it is another copy, and the agents that read that folder see it from now on. "+
+				"To remove it too, delete '%s' again", paths.Native(own), name)
+		}
 		for _, other := range out.Others() {
 			r.Log.Warnf("'%s' was kept: it does not read as the skill '%s' (no SKILL.md of its own, one that cannot be read, "+
 				"or one that names another skill). If it is not needed, remove it yourself", paths.Native(other), name)
 		}
+		out.hidden = r.hidden
 		if len(out.Keepers) > 0 {
 			out.managed = r.Managed
 		}
@@ -703,6 +711,12 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 			continue
 		}
 		exhaustive := t.exhaustive && slices.Contains(t.holders, agent)
+		if len(r.hidden) > 0 { // an earlier row took the shared link: what is found now stays
+			if s, err := r.skillFor(loaded, name, exhaustive); err == nil && has(r.hidden, Root(s)) {
+				results = append(results, RemovalRow{Agent: agent, verdict: verdict{kind: verdictRemoved}, outcome: removalRemoved, skipped: r.hidden})
+				continue
+			}
+		}
 		var alone *bool
 		if exhaustive && !request.AllAgents {
 			if preview, err := r.planned(loaded, agent, name, false, true, t.agents, nil); err == nil {
