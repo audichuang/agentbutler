@@ -318,16 +318,6 @@ func roster() []*Descriptor {
 		ProjectMarkers: []string{"opencode.json", "opencode.jsonc", ".opencode"}, SkillsCLIName: "opencode",
 	}
 
-	gemini := &Descriptor{
-		ID: model.Gemini, DisplayName: "Gemini CLI",
-		MCP:           jsonMap(func(d *Dialect) { d.HTTPURLKey = "httpUrl" }),
-		MCPGlobalPath: home(".gemini/settings.json"), MCPProjectPath: project(".gemini/settings.json"),
-		DataDir: home(".gemini"), MCPStdio: true, MCPRemote: true,
-		GlobalSkills:   &GlobalSkills{Write: home(".gemini/skills")},
-		ProjectSkills:  &ProjectSkills{project(".gemini/skills"), agentsProject},
-		ProjectMarkers: []string{".gemini"}, SkillsCLIName: "gemini-cli",
-	}
-
 	cline := &Descriptor{
 		ID: model.Cline, DisplayName: "Cline",
 		MCP:           jsonMap(disabledToggle, func(d *Dialect) { d.HTTPTag = "streamableHttp" }),
@@ -358,16 +348,16 @@ func roster() []*Descriptor {
 	}
 
 	antigravity := &Descriptor{
-		ID: model.Antigravity, DisplayName: "Antigravity",
+		ID: model.Antigravity, DisplayName: "Antigravity", CLIName: "agy",
 		MCP: jsonMap(disabledToggle, func(d *Dialect) {
 			d.URLKey, d.LegacyURLKeys = "serverUrl", []string{"url"}
 		}),
 		MCPGlobalPath: home(".gemini/config/mcp_config.json"), MCPProjectPath: project(".agents/mcp_config.json"),
-		DataDir: home(".gemini/antigravity"), MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
+		DataDir: home(".gemini/config"), MCPStdio: true, MCPRemote: true, MCPEnableDisable: true,
 		GlobalSkills: &GlobalSkills{home(".gemini/config/skills"),
-			homeDirs(".gemini/antigravity/skills", ".gemini/antigravity-cli/skills")},
+			homeDirs(".gemini/antigravity-cli/skills", ".gemini/skills", ".agents/skills", ".gemini/antigravity/skills")},
 		ProjectSkills:  &ProjectSkills{project(".agent/skills"), agentsProject},
-		SubAgents:      &SubAgents{SubAgentFormat{NestedFile: "agent.md"}, home(".gemini/config/agents"), project(".agents/agents")},
+		SubAgents:      &SubAgents{SubAgentFormat{Suffix: ".md", NestedFile: "agent.md"}, home(".gemini/config/agents"), project(".agents/agents")},
 		ProjectMarkers: []string{".agents/mcp_config.json"}, SkillsCLIName: "antigravity",
 	}
 
@@ -567,7 +557,7 @@ func roster() []*Descriptor {
 	}
 
 	return []*Descriptor{
-		claude, codex, openclaw, opencode, gemini, cline, copilot, cursor,
+		claude, codex, openclaw, opencode, cline, copilot, cursor,
 		antigravity, kiro, windsurf, trae, zed, jetbrains, roocode, kimi,
 		mistral, pi, augment, kilo, amp, factory, warp, hermes, grok, omp,
 		zcode, dsh,

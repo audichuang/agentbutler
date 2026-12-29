@@ -219,7 +219,7 @@ func TestMigrationsAreTheApps(t *testing.T) {
 	if err := s.Migrate(); err != nil {
 		t.Fatal(err)
 	}
-	same(t, stored(t, path), `{"version":7,"projects":[],"disabledAgents":[],"integrationPreferences":{},
+	same(t, stored(t, path), `{"version":7,"projects":[],"integrationPreferences":{},
 		"starredSkills":[],"starredMcps":[],
 		"onboardingProgress":{"hasSeenWelcome":false,"completedTours":{"productMap":false,"projectWorkflow":false}},
 		"sidebarItems":[{"id":"mcp","visible":true},{"id":"inferenceProviders","visible":true},{"id":"skills","visible":true},
@@ -266,4 +266,32 @@ func TestASymlinkStaysALink(t *testing.T) {
 	if theme, _ := Open(target).Theme(); theme != "light" {
 		t.Error("the target was not written")
 	}
+}
+
+func TestFirstLaunchSelectsDetectedDefaults(t *testing.T) {
+	s, _ := open(t, "")
+	if err := s.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	source := s.DisabledAgentsSource(t.Context(), nil, logic.LocalConnectionID,
+		[]string{"claude", "codex", "antigravity", "cursor"}, []string{"claude", "antigravity", "cursor"})
+	source.Read = func() (*logic.ServerSelection, error) { return &logic.ServerSelection{}, nil }
+	source.Write = func(off []string) ([]string, error) { return off, nil }
+	check := func(want ...string) {
+		t.Helper()
+		if got, err := logic.LoadDisabledAgents(source); err != nil || !slices.Equal(got, want) {
+			t.Fatalf("disabled %v, %v, want %v", got, err, want)
+		}
+	}
+	check("codex", "cursor")
+	source.Available = []string{"codex"}
+	check("claude", "antigravity", "cursor")
+	if err := s.SetLegacyDisabledAgents(logic.LocalConnectionID, []string{}); err != nil {
+		t.Fatal(err)
+	}
+	check()
+	source.Read = func() (*logic.ServerSelection, error) {
+		return &logic.ServerSelection{Configured: true, Agents: []string{"codex"}}, nil
+	}
+	check("codex")
 }

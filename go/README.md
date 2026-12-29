@@ -9,6 +9,16 @@ The skill store differs from Rust in both scopes. AgentButler uses `.agentbutler
 data directory stay the same. Parity tests seed each side at its own store and translate the Rust
 store name in output and filesystem snapshots before comparison.
 
+The desktop seeds a fresh selection with detected Claude Code, Codex and Antigravity only.
+The CLI and server honor the saved selection. Gemini CLI is retired. Antigravity uses
+`agy`, `~/.gemini/config`, both Markdown sub-agent layouts and shared skill folders.
+Project grants still use `.agent/skills` because writing to `.agents/skills` would grant
+other agents access too. See [Google’s discovery rules](https://antigravity.google/docs/customization-discovery/?tab=cli).
+
+The differential tests in `internal/parity` use the Rust release’s agent roster on both
+sides so that complete listings, files and deletion results stay comparable. The
+shipping roster is tested in `internal/api`, `internal/cli` and `internal/skills`.
+
 ## Layout
 
 - `cmd/agentbutler` entry point; stamp the version with

@@ -34,6 +34,7 @@ var (
 const asCLI = "AGHUB_PARITY_AS_CLI"
 
 func TestMain(m *testing.M) {
+	oracleRoster()
 	if version := os.Getenv(asCLI); version != "" {
 		cli.Version, cli.Program = version, filepath.Base(os.Args[0])
 		fakeNetworkHooks()

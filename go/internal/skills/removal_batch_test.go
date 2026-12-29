@@ -98,7 +98,7 @@ func tree(t *testing.T, root string) string {
 	return out.String()
 }
 
-var sharedReaders = []model.AgentType{model.Codex, model.Antigravity, model.Gemini, model.Cline, model.Copilot, model.Kimi,
+var sharedReaders = []model.AgentType{model.Codex, model.Antigravity, model.Cline, model.Copilot, model.Kimi,
 	model.Amp, model.Warp, model.ZCode, model.Dsh}
 var ownSlots = []model.AgentType{model.OpenCode, model.Cursor, model.Pi, model.Grok, model.Omp}
 
@@ -449,13 +449,15 @@ func TestPlannedKeptSharedMaster(t *testing.T) {
 
 func TestPlannedRefusedSharedSlot(t *testing.T) {
 	r, shared, lockPath := globalEntry(t, "shared-skill", ".agents/skills")
-	row := remove(t, r, "shared-skill", dry(of(model.Cursor))).Rows[0]
-	if row.verdict.kind != verdictRefused || !strings.Contains(row.verdict.reason, "skill it reads from a location shared with other agents") {
-		t.Errorf("%+v", row.verdict)
-	}
-	_, err := r.Remove(RemovalRequest{Name: "shared-skill", Agents: []model.AgentType{model.Cursor}})
-	if wireCode(err) != model.CodeUnsupportedOperation || !there(shared) || !strings.Contains(content(t, lockPath), "shared-skill") {
-		t.Error(err)
+	for _, id := range []model.AgentType{model.Cursor, model.Antigravity} {
+		row := remove(t, r, "shared-skill", dry(of(id))).Rows[0]
+		if row.verdict.kind != verdictRefused || !strings.Contains(row.verdict.reason, "skill it reads from a location shared with other agents") {
+			t.Errorf("%+v", row.verdict)
+		}
+		_, err := r.Remove(RemovalRequest{Name: "shared-skill", Agents: []model.AgentType{id}})
+		if wireCode(err) != model.CodeUnsupportedOperation || !there(shared) || !strings.Contains(content(t, lockPath), "shared-skill") {
+			t.Error(err)
+		}
 	}
 }
 

@@ -34,7 +34,7 @@ func (s *Store) Migrate() error {
 	}
 	steps := []func() error{
 		func() error { return put(doc, "projects", []any{}) },
-		func() error { return put(doc, "disabledAgents", []any{}) },
+		func() error { return nil }, // v2: absence lets first launch use detection
 		func() error { return put(doc, "integrationPreferences", struct{}{}) },
 		func() error {
 			if err := put(doc, "starredSkills", []any{}); err != nil {
