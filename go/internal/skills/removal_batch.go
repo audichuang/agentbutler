@@ -233,7 +233,7 @@ func (r Remover) plannedAt(loaded []model.Skill, agent model.AgentType, name, at
 		readDirs = readPaths(agent, r.root(), r.resources())
 	}
 	v := r.evaluate(&plan, s.Name, readDirs, prior, dirs, allAgents, requested)
-	for _, other := range plan.others { // after the verdict, which takes what is skipped for the skill
+	for _, other := range append(slices.Clone(plan.others), r.hidden...) { // after the verdict, which takes what is skipped for the skill
 		plan.skipped = addPath(plan.skipped, other)
 	}
 	return r.settle(plan, v, !dryRun, allAgents, agent, roots, name, requested...)
@@ -315,6 +315,32 @@ func (r Remover) targets(request RemovalRequest) removalTargets {
 		!slices.ContainsFunc(others, func(h model.AgentType) bool { return !slices.Contains(disabled, h) && r.inUse(h) }) &&
 		len(r.Left(request.Name, t.agents, others)) == 0)
 	return t
+}
+
+// hiddenFolders is Remover.hidden for a request that names every holder.
+func (r Remover) hiddenFolders(name string, t removalTargets, request RemovalRequest) (out []string) {
+	if !t.exhaustive || request.AllAgents {
+		return nil
+	}
+	at := func(dir string) []string {
+		if dir == "" {
+			return nil
+		}
+		return r.reads.readEffectAfter([]string{dir}, name, nil).survivors
+	}
+	for _, agent := range t.agents {
+		own := r.ownDirs(agent) // the shared one is read first
+		shared := at(own[0])
+		if len(shared) == 0 {
+			continue
+		}
+		for _, entry := range at(own[1]) {
+			if !isLink(entry) && !paths.Same(paths.ResolveExisting(entry), paths.ResolveExisting(shared[0])) {
+				out = addPath(out, entry)
+			}
+		}
+	}
+	return out
 }
 
 type pluginProbe struct {
@@ -509,6 +535,7 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 	name := request.Name
 	r = r.fresh()
 	t := r.targets(request)
+	r.hidden = r.hiddenFolders(name, t, request)
 	order := r.sharedFirst(t.agents)
 	planned := r.planRows(request, t, order, !t.exhaustive && len(t.unreadable) == 0, true)
 	if err := refusePluginOwned(request, t.agents, planned.probes); err != nil {
@@ -636,6 +663,7 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 		request.AllAgents = true
 		t = r.targets(request)
 	}
+	r.hidden = r.hiddenFolders(name, t, request)
 	order := r.sharedFirst(t.agents)
 	if len(request.Plugins) > 0 {
 		planned := r.planRows(request, t, order, false, false)

@@ -42,6 +42,9 @@ type Remover struct {
 	previewed []string
 	// shown is every path the preflight listed: a real folder not in it stays.
 	shown []string
+	// hidden are real folders of the agents asked for that a shared link hides from
+	// them: kept, so what is left there does not refuse the delete.
+	hidden []string
 	// InstalledOnly is for a caller that lists no other agents: one that is turned
 	// on and not installed keeps no shared link, as nobody could name it.
 	InstalledOnly bool
@@ -934,7 +937,7 @@ func (r Remover) evaluate(plan *removalPlan, name string, readDirs, prior, dirs 
 	sparedAll := reported && len(plan.paths) == 0 && len(effect.survivors) > 0
 	blocks := len(effect.survivors) > 0 && !effect.changed && !sparedAll
 	if allAgents {
-		blocks = len(effect.survivors) > 0 || effect.incomplete
+		blocks = effect.incomplete || slices.ContainsFunc(effect.survivors, func(path string) bool { return !has(r.hidden, path) })
 	}
 
 	if blocks {

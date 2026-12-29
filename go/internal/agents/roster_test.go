@@ -53,7 +53,7 @@ func TestSkillFoldersAreShared(t *testing.T) {
 			if got == "" { // no skills in this scope
 				continue
 			}
-			if got != want {
+			if !paths.Same(got, want) {
 				t.Errorf("%s, scope %v: writes %s, want %s", d.ID, scope, got, want)
 			}
 			former := d.SkillFormerPath(root, scope)

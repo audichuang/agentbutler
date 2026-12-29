@@ -3,6 +3,7 @@ package api
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 )
 
@@ -34,7 +35,6 @@ func TestHoldersTurnedOffAreThoseWithTheirOwn(t *testing.T) {
 // saved choice, could not be acted on there.
 func TestReconcileNeedsNoAgentsThatAreNotInstalled(t *testing.T) {
 	s, _ := testServer(t, nil)
-	t.Setenv("PATH", t.TempDir())
 	home := os.Getenv("HOME")
 	master := filepath.Join(home, ".agentbutler", "foo")
 	for path, text := range map[string]string{
@@ -52,6 +52,7 @@ func TestReconcileNeedsNoAgentsThatAreNotInstalled(t *testing.T) {
 	shared := filepath.Join(home, ".agents", "skills", "foo")
 	linkDir(t, master, shared)
 	linkDir(t, master, filepath.Join(home, ".claude", "skills", "foo"))
+	t.Setenv("PATH", t.TempDir()) // no agent's command; mklink above needs it
 	expect(t, s, "POST", "/skills/reconcile",
 		`{"source":{"agent":"claude","scope":"global","name":"foo"},"removed":["codex"],"confirm":true}`, 200, `"failed_count":0`)
 	if _, err := os.Lstat(shared); !os.IsNotExist(err) {
@@ -64,5 +65,8 @@ func TestReconcileNeedsNoAgentsThatAreNotInstalled(t *testing.T) {
 
 func TestProjectReadHasTheFolderOf0115(t *testing.T) {
 	s, _ := testServer(t, nil)
-	expect(t, s, "GET", "/agents", "", 200, `"project_read":[".agents/skills",".codex/skills"]`)
+	expect(t, s, "GET", "/agents", "", 200, `"project_read":[`+quoted(".agents/skills")+`,`+quoted(".codex/skills")+`]`)
 }
+
+// quoted is a relative folder as the API prints it.
+func quoted(dir string) string { return strconv.Quote(filepath.FromSlash(dir)) }

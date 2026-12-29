@@ -146,7 +146,14 @@ func skillCases() []apiCase {
 			send("POST /agents/claude/skills/import"+project, `{"path":"{HOME}/source/My Skill/SKILL.md"}`),
 			send("POST /agents/claude/skills/import", `{"path":"{HOME}/.claude/skills/alpha","name":null}`),
 		}},
-		{name: "skill removal by path and name", seed: plain, calls: []apiCall{
+		{name: "skill removal by path and name", seed: func(s *sandbox) {
+			plain(s)
+			// The API counts installed agents only, as the app shows no others, so
+			// those that the refusals below name are installed.
+			for _, dir := range []string{".config/opencode", ".cline", ".copilot", ".cursor", ".pi/agent", ".warp", ".grok", ".omp/agent", ".zcode", ".dsh"} {
+				s.write(filepath.Join(s.Home, filepath.FromSlash(dir), "installed"), "")
+			}
+		}, calls: []apiCall{
 			send("POST /agents/claude/skills", `{"name":"made"}`), send("POST /agents/cursor/skills", `{"name":"made"}`),
 			send("POST /agents/claude/skills"+project, `{"name":"made"}`),
 			send("DELETE /skills/by-path", `{"source_path":"{HOME}/.claude/skills/made","agents":["claude"],"scope":"global"}`),

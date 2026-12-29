@@ -177,7 +177,7 @@ func sleepWake(t *T) {
 	// And it still writes.
 	t.press("Button", "my-notes")
 	t.press("Button", "Delete Skill")
-	t.press("Button", "Delete All")
+	t.press("Button", "Delete")
 	t.offDisk(".claude/skills/my-notes")
 	if ids := pids(); len(ids) != 1 || ids[0] != pid {
 		t.failf("woke as %v, slept as %d", ids, pid)

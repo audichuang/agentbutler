@@ -54,13 +54,14 @@ Scenario 'a skill: create, grant, revoke, open in the editor, delete' {
     Press $app (T 'create')
     Expect { (Holds '.agentbutler\made-by-hand\SKILL.md' 'Say hello') -and (Test-Path (P '.claude\skills\made-by-hand\SKILL.md')) } 'created in the store and granted to Claude'
     Press $app 'made-by-hand' 'ListItem'
-    foreach ($want in $true, $false) {
+    # Codex is installed, so it was picked with Claude.
+    foreach ($want in $false, $true) {
         Press $app (T 'manageAgents')
         SetBox $app 'OpenAI Codex' $want
         Press $app (T 'applyChanges')
         # Taking a skill away is confirmed.
         if (-not $want -and (TryFind $app.hwnd (T 'applyChanges') 'Button')) { Press $app (T 'applyChanges') }
-        Expect { (Test-Path (P '.codex\skills\made-by-hand')) -eq $want } "Codex reads it: $want"
+        Expect { (Test-Path (P '.agents\skills\made-by-hand')) -eq $want } "Codex reads it: $want"
         Start-Sleep -Seconds 1
     }
     Press $app (T 'editInEditor')
@@ -71,7 +72,7 @@ Scenario 'a skill: create, grant, revoke, open in the editor, delete' {
     if (-not (& $started)) { Observe "a .cmd editor on the PATH does not start: $(@((Names $app.hwnd) -split [char]10 | Where-Object { $_ -match 'Failed to open' })[0])" }
     Press $app (T 'deleteSkill')
     Press $app (T 'deleteAll')
-    Expect { -not (Test-Path (P '.agentbutler\made-by-hand')) -and -not (Test-Path (P '.claude\skills\made-by-hand')) } 'deleted from the store and from Claude'
+    Expect { -not (Test-Path (P '.agentbutler\made-by-hand')) -and -not (Test-Path (P '.claude\skills\made-by-hand')) -and -not (Test-Path (P '.agents\skills\made-by-hand')) } 'deleted from the store, Claude and Codex'
 }
 
 Scenario 'a git source: update, then import' {

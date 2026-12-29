@@ -148,7 +148,8 @@ func TestTheLastDeleteShowsTheMaster(t *testing.T) {
 		}
 		agents := map[bool]string{false: "codex,cursor,antigravity,claude", true: "codex,claude"}[chosen]
 		out := does(t, "-g", "-a", agents, "delete", "skills", "foo")
-		if master := filepath.Join(home, ".agentbutler", "foo"); !strings.Contains(out, master) || strings.Contains(out, "kept") {
+		// Windows prints the long form of the path, so its end is compared.
+		if master := filepath.Join(".agentbutler", "foo"); !strings.Contains(out, master) || strings.Contains(out, "kept") {
 			t.Errorf("chosen %v: the preview: %s", chosen, out)
 		}
 		does(t, "-g", "-a", agents, "delete", "skills", "foo", "--yes")
@@ -171,6 +172,8 @@ func TestAFolderTheSharedLinkHidStays(t *testing.T) {
 			if out := stdout + stderr; !strings.Contains(out, mine) {
 				t.Errorf("%s %v: nothing names the folder: %s", agents, others, out)
 			}
+			// The rest of what was asked for went.
+			wants(t, agents, home, append(append([]string{}, map[bool][]string{true: {".agentbutler"}}[others != nil]...), append(slices.Clone(others), ".cursor/skills")...)...)
 		}
 	}
 }

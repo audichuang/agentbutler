@@ -9,3 +9,8 @@ delete_real_dir_git_tracked_is_refused_untracked_allowed # an explicit delete do
 delete_all_agents_real_dir_git_tracked_is_refused # the same row
 delete_help_reflects_shared_location_doc # its help says that git keeps a skill from being deleted: the same row
 agent_facing_message_and_flag_fixes # its last part runs `inference add`: "Inference providers", go/README.md
+naming_only_a_slots_writers_keeps_unnamed_readers # none of the unnamed readers is installed, and nothing is chosen: "an agent that is not installed does not keep a shared link", go/README.md
+source_sync_all_agents_links_more_than_one_agent # its home has no agent installed, and nothing is chosen: "`source sync -a all` links the installed agents only", go/README.md
+source_sync_all_agents_output_follows_registry_order # the same row
+source_sync_all_agents_repairs_missing_links_after_single_agent_install # the same row
+source_sync_all_skips_a_disabled_agent # the same row
