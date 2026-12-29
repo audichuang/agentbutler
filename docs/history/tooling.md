@@ -400,7 +400,7 @@ minutes of pull request and 9.7 of release. Again no test was dropped.
   33 with a cache. go-desktop's own Go version was downloaded by every job, 20 seconds:
   its workflows take the one of the release, which the runners have.
 - Strict Windows took 16 minutes for one job: `TestBlockedNetworks`, 7 minutes, in line
-  with others. It has a machine, and the standard users work two at a time. In a `-skip`
+  with others. It has a machine, and three standard users share each of the others and that one. In a `-skip`
   of go test a `/pattern` ahead of a whole test keeps that from being skipped.
 
 Rejected: compiling the Windows tests on Linux first. It saves 90 to 160 seconds a

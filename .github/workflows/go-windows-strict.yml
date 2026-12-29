@@ -60,29 +60,30 @@ jobs:
                       part: 1/4
                       user: true
                       build: ./internal/parity
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
+                      run: ./ci/windows-user.ps1 -Users 3 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     - name: Standard user, 2/4
                       part: 2/4
                       user: true
                       build: ./internal/parity
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
+                      run: ./ci/windows-user.ps1 -Users 3 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     - name: Standard user, 3/4
                       part: 3/4
                       user: true
                       build: ./internal/parity
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
+                      run: ./ci/windows-user.ps1 -Users 3 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     - name: Standard user, 4/4
                       part: 4/4
                       user: true
                       build: ./internal/parity
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
-                    # Halves of one test: what the first runs, the second skips.
+                      run: ./ci/windows-user.ps1 -Users 3 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
+                    # Parts of one test: the last skips what the others run.
                     - name: Standard user, blocked networks
                       user: true
                       run: >-
                           ./ci/windows-user.ps1 -Command
-                          'go run ./ci/paritygate -run ''^TestBlockedNetworks$/git_breaks''',
-                          'go run ./ci/paritygate -run ''^TestBlockedNetworks$'' -skip ''^TestBlockedNetworks$/git_breaks'''
+                          'go run ./ci/paritygate -run ''^TestBlockedNetworks$/^git_breaks''',
+                          'go run ./ci/paritygate -run ''^TestBlockedNetworks$/^sync''',
+                          'go run ./ci/paritygate -run ''^TestBlockedNetworks$'' -skip ''^TestBlockedNetworks$/^(git_breaks|sync)'''
                     - name: Paths near MAX_PATH
                       user: true
                       run: ./ci/windows-paths.ps1 -Variant long
@@ -98,12 +99,19 @@ jobs:
                     - name: Project behind a junction
                       user: true
                       run: ./ci/windows-paths.ps1 -Variant junction
-                    - name: core.autocrlf true
-                      run: $env:AGHUB_PARITY_AUTOCRLF = 'true'; go run ./ci/paritygate -run '^(TestUpdate|TestSourceSync)'
+                    - name: core.autocrlf true, updates
+                      run: $env:AGHUB_PARITY_AUTOCRLF = 'true'; go run ./ci/paritygate -run '^TestUpdate'
+                    - name: core.autocrlf true, source sync
+                      run: $env:AGHUB_PARITY_AUTOCRLF = 'true'; go run ./ci/paritygate -run '^TestSourceSync'
                     - name: Console code pages
                       run: ./ci/windows-console.ps1
-                    - name: Memory with Defender
-                      run: go run ./ci/memory -go # next to Rust's in go.yml
+                    # Next to Rust's in go.yml.
+                    - name: Memory with Defender, 1/2
+                      build: ./ci/memory ./cmd/...
+                      run: go run ./ci/memory -go -part 1/2
+                    - name: Memory with Defender, 2/2
+                      build: ./ci/memory ./cmd/...
+                      run: go run ./ci/memory -go -part 2/2
                     # Halves of one test: what the first runs, the second skips.
                     - name: Killed writes, 1/2
                       build: -tags strict ./internal/parity
