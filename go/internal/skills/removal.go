@@ -38,6 +38,8 @@ type Remover struct {
 	// Reads; nil when they cannot, and every question then reads the disk.
 	Over  func(*Reads) Remover
 	reads *Reads
+	// previewed is, with two copies of the skill, all that the commit may delete.
+	previewed []string
 }
 
 // fresh is r with nothing read yet. What was read before the lock, or before a
@@ -495,7 +497,9 @@ func (r Remover) removalRoots(dirs []string) []string {
 			global = append(global, real)
 		}
 	}
-	return slices.DeleteFunc(roots, func(root string) bool { return has(global, root) })
+	return slices.DeleteFunc(roots, func(root string) bool {
+		return slices.ContainsFunc(global, func(store string) bool { return paths.Within(root, store) })
+	})
 }
 
 func (r Remover) plan(s model.Skill, ownDir string, dirs []string, allAgents bool, requested []model.AgentType) removalPlan {
@@ -504,9 +508,11 @@ func (r Remover) plan(s model.Skill, ownDir string, dirs []string, allAgents boo
 	var unmanaged []string
 	if allAgents {
 		unmanaged = r.unmanagedDirs(dirs, requested)
-		if r.misplaced(s.Name, ShapeForkedCopy) != "" {
-			// Agents load one copy or the other: whichever s is, both go.
+		if fork, _ := r.misplaced(s.Name, ShapeForkedCopy); fork != "" {
+			// Agents load one copy or the other: whichever s is, both go, each only
+			// when no agent that is left out links it.
 			plan := r.planCopy(s, safe, dirs, unmanaged, roots, true, requested)
+			plan = r.withMaster(plan, s.Name, fork, dirs, roots, unmanaged)
 			master, err := storedMaster(s.Name, r.Scope)
 			if err != nil {
 				plan.others = append(plan.others, r.masterPath(s.Name)) // not proven to be this skill
@@ -767,8 +773,9 @@ func (r Remover) withMaster(plan removalPlan, name, master string, dirs, roots, 
 	links.paths = append(links.paths, links.unneeded...)
 	links.skipped = slices.DeleteFunc(links.skipped, func(path string) bool { return has(links.unneeded, path) })
 	// A folder of agents can be the store itself.
+	real := paths.ResolveExisting(master)
 	plan.paths = slices.DeleteFunc(plan.paths, func(path string) bool {
-		return has(links.skipped, path) || has(links.skipped, master) && !isLink(path) && paths.Same(paths.ResolveExisting(path), master)
+		return has(links.skipped, path) || has(links.skipped, master) && !isLink(path) && paths.Same(paths.ResolveExisting(path), real)
 	})
 	for _, path := range links.paths {
 		plan.paths = addPath(plan.paths, path)
@@ -928,25 +935,31 @@ func (r Remover) refusedError(v verdict, allAgents bool, agent model.AgentType, 
 // verifyRemovalShape refuses a removal while a Referrer could be the only copy
 // of something. An explicit one lists each copy it takes, so a fork is no surprise.
 func (r Remover) verifyRemovalShape(name string, explicit bool) error {
-	if at := r.misplaced(name, ShapeForkedCopy); at != "" && !explicit {
-		return model.Unsupported("Cannot remove skill '" + name + "': a forked copy at " + at + " — a real directory sits in the shared slot " +
+	at := func(path string, readers []string) string {
+		if len(readers) > 0 {
+			return paths.Native(path) + " (the skills directory of " + strings.Join(readers, ", ") + ")"
+		}
+		return paths.Native(path)
+	}
+	if path, readers := r.misplaced(name, ShapeForkedCopy); path != "" && !explicit {
+		return model.Unsupported("Cannot remove skill '" + name + "': a forked copy at " + at(path, readers) + " — a real directory sits in the shared slot " +
 			"where a link to the store belongs, and its content may exist nowhere else. Run `" + paste.Repair(name) +
 			"` first, or delete both copies for every agent (--all-agents).")
 	}
-	if at := r.misplaced(name, ShapeAliasedMaster); at != "" {
-		return model.Unsupported("Cannot remove skill '" + name + "': an aliased master at " + at + " — it IS the master reached through a " +
+	if path, readers := r.misplaced(name, ShapeAliasedMaster); path != "" {
+		return model.Unsupported("Cannot remove skill '" + name + "': an aliased master at " + at(path, readers) + " — it IS the master reached through a " +
 			"symlinked parent, so the \"duplicate\" is the only copy. Run `" + paste.Repair(name) +
 			"` first; deleting now could destroy content aghub cannot recover.")
 	}
 	return nil
 }
 
-// misplaced says where a Referrer of name has that shape and whose directory it is
-// in, "" for nowhere. A fork counts in the shared slot only.
-func (r Remover) misplaced(name string, want Shape) string {
+// misplaced is a Referrer of name with that shape, "" for none, and the agents
+// whose directory it is in. A fork counts in the shared slot only.
+func (r Remover) misplaced(name string, want Shape) (at string, readers []string) {
 	store := MasterStoreDir(r.Scope)
 	if store == "" {
-		return ""
+		return "", nil
 	}
 	safe := sanitize.Name(name)
 	master := paths.Join(store, safe)
@@ -983,15 +996,11 @@ func (r Remover) misplaced(name string, want Shape) string {
 		if i >= len(order) {
 			agentsOf = writers[slot]
 		}
-		if shape, _ := ClassifyShape(path, master); shape != want || want == ShapeForkedCopy && !shared {
-			continue
+		if shape, _ := ClassifyShape(path, master); shape == want && (want != ShapeForkedCopy || shared) {
+			return path, agentsOf
 		}
-		if len(agentsOf) > 0 {
-			return paths.Native(path) + " (the skills directory of " + strings.Join(agentsOf, ", ") + ")"
-		}
-		return paths.Native(path)
 	}
-	return ""
+	return "", nil
 }
 
 // ── execution ───────────────────────────────────────────────────────────────

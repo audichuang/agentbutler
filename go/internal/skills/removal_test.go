@@ -206,6 +206,83 @@ func TestForkedCopies(t *testing.T) {
 			}
 		}
 	})
+	t.Run("by the path of the link", func(t *testing.T) {
+		// It is the last link of the store's copy, which would go along.
+		r, master, _, linked := fork(t, "s")
+		if _, err := r.RemoveAt(linked, of(model.Claude)); err == nil || !there(master) || !there(linked) {
+			t.Error(err)
+		}
+	})
+	t.Run("a copy that comes while it deletes", func(t *testing.T) {
+		// Both begin without a fork: a backup is put back into the store, a link becomes a folder.
+		for name, change := range map[string]func(root string) string{
+			"in the store": func(root string) string { return writeSkill(t, filepath.Join(root, ".agentbutler", "s"), "s") },
+			"in the shared folder": func(root string) string {
+				if err := os.Remove(slot(root, "agents", "s")); err != nil {
+					t.Fatal(err)
+				}
+				return writeSkill(t, slot(root, "agents", "s"), "s")
+			},
+		} {
+			r, root := project(t)
+			if name == "in the store" {
+				writeSkill(t, slot(root, "agents", "s"), "s")
+			} else {
+				held(t, root, "s", "claude", "agents")
+			}
+			added := ""
+			beforeCommit = func() { added = change(root) }
+			t.Cleanup(func() { beforeCommit = func() {} })
+			_, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Cline}, AllAgents: true})
+			if err == nil || !strings.Contains(err.Error(), "was not there before") || !there(added) {
+				t.Errorf("%s: %v", name, err)
+			}
+		}
+	})
+	t.Run("a third folder of that name in the store", func(t *testing.T) {
+		r, master, copied, _ := fork(t, "other")
+		old := writeSkill(t, filepath.Join(filepath.Dir(master), "old"), "s")
+		preview := remove(t, r, "s", dry(everyone(model.Codex, model.Cursor)))
+		remove(t, r, "s", everyone(model.Codex, model.Cursor))
+		if there(copied) || !there(old) || !there(master) || slices.Contains(union(preview.Rows), old) {
+			t.Errorf("%v", union(preview.Rows))
+		}
+	})
+	t.Run("a disabled agent links the shared copy", func(t *testing.T) {
+		r, master, copied, linked := fork(t, "s")
+		if err := os.Remove(linked); err != nil {
+			t.Fatal(err)
+		}
+		link(t, copied, linked)
+		link(t, filepath.Dir(linked), filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(linked))), ".cursor", "skills"))
+		disable(t, "claude")
+		if _, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Codex}, AllAgents: true}); err == nil ||
+			!there(linked) || !there(copied) || !there(master) {
+			t.Error(err)
+		}
+	})
+	t.Run("a copy that cannot go", func(t *testing.T) {
+		r, _, copied, _ := fork(t, "s")
+		testhome.Restrict(t, filepath.Dir(copied), 0o500)
+		resp, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude, model.Codex}, AllAgents: true})
+		if err != nil || !there(copied) || slices.ContainsFunc(resp.Rows, func(row RemovalRow) bool { return row.outcome == removalRemoved }) {
+			t.Errorf("%+v %v", resp, err)
+		}
+	})
+	t.Run("a project whose shared folder is the global one", func(t *testing.T) {
+		for _, below := range []string{"", "team"} {
+			r, root := project(t)
+			global := writeSkill(t, filepath.Join(paths.Home(), ".agents", "skills", below, "s"), "s")
+			link(t, filepath.Dir(global), filepath.Join(root, ".agents", "skills"))
+			writeSkill(t, filepath.Join(root, ".agentbutler", "s"), "s")
+			at := slot(root, "agents", "s")
+			_, byPath := r.RemoveAt(at, of(r.readersOutside(filepath.Dir(at), nil, true)...))
+			_, byName := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Codex}, AllAgents: true})
+			if !there(global) {
+				t.Errorf("%q: the global skill is gone: %v, %v", below, byPath, byName)
+			}
+		}
+	})
 	t.Run("every agent", func(t *testing.T) {
 		r, master, copied, linked := fork(t, "s")
 		resp := remove(t, r, "s", everyone(model.Cline))

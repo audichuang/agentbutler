@@ -24,8 +24,8 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 		return "/skills/by-name", `{"name":"xlsx","scopes":[{"scope":"global","agents":` + readers + `}],"confirm":` + confirm + "}"
 	}
 	for name, request := range map[string]func(slot, readers, confirm string) (path, body string){
-		"by name":             byName,
-		"by name, two copies": byName,
+		"by name":            byName,
+		"two copies by name": byName,
 		"by path": func(slot, readers, confirm string) (string, string) {
 			return "/skills/by-path", `{"source_path":"` + filepath.ToSlash(slot) + `","agents":` + readers + `,"scope":"global","confirm":` + confirm + "}"
 		},
@@ -54,7 +54,7 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 				}
 			}
 			gone := []string{slot}
-			if name == "by name, two copies" {
+			if name == "two copies by name" {
 				// Codex links the other copy, in the store.
 				master, codex := filepath.Join(os.Getenv("HOME"), ".agentbutler", "xlsx"), filepath.Join(os.Getenv("HOME"), ".codex", "skills", "xlsx")
 				if err := os.CopyFS(master, os.DirFS(slot)); err != nil {

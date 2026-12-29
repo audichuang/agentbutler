@@ -55,7 +55,7 @@ func TestPrintedCommandsWorkForANameWithASpace(t *testing.T) {
 		fork := put("home/.agents/skills/my-skill/SKILL.md", skillMD("My Skill", "v1"))
 		fixedDefect(t, seed(nil, fork), func(s *sandbox, bin string) string {
 			remove := []string{"delete", "skills", "My Skill", "-g", "--all-agents", "--yes"}
-			command, fault := printed(s, bin, remove...)
+			command, fault := printed(s, bin, "delete", "skills", "My Skill", "-g", "--yes") // for one agent
 			if fault != "" {
 				return fault
 			}

@@ -214,7 +214,10 @@ func (r Remover) plannedAt(loaded []model.Skill, agent model.AgentType, name, at
 		}
 	}
 	plan := r.plan(s, ownDir, dirs, allAgents, requested)
-	plan.explicit = allAgents || at != ""
+	plan.explicit = allAgents
+	if i := slices.IndexFunc(plan.paths, func(path string) bool { return !has(r.previewed, path) }); r.previewed != nil && i >= 0 {
+		return none, changedMeanwhile(name, plan.paths[i])
+	}
 	readDirs := dirs
 	if !allAgents {
 		readDirs = readPaths(agent, r.root(), r.resources())
@@ -572,6 +575,9 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 		failure.Rejected = rejected
 		return none, failure
 	}
+	if fork, _ := r.misplaced(name, ShapeForkedCopy); fork != "" {
+		r.previewed = append([]string{}, union(planned.rows)...)
+	}
 	beforeCommit()
 	out, err := r.commit(request)
 	if err != nil {
@@ -583,6 +589,13 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 // beforeCommit is where a test changes the disk between preflight and commit.
 var beforeCommit = func() {}
 
+// changedMeanwhile refuses what nobody was shown: a backup that taking the lock put
+// back, or a copy that another program made.
+func changedMeanwhile(name, path string) error {
+	return model.InvalidConfig("skill '" + name + "' has another copy that was not there before: " + paths.Native(path) +
+		". It was kept; look at the preview again, then delete")
+}
+
 // commit re-resolves and executes under one mutation lock.
 func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 	var none, out RemovalResponse
@@ -593,6 +606,9 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 	}
 	defer held.Release()
 	r = r.fresh()
+	if fork, _ := r.misplaced(name, ShapeForkedCopy); fork != "" && r.previewed == nil {
+		return none, changedMeanwhile(name, fork)
+	}
 
 	master := r.masterPath(name)
 	hadMaster := master != "" && paths.Exists(master)
@@ -627,13 +643,17 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 
 	var results []RemovalRow
 	var pruned []string
-	swept := false // a row took every copy, also those that later rows held
+	swept := false // a row took both copies, also the one that later rows held
 	for _, agent := range order {
 		loaded, err := r.Load(agent)
 		if err != nil {
 			row := errorRow(agent, err)
 			row.loadError = true
 			results = append(results, row)
+			continue
+		}
+		if swept && find(loaded, name) == nil {
+			results = append(results, RemovalRow{Agent: agent, verdict: verdict{kind: verdictRemoved}, outcome: removalRemoved})
 			continue
 		}
 		exhaustive := t.exhaustive && slices.Contains(t.holders, agent)
@@ -650,7 +670,7 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 		switch {
 		case err == nil:
 			if result.executed {
-				swept = swept || exhaustive
+				swept = swept || r.previewed != nil && result.verdict.kind == verdictRemoved && slices.Contains(t.holders, agent)
 				credits.Credit(agent)
 				if result.prune.Error != "" {
 					pruned = append(pruned, result.prune.Pruned...)
@@ -677,7 +697,7 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 				row.message = strings.TrimPrefix(failure.Error(), "Invalid configuration: ")
 			}
 			results = append(results, row)
-		case notFound(err) && (credits.AlreadyTaken(agent) || swept && exhaustive):
+		case notFound(err) && credits.AlreadyTaken(agent):
 			results = append(results, RemovalRow{Agent: agent, verdict: verdict{kind: verdictRemoved}, outcome: removalRemoved})
 		case notFound(err) && !request.KeepsMaster && len(t.holders) == 0 && r.stored(name):
 			results = append(results, r.storedRow(agent, name))
