@@ -81,6 +81,7 @@ func lists() {
 			agentRow("Cursor", false, true)
 		})
 	})
+	at(568, 296, 280, func() { agentRow("Codex", false, false) }) // drawn focused
 	at(24, 192, 0, func() { kit.AvatarImage("egoist", kit.AvatarLg, picture(photo), nil) })
 	at(96, 192, 0, func() { kit.AvatarImage("egoist", kit.AvatarLg, picture(nil), nil) })
 	at(296, 196, 0, func() {
