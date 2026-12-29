@@ -70,8 +70,8 @@ func (v *view) schedule() {
 				v.failed(r.fail, q.Refetch)
 			}
 			ui.Row().Style(s.Gap(kit.Space4), s.Align(s.Start)).Children(func() {
-				ui.Column().Style(s.Gap(kit.Space0_5), s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Children(func() {
-					kit.Text(t.T("skillCheckScheduleHeading"), kit.TextSm, 24, kit.Foreground).Style(s.FontWeight(s.Medium))
+				ui.Column().Style(s.Gap(kit.Space1), s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Children(func() {
+					kit.Text(t.T("skillCheckScheduleHeading"), kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 					muted := func(line string) { kit.Text(line, kit.TextXS, kit.LineXS, kit.Muted) }
 					warn := func(line string) { kit.Text(line, kit.TextXS, kit.LineXS, kit.Danger).Role(ui.RoleAlert).Label(line) }
 					muted(description)

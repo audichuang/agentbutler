@@ -98,7 +98,7 @@ func (v *view) bulkAgents() (show, dialog func()) {
 				}
 				ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 					for _, a := range agents {
-						ui.Row().Style(s.PaddingX(kit.Space2), s.PaddingY(kit.Space1_5), s.Gap(kit.Space3), s.Align(s.Center), s.Radius(kit.RadiusSm)).Children(func() {
+						ui.Row().Style(s.PaddingX(kit.Space2), s.PaddingY(kit.Space2), s.Gap(kit.Space3), s.Align(s.Center), s.Radius(kit.RadiusSm)).Children(func() {
 							box := kit.CheckboxMixed(of.Box(a.ID), a.DisplayName, kit.CheckOptions{Secondary: true})
 							box.Style(s.Grow(1)).Disabled(of.Applying.Get)
 							kit.Text(of.Share(a.ID), kit.TextXS, kit.LineXS, kit.Muted)

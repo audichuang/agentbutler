@@ -69,7 +69,7 @@ var bodyInset = s.PaddingY(kit.Space2)
 
 // readFailed is the React delete dialogs' error box, with the retry they lack.
 func (d *Dialogs) readFailed(err error, retry func()) {
-	ui.Column().Style(s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Start), s.Radius(kit.Radius), s.Background(kit.Danger.Alpha(.1))).Children(func() {
+	ui.Column().Style(s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Start), s.Radius(kit.RadiusField), s.Background(kit.Danger.Alpha(.1))).Children(func() {
 		kit.Text(err.Error(), kit.TextSm, kit.LineSm, kit.Danger)
 		kit.Button(kit.Secondary, kit.ButtonSm, "", d.e.T.T("retry"), retry)
 	})

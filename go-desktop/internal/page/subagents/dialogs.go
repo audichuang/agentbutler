@@ -304,7 +304,7 @@ func (v *view) transferDialog(key string) dialog {
 			})
 		}, func() {
 			st := st
-			underLine := s.When(st.applying.Get, s.MarginTop(-12))
+			underLine := s.When(st.applying.Get, s.MarginTop(-kit.Space3))
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Style(underLine)
 			copyButton(t.T("transfer"), st.applying.Get, func() { transfer(st) }).
 				Disabled(func() bool { return !st.ready(source.Name) }).Style(underLine)

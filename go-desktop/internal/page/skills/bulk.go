@@ -80,8 +80,8 @@ func (d *Dialogs) bulkUnmanaged(of *page.BulkDelete) {
 	ui.Column().Style(
 		s.MarginTop(kit.Space4), s.Padding(kit.Space3), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.Align(s.Stretch),
 	).Children(func() {
-		kit.Line(strings.ToUpper(t.T("bulkDeleteUnmanagedTitle")), kit.TextXS, kit.LineXS, kit.Muted).Role(ui.RoleHeading).Level(4).
-			Style(s.FontWeight(s.Medium), s.LetterSpacing(.3), s.MarginBottom(kit.Space1))
+		kit.Line(t.T("bulkDeleteUnmanagedTitle"), kit.TextXS, kit.LineXS, kit.Muted).Role(ui.RoleHeading).Level(4).
+			Style(s.FontWeight(s.Medium), s.MarginBottom(kit.Space1))
 		kit.Text(t.T("bulkDeleteUnmanagedHint"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginBottom(kit.Space2))
 		ui.Column().Style(s.Gap(kit.Space1), s.MarginBottom(kit.Space3), s.Align(s.Stretch)).Children(func() {
 			for _, name := range agents {
@@ -147,7 +147,7 @@ func (d *Dialogs) BulkManage(source string, groups []page.SkillGroup, scope, pro
 					ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch), s.When(of.Applying.Get, s.Opacity(.5))).Children(func() {
 						for _, a := range agents {
 							state := of.Box(a.ID)
-							ui.Row().Style(s.PaddingX(kit.Space2), s.PaddingY(kit.Space1_5), s.Gap(kit.Space3), s.Align(s.Center), s.Radius(kit.RadiusSm), s.Hover(s.Background(kit.SurfaceSecondary))).Children(func() {
+							ui.Row().Style(s.PaddingX(kit.Space2), s.PaddingY(kit.Space2), s.Gap(kit.Space3), s.Align(s.Center), s.Radius(kit.RadiusSm), s.Hover(s.Background(kit.SurfaceSecondary))).Children(func() {
 								ui.Column().Style(s.Grow(1), s.Align(s.Start)).Children(func() {
 									kit.CheckboxMixed(state, a.DisplayName, kit.CheckOptions{Secondary: true}).
 										Disabled(func() bool { return of.Applying.Get() || !ready() }).

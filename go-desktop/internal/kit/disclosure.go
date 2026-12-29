@@ -24,6 +24,7 @@ type foldLook struct {
 	inset       float32 // of the line, either end
 	radius      float32 // of the first and the last title
 	icon, up    string  // the chevrons of a closed and an open one
+	lead        bool    // the chevron comes first, in a row as high as a list's
 }
 
 // AccordionGroup is HeroUI's surface accordion: sections in one card, each
@@ -35,11 +36,10 @@ func AccordionGroup(items []FoldItem) ui.Element {
 	}).Style(s.Background(Surface), s.Radius(RadiusCard), s.Shadow(SurfaceShadow))
 }
 
-// PlainAccordion is HeroUI's Accordion on no surface of its own, with a line
-// between the sections, as the plugin lists. The app's p-1 and p-2 go on the
-// result.
+// PlainAccordion is an accordion on no surface of its own, its titles rows of
+// the list they head.
 func PlainAccordion(items []FoldItem) ui.Element {
-	return folds(items, foldLook{hover: Foreground.Alpha(.03), line: Separator, icon: "ChevronDownOutline", up: "ChevronUpOutline"})
+	return folds(items, foldLook{hover: SurfaceSecondary, icon: "ChevronRight", up: "ChevronDown", lead: true})
 }
 
 func folds(items []FoldItem, look foldLook) ui.Element {
@@ -61,16 +61,24 @@ func folds(items []FoldItem, look foldLook) ui.Element {
 					// The last one is square below once its panel shows.
 					s.When(item.Open.Get, s.Radius(top, top, 0, 0)),
 				).Label(item.Title).FocusRing(true)
+				if look.lead {
+					fold.Trigger.Style(s.MinHeight(Control), s.Padding(Space1, Space3), s.Radius(RadiusField), s.When(item.Open.Get, s.Radius(RadiusField)))
+				}
 				if look.hover.IsSet() {
 					fold.Trigger.Style(s.When(func() bool { return !item.Open.Get() }, s.Hover(s.Background(look.hover))))
 				}
 				fold.Trigger.Children(func() {
+					if look.lead {
+						chevron(item.Open, look.icon, look.up, Muted)
+					}
 					if item.Head != nil {
 						item.Head()
 					} else {
 						Line(item.Title, TextSm, LineSm, Foreground).Style(s.FontWeight(s.Medium), s.Grow(1))
 					}
-					chevron(item.Open, look.icon, look.up, Muted)
+					if !look.lead {
+						chevron(item.Open, look.icon, look.up, Muted)
+					}
 				})
 				fold.Panel(func(panel ui.Element) {
 					panel.Style(s.Align(s.Stretch))

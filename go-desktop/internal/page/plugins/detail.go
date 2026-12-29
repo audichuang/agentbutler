@@ -55,8 +55,8 @@ func (v *view) emptyDetail() {
 			s.MarginBottom(kit.Space2), s.Width(64), s.Height(64), s.Radius(32), s.Background(kit.SurfaceSecondary), s.Align(s.Center), s.Justify(s.Center),
 		).Children(func() { kit.Icon("PuzzlePiece", 32, kit.Muted) })
 		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
-			kit.Text(t.T("plugins"), kit.TextLg, kit.LineLg, kit.Foreground).Style(s.FontWeight(s.Medium))
-			kit.Text(t.T("pluginsEmptyStateHint"), kit.TextSm, 22.75, kit.Muted)
+			kit.Text(t.T("plugins"), kit.TextBase, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Medium))
+			kit.Text(t.T("pluginsEmptyStateHint"), kit.TextSm, kit.LineSm, kit.Muted)
 		})
 		kit.Button(kit.Primary, kit.ButtonMd, "", t.T("browseMarketplace"), func() { v.market.open.Set(true) })
 	})
@@ -82,12 +82,9 @@ func (v *view) card(id string, q detailQueries) {
 		p = fromDetail(detail.Data)
 	}
 	scope := v.scopeFor(p)
-	kit.Card().Style(s.Align(s.Stretch)).Children(func() {
+	ui.Column().Style(s.Gap(kit.Space8), s.MaxWidth(800), s.Align(s.Stretch)).Children(func() {
 		v.header(p, scope)
-		ui.Column().Style(s.Gap(kit.Space6), s.Align(s.Stretch)).Children(func() {
-			if p.Description != nil && *p.Description != "" {
-				kit.Text(*p.Description, kit.TextSm, kit.LineSm, kit.Foreground)
-			}
+		ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
 			v.sourceCard(p, scope)
 			v.location(p, scope)
 			switch {
@@ -111,39 +108,37 @@ func iconButton(icon string, box float32, label string, click func()) ui.Element
 
 func (v *view) header(p api.CCPluginResponse, scope string) {
 	t := v.e.T
-	ui.Row().Style(s.Gap(kit.Space3), s.Align(s.Start)).Children(func() {
-		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Start)).Children(func() {
-			kit.Line(p.Name, kit.TextXl, kit.LineXl, kit.Foreground).Style(s.FontWeight(s.Semibold), s.AlignSelf(s.Stretch)).
-				Role(ui.RoleHeading).Level(2)
-			if len(p.Scopes) < 2 {
-				return
-			}
-			picked := ui.NewSignal(scope)
-			ui.Box().Style(s.Width(128), s.MarginTop(kit.Space2), s.Align(s.Stretch)).Children(func() {
-				kit.SelectBox(picked, scopeNames(p), kit.SelectOptions{Secondary: true}).Label(t.T("scope")).
-					OnChange(func() {
-						v.scopeOf, v.scope = p.ID, picked.Peek()
-						v.e.Changed()
-					})
-			})
-		})
-		ui.Row().Style(s.Gap(kit.Space1), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-			if p.SourceInfo.CanReinstall {
-				b := iconButton("ArrowPath", 32, t.T("reinstallPlugin"), func() { v.askReinstall(p, scope) })
-				if v.busy["reinstall "+p.ID] {
-					b.Disabled(true)
-					kit.Spin(b, time.Second)
-				}
-			}
-			if v.busy["uninstall "+p.ID] {
-				ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					kit.SpinnerColor(16, kit.Muted)
+	page.DetailHead(func() { kit.Monogram(kit.HuePlugin, p.Name, 48) }, p.Name, func() {
+		if p.Description != nil && *p.Description != "" {
+			kit.Text(*p.Description, kit.TextSm, kit.LineSm, kit.Muted)
+		}
+		if len(p.Scopes) < 2 {
+			return
+		}
+		picked := ui.NewSignal(scope)
+		ui.Box().Style(s.Width(128), s.MarginTop(kit.Space2), s.Align(s.Stretch)).Children(func() {
+			kit.SelectBox(picked, scopeNames(p), kit.SelectOptions{Secondary: true}).Label(t.T("scope")).
+				OnChange(func() {
+					v.scopeOf, v.scope = p.ID, picked.Peek()
+					v.e.Changed()
 				})
-			} else {
-				iconButton("Trash", 32, t.T("uninstallPlugin"), func() { v.askUninstall(p, scope, p.Name) })
-			}
-			v.enableSwitch(p, "")
 		})
+	}, func() {
+		if p.SourceInfo.CanReinstall {
+			b := iconButton("ArrowPath", 32, t.T("reinstallPlugin"), func() { v.askReinstall(p, scope) })
+			if v.busy["reinstall "+p.ID] {
+				b.Disabled(true)
+				kit.Spin(b, time.Second)
+			}
+		}
+		if v.busy["uninstall "+p.ID] {
+			ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				kit.SpinnerColor(16, kit.Muted)
+			})
+		} else {
+			iconButton("Trash", 32, t.T("uninstallPlugin"), func() { v.askUninstall(p, scope, p.Name) })
+		}
+		v.enableSwitch(p, "")
 	})
 }
 
@@ -162,8 +157,8 @@ func (v *view) enableSwitch(p api.CCPluginResponse, name string) {
 }
 
 func pairsTitle(title string) {
-	ui.Text(strings.ToUpper(title)).Role(ui.RoleHeading).Level(4).Style(
-		s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineXS), s.FontWeight(s.Medium), s.TextColor(kit.Muted), s.LetterSpacing(0.6),
+	ui.Text(title).Role(ui.RoleHeading).Level(4).Style(
+		s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineXS), s.FontWeight(s.Medium), s.TextColor(kit.Muted),
 	)
 }
 
@@ -186,11 +181,11 @@ func (v *view) sourceCard(p api.CCPluginResponse, scope string) {
 	version = cmp.Or(version, strings.TrimSpace(p.Version))
 	kit.Section(t.T("installedFrom"), func() {
 		ui.Row().Style(
-			s.Padding(kit.Space2_5, kit.Space3), s.Gap(kit.Space3), s.Align(s.Start), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary),
+			s.Padding(kit.Space3, kit.Space3), s.Gap(kit.Space3), s.Align(s.Start), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary),
 		).Children(func() {
 			ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Children(func() {
-				ui.Row().Style(s.Gap(kit.Space1_5), s.Align(s.Center)).Children(func() {
-					kit.Icon(sourceIcon(p.SourceInfo.IsGithub), 14, kit.Muted)
+				ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
+					kit.Icon(sourceIcon(p.SourceInfo.IsGithub), 16, kit.Muted)
 					kit.Line(p.SourceInfo.Label, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Shrink(1), s.MinWidth(s.Px(0)))
 				})
 				if version != "" {
@@ -226,7 +221,7 @@ func (v *view) location(p api.CCPluginResponse, scope string) {
 	}
 	kit.Section(t.T("pluginInfo"), func() {
 		ui.Row().Style(
-			s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space3), s.Align(s.Center), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary),
+			s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space3), s.Align(s.Center), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary),
 		).Children(func() {
 			ui.Text(path).Selectable().Style(
 				s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.BreakAll(true), s.Font("monospace"),
@@ -265,8 +260,8 @@ func (v *view) providedSkills(id, scope string, skills []api.CCPluginSkillInfo, 
 		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			for _, skill := range skills {
 				ui.Column().Style(
-					s.Padding(kit.Space2_5, kit.Space3), s.Gap(kit.Space1_5), s.Align(s.Stretch), s.Radius(kit.Radius),
-					s.Background(kit.SurfaceSecondary), s.BorderWidth(1), s.BorderColor(kit.Separator),
+					s.Padding(kit.Space3, kit.Space3), s.Gap(kit.Space2), s.Align(s.Stretch), s.Radius(kit.RadiusField),
+					s.Background(kit.SurfaceSecondary),
 				).Children(func() {
 					ui.Row().Style(s.Gap(kit.Space3), s.Align(s.Start)).Children(func() {
 						kit.Text(skill.Name, kit.TextSm, kit.LineSm, kit.Foreground).
@@ -363,17 +358,13 @@ func (v *view) mcpServers(id string, config *api.CCPluginMcpConfigResponse) {
 const line11 = 16.5
 
 func fieldLabel(text string) {
-	kit.Text(strings.ToUpper(text), 11, line11, kit.Muted).Style(s.FontWeight(s.Medium), s.LetterSpacing(0.3))
+	kit.Text(text, kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium))
 }
 
-func codeBox(text string, bordered bool) {
-	box := ui.Column().Style(
-		s.Padding(kit.Space2, kit.Space3), s.Align(s.Stretch), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary),
-	)
-	if bordered {
-		box.Style(s.Radius(kit.Radius), s.BorderWidth(1), s.BorderColor(kit.Separator))
-	}
-	box.Children(func() {
+func codeBox(text string) {
+	ui.Column().Style(
+		s.Padding(kit.Space2, kit.Space3), s.Align(s.Stretch), s.Radius(kit.RadiusSm), s.Background(kit.Surface),
+	).Children(func() {
 		ui.Text(text).Selectable().Style(
 			s.Font("monospace"), s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Foreground),
 		)
@@ -393,28 +384,28 @@ func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse) {
 	}
 	ui.Column().Style(
 		s.Padding(kit.Space3), s.Gap(kit.Space4), s.Align(s.Stretch), s.Radius(kit.RadiusField),
-		s.Background(kit.SurfaceSecondary.Alpha(.6)), s.BorderWidth(1), s.BorderColor(kit.Separator.Alpha(.6)),
+		s.Background(kit.SurfaceSecondary),
 	).Children(func() {
 		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Baseline)).Children(func() {
 			kit.Text(server.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Shrink(1), s.MinWidth(s.Px(0)))
 			kit.Text("("+transport+")", kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
 		})
 		if note := deref(server.Note); note != "" {
-			kit.Text(note, kit.TextSm, kit.LineLg-4, kit.Muted)
+			kit.Text(note, kit.TextSm, kit.LineBase-4, kit.Muted)
 		}
 		if command := deref(server.Command); command != "" {
-			ui.Column().Style(s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
+			ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 				fieldLabel(t.T("command"))
-				codeBox(strings.Join(append([]string{command}, server.Args...), " "), true)
+				codeBox(strings.Join(append([]string{command}, server.Args...), " "))
 			})
 		} else if url := deref(server.URL); url != "" {
-			ui.Column().Style(s.PaddingY(kit.Space1), s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
+			ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 				fieldLabel(t.T("url"))
 				shown := url
 				if r := []rune(url); len(r) > metaLimit {
 					shown = string(r[:metaLimit]) + "..."
 				}
-				codeBox(shown, false)
+				codeBox(shown)
 			})
 		}
 		v.pairs(key+" env", t.T("envCount", "count", len(server.Env)), server.Env)
@@ -450,7 +441,7 @@ func (v *view) pairs(key, title string, values map[string]string) {
 	open := ui.NewSignal(v.expanded[key])
 	ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
 		pairsTitle(title)
-		ui.Column().Style(s.Gap(kit.Space1_5), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			kit.DynamicOn(open.Get, func(all bool) {
 				shown := keys
 				if !all && len(keys) > collapsedPairs {
@@ -459,10 +450,10 @@ func (v *view) pairs(key, title string, values map[string]string) {
 				ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 					for _, name := range shown {
 						ui.Column().Style(
-							s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space1), s.Align(s.Stretch), s.Radius(kit.Radius),
-							s.Background(kit.SurfaceSecondary), s.BorderWidth(1), s.BorderColor(kit.Separator),
+							s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space1), s.Align(s.Stretch), s.Radius(kit.RadiusSm),
+							s.Background(kit.Surface),
 						).Children(func() {
-							kit.Text(name, 11, line11, kit.Muted).Style(s.Font("monospace"))
+							kit.Text(name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
 							ui.Text(values[name]).Selectable().Style(
 								s.Font("monospace"), s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Foreground),
 							)
@@ -483,7 +474,7 @@ func (v *view) pairs(key, title string, values map[string]string) {
 					open.Set(!all)
 				})
 				more.Children(func() {
-					kit.Icon(icon, 14, kit.Muted)
+					kit.Icon(icon, 16, kit.Muted)
 					kit.Text(label, kit.TextXS, kit.LineXS, kit.Muted)
 				})
 			})

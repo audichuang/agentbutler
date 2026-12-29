@@ -28,7 +28,7 @@ func (v *view) agentRow(a api.AgentInfo, checked *ui.Signal[bool], disabled func
 	row := kit.CheckboxRow(checked, a.DisplayName, func() {
 		page.AgentIcon(a.ID, a.DisplayName, page.IconSM, false)
 		ui.Column().Style(
-			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5), s.Align(s.Start),
+			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Start),
 			// HeroUI fades the texts of a disabled row once more.
 			s.When(disabled, s.Opacity(.5)),
 		).Children(func() {
@@ -37,17 +37,17 @@ func (v *view) agentRow(a api.AgentInfo, checked *ui.Signal[bool], disabled func
 				result
 				change string
 			}
-			state = ui.Column().Style(s.Gap(kit.Space0_5), s.Align(s.Start))
+			state = ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Start))
 			state.Children(func() {
 				kit.DynamicOn(func() shown { return shown{outcome(), change()} }, func(now shown) {
 					line := func(text string, color s.Color) { kit.Text(text, kit.TextXS, kit.LineXS, color) }
 					switch {
 					case now.status == "pending":
-						kit.Spin(kit.Icon("ArrowPath", 14, kit.Muted), time.Second).Label(t.T("applying")).Style(s.AlignSelf(s.Start))
+						kit.Spin(kit.Icon("ArrowPath", 16, kit.Muted), time.Second).Label(t.T("applying")).Style(s.AlignSelf(s.Start))
 					case now.status == "success":
-						kit.Icon("CheckCircle", 14, kit.Success).Role(ui.RoleImage).Label(t.T("done")).Style(s.AlignSelf(s.Start))
+						kit.Icon("CheckCircle", 16, kit.Success).Role(ui.RoleImage).Label(t.T("done")).Style(s.AlignSelf(s.Start))
 					case now.status == "error":
-						kit.Icon("XCircle", 14, kit.Danger).Role(ui.RoleImage).Label(t.T("unknownError")).Style(s.AlignSelf(s.Start))
+						kit.Icon("XCircle", 16, kit.Danger).Role(ui.RoleImage).Label(t.T("unknownError")).Style(s.AlignSelf(s.Start))
 						line(now.why, kit.Danger)
 					case now.change == "adding":
 						line("+ "+t.T("adding"), kit.Success)

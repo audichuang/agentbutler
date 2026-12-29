@@ -151,9 +151,9 @@ func (v *view) agentCard(id string, updating *ui.Signal[string]) {
 	row.Children(func() {
 		page.AgentIcon(id, first.DisplayName, page.IconLG, true)
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Children(func() {
-			kit.Text(first.DisplayName, kit.TextSm, 24, kit.Foreground).Style(s.FontWeight(s.Medium))
+			kit.Text(first.DisplayName, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 			if len(sources) > 0 {
-				kit.Text(t.T("detectedVia", "sources", strings.Join(sources, " / ")), kit.TextSm, kit.LineSm, kit.Muted)
+				kit.Text(t.T("detectedVia", "sources", strings.Join(sources, " / ")), kit.TextXS, kit.LineXS, kit.Muted)
 			}
 		})
 		on := ui.NewSignal(!first.IsDisabled)

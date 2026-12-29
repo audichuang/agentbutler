@@ -169,9 +169,9 @@ func (c *controller) popover(panel ui.Element, t *tour, i int, target func() ui.
 	panel.DrawOver(func(p *ui.Painter, r ui.Rect) { p.Fill(arrow(r, target(), st.side, st.align), kit.Surface, 0) })
 	panel.Children(func() {
 		ui.Text(st.title).Role(ui.RoleHeading).Level(2).Style(
-			s.FontSize(15), s.FixedLineHeight(21), s.FontWeight(s.Semibold), s.TextColor(kit.Foreground), s.PaddingRight(kit.Space5),
+			s.FontSize(kit.TextSm), s.FixedLineHeight(kit.LineSm), s.FontWeight(s.Semibold), s.TextColor(kit.Foreground), s.PaddingRight(kit.Space6),
 		)
-		kit.Text(st.description, 13, 20, kit.Muted).Style(s.MarginTop(kit.Space1_5))
+		kit.Text(st.description, kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(kit.Space2))
 		ui.Row().Style(s.MarginTop(kit.Space4), s.Gap(kit.Space3), s.Align(s.Center)).Children(func() {
 			if !t.plain {
 				kit.Text(tr.T("onboardingProgressText", "current", i+1, "total", len(t.steps)), kit.TextXS, kit.LineXS, kit.Muted)
@@ -193,7 +193,7 @@ func (c *controller) popover(panel ui.Element, t *tour, i int, target func() ui.
 			s.Cursor(s.CursorPointer),
 		)
 		x.OnClick(c.close)
-		x.Children(func() { kit.Text("×", 18, 28, kit.Foreground).Style(s.FontWeight(s.Bold)) })
+		x.Children(func() { kit.Icon("Close", 16, kit.Muted) })
 	})
 }
 

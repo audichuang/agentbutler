@@ -86,7 +86,7 @@ func (d *Dialogs) BindCredential(source string) {
 				ui.Column().Style(s.Align(s.Stretch)).Children(func() {
 					kit.Label(t.T("source"))
 					kit.Line(source, kit.TextXS, kit.LineXS, kit.Muted).Style(
-						s.Font("monospace"), s.Padding(kit.Space1_5, kit.Space2), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary),
+						s.Font("monospace"), s.Padding(kit.Space2, kit.Space2), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary),
 					).Tooltip(source)
 				})
 				type shown struct {
@@ -204,7 +204,7 @@ func (d *Dialogs) credentialForm(open *ui.Signal[bool], defaultName string, crea
 				ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 					var label ui.Element
 					ui.Row().Style(s.Justify(s.SpaceBetween), s.Align(s.Center)).Children(func() {
-						ui.Row().Style(s.Gap(kit.Space0_5)).Children(func() {
+						ui.Row().Style(s.Gap(kit.Space1)).Children(func() {
 							label = kit.Label(t.T("credentialToken"))
 							kit.Text("*", kit.TextSm, kit.LineSm, kit.Danger)
 						})

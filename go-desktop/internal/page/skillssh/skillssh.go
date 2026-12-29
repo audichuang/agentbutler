@@ -150,7 +150,7 @@ func installedChip(e *page.Env) {
 	// 16 high and unpadded, where kit.TextChip is 20: React's holds a text-xs
 	// span, not the plain text HeroUI wraps in its own label.
 	kit.Chip(kit.DefaultSoft, kit.LineXS).Children(func() {
-		kit.Line(e.T.T("installed"), kit.TextXS, kit.LineXS, kit.Success).Style(s.FontWeight(s.Medium))
+		kit.Line(e.T.T("installed"), kit.TextXS, kit.LineXS, kit.SuccessSoftForeground).Style(s.FontWeight(s.Medium))
 	})
 }
 

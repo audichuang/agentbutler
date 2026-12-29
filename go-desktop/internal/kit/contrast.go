@@ -26,6 +26,12 @@ var (
 	onSolids = []*s.Color{&AccentForeground, &DangerForeground, &OnStatus}
 )
 
+func init() {
+	for _, h := range hues {
+		inks, grounds = append(inks, &h.Ink), append(grounds, &h.Soft)
+	}
+}
+
 // adaptive is MyGo's table of the colors LightDark made, which it reads as it
 // paints. Rewriting a token's entry recolors what is on screen: building the
 // views again for new colors would drop what is typed in a form.

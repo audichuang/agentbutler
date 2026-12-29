@@ -161,7 +161,7 @@ func card(c step, body func()) {
 			// The card already fades; MyGo would fade a disabled header again.
 			head.Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Start), s.Cursor(s.CursorPointer), s.Radius(kit.RadiusSm), s.Disabled(s.Opacity(1)))
 			head.Children(func() {
-				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Start), s.Gap(kit.Space0_5)).Children(func() {
+				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Start), s.Gap(kit.Space1)).Children(func() {
 					ui.Text(c.title).Style(s.FontSize(kit.TextBase), s.FixedLineHeight(kit.LineBase), s.FontWeight(s.Semibold), s.TextColor(kit.Foreground))
 					kit.DynamicOn(func() string {
 						if c.open.Get() || !c.reached() {
@@ -188,14 +188,14 @@ func card(c step, body func()) {
 				kit.DynamicOn(c.open.Get, func(open bool) {
 					name := "ChevronRight"
 					if open {
-						name = "ChevronDownOutline"
+						name = "ChevronDown"
 					}
 					kit.Icon(name, 16, kit.Muted)
 				})
 			})
 		})
 		ui.Show(c.open.Get, func() {
-			ui.Column().Style(s.PaddingX(2), s.Gap(kit.Space5), s.Align(s.Stretch)).Children(body)
+			ui.Column().Style(s.PaddingX(kit.Space1), s.Gap(kit.Space4), s.Align(s.Stretch)).Children(body)
 		})
 	})
 }
@@ -433,7 +433,7 @@ func (g *gitPanel) selectCard(coverage *page.Query[[]api.AgentSkillCoverageDto],
 			if res == nil {
 				return
 			}
-			ui.Column().Style(s.Gap(kit.Space5), s.Align(s.Stretch)).Children(func() {
+			ui.Column().Style(s.Gap(kit.Space4), s.Align(s.Stretch)).Children(func() {
 				g.branchSelect(res)
 				if len(res.Skills) == 0 {
 					ui.Row().Style(s.Justify(s.Center), s.PaddingY(kit.Space6)).Children(func() {
@@ -497,7 +497,7 @@ func (g *gitPanel) skillRow(skill api.GitScanSkillEntry) {
 		}
 	})
 	row := ui.Row().Style(
-		s.Gap(kit.Space3), s.Align(s.Start), s.Padding(kit.Space3), s.Radius(kit.Radius), s.BorderWidth(1), s.BorderColor(kit.Border),
+		s.Gap(kit.Space3), s.Align(s.Start), s.Padding(kit.Space3), s.Radius(kit.RadiusField), s.BorderWidth(1), s.BorderColor(kit.Border),
 		s.Hover(s.Background(kit.SurfaceSecondary)), s.Cursor(s.CursorPointer),
 		s.When(on, s.BorderColor(kit.Accent.Alpha(.3)), s.Background(kit.Accent.Alpha(.05))),
 		s.When(locked, s.Opacity(.6)),
@@ -539,7 +539,7 @@ func previewSkill(e *page.Env, open *ui.Signal[bool], skill api.GitScanSkillEntr
 	t := e.T
 	titled := func(title string, value func()) {
 		ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
-			kit.Text(strings.ToUpper(title), kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium))
+			kit.Text(title, kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium))
 			value()
 		})
 	}
@@ -587,7 +587,7 @@ func collisionList(text string) {
 			}
 			ui.Row().Children(func() {
 				ui.Box().Style(
-					s.Width(4), s.Height(4), s.Radius(2), s.Margin(6, kit.Space3-1, 0, 1), s.AlignSelf(s.Start), s.NoShrink(true), s.Background(kit.Foreground),
+					s.Width(4), s.Height(4), s.Radius(2), s.Margin((kit.LineXS-4)/2, kit.Space3, 0, 0), s.AlignSelf(s.Start), s.NoShrink(true), s.Background(kit.Foreground),
 				)
 				kit.Text(place, kit.TextXS, kit.LineXS, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
 			})
@@ -874,11 +874,11 @@ func (g *gitPanel) resultList() {
 					failed = append(failed, r)
 				}
 			}
-			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Start), s.Padding(kit.Space1_5, kit.Space2)).Children(func() {
+			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Start), s.Padding(kit.Space2, kit.Space2)).Children(func() {
 				if len(failed) == 0 {
-					kit.Icon("CheckCircle", 16, kit.Success).Style(s.MarginTop(kit.Space0_5), s.AlignSelf(s.Start)).Label(g.e.T.T("installSuccess"))
+					kit.Icon("CheckCircle", 16, kit.Success).Style(s.MarginTop(kit.Nudge), s.AlignSelf(s.Start)).Label(g.e.T.T("installSuccess"))
 				} else {
-					kit.Icon("XCircle", 16, kit.Danger).Style(s.MarginTop(kit.Space0_5), s.AlignSelf(s.Start)).Label(g.e.T.T("installFailed"))
+					kit.Icon("XCircle", 16, kit.Danger).Style(s.MarginTop(kit.Nudge), s.AlignSelf(s.Start)).Label(g.e.T.T("installFailed"))
 				}
 				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 					kit.Text(title, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))

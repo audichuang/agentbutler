@@ -70,7 +70,7 @@ func (v *view) addForm(listed *page.Query[api.CCMarketplaceListResponse]) {
 	blank := func() bool { return strings.TrimSpace(m.text.Get()) == "" }
 	held := func() bool { v.e.Version(); return m.locked() }
 	ui.Column().Style(
-		s.Padding(kit.Space2_5), s.Align(s.Stretch), s.NoShrink(true), s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Separator.Alpha(.5)),
+		s.Padding(kit.Space3), s.Align(s.Stretch), s.NoShrink(true), s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Separator.Alpha(.5)),
 	).Children(func() {
 		kit.Form(func() {
 			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.End)).Children(func() {
@@ -143,7 +143,7 @@ func (v *view) marketplaces(listed *page.Query[api.CCMarketplaceListResponse]) {
 
 func (v *view) marketplaceName(entry api.CCMarketplaceEntryResponse) {
 	c := ui.Current()
-	ui.Column().Style(s.PaddingY(kit.Space0_5), s.Gap(kit.Space0_5), s.Align(s.Stretch), s.MinWidth(s.Px(0))).Children(func() {
+	ui.Column().Style(s.PaddingY(kit.Space1), s.Gap(kit.Space1), s.Align(s.Stretch), s.MinWidth(s.Px(0))).Children(func() {
 		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 			kit.Line(entry.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Shrink(1), s.MinWidth(s.Px(0)))
 			link := logic.MarketplaceSourceLink(entry.Name, entry.Source)
@@ -164,17 +164,17 @@ func (v *view) marketplaceName(entry api.CCMarketplaceEntryResponse) {
 					// An Image keeps the mark's own color, which an Icon would not.
 					ui.Image(claudeCode).Style(s.Width(14), s.Height(14), s.NoShrink(true)).AccessHidden(true)
 				case "github":
-					kit.Icon("GitHub", 14, kit.Muted)
+					kit.Icon("GitHub", 16, kit.Muted)
 				case "folder":
-					kit.Icon("FolderOutline", 14, kit.Muted)
+					kit.Icon("Folder", 16, kit.Muted)
 				default:
-					kit.Icon("GlobeAltOutline", 14, kit.Muted)
+					kit.Icon("GlobeAlt", 16, kit.Muted)
 				}
 				kit.Line(link.Text, kit.TextXS, kit.LineXS, kit.Muted)
 			})
 		})
 		// 16.5 inherited, less the row's border, which HeroUI lays over the cell.
-		kit.Line(entry.InstallLocation, 11, 15.5, kit.Muted.Alpha(.8)).Style(s.Font("monospace"))
+		kit.Line(entry.InstallLocation, kit.TextXS, kit.LineXS, kit.Muted.Alpha(.8)).Style(s.Font("monospace"))
 	})
 }
 

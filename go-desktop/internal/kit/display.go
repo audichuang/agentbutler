@@ -32,7 +32,7 @@ func StatusChip(label string, status Status, look ChipLook) ui.Element {
 	}
 	c := Chip(bg, 20)
 	c.Children(func() {
-		Line(label, TextXS, LineSm, fg).Style(s.FontWeight(s.Medium), s.PaddingX(Space0_5))
+		Line(label, TextXS, LineSm, fg).Style(s.FontWeight(s.Medium))
 	})
 	return c
 }
@@ -136,20 +136,20 @@ func Notice(o NoticeOptions) ui.Element {
 // nothing of. media is an icon name, "" for none; actions may be nil.
 func Empty(media, title, description string, actions func()) ui.Element {
 	box := ui.Column().Style(
-		s.Padding(Space12), s.Gap(Space6), s.Align(s.Center), s.Justify(s.Center), s.Radius(Radius),
+		s.Padding(Space12), s.Gap(Space6), s.Align(s.Center), s.Justify(s.Center), s.Radius(RadiusField),
 		s.BorderWidth(1), s.BorderColor(Border), s.BorderStyle(s.Dashed),
 	)
 	box.Children(func() {
 		ui.Column().Style(s.Gap(Space2), s.Align(s.Center), s.MaxWidth(384)).Children(func() {
 			if media != "" {
 				ui.Box().Style(
-					s.Width(Space10), s.Height(Space10), s.Radius(Radius), s.Background(SurfaceSecondary),
+					s.Width(Tile), s.Height(Tile), s.Radius(RadiusField), s.Background(SurfaceSecondary),
 					s.Align(s.Center), s.Justify(s.Center), s.MarginBottom(Space2),
 				).Children(func() { Icon(media, Space6, Foreground) })
 			}
-			Line(title, TextLg, LineLg, Foreground).Style(s.FontWeight(s.Medium), s.LetterSpacing(-.45))
+			Line(title, TextBase, LineBase, Foreground).Style(s.FontWeight(s.Medium))
 			if description != "" {
-				Text(description, TextSm, 22.75, Muted).Style(s.TextAlign(s.Center))
+				Text(description, TextSm, LineSm, Muted).Style(s.TextAlign(s.Center))
 			}
 		})
 		if actions != nil {
@@ -176,7 +176,7 @@ func ErrorState(labels ErrorLabels, message string, retry func()) ui.Element {
 				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.MaxWidth(448), s.Align(s.Start)).Children(func() {
 					fold := ui.CollapsibleBase(open)
 					// The browser stands this small line at the foot of a 24px one.
-					fold.Trigger.Style(s.Cursor(s.CursorPointer), s.Margin(Space1_5, 0, Space0_5, 0)).Label(labels.Details)
+					fold.Trigger.Style(s.Cursor(s.CursorPointer), s.MarginTop(Space1)).Label(labels.Details)
 					fold.Trigger.Children(func() { Line(labels.Details, TextXS, LineXS, Muted) })
 					fold.Panel(func(panel ui.Element) {
 						panel.Style(s.PaddingTop(Space1))

@@ -279,21 +279,21 @@ func (d *syncDialog) result(res *api.GitScanResponse) {
 	}
 	skill := d.matched(res)
 	if skill == nil {
-		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center), s.Padding(kit.Space3), s.Radius(kit.Radius), s.BorderWidth(1), s.BorderColor(kit.Border)).Children(func() {
+		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center), s.Padding(kit.Space3), s.Radius(kit.RadiusField), s.BorderWidth(1), s.BorderColor(kit.Border)).Children(func() {
 			kit.Icon("XCircle", 16, kit.Warning)
 			kit.Text(t.T("skillNotFoundInRepo"), kit.TextSm, kit.LineSm, kit.Muted)
 		})
 		return
 	}
 	ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
-		kit.Text(strings.ToUpper(t.T("skillFoundInRepo")), kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium))
+		kit.Text(t.T("skillFoundInRepo"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium))
 		match := ui.ButtonBase().OnClick(func() { d.previewing.Set(true) }).Label(skill.Name)
 		match.Style(
-			s.Gap(kit.Space3), s.Align(s.Start), s.Padding(kit.Space3), s.Radius(kit.Radius), s.BorderWidth(1), s.BorderColor(kit.Accent.Alpha(.3)),
+			s.Gap(kit.Space3), s.Align(s.Start), s.Padding(kit.Space3), s.Radius(kit.RadiusField), s.BorderWidth(1), s.BorderColor(kit.Accent.Alpha(.3)),
 			s.Background(kit.Accent.Alpha(.05)), s.Hover(s.Background(kit.Accent.Alpha(.1))), s.Cursor(s.CursorPointer),
 		)
 		match.Children(func() {
-			kit.Icon("BookOpen", 16, kit.Accent).Style(s.MarginTop(kit.Space0_5), s.AlignSelf(s.Start))
+			kit.Icon("BookOpen", 16, kit.Accent).Style(s.MarginTop(kit.Nudge), s.AlignSelf(s.Start))
 			ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 				ui.Row().Style(s.Wrap(true), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 					kit.Text(skill.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Shrink(1))
@@ -308,7 +308,7 @@ func (d *syncDialog) result(res *api.GitScanResponse) {
 					kit.Text(skill.Description, kit.TextSm, kit.LineSm, kit.Muted)
 				}
 			})
-			kit.Icon("Eye", 16, kit.Muted).Style(s.MarginTop(kit.Space0_5), s.AlignSelf(s.Start))
+			kit.Icon("Eye", 16, kit.Muted).Style(s.MarginTop(kit.Nudge), s.AlignSelf(s.Start))
 		})
 	})
 }

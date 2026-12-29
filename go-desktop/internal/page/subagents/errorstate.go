@@ -17,7 +17,7 @@ func errorState(labels kit.ErrorLabels, message string, retry func()) {
 			ui.Row().Style(s.MarginTop(kit.Space2), s.AlignSelf(s.Stretch), s.Justify(s.Center)).Children(func() {
 				ui.Column().Style(s.Grow(1), s.MaxWidth(448), s.Align(s.Start)).Children(func() {
 					fold := ui.CollapsibleBase(open)
-					fold.Trigger.Style(s.Cursor(s.CursorPointer), s.Margin(kit.Space1_5, 0, kit.Space0_5, 0)).Label(labels.Details)
+					fold.Trigger.Style(s.Cursor(s.CursorPointer), s.MarginTop(kit.Space1)).Label(labels.Details)
 					fold.Trigger.Children(func() { kit.Line(labels.Details, kit.TextXS, kit.LineXS, kit.Muted) })
 					fold.Panel(func(panel ui.Element) {
 						panel.Style(s.PaddingTop(kit.Space1))

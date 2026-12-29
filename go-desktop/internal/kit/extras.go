@@ -23,11 +23,11 @@ func CardHeader(body func()) ui.Element { return part(s.Of(), body) }
 
 // CardTitle is the heading of a Card.
 func CardTitle(text string) ui.Element {
-	return Text(text, TextSm, 24, Foreground).Role(ui.RoleHeading).Level(3).Style(s.FontWeight(s.Medium))
+	return Text(text, TextSm, LineSm, Foreground).Role(ui.RoleHeading).Level(3).Style(s.FontWeight(s.Medium))
 }
 
 // CardDescription is the muted line under a CardTitle.
-func CardDescription(text string) ui.Element { return Text(text, TextSm, LineSm, Muted) }
+func CardDescription(text string) ui.Element { return Text(text, TextXS, LineXS, Muted) }
 
 // CardContent is the body of a Card.
 func CardContent(body func()) ui.Element { return part(s.Of(s.Grow(1), s.Gap(Space1)), body) }
@@ -132,7 +132,7 @@ func NumberField(value *ui.Signal[string], lo, hi int, o NumberOptions) GroupEle
 		var in *ui.TextInputElement
 		button := func(icon, label string, by, end int, border s.Attr) {
 			b := ui.ButtonBase().Label(label).TabStop(false).Style(
-				s.Width(Space10), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer),
+				s.Width(Tile), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer),
 				s.BorderColor(Muted.Alpha(.15)), border,
 				s.Pressed(s.Background(Foreground.Alpha(.1)), s.Scale(.97)),
 			)
@@ -146,7 +146,7 @@ func NumberField(value *ui.Signal[string], lo, hi int, o NumberOptions) GroupEle
 		button("StepMinus", o.Decrease, -1, lo, s.BorderWidth(0, 1, 0, 0))
 		in = ui.TextInputBase(text).Placeholder(o.Placeholder).Keyboard(ui.KeyboardNumber)
 		in.Label(o.Name).FocusRing(false).Style(
-			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.SingleLine(true), s.PaddingX(Space3), s.PaddingY(Space1_5),
+			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.SingleLine(true), s.PaddingX(Space3), s.PaddingY((Control-LineSm)/2),
 			s.FontSize(TextSm), s.FixedLineHeight(LineSm), s.TextColor(Foreground), s.PlaceholderColor(Muted),
 			s.FontFeatures("tnum"),
 		)

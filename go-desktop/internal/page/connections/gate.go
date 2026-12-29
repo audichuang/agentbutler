@@ -51,14 +51,14 @@ func screen(body func()) ui.Element {
 
 func card(border s.Color) ui.Element {
 	return ui.Column().Style(
-		s.Width(576), s.MaxWidth(s.Fill), s.Align(s.Stretch), s.NoShrink(true), s.Padding(kit.Space5), s.Radius(kit.Radius),
+		s.Width(576), s.MaxWidth(s.Fill), s.Align(s.Stretch), s.NoShrink(true), s.Padding(kit.Space4), s.Radius(kit.RadiusField),
 		s.Background(kit.Surface), s.BorderWidth(1), s.BorderColor(border), s.Shadow(kit.ShadowSm),
 	)
 }
 
 func footer(body func()) {
 	ui.Row().Style(
-		s.MarginTop(kit.Space5), s.PaddingTop(kit.Space4), s.Gap(kit.Space2), s.Justify(s.End), s.Align(s.Center),
+		s.MarginTop(kit.Space4), s.PaddingTop(kit.Space4), s.Gap(kit.Space2), s.Justify(s.End), s.Align(s.Center),
 		s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Border),
 	).Children(body)
 }
@@ -85,17 +85,17 @@ func (m *Manager) pendingScreen() {
 		card(kit.Border).Label(title).Children(func() {
 			ui.Row().Style(s.Gap(kit.Space4), s.Align(s.Start)).Children(func() {
 				ui.Box().Style(
-					s.Width(kit.Space10), s.Height(kit.Space10), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary),
-					s.Align(s.Center), s.Justify(s.Center), s.MarginTop(kit.Space0_5), s.NoShrink(true),
+					s.Width(kit.Tile), s.Height(kit.Tile), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary),
+					s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 				).Children(func() { kit.Spinner(16) })
 				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-					kit.Text(strings.ToUpper(t.T("connPendingEyebrow")), kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium))
-					kit.Text(title, kit.TextLg, kit.LineLg, kit.Foreground).Style(s.FontWeight(s.Semibold), s.MarginTop(kit.Space1))
-					kit.Text(t.T("connPendingRemoteDescription"), kit.TextSm, 24, kit.Muted).Style(s.MarginTop(kit.Space2))
+					kit.Text(t.T("connPendingEyebrow"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium))
+					kit.Text(title, kit.TextBase, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Semibold), s.MarginTop(kit.Space1))
+					kit.Text(t.T("connPendingRemoteDescription"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(kit.Space2))
 				})
 			})
 			ui.Row().Style(
-				s.MarginTop(kit.Space5), s.PaddingTop(kit.Space4), s.Gap(kit.Space3),
+				s.MarginTop(kit.Space4), s.PaddingTop(kit.Space4), s.Gap(kit.Space3),
 				s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Border),
 			).Children(func() {
 				column := func(label string, value func()) {
@@ -112,7 +112,7 @@ func (m *Manager) pendingScreen() {
 					kit.DynamicOn(elapsed.Get, func(n int) { mono(t.T("connPendingElapsedValue", "seconds", strconv.Itoa(n))) })
 				})
 			})
-			ui.Column().Style(s.MarginTop(kit.Space5), s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
+			ui.Column().Style(s.MarginTop(kit.Space4), s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
 				for i, step := range [][2]string{
 					{t.T("connPendingStepSsh"), t.T("connPendingStepSshDetail")},
 					{t.T("connPendingStepApi"), t.T("connPendingStepApiDetail")},
@@ -128,7 +128,7 @@ func (m *Manager) pendingScreen() {
 						})
 						ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 							kit.Text(step[0], kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
-							kit.Text(step[1], kit.TextXS, 20, kit.Muted).Style(s.MarginTop(kit.Space0_5))
+							kit.Text(step[1], kit.TextXS, 20, kit.Muted).Style(s.MarginTop(kit.Space1))
 						})
 					})
 				}
@@ -138,7 +138,7 @@ func (m *Manager) pendingScreen() {
 					return
 				}
 				ui.Column().Style(
-					s.MarginTop(kit.Space5), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusSm),
+					s.MarginTop(kit.Space4), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusSm),
 					s.Background(kit.Warning.Alpha(.1)), s.BorderWidth(1), s.BorderColor(kit.Warning.Alpha(.3)),
 				).Children(func() {
 					kit.DynamicOn(elapsed.Get, func(n int) {
@@ -163,9 +163,9 @@ func (m *Manager) errorScreen() {
 			}
 			title := t.T("connErrorTitle", "label", m.label(m.Active()))
 			card(kit.Danger.Alpha(.3)).Role(ui.RoleAlert).Label(title).Children(func() {
-				kit.Text(strings.ToUpper(t.T("connStatusError")), kit.TextXS, kit.LineXS, kit.Danger).Style(s.FontWeight(s.Medium))
-				kit.Text(title, kit.TextLg, kit.LineLg, kit.Foreground).Style(s.FontWeight(s.Semibold), s.MarginTop(kit.Space1))
-				kit.Text(m.hinted(m.message(m.err)), kit.TextSm, 24, kit.Muted).Style(s.MarginTop(kit.Space2)).Selectable()
+				kit.Text(t.T("connStatusError"), kit.TextXS, kit.LineXS, kit.Danger).Style(s.FontWeight(s.Medium))
+				kit.Text(title, kit.TextBase, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Semibold), s.MarginTop(kit.Space1))
+				kit.Text(m.hinted(m.message(m.err)), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(kit.Space2)).Selectable()
 				footer(func() {
 					kit.Button(kit.Tertiary, kit.ButtonMd, "", t.T("connUseLocal"), func() { m.SetActive(local) })
 					retrying := func() bool { m.e.Version(); return m.pending }
@@ -224,7 +224,7 @@ func (m *Manager) incompatibleScreen() {
 				if p.RemoteVersion != nil {
 					remote = *p.RemoteVersion
 				}
-				kit.Text(incompatibleTitle, kit.TextLg, kit.LineLg, kit.Foreground).
+				kit.Text(incompatibleTitle, kit.TextBase, kit.LineBase, kit.Foreground).
 					Style(s.FontWeight(s.Semibold), s.TextAlign(s.Center))
 				ui.RichText(func() {
 					text, rest, _ := strings.Cut(m.e.T.T("connIncompatibleVersions", "name", m.label(m.Active()), "remote", "{{remote}}", "version", "{{version}}"), "{{remote}}")

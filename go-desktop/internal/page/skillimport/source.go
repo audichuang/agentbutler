@@ -101,10 +101,10 @@ func (v *sourceView) header() {
 					icon = "Folder"
 				}
 				kit.Icon(icon, 20, kit.Muted)
-				kit.Line(redact(row.Source), kit.TextLg, kit.LineLg, kit.Foreground).Role(ui.RoleHeading).Level(1).
+				kit.Line(redact(row.Source), kit.TextXl, kit.LineXl, kit.Foreground).Role(ui.RoleHeading).Level(1).
 					Style(s.FontWeight(s.Semibold), s.Shrink(1), s.MinWidth(s.Px(0)))
 				if row.IsPrivate {
-					kit.Icon("LockClosed", 14, kit.Muted).Label(t.T("privateRepo"))
+					kit.Icon("LockClosed", 16, kit.Muted).Label(t.T("privateRepo"))
 				}
 				scope := t.T("scopeGlobal")
 				if row.Scope == "project" {
@@ -294,11 +294,11 @@ func (v *sourceView) skills(data api.SourceDiffResponse) {
 	}
 	if g.needsAction() == 0 && len(g.unchecked) == 0 && len(g.current) > 0 {
 		ui.Row().Style(
-			s.Gap(kit.Space2), s.Align(s.Center), s.Padding(kit.Space3, kit.Space4), s.Radius(kit.Radius),
+			s.Gap(kit.Space2), s.Align(s.Center), s.Padding(kit.Space3, kit.Space4), s.Radius(kit.RadiusField),
 			s.BorderWidth(1), s.BorderColor(kit.Success.Alpha(.3)), s.Background(kit.Success.Alpha(.05)),
 		).Children(func() {
 			kit.Icon("CheckCircle", 16, kit.Success)
-			kit.Text(t.T("sourceAllLatest"), kit.TextSm, kit.LineSm, kit.Success)
+			kit.Text(t.T("sourceAllLatest"), kit.TextSm, kit.LineSm, kit.SuccessSoftForeground)
 		})
 	}
 }
@@ -321,7 +321,7 @@ func (v *sourceView) summary(g states) {
 	if n := len(g.current); n > 0 {
 		chips = append(chips, t.T("summaryLatest", "count", n))
 	}
-	ui.Row().Style(s.Wrap(true), s.Gap(kit.Space2), s.Padding(10, kit.Space4), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary)).Children(func() {
+	ui.Row().Style(s.Wrap(true), s.Gap(kit.Space2), s.Padding(10, kit.Space4), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary)).Children(func() {
 		for _, chip := range chips {
 			kit.StatusChip(chip, kit.StatusDefault, kit.ChipSecondary)
 		}
@@ -337,7 +337,7 @@ func (v *sourceView) section(open *ui.Signal[bool], title, icon string, color s.
 			kit.DynamicOn(open.Get, func(open bool) {
 				chevron := "ChevronRight"
 				if open {
-					chevron = "ChevronDownOutline"
+					chevron = "ChevronDown"
 				}
 				kit.Icon(chevron, 16, kit.Muted)
 			})

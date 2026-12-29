@@ -176,7 +176,7 @@ func (d *Dialogs) Transfer(g page.SkillGroup, projectPath string) {
 				})
 			})
 		}, func() {
-			underLine := s.When(applying.Get, s.MarginTop(-12))
+			underLine := s.When(applying.Get, s.MarginTop(-kit.Space3))
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Style(underLine)
 			copyButton(t.T("transfer"), applying.Get, transfer).Disabled(func() bool { return !ready() }).Style(underLine)
 		})

@@ -121,7 +121,7 @@ func (d *credentialDialog) tokenField(problem func() string) {
 	ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 		var label ui.Element
 		ui.Row().Style(s.Align(s.Center), s.Justify(s.SpaceBetween)).Children(func() {
-			ui.Row().Style(s.Gap(kit.Space0_5)).Children(func() {
+			ui.Row().Style(s.Gap(kit.Space1)).Children(func() {
 				label = kit.Label(t.T("credentialToken"))
 				label.Style(s.When(invalid, s.TextColor(kit.Danger)))
 				kit.Text("*", kit.TextSm, kit.LineSm, kit.Danger).AccessHidden(true)
@@ -278,7 +278,7 @@ func bindingDialog(e *page.Env, open, pending *ui.Signal[bool], o BindingOptions
 		ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			ui.Column().Style(s.Align(s.Stretch)).Children(func() {
 				kit.Label(t.T("source"))
-				ui.Box().Style(s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.Padding(kit.Space1_5, kit.Space2), s.Align(s.Stretch)).Children(func() {
+				ui.Box().Style(s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.Padding(kit.Space2, kit.Space2), s.Align(s.Stretch)).Children(func() {
 					kit.Line(redact(o.BindingSource), kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
 				})
 			})

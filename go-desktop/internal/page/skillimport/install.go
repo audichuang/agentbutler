@@ -110,16 +110,16 @@ func InstallModal(e *page.Env, open *ui.Signal[bool], o InstallModalOptions) {
 
 // skillInfoCard is SkillInfoCard.
 func skillInfoCard(name, source string) {
-	ui.Column().Style(s.Gap(kit.Space2), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary), s.Padding(10, kit.Space3), s.Align(s.Stretch)).Children(func() {
+	ui.Column().Style(s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary), s.Padding(10, kit.Space3), s.Align(s.Stretch)).Children(func() {
 		if name != "" {
 			kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 		}
-		ui.Row().Style(s.Gap(kit.Space1_5), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 			icon := "GlobeAlt"
 			if strings.HasPrefix(source, "github/") {
 				icon = "GitHub"
 			}
-			kit.Icon(icon, 14, kit.Muted)
+			kit.Icon(icon, 16, kit.Muted)
 			kit.Line(redact(source), kit.TextSm, kit.LineSm, kit.Muted).Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
 		})
 	})
@@ -152,9 +152,9 @@ func resultItems(e *page.Env, results *ui.Signal[[]logic.InstallResult]) {
 // foreground color and the icon halfway down the row; in a dialog the name
 // inherits the muted text.
 func resultItem(name, status, statusText, reason string) {
-	ui.Row().Style(s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Start), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary)).Children(func() {
+	ui.Row().Style(s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Start), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary)).Children(func() {
 		icon := func(name string, color s.Color) ui.Element {
-			return kit.Icon(name, 16, color).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Space0_5))
+			return kit.Icon(name, 16, color).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Nudge))
 		}
 		switch status {
 		case "pending":

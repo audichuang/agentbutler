@@ -33,11 +33,11 @@ func IconAlertDialog(open *ui.Signal[bool], icon string, confirm func() string, 
 				panel.Children(func() {
 					closeAt(o.Close, cancel)
 					ui.Box().Style(
-						s.Width(Space10), s.Height(Space10), s.Radius(RadiusField), s.Background(StatusDanger.soft()),
+						s.Width(Tile), s.Height(Tile), s.Radius(RadiusField), s.Background(StatusDanger.soft()),
 						s.Align(s.Center), s.Justify(s.Center), s.AlignSelf(s.Start), s.MarginBottom(Space3),
-					).Children(func() { Icon(icon, Space5, StatusDanger.text()) })
+					).Children(func() { Icon(icon, IconLg, StatusDanger.text()) })
 					heading(o.Title)
-					dialogBody(func() { ui.Text(o.Body) }).Style(s.Padding(Space2+3, Space1, 3, Space1))
+					dialogBody(func() { ui.Text(o.Body) }).Style(s.Padding(Space3, Space1, Space1, Space1))
 					dialogFooter(func() {
 						Button(Tertiary, ButtonMd, "", o.Cancel, cancel).Disabled(pending)
 						ui.DynamicOn(confirm, func(label string) {
@@ -53,7 +53,7 @@ func IconAlertDialog(open *ui.Signal[bool], icon string, confirm func() string, 
 									_, _, fg := Destructive.colors()
 									SpinnerColor(16, fg).Style(s.MarginRight(Space2))
 								})
-								buttonContent(Destructive, ButtonMd, -Space0_5, "", label)
+								buttonContent(Destructive, ButtonMd, "", label)
 							})
 						})
 					})

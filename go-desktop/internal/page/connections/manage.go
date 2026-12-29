@@ -580,12 +580,12 @@ func (d *dialog) results() {
 		return
 	}
 	ui.Column().Role(ui.RoleStatus).Label(t.T("connTestResultTitle")).Style(
-		s.Padding(kit.Space2_5, kit.Space3), s.Radius(kit.RadiusSm), s.BorderWidth(1), s.BorderColor(kit.Border),
+		s.Padding(kit.Space3, kit.Space3), s.Radius(kit.RadiusSm), s.BorderWidth(1), s.BorderColor(kit.Border),
 		s.Background(kit.SurfaceSecondary), s.Align(s.Stretch), s.NoShrink(true),
 	).Children(func() {
 		kit.Text(t.T("connTestResultTitle"), kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 		if version != "" {
-			kit.Text(t.T("connTestExpectedApiVersion", "version", version), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space0_5))
+			kit.Text(t.T("connTestExpectedApiVersion", "version", version), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space1))
 		}
 		ui.Column().Style(s.MarginTop(kit.Space2), s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			for _, step := range d.m.steps(*d.result, version) {
@@ -604,11 +604,11 @@ func (d *dialog) results() {
 func stepIcon(state stepState) {
 	switch state {
 	case stepOK:
-		kit.Icon("CheckCircle", 16, kit.Success).Style(s.MarginTop(kit.Space0_5))
+		kit.Icon("CheckCircle", 16, kit.Success).Style(s.MarginTop(kit.Nudge))
 	case stepWarning:
-		kit.Icon("ExclamationTriangle", 16, kit.Warning).Style(s.MarginTop(kit.Space0_5))
+		kit.Icon("ExclamationTriangle", 16, kit.Warning).Style(s.MarginTop(kit.Nudge))
 	case stepError:
-		kit.Icon("XCircle", 16, kit.Danger).Style(s.MarginTop(kit.Space0_5))
+		kit.Icon("XCircle", 16, kit.Danger).Style(s.MarginTop(kit.Nudge))
 	default:
 		ui.Box().Style(
 			s.Width(12), s.Height(12), s.Radius(6), s.Background(kit.Muted.Alpha(.4)), s.MarginTop(kit.Space1), s.NoShrink(true),
@@ -619,10 +619,10 @@ func stepIcon(state stepState) {
 func (d *dialog) progress() {
 	t := d.m.e.T
 	ui.Row().Role(ui.RoleStatus).Label(t.T("connReinstallProgressTitle")).Style(
-		s.Gap(kit.Space2), s.Align(s.Start), s.Padding(kit.Space2_5, kit.Space3), s.Radius(kit.RadiusSm),
+		s.Gap(kit.Space2), s.Align(s.Start), s.Padding(kit.Space3, kit.Space3), s.Radius(kit.RadiusSm),
 		s.BorderWidth(1), s.BorderColor(kit.Warning.Alpha(.4)), s.Background(kit.Warning.Alpha(.1)), s.NoShrink(true),
 	).Children(func() {
-		kit.SpinnerColor(16, kit.Warning).Style(s.MarginTop(kit.Space0_5))
+		kit.SpinnerColor(16, kit.Warning).Style(s.MarginTop(kit.Nudge))
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 			kit.Text(t.T("connReinstallProgressTitle"), kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 			kit.Text(t.T("connReinstallProgressDetail"), kit.TextXS, kit.LineXS, kit.Muted)

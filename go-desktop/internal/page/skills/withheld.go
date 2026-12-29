@@ -131,7 +131,7 @@ func (d *Dialogs) Withheld(scope, projectPath string) {
 			ui.Column().Style(s.Padding(kit.Space3), s.Radius(kit.RadiusSm), s.BorderWidth(1), s.BorderColor(kit.Separator), s.Align(s.Stretch)).Children(func() {
 				kit.Text(sk.Name, kit.TextSm, kit.LineSm, kit.Muted).Style(s.FontWeight(s.Medium))
 				if about := deref(sk.Description); about != "" {
-					kit.Text(about, kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space0_5), s.MaxLines(2))
+					kit.Text(about, kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space1), s.MaxLines(2))
 				}
 				kit.Text(t.T("withheldSkillsPickAgents"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space2), s.MarginBottom(kit.Space1))
 				kit.DynamicOn(func() string {

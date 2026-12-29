@@ -117,7 +117,7 @@ func (e *Env) blockedRoutes(b api.Blocked) {
 	names := map[string]string{"github-api": "GitHub API", "git-https": "git (HTTPS)", "zip-download": t.T("routeZipDownload")}
 	ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
 		for _, r := range b.Routes {
-			ui.Column().Style(s.Gap(kit.Space0_5), s.Align(s.Stretch)).Children(func() {
+			ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 				kit.Text(names[r.Route], kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 				kit.Text(r.Reason, kit.TextXS, kit.LineXS, kit.Muted).Selectable()
 			})

@@ -256,23 +256,23 @@ func (d *Dialogs) busy(label string) {
 func (d *Dialogs) scanMatch(m *api.GitScanSkillEntry, preview func()) {
 	t := d.e.T
 	if m == nil {
-		ui.Row().Style(s.Gap(kit.Space2), s.Padding(kit.Space3), s.Align(s.Center), s.Radius(kit.Radius), s.BorderWidth(1), s.BorderColor(kit.Border)).Children(func() {
+		ui.Row().Style(s.Gap(kit.Space2), s.Padding(kit.Space3), s.Align(s.Center), s.Radius(kit.RadiusField), s.BorderWidth(1), s.BorderColor(kit.Border)).Children(func() {
 			kit.Icon("XCircle", 16, kit.Warning)
 			kit.Text(t.T("skillNotFoundInRepo"), kit.TextSm, kit.LineSm, kit.Muted)
 		})
 		return
 	}
 	ui.Column().Style(s.Align(s.Stretch)).Children(func() {
-		kit.Line(strings.ToUpper(t.T("skillFoundInRepo")), kit.TextXS, kit.LineXS, kit.Muted).
-			Style(s.FontWeight(s.Medium), s.LetterSpacing(.3), s.MarginBottom(kit.Space2))
+		kit.Line(t.T("skillFoundInRepo"), kit.TextXS, kit.LineXS, kit.Muted).
+			Style(s.FontWeight(s.Medium), s.MarginBottom(kit.Space2))
 		card := ui.ButtonBase().Style(
-			s.Padding(kit.Space3), s.Gap(kit.Space3), s.Align(s.Start), s.Justify(s.Start), s.Radius(kit.Radius), s.Cursor(s.CursorPointer),
+			s.Padding(kit.Space3), s.Gap(kit.Space3), s.Align(s.Start), s.Justify(s.Start), s.Radius(kit.RadiusField), s.Cursor(s.CursorPointer),
 			s.BorderWidth(1), s.BorderColor(kit.Accent.Alpha(.3)), s.Background(kit.Accent.Alpha(.05)), s.Hover(s.Background(kit.Accent.Alpha(.1))),
 		).Label(m.Name).OnClick(preview)
 		// The card's Align does not take effect on a ButtonBase, so each icon
 		// places itself.
 		card.Children(func() {
-			kit.Icon("BookOpen", 16, kit.Accent).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Space0_5))
+			kit.Icon("BookOpen", 16, kit.Accent).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Nudge))
 			ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Start)).Children(func() {
 				ui.Row().Style(s.Wrap(true), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 					kit.Text(m.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
@@ -287,7 +287,7 @@ func (d *Dialogs) scanMatch(m *api.GitScanSkillEntry, preview func()) {
 					kit.Text(m.Description, kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginTop(kit.Space1))
 				}
 			})
-			kit.Icon("Eye", 16, kit.Muted).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Space0_5))
+			kit.Icon("Eye", 16, kit.Muted).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Nudge))
 		})
 	})
 }
@@ -304,8 +304,8 @@ func (d *Dialogs) scanPreview(open *ui.Signal[bool], m *api.GitScanSkillEntry) {
 					return
 				}
 				ui.Column().Style(s.Align(s.Stretch)).Children(func() {
-					kit.Line(strings.ToUpper(label), kit.TextXS, kit.LineXS, kit.Muted).
-						Style(s.FontWeight(s.Medium), s.LetterSpacing(.3), s.MarginBottom(kit.Space1))
+					kit.Line(label, kit.TextXS, kit.LineXS, kit.Muted).
+						Style(s.FontWeight(s.Medium), s.MarginBottom(kit.Space1))
 					if mono {
 						kit.Text(value, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"), s.BreakAll(true))
 						return

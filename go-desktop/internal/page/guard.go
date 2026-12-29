@@ -162,7 +162,7 @@ func (e *Env) findings(stopped []logic.Stopped) {
 
 func (e *Env) finding(f api.Finding) {
 	ui.Column().Style(
-		s.Gap(kit.Space0_5), s.Align(s.Stretch), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary),
+		s.Gap(kit.Space1), s.Align(s.Stretch), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary),
 	).Role(ui.RoleListItem).Children(func() {
 		kit.Text(e.T.T(logic.AuditRuleKey(f.Rule), "rule", plain(f.Rule)), kit.TextSm, kit.LineSm, kit.Foreground)
 		at := plain(f.File)
@@ -172,7 +172,7 @@ func (e *Env) finding(f api.Finding) {
 		small := s.Of(s.Font("monospace"), s.BreakAll(true))
 		kit.Text(at, kit.TextXS, kit.LineXS, kit.Muted).Style(small).Selectable()
 		if f.Excerpt != "" {
-			kit.Text(plain(f.Excerpt), 11, kit.LineXS, kit.Muted).Style(small).Selectable()
+			kit.Text(plain(f.Excerpt), kit.TextXS, kit.LineXS, kit.Muted).Style(small).Selectable()
 		}
 	})
 }

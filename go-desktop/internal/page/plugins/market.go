@@ -112,7 +112,7 @@ func (v *view) marketDialog() {
 		all := page.Use(v.e, query.PluginMarket(v.e.API))
 		// Modal.Body reaches 3px past the dialog's padding.
 		ui.Column().Style(
-			s.Padding(kit.Space3_5, 13, kit.Space2_5, 13), s.Gap(kit.Space2), s.Align(s.Stretch),
+			s.Padding(kit.Space3, kit.Space3, kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Stretch),
 			s.MinHeight(s.Px(0)), s.Shrink(1),
 		).Children(func() {
 			kit.FullTabs(m.tab, t.T("pluginMarketTabs"), t.T("pluginMarketTabPlugins"), t.T("pluginMarketTabMarketplaces"))
@@ -173,7 +173,7 @@ func (v *view) categoryLabel(category string) string {
 
 func (v *view) pluginsTab(all *page.Query[[]api.CCPluginMarketResponse]) {
 	m, t := &v.market, v.e.T
-	ui.Column().Style(s.Gap(kit.Space2_5), s.Align(s.Stretch), s.MinHeight(s.Px(0)), s.Shrink(1)).Children(func() {
+	ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch), s.MinHeight(s.Px(0)), s.Shrink(1)).Children(func() {
 		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			kit.SearchFieldSecondary(m.search, t.T("searchPlugins"))
 			// The options of a SelectBox are fixed as it is made.
@@ -251,7 +251,7 @@ func (v *view) table(all *page.Query[[]api.CCPluginMarketResponse]) {
 				}
 				return open
 			}),
-			Head: func() { groupHead(g.Label, g.IsGithub, len(g.Items)) },
+			Head: func() { groupHead(g.Label, len(g.Items)) },
 			Body: func() {
 				ui.Column().Style(s.Align(s.Stretch)).Children(func() {
 					for _, entry := range g.Items {
@@ -358,7 +358,7 @@ func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 // rowFrame is a row of the market: a 16px column, the plugin, its installs and
 // its actions.
 func (v *view) rowFrame(entry api.CCPluginMarketResponse, lead, badge, actions func()) {
-	ui.Row().Style(s.Padding(kit.Space1_5, kit.Space4), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+	ui.Row().Style(s.Padding(kit.Space2, kit.Space4), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		ui.Box().Style(s.Width(kit.Space4), s.NoShrink(true)).Children(lead)
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
@@ -366,7 +366,7 @@ func (v *view) rowFrame(entry api.CCPluginMarketResponse, lead, badge, actions f
 				badge()
 			})
 			if entry.Description != "" {
-				kit.Text(entry.Description, kit.TextXS, kit.LineXS, kit.Muted).Style(s.MaxLines(2), s.MarginTop(kit.Space0_5))
+				kit.Text(entry.Description, kit.TextXS, kit.LineXS, kit.Muted).Style(s.MaxLines(2), s.MarginTop(kit.Space1))
 			}
 		})
 		kit.Line(compactCount(entry.Installs, v.language()), kit.TextXS, kit.LineXS, kit.Muted).

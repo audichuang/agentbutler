@@ -8,7 +8,7 @@ import (
 // InvalidTagGroup is a TagGroup of several choices on a card, its tags filled
 // and framed red while invalid returns true, which TagGroup cannot draw.
 func InvalidTagGroup(label string, options []Option, selected *ui.Signal[[]string], invalid func() bool) ui.Element {
-	g := ui.Row().Style(s.Wrap(true), s.Gap(Space1_5), s.Align(s.Center)).Role(ui.RoleList).Label(label).Multiselectable(true)
+	g := ui.Row().Style(s.Wrap(true), s.Gap(Space2), s.Align(s.Center)).Role(ui.RoleList).Label(label).Multiselectable(true)
 	g.Children(func() {
 		prev, next := []ui.Key{ui.KeyLeft, ui.KeyUp}, []ui.Key{ui.KeyRight, ui.KeyDown}
 		choices(options, selected, pickMany, prev, next, func(el ui.Element, on func() bool) {

@@ -7,37 +7,37 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// The palette, light then dark: DESIGN.md says what each is for. It is neutral
-// gray, and a hue means a status or a brand, never decoration.
+// The palette, light then dark: DESIGN.md says what each is for. The grays are
+// a little warm, to sit with the orange of the app's icon.
 var (
-	Background = pair(gray(255), gray(15)) // the page
-	Sidebar    = pair(gray(250), gray(10))
-	Surface    = pair(gray(255), gray(20)) // cards
-	Overlay    = pair(gray(255), gray(24)) // menus, dialogs, toasts
+	Sidebar    = pair(s.RGB(244, 242, 239), s.RGB(14, 13, 12)) // the window, under the panel
+	Background = pair(gray(255), s.RGB(24, 23, 22))            // the panel holding the page
+	Surface    = pair(gray(255), s.RGB(31, 30, 28))            // cards, controls
+	Overlay    = pair(gray(255), s.RGB(37, 35, 33))            // menus, dialogs, toasts
 
 	// Fills on any of the above: a well, a control or what is chosen, hovered.
-	SurfaceSecondary = pair(gray(247), gray(28))
-	SurfaceTertiary  = pair(gray(242), gray(34))
-	Default          = pair(gray(243), gray(35))
-	DefaultHover     = pair(gray(235), gray(44))
-	Segment          = pair(gray(255), gray(52)) // the chosen tab
+	SurfaceSecondary = pair(s.RGB(249, 247, 245), s.RGB(33, 31, 29))
+	SurfaceTertiary  = pair(s.RGB(244, 242, 239), s.RGB(41, 39, 36))
+	Default          = pair(s.RGB(243, 240, 237), s.RGB(43, 41, 38))
+	DefaultHover     = pair(s.RGB(235, 231, 227), s.RGB(53, 50, 47))
+	Segment          = pair(gray(255), s.RGB(64, 60, 56)) // the chosen tab
 
-	Foreground = pair(gray(38), gray(245))
-	Muted      = pair(gray(103), gray(150))
-	Border     = pair(gray(232), gray(40))
-	Separator  = pair(gray(238), gray(34))
-	Scrollbar  = pair(gray(212), gray(82))
-	Focus      = pair(gray(115), gray(150))
+	Foreground = pair(s.RGB(33, 29, 26), s.RGB(245, 243, 240))
+	Muted      = pair(s.RGB(108, 101, 95), s.RGB(163, 156, 149))
+	Border     = pair(s.RGB(234, 230, 226), s.RGB(47, 44, 41))
+	Separator  = pair(s.RGB(240, 237, 233), s.RGB(41, 38, 36))
+	Scrollbar  = pair(s.RGB(212, 206, 200), s.RGB(88, 83, 78))
 
-	// The one strong color is the ink itself.
-	Accent               = pair(gray(38), gray(245))
-	AccentForeground     = pair(gray(255), gray(15))
-	AccentSoftForeground = pair(gray(38), gray(245))
-	DefaultForeground    = pair(gray(38), gray(245))
+	// The icon's orange, dark enough under white words and light enough under dark ones.
+	Accent               = pair(s.RGB(200, 72, 10), s.RGB(255, 132, 61))
+	AccentForeground     = pair(gray(255), s.RGB(35, 15, 4))
+	AccentSoftForeground = pair(s.RGB(176, 60, 6), s.RGB(255, 160, 104))
+	DefaultForeground    = pair(s.RGB(33, 29, 26), s.RGB(245, 243, 240))
+	Focus                = pair(s.RGB(226, 104, 42), s.RGB(255, 132, 61))
 
 	Danger  = pair(s.RGB(220, 38, 38), s.RGB(239, 68, 68))
 	Success = pair(s.RGB(16, 185, 129), s.RGB(16, 185, 129))
-	Warning = pair(s.RGB(217, 119, 6), s.RGB(245, 158, 11))
+	Warning = pair(s.RGB(202, 138, 4), s.RGB(250, 204, 21))
 
 	DangerForeground = pair(gray(255), gray(255))
 	OnStatus         = pair(gray(15), gray(15)) // on solid success and warning
@@ -45,7 +45,7 @@ var (
 	// Text in a status color.
 	DangerSoftForeground  = pair(s.RGB(185, 28, 28), s.RGB(248, 113, 113))
 	SuccessSoftForeground = pair(s.RGB(4, 120, 87), s.RGB(52, 211, 153))
-	WarningSoftForeground = pair(s.RGB(180, 83, 9), s.RGB(251, 191, 36))
+	WarningSoftForeground = pair(s.RGB(146, 90, 6), s.RGB(250, 204, 21))
 
 	AccentHover  = hover(Accent, AccentForeground)
 	DangerHover  = hover(Danger, DangerForeground)
@@ -60,7 +60,28 @@ var (
 	WarningSoft     = soft(Warning, .10, .12)
 	DefaultSoft     = soft(Default, .80, .80)
 
-	FieldHover = pair(gray(252), gray(24))
+	FieldHover = pair(s.RGB(252, 251, 250), s.RGB(35, 33, 31))
+)
+
+// Hue is the color of one kind of thing wherever it shows: its glyph, and the
+// tile behind that.
+type Hue struct{ Ink, Soft s.Color }
+
+func hue(light, dark s.Color) Hue {
+	ink := pair(light, dark)
+	return Hue{ink, soft(ink, .10, .16)}
+}
+
+var (
+	HueSkill    = hue(s.RGB(200, 72, 10), s.RGB(255, 140, 74))
+	HueMCP      = hue(s.RGB(37, 99, 235), s.RGB(110, 160, 255))
+	HueSubAgent = hue(s.RGB(124, 58, 237), s.RGB(176, 140, 255))
+	HuePlugin   = hue(s.RGB(4, 120, 87), s.RGB(62, 207, 155))
+	HueCoverage = hue(s.RGB(14, 116, 144), s.RGB(74, 200, 226))
+	HueMarket   = hue(s.RGB(190, 24, 93), s.RGB(250, 125, 175))
+	HuePlain    = hue(s.RGB(108, 101, 95), s.RGB(163, 156, 149))
+
+	hues = []*Hue{&HueSkill, &HueMCP, &HueSubAgent, &HuePlugin, &HueCoverage, &HueMarket, &HuePlain}
 )
 
 // Backdrop dims the window behind a dialog.
@@ -107,9 +128,7 @@ func soft(c s.Color, light, dark float32) s.Color {
 const (
 	RadiusCheck   = 5  // the 16px check box
 	RadiusSm      = 8  // small buttons, menu items, tabs inside their list
-	Radius        = 10 // wells, notices
-	RadiusField   = 10 // buttons, inputs, select triggers
-	RadiusItem    = 10 // list rows, navigation, chips
+	RadiusField   = 10 // buttons, inputs, list rows, wells, notices
 	RadiusPopover = 12 // menus and popovers
 	RadiusCard    = 16 // cards, dialogs
 )
@@ -117,30 +136,40 @@ const (
 // Control is the height of an input, a select and a normal button in a row.
 const Control = 32
 
-// Tailwind's 4px spacing scale, for gaps, paddings and margins: Space1_5 is the
-// 1.5 of gap-1.5.
+// Row is the height of a list row with a line under its name.
+const Row = 52
+
+// The spacing scale, for every gap, padding and margin.
 const (
-	Space0_5 = 2
-	Space1   = 4
-	Space1_5 = 6
-	Space2   = 8
-	Space2_5 = 10
-	Space3   = 12
-	Space3_5 = 14
-	Space4   = 16
-	Space5   = 20
-	Space6   = 24
-	Space10  = 40
-	Space12  = 48
+	Space1  = 4
+	Space2  = 8
+	Space3  = 12
+	Space4  = 16
+	Space6  = 24
+	Space8  = 32
+	Space12 = 48
 )
 
-// Text sizes and their line heights (text-xs, text-sm, text-lg, text-xl).
+// What lines up things of unequal size, computed and not chosen.
+const (
+	Nudge      = (LineSm - 16) / 2        // centers a 16px icon on the first line of text
+	TrackInset = (Control - ButtonSm) / 2 // round the buttons of a segmented control
+)
+
+// Icon sizes besides the usual 16, and the tile a dialog or an empty state
+// puts one in.
+const (
+	IconLg = 20
+	Tile   = 40
+)
+
+// Text sizes and their line heights (text-xs, text-sm, text-base, text-xl).
 const (
 	TextXS, LineXS     = 12, 16
 	TextSm, LineSm     = 14, 20
 	TextBase, LineBase = 16, 24
-	TextLg, LineLg     = 18, 28
 	TextXl, LineXl     = 20, 28
+	TextHero, LineHero = 24, 32
 )
 
 // faded is HeroUI's look of what is disabled. An opacity of its own fades an
@@ -224,7 +253,7 @@ func Themes(c *ui.Context) {
 		c.SetThemes(theme(ui.LightTheme()), theme(ui.DarkTheme()))
 	})
 	c.SetTooltipStyle(s.Of(
-		s.Padding(Space1_5, Space2), s.Radius(RadiusSm), s.Background(Overlay), s.TextColor(Foreground),
+		s.Padding(Space1, Space2), s.Radius(RadiusSm), s.Background(Overlay), s.TextColor(Foreground),
 		s.FontSize(TextXS), s.FixedLineHeight(LineXS), s.MaxWidth(320), s.BorderWidth(0), s.Shadow(OverlayShadow),
 	))
 }

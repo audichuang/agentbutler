@@ -26,7 +26,7 @@ func SheetModal(open *ui.Signal[bool], label, close string, width, maxHeight flo
 func FullTabs(selected *ui.Signal[int], label string, names ...string) ui.Element {
 	tabs := ui.TabsBase(selected)
 	tabs.List.Label(label).Style(
-		s.Direction(s.Horizontal), s.AlignSelf(s.Stretch), s.NoShrink(true), s.Padding(Space0_5), s.Radius(RadiusField),
+		s.Direction(s.Horizontal), s.AlignSelf(s.Stretch), s.NoShrink(true), s.Padding(TrackInset), s.Radius(RadiusField),
 		s.Background(Default),
 	)
 	tabs.List.Children(func() {
@@ -57,7 +57,7 @@ func BusyButton(v Variant, height float32, icon, label string, busy func() bool,
 	b := buttonShell(v, height).Label(label).OnClick(click)
 	b.Children(func() {
 		ui.DynamicOn(busy, func(on bool) {
-			mark := Icon(icon, 16, fg).Style(s.Margin(0, -Space0_5, 0, -Space0_5))
+			mark := Icon(icon, 16, fg)
 			if on {
 				Spin(mark, time.Second)
 			}

@@ -10,7 +10,7 @@ import (
 func TwoLineTip(anchor ui.Element, label, detail string) {
 	ui.TooltipBase(anchor, label+"\n"+detail, func(tip ui.Element) {
 		tip.Style(
-			s.Direction(s.Vertical), s.Gap(Space0_5), s.Padding(Space2), s.Radius(RadiusField), s.MaxWidth(320),
+			s.Direction(s.Vertical), s.Gap(Space1), s.Padding(Space2), s.Radius(RadiusField), s.MaxWidth(320),
 			s.Background(Overlay), s.Shadow(OverlayShadow), s.Align(s.Start),
 		)
 		Text(label, TextXS, LineXS, Foreground)

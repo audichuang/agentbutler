@@ -15,13 +15,13 @@ import (
 func market(e *page.Env, locks *installed, in *installer) {
 	text := ui.NewSignal("")
 	ui.Column().Style(s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		ui.Row().Style(s.MarginBottom(kit.Space5)).Children(func() { title(e, 24, 32) })
-		ui.Row().Style(s.MarginTop(kit.Space5)).Children(func() {
+		ui.Row().Style(s.MarginBottom(kit.Space4)).Children(func() { title(e, kit.TextXl, kit.LineXl) })
+		ui.Row().Style(s.MarginTop(kit.Space4)).Children(func() {
 			searchRow(e, text, func(q string) { e.Go(searchURL(q)) })
 		})
 	})
 	window := ui.Current().Size()
-	ui.ScrollView().Style(s.MarginTop(32), s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch)).Children(func() {
+	ui.ScrollView().Style(s.Margin(kit.Space8, -kit.Space1, 0), s.PaddingX(kit.Space1), s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 		kit.Text(e.T.T("featuredSkills"), kit.TextSm, kit.LineSm, kit.Foreground).
 			Style(s.FontWeight(s.Medium), s.MarginBottom(kit.Space1), s.NoShrink(true)).Role(ui.RoleHeading)
 		kit.Text(e.T.T("featuredSkillsHint"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginBottom(kit.Space4), s.NoShrink(true))
@@ -77,12 +77,12 @@ func skillInfo(name, source string, size, line float32) {
 		if name != "" {
 			kit.Line(name, size, line, kit.Foreground).Style(s.FontWeight(s.Medium))
 		}
-		ui.Row().Style(s.Gap(kit.Space1_5), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 			icon := "GlobeAlt"
 			if strings.HasPrefix(source, "github/") {
 				icon = "GitHub"
 			}
-			kit.Icon(icon, kit.Space3_5, kit.Muted)
+			kit.Icon(icon, 16, kit.Muted)
 			kit.Line(source, kit.TextSm, kit.LineSm, kit.Muted).Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
 		})
 	})

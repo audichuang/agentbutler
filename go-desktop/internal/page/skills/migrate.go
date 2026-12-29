@@ -222,7 +222,7 @@ func (d *Dialogs) migrationRow(row api.RepairReportDto, done, details bool, isPi
 			}
 			// The command that unsticks the user, verbatim and selectable.
 			if fix := deref(row.Fix); fix != "" {
-				ui.Column().Style(s.MarginTop(kit.Space1), s.MaxHeight(112), s.Overflow(s.Scroll), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.Radius), s.Background(kit.SurfaceSecondary), s.Align(s.Stretch)).Children(func() {
+				ui.Column().Style(s.MarginTop(kit.Space1), s.MaxHeight(112), s.Overflow(s.Scroll), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary), s.Align(s.Stretch)).Children(func() {
 					kit.Text(fix, kit.TextXS, kit.LineXS, kit.Foreground).Style(s.Font("monospace"), s.BreakAll(true)).Selectable()
 				})
 			}

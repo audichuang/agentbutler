@@ -255,10 +255,10 @@ func (v *view) filtered() (shown []group, all int) {
 func (v *view) listColumn() {
 	t := v.e.T
 	ui.Column().Style(
-		s.Width(320), s.NoShrink(true), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
+		s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 	).Children(func() {
 		page.SearchHeader(v.search, t.T("searchSubAgents"), func() {
-			kit.IconOnly(kit.Ghost, kit.ButtonSm, "Plus", t.T("createSubAgent"), v.create)
+			kit.IconButton("Plus", 16, 32, kit.Muted, t.T("createSubAgent"), v.create)
 		})
 		// The last answer stays on screen when reading it again fails.
 		kit.DynamicOn(func() string {
@@ -270,7 +270,7 @@ func (v *view) listColumn() {
 			if why == "" {
 				return
 			}
-			ui.Box().Style(s.Padding(0, kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+			ui.Box().Style(s.Padding(0, kit.Space3, kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 				kit.Notice(kit.NoticeOptions{
 					Status: kit.StatusDanger, Title: t.T("errorBoundaryTitle"), Description: why,
 					Action: func() { kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("retry"), v.retry) },
@@ -345,15 +345,20 @@ func (v *view) rows() {
 	for i, g := range shown {
 		name := g.primary().Name
 		options[i] = kit.Option{ID: g.key, Label: name, Content: func() {
-			ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
-				kit.Icon("CpuChip", 16, kit.Muted)
-				kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
+			ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Height(kit.Row-2*kit.Space1), s.Margin(0, -kit.Space1), s.Gap(kit.Space3), s.Align(s.Center)).Children(func() {
+				kit.Monogram(kit.HueSubAgent, name, 32)
+				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
+					kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
+					if d := g.primary().Description; d != nil && *d != "" {
+						kit.Line(strings.Join(strings.Fields(*d), " "), kit.TextXS, kit.LineXS, kit.Muted)
+					}
+				})
 				page.AgentIcons(d.agents, g.agentIDs())
 			})
 		}}
 	}
 	ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-		kit.FollowListBox(t.T("subAgents"), options, selected).Style(s.Padding(kit.Space2))
+		kit.FollowListBox(t.T("subAgents"), options, selected).Style(s.Padding(0, kit.Space3, kit.Space3))
 	})
 }
 
@@ -381,8 +386,9 @@ func (v *view) nothingChosen() {
 	}
 	t := v.e.T
 	ui.Column().Style(s.Grow(1), s.Gap(kit.Space4), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		kit.HueTile(kit.HueSubAgent, "CpuChip", 48)
 		kit.Text(t.T("noSubAgentsDescription"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginBottom(kit.Space2))
-		kit.SpacedButton(kit.Primary, kit.ButtonMd, kit.Space2, "Plus", t.T("createSubAgent"), v.create)
+		kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("createSubAgent"), v.create)
 	})
 }
 

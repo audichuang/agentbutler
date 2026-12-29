@@ -129,7 +129,7 @@ func (r *Resources) Show() {
 		OnViewSource: r.OnViewSource,
 	}
 	TourAnchor(r.Env, "project-resources", ui.Column()).Style(
-		s.Width(320), s.NoShrink(true), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
+		s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 	).Children(func() {
 		TourAnchor(r.Env, "project-search", ui.Column()).Style(s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			SearchHeader(r.Query, t.T("searchResources"), r.actions)
@@ -179,9 +179,9 @@ func (r *Resources) actions() {
 			kit.MenuItem{Label: t.T("createSubAgent"), Icon: "Plus", Indent: true, OnClick: r.OnCreateSubAgent},
 		)
 	}
-	kit.Dropdown(TourAnchor(r.Env, "project-add-resource", kit.IconButton("Plus", 16, 32, kit.DefaultForeground, t.T("add"), nil)), items)
+	kit.Dropdown(TourAnchor(r.Env, "project-add-resource", kit.IconButton("Plus", 16, 32, kit.Muted, t.T("add"), nil)), items)
 	kit.DynamicOn(func() bool { return r.Data().Refreshing }, func(busy bool) {
-		b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("refreshResources"), r.OnRefresh)
+		b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, t.T("refreshResources"), r.OnRefresh)
 		if busy {
 			kit.Spin(b, time.Second)
 		}
@@ -193,31 +193,30 @@ func (r *Resources) body() {
 	d, a, mcps, skills, subAgents := r.parts()
 	query := r.Query.Get()
 	if len(mcps) > 0 {
-		SectionHeader("Server", t.T("mcpServers"), len(mcps))
+		SectionHeader(kit.HueMCP, "Server", t.T("mcpServers"), len(mcps))
 		c := ui.Current()
 		McpList(t, a, ShownMcps(mcps, query, d.StarredMcps), d.StarredMcps, func(key string) bool { return r.selected(r.Mcps, "mcp", key) }, func(key string, ordered []string) {
 			r.click(r.Mcps, "mcp", key, ordered, c.Modifiers(), false)
 		})
 	}
 	if len(skills) > 0 {
-		SectionHeader("BookOpen", t.T("skills"), len(skills))
+		SectionHeader(kit.HueSkill, "BookOpen", t.T("skills"), len(skills))
 		r.skills.Inline()
 	}
 	if len(subAgents) > 0 {
-		SectionHeader("CpuChip", t.T("subAgents"), len(subAgents))
-		ui.Column().Style(s.Padding(kit.Space2), s.Gap(kit.Space0_5), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		SectionHeader(kit.HueSubAgent, "CpuChip", t.T("subAgents"), len(subAgents))
+		ui.Column().Style(s.Padding(0, kit.Space3, kit.Space3), s.Gap(kit.Space1), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			for _, g := range subAgents {
 				name := g.items[0].Name
 				if !strings.Contains(strings.ToLower(name), strings.ToLower(query)) {
 					continue
 				}
-				ListItem(name, func() bool { return r.shown("sub-agent") == g.key }, func() {
+				Entry(name, text(g.items[0].Description), func() bool { return r.shown("sub-agent") == g.key }, func() {
 					r.Mcps.Clear()
 					r.OnShow("sub-agent", g.key)
 				}, func() {
-					kit.Icon("CpuChip", 16, kit.Muted)
-					kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
-				}).Key(g.key)
+					kit.Monogram(kit.HueSubAgent, name, 32)
+				}, func() {}).Key(g.key)
 			}
 		})
 	}

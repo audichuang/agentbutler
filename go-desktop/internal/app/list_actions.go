@@ -380,7 +380,7 @@ func (m *Model) tagRow() {
 			color, fill = kit.AccentForeground, kit.Accent
 		}
 		b := ui.ButtonBase().Style(
-			s.Padding(kit.Space0_5, kit.Space2), s.Radius(100), s.BorderWidth(1), s.BorderColor(kit.Separator),
+			s.Padding(kit.Space1, kit.Space2), s.Radius(100), s.BorderWidth(1), s.BorderColor(kit.Separator),
 			s.Background(fill), s.Cursor(s.CursorPointer),
 		).Label(label).AccessSelected(func() bool { return on })
 		if !on {
@@ -397,7 +397,7 @@ func (m *Model) tagRow() {
 			m.changed()
 		}).Children(func() { kit.Line(label, kit.TextXS, kit.LineXS, color) })
 	}
-	ui.Row().Style(s.Wrap(true), s.Gap(kit.Space1_5), s.PaddingX(kit.Space3), s.PaddingBottom(kit.Space2), s.NoShrink(true)).Children(func() {
+	ui.Row().Style(s.Wrap(true), s.Gap(kit.Space2), s.PaddingX(kit.Space3), s.PaddingBottom(kit.Space2), s.NoShrink(true)).Children(func() {
 		for _, tag := range tags {
 			chip(tag, tag)
 		}

@@ -14,6 +14,7 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
 	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/onboarding"
 )
 
@@ -48,7 +49,7 @@ func (m *Model) functions(addProject func()) []function {
 	}
 	var out []function
 	for _, x := range logic.SidebarEntries {
-		out = append(out, function{id: x.ID, icon: sidebarIcons[x.ID], name: x.LabelKey, href: x.Href, words: words[x.ID]})
+		out = append(out, function{id: x.ID, icon: page.Marks[x.ID].Icon, name: x.LabelKey, href: x.Href, words: words[x.ID]})
 	}
 	out = append(out,
 		function{id: "update", icon: "ArrowPath", name: "functionUpdate", run: m.onSkills(m.offerUpdates),
@@ -162,7 +163,7 @@ func (m *Model) overview(addProject func()) {
 	open := ui.NewSignal(false)
 	ui.Shortcut(appMod(), ui.KeyK, func() { open.Set(true) })
 	label := t.T("functionsTitle")
-	m.navItem(label, "MagnifyingGlass", func() { open.Set(true) }, false).Children(func() {
+	m.navItem(label, page.Mark{Icon: "MagnifyingGlass", Hue: kit.HuePlain}, func() { open.Set(true) }, false).Children(func() {
 		ui.Spacer()
 		kit.Line(ui.ShortcutText(appMod(), ui.KeyK), kit.TextXS, kit.LineXS, kit.Muted).Style(s.NoShrink(true)).AccessHidden(true)
 	})
@@ -197,7 +198,7 @@ func (m *Model) overview(addProject func()) {
 				name, about := t.String(f.name), t.String("functions."+f.id)
 				box.Item(name).Label(name).Description(about).Style(
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(kit.Space3), s.Padding(kit.Space2, kit.Space3),
-					s.Radius(kit.RadiusItem), s.NoShrink(true), s.Cursor(s.CursorPointer), s.Checked(s.Background(kit.Default), s.BorderColor(ring)), s.BorderWidth(1), s.BorderColor(s.Transparent),
+					s.Radius(kit.RadiusField), s.NoShrink(true), s.Cursor(s.CursorPointer), s.Checked(s.Background(kit.Default), s.BorderColor(ring)), s.BorderWidth(1), s.BorderColor(s.Transparent),
 				).OnClick(func() {
 					open.Set(false)
 					if f.run != nil {

@@ -78,7 +78,7 @@ func DirectoryPicker(e *page.Env, open *ui.Signal[bool], initial func() string, 
 		})
 	}, func() {
 		kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) })
-		refresh := kit.IconOnly(kit.Secondary, kit.ButtonMd, "ArrowPathOutline", t.T("refreshRemoteDirectories"), func() {
+		refresh := kit.IconOnly(kit.Secondary, kit.ButtonMd, "ArrowPath", t.T("refreshRemoteDirectories"), func() {
 			p.read(p.browsing)
 		})
 		refresh.Disabled(func() bool { e.Version(); return p.fetching })
@@ -138,7 +138,7 @@ func (p *picker) entries() {
 			text = t.T("remoteDirectoryLoadFailed")
 		}
 		kit.Centered().Style(s.Height(listHeight-2), s.Gap(kit.Space2)).Children(func() {
-			kit.Icon("FolderOpenOutline", 32, kit.Muted)
+			kit.Icon("FolderOpen", 32, kit.Muted)
 			kit.Text(text, kit.TextSm, kit.LineSm, kit.Muted)
 		})
 	default:
@@ -149,12 +149,12 @@ func (p *picker) entries() {
 					name = t.T("parentDirectory")
 				}
 				row := ui.ButtonBase().Label(name).Key(entry.Path).Style(
-					s.MinHeight(kit.Control), s.PaddingX(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusItem), s.NoShrink(true),
+					s.MinHeight(kit.Control), s.PaddingX(kit.Space2), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.NoShrink(true),
 					s.Align(s.Center), s.Justify(s.Start), s.Hover(s.Background(kit.SurfaceSecondary)), s.Cursor(s.CursorPointer),
 				)
 				row.OnClick(func() { p.browse(entry.Path) })
 				row.Children(func() {
-					kit.Icon("FolderOutline", 16, kit.Muted)
+					kit.Icon("Folder", 16, kit.Muted)
 					kit.Line(name, kit.TextSm, kit.LineSm, kit.Muted)
 					kit.Line(entry.Path, kit.TextXS, kit.LineXS, kit.Muted)
 				})

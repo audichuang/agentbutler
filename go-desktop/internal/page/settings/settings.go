@@ -89,15 +89,15 @@ func (v *view) success(title string) { v.toast(kit.StatusSuccess, title, "") }
 func (v *view) failure(title string) { v.toast(kit.StatusDanger, title, "") }
 
 // card is a Card whose parts are 20 apart: React's card gap under its space-y-4.
-func card() ui.Element { return kit.Card().Style(s.Gap(kit.Space5)) }
+func card() ui.Element { return kit.Card().Style(s.Gap(kit.Space4)) }
 
 // texts is a setting's name over what it does.
 func texts(title string, lines ...string) ui.Element {
-	column := ui.Column().Style(s.Gap(kit.Space0_5), s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
+	column := ui.Column().Style(s.Gap(kit.Space1), s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)))
 	column.Children(func() {
 		ui.Column().Children(func() {
 			// 24, not text-sm's 20: React's inline span sits in a line of the body text.
-			kit.Text(title, kit.TextSm, 24, kit.Foreground).Style(s.FontWeight(s.Medium))
+			kit.Text(title, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
 			if len(lines) > 0 {
 				kit.Text(lines[0], kit.TextXS, kit.LineXS, kit.Muted)
 			}
@@ -146,7 +146,7 @@ func (v *view) banner(message string, centered bool, retry func()) {
 		}
 		words.Children(func() {
 			// HeroUI's EmptyMedia keeps its bottom margin, which lifts the icon.
-			kit.Icon("ExclamationCircleOutline", 20, kit.Danger).Style(s.MarginBottom(kit.Space2))
+			kit.Icon("ExclamationCircle", 20, kit.Danger).Style(s.MarginBottom(kit.Space2))
 			kit.Text(message, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.MinWidth(s.Px(0)))
 		})
 		kit.Button(kit.Secondary, kit.ButtonSm, "", v.e.T.T("retry"), retry)

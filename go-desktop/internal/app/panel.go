@@ -93,6 +93,7 @@ func (m *Model) panel() {
 
 func (m *Model) emptyPanel() {
 	kit.Centered().Children(func() {
+		kit.HueTile(kit.HueSkill, "BookOpen", 48)
 		if len(m.groups) > 0 {
 			// The agent filter left none to show.
 			kit.Text(m.t.T("selectSkill"), kit.TextSm, kit.LineSm, kit.Muted)

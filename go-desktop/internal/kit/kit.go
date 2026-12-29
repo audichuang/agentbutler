@@ -1,9 +1,9 @@
 package kit
 
 import (
-	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -30,6 +30,38 @@ func SVG(name string) *ui.SVG {
 // Icon draws an icon size DIPs square.
 func Icon(name string, size float32, color s.Color) ui.Element {
 	return ui.Icon(SVG(name)).Style(s.Width(size), s.Height(size), s.TextColor(color), s.NoShrink(true))
+}
+
+// Monogram is a HueTile with the first letter of a name, which tells the rows of
+// one kind apart.
+func Monogram(h Hue, name string, size float32) ui.Element {
+	first := ""
+	for _, r := range name {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			first = string(unicode.ToUpper(r))
+			break
+		}
+	}
+	return hueTile(h, size, func() {
+		if size > Control {
+			Line(first, TextXl, LineXl, h.Ink).Style(s.FontWeight(s.Semibold)).AccessHidden(true)
+		} else {
+			Line(first, TextSm, LineSm, h.Ink).Style(s.FontWeight(s.Semibold)).AccessHidden(true)
+		}
+	})
+}
+
+// HueTile is an icon on a tile of its hue, 32 or 48 DIPs square.
+func HueTile(h Hue, icon string, size float32) ui.Element {
+	return hueTile(h, size, func() { Icon(icon, size/2, h.Ink) })
+}
+
+func hueTile(h Hue, size float32, body func()) ui.Element {
+	tile := ui.Box().Style(
+		s.Width(size), s.Height(size), s.Radius(size/4), s.Background(h.Soft), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+	)
+	tile.Children(body)
+	return tile
 }
 
 // Text is one size of the type scale.
@@ -86,17 +118,11 @@ func (v Variant) colors() (bg, hover, fg s.Color) {
 // nil click leaves it showing and doing nothing. Disabled on the result fades
 // it.
 func Button(v Variant, height float32, icon, label string, click func()) ui.Element {
-	return SpacedButton(v, height, -Space0_5, icon, label, click)
-}
-
-// SpacedButton is a Button whose icon has a right margin of its own, as the
-// app's mr-1.5 and mr-2 on an icon give it.
-func SpacedButton(v Variant, height, after float32, icon, label string, click func()) ui.Element {
 	b := buttonShell(v, height).Label(label)
 	if click != nil {
 		b.OnClick(click)
 	}
-	b.Children(func() { buttonContent(v, height, after, icon, label) })
+	b.Children(func() { buttonContent(v, height, icon, label) })
 	return b
 }
 
@@ -115,7 +141,7 @@ func PendingButton(v Variant, height float32, icon, label string, pending func()
 		ui.Show(pending, func() {
 			_, _, fg := v.colors()
 			SpinnerColor(16, fg)
-		}, func() { buttonContent(v, height, -Space0_5, icon, label) })
+		}, func() { buttonContent(v, height, icon, label) })
 	})
 	return b
 }
@@ -137,9 +163,9 @@ func buttonShell(v Variant, height float32) ui.Element {
 	pad, press := float32(Space3), float32(.97)
 	switch height {
 	case ButtonXS:
-		pad = Space1_5
+		pad = Space2
 	case ButtonSm:
-		pad, press = Space2_5, .98
+		press = .98
 	case ButtonLg:
 		press = .96
 	}
@@ -157,7 +183,7 @@ func buttonShell(v Variant, height float32) ui.Element {
 	return b
 }
 
-func buttonContent(v Variant, height, after float32, icon, label string) {
+func buttonContent(v Variant, height float32, icon, label string) {
 	_, _, fg := v.colors()
 	size, line, mark := float32(TextSm), float32(LineSm), float32(16)
 	switch height {
@@ -165,8 +191,7 @@ func buttonContent(v Variant, height, after float32, icon, label string) {
 		size, line, mark = TextXS, LineXS, 14
 	}
 	if icon != "" {
-		// HeroUI pulls a button's icons 2px into the padding and gap.
-		Icon(icon, mark, fg).Style(s.Margin(0, after, 0, -Space0_5))
+		Icon(icon, mark, fg)
 	}
 	Line(label, size, line, fg).Style(s.FontWeight(s.Medium))
 }
@@ -200,7 +225,7 @@ func IconButton(icon string, mark, box float32, color s.Color, label string, cli
 // Chip is HeroUI's small chip; background and foreground say the variant.
 func Chip(bg s.Color, height float32) ui.Element {
 	return ui.Row().Style(
-		s.Height(height), s.PaddingX(Space1), s.Radius(RadiusItem), s.Align(s.Center),
+		s.Height(height), s.PaddingX(Space2), s.Radius(RadiusField), s.Align(s.Center),
 		s.Justify(s.Center), s.Gap(Space1), s.Background(bg), s.NoShrink(true),
 	)
 }
@@ -209,7 +234,7 @@ func Chip(bg s.Color, height float32) ui.Element {
 func TextChip(bg s.Color, label string) ui.Element {
 	c := Chip(bg, 20)
 	c.Children(func() {
-		Line(label, TextXS, LineSm, DefaultForeground).Style(s.FontWeight(s.Medium), s.PaddingX(Space0_5))
+		Line(label, TextXS, LineSm, DefaultForeground).Style(s.FontWeight(s.Medium))
 	})
 	return c
 }
@@ -239,10 +264,7 @@ func Centered() ui.Element {
 // Section is a titled block of a card.
 func Section(title string, body func()) {
 	ui.Column().Style(s.Gap(Space3), s.Align(s.Stretch)).Children(func() {
-		ui.Text(strings.ToUpper(title)).Role(ui.RoleHeading).Level(3).Style(
-			s.FontSize(TextXS), s.FixedLineHeight(LineXS), s.FontWeight(s.Medium),
-			s.TextColor(Muted), s.LetterSpacing(0.6),
-		)
+		Text(title, TextSm, LineSm, Foreground).Role(ui.RoleHeading).Level(3).Style(s.FontWeight(s.Semibold))
 		body()
 	})
 }
@@ -250,7 +272,7 @@ func Section(title string, body func()) {
 // Well is a filled row inside a card.
 func Well() ui.Element {
 	return ui.Row().Style(
-		s.Align(s.Center), s.Gap(Space3), s.Padding(Space2, Space3), s.Radius(Radius), s.Background(SurfaceSecondary),
+		s.Align(s.Center), s.Gap(Space3), s.Padding(Space2, Space3), s.Radius(RadiusField), s.Background(SurfaceSecondary),
 	)
 }
 
@@ -293,12 +315,12 @@ func Accordion(title, subtitle string, open *ui.Signal[bool], body func()) {
 func Select(icon, value, label string, grow float32, menu func(*ui.Menu)) {
 	ui.ButtonBase().Style(
 		s.Grow(grow), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Height(Control),
-		s.PaddingLeft(Space2_5), s.PaddingRight(Space2), s.Radius(RadiusField), s.Background(Surface),
+		s.PaddingLeft(Space3), s.PaddingRight(Space2), s.Radius(RadiusField), s.Background(Surface),
 		s.Shadow(SurfaceShadow), s.Hover(s.Background(FieldHover)),
 		s.Align(s.Center), s.Justify(s.Start), s.Cursor(s.CursorPointer),
 	).Label(label).Value(value).PopoverMenuButton(menu).Children(func() {
 		if icon != "" {
-			Icon(icon, 16, Muted).Style(s.MarginRight(Space1_5))
+			Icon(icon, 16, Muted).Style(s.MarginRight(Space2))
 		}
 		Line(value, TextSm, LineSm, Foreground).Style(s.Grow(1), s.Basis(s.Px(0)))
 		Icon("SelectChevron", 16, Muted)
@@ -319,7 +341,7 @@ func SearchFieldSecondary(query *ui.Signal[string], label string) (ui.Element, *
 
 func search(query *ui.Signal[string], label string, secondary bool) (ui.Element, *ui.TextInputElement) {
 	field := ui.Row().Style(
-		s.Grow(1), s.Basis(s.Px(0)), s.Height(Control), s.Align(s.Center), s.PaddingLeft(Space2_5), s.PaddingRight(Space0_5),
+		s.Grow(1), s.Basis(s.Px(0)), s.Height(Control), s.Align(s.Center), s.PaddingLeft(Space3), s.PaddingRight(Space1),
 		s.Radius(RadiusField), s.Background(Surface), s.Shadow(SurfaceShadow),
 		s.FocusWithin(s.Shadow(FocusShadow)), s.Overflow(s.Clip), faded,
 	)
@@ -362,7 +384,7 @@ func search(query *ui.Signal[string], label string, secondary bool) (ui.Element,
 func Alert(text, action string, click func()) {
 	ui.Row().Role(ui.RoleStatus).Style(
 		s.Background(Surface), s.Radius(RadiusCard), s.Shadow(SurfaceShadow),
-		s.Padding(Space3, Space5), s.Gap(Space5), s.Align(s.Start),
+		s.Padding(Space3, Space4), s.Gap(Space4), s.Align(s.Start),
 	).Children(func() {
 		Icon("Info", 16, AccentSoftForeground).Style(s.MarginTop(Space1), s.AlignSelf(s.Start))
 		ui.Column().Style(s.Gap(Space2), s.Align(s.Start)).Children(func() {

@@ -16,7 +16,7 @@ func resultStatus(name, status, statusText, reason string) {
 	ui.Row().Style(s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Start), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary)).Children(func() {
 		// ui.Icon centers itself in a row unless told otherwise.
 		icon := func(name string, color s.Color) ui.Element {
-			return kit.Icon(name, 16, color).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Space0_5))
+			return kit.Icon(name, 16, color).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Nudge))
 		}
 		switch status {
 		case "pending":

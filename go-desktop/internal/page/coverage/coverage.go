@@ -93,11 +93,10 @@ func (v *view) place(r row) page.Place {
 func (v *view) header() {
 	t := v.e.T
 	ui.Row().Style(
-		s.Padding(kit.Space4, kit.Space6), s.Gap(kit.Space3), s.Align(s.Center), s.NoShrink(true),
-		s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Separator), s.Background(kit.Surface.Alpha(.5)),
+		s.Padding(kit.Space6, kit.Space6, 0), s.Gap(kit.Space3), s.Align(s.Start), s.NoShrink(true),
 	).Children(func() {
-		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5)).Children(func() {
-			kit.Line(t.T("coverage"), kit.TextBase, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Semibold)).Role(ui.RoleHeading)
+		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1)).Children(func() {
+			kit.Line(t.T("coverage"), kit.TextXl, kit.LineXl, kit.Foreground).Style(s.FontWeight(s.Semibold)).Role(ui.RoleHeading)
 			kit.Text(t.T("coverageDescription"), kit.TextXS, kit.LineXS, kit.Muted)
 		})
 		ui.Row().Style(s.Width(176), s.NoShrink(true)).Children(func() {
@@ -391,11 +390,11 @@ func (v *view) head(cols []column) {
 		nameCell().Role(ui.RoleColumnHeader).Style(s.Background(kit.SurfaceSecondary), s.BorderColor(kit.Separator.Alpha(.4)))
 		for _, c := range cols {
 			cell := agentCell().Role(ui.RoleColumnHeader).Label(c.Name).Style(
-				s.PaddingX(kit.Space2), s.PaddingY(kit.Space3_5), s.Justify(s.End), s.Gap(kit.Space1_5), s.BorderColor(kit.Separator.Alpha(.4)),
+				s.PaddingX(kit.Space2), s.PaddingY(kit.Space3), s.Justify(s.End), s.Gap(kit.Space2), s.BorderColor(kit.Separator.Alpha(.4)),
 			)
 			cell.Children(func() {
 				page.AgentIcon(c.ID, c.Name, page.IconXS, false)
-				kit.Line(c.Name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Semibold), s.MaxWidth(80)).Tooltip(c.Name)
+				kit.Line(c.Name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium), s.MaxWidth(80)).Tooltip(c.Name)
 			})
 		}
 	})
@@ -410,22 +409,19 @@ func (v *view) sectionRow(r row) {
 	ui.Row().Role(ui.RoleRow).Style(
 		s.Background(kit.SurfaceSecondary.Alpha(.7)), s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Separator.Alpha(.3)),
 	).Children(func() {
-		ui.Row().Style(s.Padding(kit.Space2_5, kit.Space4), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
-			kit.Line(strings.ToUpper(name), kit.TextXS, kit.LineXS, kit.Foreground.Alpha(.8)).
-				Style(s.FontWeight(s.Bold), s.LetterSpacing(.6)).Role(ui.RoleHeading)
-			ui.Box().Style(s.PaddingX(kit.Space1_5), s.PaddingY(kit.Space0_5), s.Radius(10), s.Background(kit.Separator.Alpha(.5))).Children(func() {
-				count := func() string {
-					rows, _ := v.rows()
-					for _, x := range rows {
-						if x.Head && x.Kind == r.Kind {
-							return strconv.Itoa(x.Count)
-						}
+		ui.Row().Style(s.Padding(kit.Space3, kit.Space4), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
+			kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).
+				Style(s.FontWeight(s.Semibold)).Role(ui.RoleHeading)
+			count := func() string {
+				rows, _ := v.rows()
+				for _, x := range rows {
+					if x.Head && x.Kind == r.Kind {
+						return strconv.Itoa(x.Count)
 					}
-					return ""
 				}
-				// text-[10px] inherits text-xs's 4/3, not a whole number: the thirds add up over the sections.
-				ui.Text(count).Style(s.FontSize(10), s.FixedLineHeight(10*4./3), s.FontWeight(s.Semibold), s.TextColor(kit.Muted))
-			})
+				return ""
+			}
+			ui.Text(count).Style(s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineXS), s.TextColor(kit.Muted))
 		})
 	})
 }
@@ -436,8 +432,7 @@ func (v *view) resourceRow(r row, cols []column) {
 	line.Group()
 	line.Children(func() {
 		nameCell().Role(ui.RoleCell).Style(s.Background(kit.Surface), s.GroupHover(s.Background(kit.SurfaceSecondary))).Children(func() {
-			// The span sits on the cell's 24px lines.
-			kit.Text(r.Name, kit.TextSm, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Medium), s.MinWidth(s.Px(0)))
+			kit.Text(r.Name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.MinWidth(s.Px(0)))
 		})
 		for i, c := range cols {
 			agentCell().Role(ui.RoleCell).Children(func() {
@@ -469,8 +464,8 @@ func (v *view) toggle(r row, agent, label string, installed bool) {
 	// The cell being written is the one just clicked: a browser keeps its hover
 	// look though it is disabled, which MyGo drops.
 	if installed {
-		mark, color, over = "CheckMark", kit.AccentForeground, kit.AccentForeground
-		b.Style(s.Background(kit.Accent), s.Hover(s.Background(kit.AccentHover)), s.When(busy, s.Background(kit.AccentSoftHover)))
+		mark, color, over = "CheckMark", kit.AccentSoftForeground, kit.AccentSoftForeground
+		b.Style(s.Background(kit.AccentSoft), s.Hover(s.Background(kit.AccentSoftHover)), s.When(busy, s.Background(kit.AccentSoftHover)))
 	} else {
 		fill := s.Background(kit.AccentSoftHover)
 		b.Style(s.Hover(fill), s.When(busy, fill))
@@ -494,7 +489,7 @@ func (v *view) toggle(r row, agent, label string, installed bool) {
 				kit.Spinner(kit.Space4)
 				return
 			}
-			kit.Icon(mark, kit.Space3_5, color).Style(s.GroupHover(s.TextColor(over)))
+			kit.Icon(mark, 16, color).Style(s.GroupHover(s.TextColor(over)))
 		})
 	})
 }

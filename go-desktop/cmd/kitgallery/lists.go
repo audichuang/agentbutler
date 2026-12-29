@@ -29,7 +29,7 @@ func pluginFolds(open bool) {
 		items = append(items, kit.FoldItem{
 			Title: title, Open: ui.NewSignal(open && i == 0), Bare: true,
 			Head: func() {
-				kit.Icon("GlobeAlt", kit.Space3_5, kit.Muted)
+				kit.Icon("GlobeAlt", 16, kit.Muted)
 				kit.Line(title, kit.TextXS, kit.LineXS, kit.Muted).Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)))
 				kit.Text(string(rune('2'+i)), kit.TextXS, kit.LineXS, kit.Muted)
 			},
@@ -64,7 +64,7 @@ func agentRow(name string, on, disabled bool) {
 	faded := s.When(func() bool { return disabled }, s.Opacity(.5))
 	kit.CheckboxRow(ui.NewSignal(on), name, func() {
 		kit.Icon("Folder", 32, kit.Foreground).Style(s.AlignSelf(s.Start))
-		ui.Column().Style(s.Grow(1), s.Gap(kit.Space0_5)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.Gap(kit.Space1)).Children(func() {
 			kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), faded)
 			kit.Description("Not installed").Style(faded)
 		})
@@ -75,7 +75,7 @@ func lists() {
 	at(24, 24, 248, func() { follow("Codex") })
 	at(296, 24, 248, func() { follow("Codex") })
 	at(568, 24, 280, func() {
-		ui.Column().Style(s.Gap(kit.Space0_5), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 			agentRow("Claude Code", true, false)
 			agentRow("Codex", false, false)
 			agentRow("Cursor", false, true)
@@ -148,7 +148,7 @@ func presetSelect(chosen string, loading bool) {
 				return
 			}
 			ui.Row().Style(s.Grow(1), s.MinWidth(s.Px(0)), s.Align(s.Center), s.Gap(kit.Space2)).Children(func() {
-				ui.Column().Style(s.Grow(1), s.MinWidth(s.Px(0)), s.Gap(kit.Space0_5)).Children(func() {
+				ui.Column().Style(s.Grow(1), s.MinWidth(s.Px(0)), s.Gap(kit.Space1)).Children(func() {
 					text(p)
 					if p.about != "" {
 						kit.Line(p.about, kit.TextXS, kit.LineXS, kit.Muted)
