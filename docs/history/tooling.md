@@ -384,6 +384,25 @@ waited up to 3.8 minutes for one of the 5 slots.
   without that. The Rust CLI tests keep theirs in a cache of 258 MB, one per pin.
 - `go tool test2json` as the parent of a test makes it ignore SIGINT: filter only.
 
+A third pass (PR #28) went after the way from the last change to the release, 6.6
+minutes of pull request and 9.7 of release. Again no test was dropped.
+
+- A release ran again all that the pull request had just passed. Now `release-cli.yml`
+  looks for a green run of `go.yml` with the same `go/` and `go.yml`, by tree and not
+  by commit, and then runs only what a pull request leaves out: the memory on macOS and
+  Windows. When the search fails, everything runs.
+- The five machines that build a release do one thing each. The programs that check the
+  set are compiled meanwhile, as Apple and Windows take longer than Linux.
+- On Windows a cold build took 100 to 119 seconds of each test machine, hence the only
+  Go cache of `go.yml`. The parts were consecutive, so that one machine had the four
+  slowest tests; they are dealt out now.
+- The exes of `go-desktop-e2e.yml` are cross-compiled on Linux, 150 seconds before and
+  33 with a cache. go-desktop's own Go version was downloaded by every job, 20 seconds:
+  its workflows take the one of the release, which the runners have.
+- Strict Windows took 16 minutes for one job: `TestBlockedNetworks`, 7 minutes, in line
+  with others. It has a machine, and the standard users work two at a time. In a `-skip`
+  of go test a `/pattern` ahead of a whole test keeps that from being skipped.
+
 Rejected: compiling the Windows tests on Linux first. It saves 90 to 160 seconds a
 machine but puts a stage before all of them.
 

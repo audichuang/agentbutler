@@ -47,34 +47,35 @@ jobs:
                 include:
                     # The HTTP cases need a built aghub-api and run in go.yml. A job is to
                     # end within 10 minutes: users at once, and the longest test apart.
+                    # In -skip whole tests come first: a /pattern before them ends the search.
                     - name: Standard user, rest 1/2
                       part: rest 1/2
                       user: true
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$|^TestBlockedNetworks$'''
+                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     - name: Standard user, rest 2/2
                       part: rest 2/2
                       user: true
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$|^TestBlockedNetworks$'''
+                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     - name: Standard user, 1/4
                       part: 1/4
                       user: true
                       build: ./internal/parity
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$|^TestBlockedNetworks$'''
+                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     - name: Standard user, 2/4
                       part: 2/4
                       user: true
                       build: ./internal/parity
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$|^TestBlockedNetworks$'''
+                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     - name: Standard user, 3/4
                       part: 3/4
                       user: true
                       build: ./internal/parity
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$|^TestBlockedNetworks$'''
+                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     - name: Standard user, 4/4
                       part: 4/4
                       user: true
                       build: ./internal/parity
-                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|/_api$|/^api$|///^api$|^TestBlockedNetworks$'''
+                      run: ./ci/windows-user.ps1 -Users 2 -Command 'go run ./ci/paritygate -skip ''^TestAPI|^TestBlockedNetworks$|/_api$|/^api$|///^api$'''
                     # Halves of one test: what the first runs, the second skips.
                     - name: Standard user, blocked networks
                       user: true
