@@ -626,8 +626,7 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 	for _, agent := range order {
 		loaded, err := r.Load(agent)
 		if err == nil && find(loaded, name) != nil { // this row deletes, by what is there now
-			r = r.fresh()
-			loaded, err = r.Load(agent)
+			r = r.fresh() // planned loads again
 		}
 		if err != nil {
 			row := errorRow(agent, err)

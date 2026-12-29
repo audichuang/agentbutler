@@ -10,12 +10,16 @@ import (
 	"testing"
 
 	"github.com/audichuang/agentbutler/go/internal/agents"
+	"github.com/audichuang/agentbutler/go/internal/manage"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 )
 
 // Every route that deletes a skill takes one that git tracks.
 func TestDeleteTakesWhatGitTracks(t *testing.T) {
+	if (manage.SkillEnv{}).Remover("").Over == nil {
+		t.Error("a delete reads a shared folder again for every agent")
+	}
 	for name, request := range map[string]func(slot, readers, confirm string) (path, body string){
 		"by name": func(_, readers, confirm string) (string, string) {
 			return "/skills/by-name", `{"name":"xlsx","scopes":[{"scope":"global","agents":` + readers + `}],"confirm":` + confirm + "}"
