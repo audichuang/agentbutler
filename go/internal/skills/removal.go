@@ -34,6 +34,21 @@ type Remover struct {
 	Mutation
 	// LoadAll reads every agent's skills in Scope, an unreadable one as empty.
 	LoadAll func() []AgentSkills
+	// Over is the same Remover with Load and LoadAll reading through the given
+	// Reads; nil when they cannot, and every question then reads the disk.
+	Over  func(*Reads) Remover
+	reads *Reads
+}
+
+// fresh is r with nothing read yet. What was read before the lock, or before a
+// write, must not decide what is deleted after it.
+func (r Remover) fresh() Remover {
+	if r.Over != nil {
+		r.reads = &Reads{}
+		over := r.Over(r.reads)
+		r.Load, r.LoadAll = over.Load, over.LoadAll
+	}
+	return r
 }
 
 func (r Remover) root() string { return r.Scope.ProjectRoot }
@@ -120,10 +135,8 @@ func entryPaths(dir string, recurse bool) (out []string, unlisted bool) {
 }
 
 // partialSkills is what dir shows, and whether it may hold more.
-func partialSkills(dir string) ([]model.Skill, bool) {
-	w := walker{}
-	w.dir(dir)
-	sortByName(w.skills)
+func (r *Reads) partialSkills(dir string) ([]model.Skill, bool) {
+	w := r.walk(dir)
 	return w.skills, w.unlisted
 }
 
@@ -145,13 +158,13 @@ func referrerCandidates(dir, safe string) ([]string, bool) {
 }
 
 // candidateEntries is the slot plus every entry discovery lists under name.
-func candidateEntries(dir, name, safe string) ([]string, bool) {
-	return listedEntries([]string{paths.Join(dir, safe)}, dir, name)
+func (r *Reads) candidateEntries(dir, name, safe string) ([]string, bool) {
+	return r.listedEntries([]string{paths.Join(dir, safe)}, dir, name)
 }
 
 // listedEntries adds every entry of dir that discovery lists under name.
-func listedEntries(out []string, dir, name string) ([]string, bool) {
-	found, unlisted := partialSkills(dir)
+func (r *Reads) listedEntries(out []string, dir, name string) ([]string, bool) {
+	found, unlisted := r.partialSkills(dir)
 	for _, s := range found {
 		switch entry, ok := discoveredEntry(s); {
 		case !ok || s.Name != name:
@@ -183,7 +196,7 @@ type readEffect struct {
 
 // readEffectAfter asks discovery what readDirs still serve under name once
 // deleting is gone. Every "did that take anything away" goes through it.
-func readEffectAfter(readDirs []string, name string, deleting []string) readEffect {
+func (r *Reads) readEffectAfter(readDirs []string, name string, deleting []string) readEffect {
 	doomed := make([]string, len(deleting))
 	for i, path := range deleting {
 		doomed[i] = entryIdentity(path)
@@ -191,7 +204,7 @@ func readEffectAfter(readDirs []string, name string, deleting []string) readEffe
 	before, after := map[string]bool{}, map[string]bool{}
 	var out readEffect
 	for _, dir := range readDirs {
-		found, unlisted := partialSkills(dir)
+		found, unlisted := r.partialSkills(dir)
 		out.incomplete = out.incomplete || unlisted
 		for _, s := range found {
 			entry, ok := discoveredEntry(s)
@@ -244,7 +257,7 @@ func (r Remover) unselectedReaderNeeds(dir, name string, requested []model.Agent
 		return false
 	}
 	return slices.ContainsFunc(r.readersOutside(dir, requested, false), func(agent model.AgentType) bool {
-		effect := readEffectAfter(readPaths(agent, r.root(), r.resources()), name, deleting)
+		effect := r.reads.readEffectAfter(readPaths(agent, r.root(), r.resources()), name, deleting)
 		return effect.incomplete || len(effect.survivors) == 0
 	})
 }
@@ -490,7 +503,7 @@ func (r Remover) planLinks(s model.Skill, safe, ownDir string, dirs, roots []str
 	for _, dir := range dirs {
 		// Parses every skill of dir, which only an entry that does not resolve needs.
 		named := sync.OnceValue(func() []string {
-			found, _ := candidateEntries(dir, s.Name, safe)
+			found, _ := r.reads.candidateEntries(dir, s.Name, safe)
 			return found
 		})
 		entries, unlisted := referrerCandidates(dir, safe)
@@ -618,7 +631,7 @@ func (r Remover) planCopy(s model.Skill, safe string, dirs, unmanaged, roots []s
 		var others []string
 		plan := r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) {
 			slot := paths.Join(dir, safe)
-			entries, unlisted := listedEntries(nil, dir, s.Name)
+			entries, unlisted := r.reads.listedEntries(nil, dir, s.Name)
 			switch {
 			case slices.ContainsFunc(entries, func(entry string) bool { return paths.SameFile(entry, slot) }):
 				entries = append([]string{slot}, entries...)
@@ -689,7 +702,7 @@ func (r Remover) planRename(name string) (plan removalPlan, master string, roots
 	dirs := AgentSkillDirs(r.Scope)
 	roots = allowedRoots(dirs, r.root())
 	unmanaged := r.unmanagedDirs(dirs, nil)
-	plan = r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) { return listedEntries(nil, dir, name) })
+	plan = r.planCopies(dirs, unmanaged, roots, func(dir string) ([]string, bool) { return r.reads.listedEntries(nil, dir, name) })
 	plan.paths = slices.DeleteFunc(plan.paths, func(path string) bool {
 		hint := r.gitKeeps(path)
 		if hint != "" {
@@ -757,7 +770,7 @@ func (v verdict) masterKept() bool { return v.kind == verdictKept || v.kind == v
 func (r Remover) evaluate(plan *removalPlan, name string, readDirs, prior, dirs []string, allAgents bool,
 	requested []model.AgentType) verdict {
 	deleting := append(slices.Clone(plan.paths), prior...)
-	effect := readEffectAfter(readDirs, name, deleting)
+	effect := r.reads.readEffectAfter(readDirs, name, deleting)
 	if len(deleting) > len(plan.paths) && !effect.incomplete && (effect.changed || len(effect.survivors) == 0) {
 		plan.masterKept = false
 	}
@@ -898,7 +911,7 @@ func (r Remover) verifyRemovalShape(name string) error {
 	}
 	rows := order
 	if sharedDir != "" {
-		renamed, _ := candidateEntries(sharedDir, name, safe)
+		renamed, _ := r.reads.candidateEntries(sharedDir, name, safe)
 		rows = append(rows, slices.DeleteFunc(renamed, func(p string) bool { return slot != "" && paths.Same(p, slot) })...)
 	}
 	for i, path := range rows {

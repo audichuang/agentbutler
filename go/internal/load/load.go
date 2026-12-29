@@ -42,6 +42,11 @@ func ScopeName(scope model.ResourceScope) string {
 // Load reads one agent's resources. Under Both, project and global are merged
 // and either one failing fails the load.
 func Load(d *agents.Descriptor, root string, scope model.ResourceScope, log output.Log) (Resources, error) {
+	return LoadOver(nil, d, root, scope, log)
+}
+
+// LoadOver is Load with the skills read through reads.
+func LoadOver(reads *skills.Reads, d *agents.Descriptor, root string, scope model.ResourceScope, log output.Log) (Resources, error) {
 	log.Debugf("loading config for agent '%s' with scope %s", d.ID, ScopeName(scope))
 	if scope == model.Both {
 		log.Debugf("loading merged config for agent '%s' across scopes", d.ID)
@@ -52,7 +57,7 @@ func Load(d *agents.Descriptor, root string, scope model.ResourceScope, log outp
 		}
 		return r, err
 	}
-	r, err := config(d, root, scope)
+	r, err := config(reads, d, root, scope)
 	if err == nil {
 		log.Debugf("loaded config for agent '%s' with %d skills, %d mcps, %d sub-agents",
 			d.ID, len(r.Skills), len(r.Mcps), len(r.SubAgents))
@@ -65,6 +70,11 @@ func Load(d *agents.Descriptor, root string, scope model.ResourceScope, log outp
 // Rust lists nothing of that agent. Under Both each resource carries its
 // source and the scopes fail independently.
 func All(scope model.ResourceScope, root string, log output.Log) []AgentResources {
+	return AllOver(nil, scope, root, log)
+}
+
+// AllOver is All with the skills read through reads.
+func AllOver(reads *skills.Reads, scope model.ResourceScope, root string, log output.Log) []AgentResources {
 	log.Debugf("loading resources for all agents in scope %s", ScopeName(scope))
 	var out []AgentResources
 	for _, d := range agents.All {
@@ -76,7 +86,7 @@ func All(scope model.ResourceScope, root string, log output.Log) []AgentResource
 				d.ID, len(r.Skills), len(r.Mcps), len(r.SubAgents))
 		} else {
 			var err error
-			if r, err = Load(d, root, scope, log); err != nil {
+			if r, err = LoadOver(reads, d, root, scope, log); err != nil {
 				log.Warnf("failed to load resources for agent '%s': %v", d.ID, err)
 			}
 			source := model.SourceGlobal
@@ -143,7 +153,7 @@ func merge(d *agents.Descriptor, root string, log output.Log, annotated bool) (R
 		if project {
 			layerRoot = root
 		}
-		r, err := config(d, layerRoot, layer.scope)
+		r, err := config(nil, d, layerRoot, layer.scope)
 		if err != nil {
 			if !annotated {
 				return Resources{}, err
@@ -189,14 +199,14 @@ func supports(d *agents.Descriptor, scope model.ResourceScope) (mcp, skill, sub 
 // config reads one layer: MCP servers, then skills, then sub-agents. It returns
 // the first failure with what could be read: a broken MCP file must not make the
 // agent's skills look uninstalled.
-func config(d *agents.Descriptor, root string, scope model.ResourceScope) (r Resources, err error) {
+func config(reads *skills.Reads, d *agents.Descriptor, root string, scope model.ResourceScope) (r Resources, err error) {
 	mcp, skill, sub := supports(d, scope)
 	if path := d.MCPPath(root, scope); mcp && path != "" && d.MCP != nil {
 		r.Mcps, err = format.Load(d.MCP, path)
 	}
 	if skill {
 		var failed error
-		r.Skills, failed = skills.ReadDirs(d.SkillReadPaths(root, scope))
+		r.Skills, failed = reads.Dirs(d.SkillReadPaths(root, scope))
 		err = cmp.Or(err, failed)
 	}
 	if sub {

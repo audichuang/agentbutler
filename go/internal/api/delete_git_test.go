@@ -64,7 +64,8 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 			for _, confirm := range []string{"false", "true"} {
 				path, body := request(slot, "["+strings.Join(readers, ",")+"]", confirm)
 				code, out := call(s, "DELETE", path, body)
-				if code != 200 || strings.Contains(out, `"kept"`) || strings.Contains(out, "by git") {
+				// Anything but "removed" and the dialog stays open.
+				if confirm == "true" && !strings.Contains(out, `"outcome":"removed"`) || code != 200 || strings.Contains(out, `"kept"`) || strings.Contains(out, "by git") {
 					t.Fatalf("confirm %s: %d %s", confirm, code, out)
 				}
 				if _, err := os.Lstat(slot); (err == nil) != (confirm == "false") {

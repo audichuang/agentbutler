@@ -22,18 +22,23 @@ func removerFor(root string) Remover {
 	if root != "" {
 		scope = model.ProjectOnly
 	}
-	load := func(agent model.AgentType) ([]model.Skill, error) {
-		return ReadDirs(agents.Get(agent).SkillReadPaths(root, scope))
+	over := func(reads *Reads) Remover {
+		load := func(agent model.AgentType) ([]model.Skill, error) {
+			return reads.Dirs(agents.Get(agent).SkillReadPaths(root, scope))
+		}
+		return Remover{Mutation: Mutation{Scope: model.WriteScope{ProjectRoot: root}, Probe: func(model.AgentType) {}, Load: load},
+			LoadAll: func() []AgentSkills {
+				var out []AgentSkills
+				for _, agent := range model.AllAgents {
+					found, _ := load(agent)
+					out = append(out, AgentSkills{agent, found})
+				}
+				return out
+			}}
 	}
-	return Remover{Mutation: Mutation{Scope: model.WriteScope{ProjectRoot: root}, Probe: func(model.AgentType) {}, Load: load},
-		LoadAll: func() []AgentSkills {
-			var out []AgentSkills
-			for _, agent := range model.AllAgents {
-				found, _ := load(agent)
-				out = append(out, AgentSkills{agent, found})
-			}
-			return out
-		}}
+	r := over(nil)
+	r.Over = over
+	return r
 }
 
 // disable turns agents off the way the settings file does.

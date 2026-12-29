@@ -83,7 +83,7 @@ func (r Remover) readDirOf(at string, s model.Skill, name string, requested []mo
 	if !found {
 		return "", model.InvalidConfig("requested skill location is not in an in-scope read directory")
 	}
-	listed, unlisted := partialSkills(best)
+	listed, unlisted := r.reads.partialSkills(best)
 	if unlisted {
 		return "", model.InvalidConfig("requested skill location could not be fully read")
 	}
@@ -179,6 +179,7 @@ func (r Remover) RemoveAt(source string, request RemovalRequest) (RemovalRespons
 		}
 		defer held.Release()
 	}
+	r = r.fresh()
 	// What the path resolves to may have changed while waiting for the lock.
 	if !containedIn(dir, roots, true) {
 		return none, outside
@@ -211,6 +212,7 @@ func (r Remover) RemoveAt(source string, request RemovalRequest) (RemovalRespons
 		return none, err
 	}
 
+	r = r.fresh()
 	out := RemovalResponse{prune: result.prune, managed: r.Managed}
 	for _, agent := range request.Agents {
 		row := rowFrom(agent, result, request.DryRun)

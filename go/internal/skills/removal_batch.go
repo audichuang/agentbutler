@@ -230,7 +230,7 @@ func (r Remover) holders(name string, deleting []string) (holders, unreadable []
 		doomed[i] = entryIdentity(path)
 	}
 	for _, d := range agents.All {
-		found, err := ReadDirs(readPaths(d.ID, r.root(), r.resources()))
+		found, err := r.reads.Dirs(readPaths(d.ID, r.root(), r.resources()))
 		if err != nil {
 			r.Log.Warnf("cannot read agent '%s' skills, counting it as a holder of '%s': %s", d.ID, name,
 				strings.TrimPrefix(err.Error(), "IO error: "))
@@ -485,6 +485,7 @@ func union(rows []RemovalRow) []string {
 func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 	var none RemovalResponse
 	name := request.Name
+	r = r.fresh()
 	t := r.targets(request)
 	order := r.sharedFirst(t.agents)
 	planned := r.planRows(request, t, order, !t.exhaustive && len(t.unreadable) == 0, true)
@@ -587,6 +588,7 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 		return none, err
 	}
 	defer held.Release()
+	r = r.fresh()
 
 	master := r.masterPath(name)
 	hadMaster := master != "" && paths.Exists(master)
@@ -623,6 +625,10 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 	var pruned []string
 	for _, agent := range order {
 		loaded, err := r.Load(agent)
+		if err == nil && find(loaded, name) != nil { // this row deletes, by what is there now
+			r = r.fresh()
+			loaded, err = r.Load(agent)
+		}
 		if err != nil {
 			row := errorRow(agent, err)
 			row.loadError = true
@@ -637,6 +643,9 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 			}
 		}
 		result, err := r.planned(loaded, agent, name, exhaustive || request.AllAgents, false, t.agents, nil)
+		if err != nil && !notFound(err) || result.executed {
+			r = r.fresh()
+		}
 		switch {
 		case err == nil:
 			if result.executed {

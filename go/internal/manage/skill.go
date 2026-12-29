@@ -28,7 +28,9 @@ type SkillEnv struct {
 }
 
 // Mutation is what a skill write in the scope rooted at root ("" global) needs.
-func (e SkillEnv) Mutation(root string) skills.Mutation {
+func (e SkillEnv) Mutation(root string) skills.Mutation { return e.mutation(root, nil) }
+
+func (e SkillEnv) mutation(root string, reads *skills.Reads) skills.Mutation {
 	log, kind, probe := e.Log, model.GlobalOnly, e.Probe
 	if root != "" {
 		kind = model.ProjectOnly
@@ -39,7 +41,7 @@ func (e SkillEnv) Mutation(root string) skills.Mutation {
 	return skills.Mutation{
 		Scope: model.WriteScope{ProjectRoot: root}, Log: log, Probe: probe,
 		Load: func(agent model.AgentType) ([]model.Skill, error) {
-			r, err := load.Load(agents.Get(agent), root, kind, log)
+			r, err := load.LoadOver(reads, agents.Get(agent), root, kind, log)
 			return r.Skills, err
 		},
 	}
@@ -47,20 +49,27 @@ func (e SkillEnv) Mutation(root string) skills.Mutation {
 
 // Remover is Mutation plus every agent's skills, for a removal.
 func (e SkillEnv) Remover(root string) skills.Remover {
-	m := e.Mutation(root)
-	return skills.Remover{Mutation: m, LoadAll: func() []skills.AgentSkills {
-		return AllSkills(m.Scope, m.Log)
-	}}
+	over := func(reads *skills.Reads) skills.Remover {
+		m := e.mutation(root, reads)
+		return skills.Remover{Mutation: m, LoadAll: func() []skills.AgentSkills { return allSkills(reads, m.Scope, m.Log) }}
+	}
+	r := over(nil)
+	r.Over = over
+	return r
 }
 
 // AllSkills is every agent's skills in scope, an unreadable one as empty.
 func AllSkills(scope model.WriteScope, log output.Log) []skills.AgentSkills {
+	return allSkills(nil, scope, log)
+}
+
+func allSkills(reads *skills.Reads, scope model.WriteScope, log output.Log) []skills.AgentSkills {
 	kind := model.GlobalOnly
 	if scope.ProjectRoot != "" {
 		kind = model.ProjectOnly
 	}
 	var out []skills.AgentSkills
-	for _, a := range load.All(kind, scope.ProjectRoot, log) {
+	for _, a := range load.AllOver(reads, kind, scope.ProjectRoot, log) {
 		out = append(out, skills.AgentSkills{Agent: a.Agent, Skills: a.Skills})
 	}
 	return out

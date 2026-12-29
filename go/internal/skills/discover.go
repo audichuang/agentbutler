@@ -21,16 +21,44 @@ import (
 // ReadDirs lists the skills under dirs, one per name (the first dir wins),
 // sorted. A directory that is there and cannot be read is an error, never an
 // empty one.
-func ReadDirs(dirs []string) ([]model.Skill, error) {
+func ReadDirs(dirs []string) ([]model.Skill, error) { return (*Reads)(nil).Dirs(dirs) }
+
+// Reads keeps what was read of each folder: many agents share one, and a removal
+// asks about it for each of them, a hundred times over. It holds for as long as
+// nothing is written. nil keeps nothing.
+type Reads struct{ dirs map[string]walker }
+
+// walked is where a test counts the folders that are read.
+var walked = func(string) {}
+
+func (r *Reads) walk(dir string) walker {
+	if r != nil {
+		if w, ok := r.dirs[dir]; ok {
+			return w
+		}
+	}
+	walked(dir)
+	w := walker{}
+	w.dir(dir)
+	sortByName(w.skills)
+	if r != nil {
+		if r.dirs == nil {
+			r.dirs = map[string]walker{}
+		}
+		r.dirs[dir] = w
+	}
+	return w
+}
+
+// Dirs is ReadDirs.
+func (r *Reads) Dirs(dirs []string) ([]model.Skill, error) {
 	var out []model.Skill
 	seen := map[string]bool{}
 	for _, dir := range dirs {
-		w := walker{}
-		w.dir(dir)
+		w := r.walk(dir)
 		if w.failure != nil {
 			return nil, &model.Error{Code: model.CodeIO, Message: "IO error: " + w.failure.Error()}
 		}
-		sortByName(w.skills)
 		for _, s := range w.skills {
 			if !seen[s.Name] {
 				seen[s.Name] = true

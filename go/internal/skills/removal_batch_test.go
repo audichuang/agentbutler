@@ -114,7 +114,7 @@ func TestRemovalOrderingIndependence(t *testing.T) {
 			}
 		}
 		for _, agent := range order {
-			if effect := readEffectAfter(readPaths(agent, root, model.ProjectOnly), "notebooklm", nil); len(effect.survivors) != 0 {
+			if effect := (*Reads)(nil).readEffectAfter(readPaths(agent, root, model.ProjectOnly), "notebooklm", nil); len(effect.survivors) != 0 {
 				t.Errorf("%s still reads %v", agent, effect.survivors)
 			}
 		}
@@ -238,6 +238,38 @@ func changeBetween(t *testing.T, change func()) {
 	t.Helper()
 	beforeCommit = change
 	t.Cleanup(func() { beforeCommit = func() {} })
+}
+
+// Every agent reads one folder: it is read a few times in all, not a few times
+// for each of them, which on Windows left the dialog at "deleting" long after the
+// skill was gone.
+func TestASharedFolderIsNotReadForEveryAgent(t *testing.T) {
+	r, root := project(t)
+	shared := filepath.Join(root, ".agents", "skills")
+	writeSkill(t, filepath.Join(shared, "xlsx"), "xlsx")
+	writeSkill(t, filepath.Join(shared, "other"), "other")
+	link(t, shared, filepath.Join(root, ".claude", "skills"))
+	reads := map[bool]int{} // by whether the skill was gone
+	walked = func(dir string) {
+		if paths.Same(paths.ResolveExisting(dir), paths.ResolveExisting(shared)) {
+			reads[!there(filepath.Join(shared, "xlsx"))]++
+		}
+	}
+	t.Cleanup(func() { walked = func(string) {} })
+	holders, _ := r.holders("xlsx", nil)
+	clear(reads)
+	for _, row := range remove(t, r, "xlsx", of(holders...)).Rows {
+		if row.verdict.kind != verdictRemoved || row.Err != nil {
+			t.Errorf("%s: %d %v", row.Agent, row.verdict.kind, row.Err)
+		}
+	}
+	// Two spellings of the folder: each once before the lock, under it, and for the row that deletes.
+	if len(holders) < 8 || reads[false] > 6 || reads[true] > 2 {
+		t.Errorf("%d agents: read %d times before the skill was gone and %d after", len(holders), reads[false], reads[true])
+	}
+	if there(filepath.Join(shared, "xlsx")) || !there(filepath.Join(shared, "other")) {
+		t.Error(tree(t, root))
+	}
 }
 
 func TestCommitFollowsTheDiskUnderTheLock(t *testing.T) {
