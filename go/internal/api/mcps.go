@@ -432,13 +432,9 @@ func updateMCP(r *request) (any, error) {
 	return viewMCP(updated), nil
 }
 
-func deleteMCP(r *request) (any, error) {
-	s, err := r.writeMCPScope()
-	if err != nil {
-		return nil, err
-	}
-	// Every agent one user action removes from: a shared file may change when
-	// all of its readers are named.
+// requestedAgents is every agent one user action removes from: a shared file may
+// change when all of its readers are named.
+func (r *request) requestedAgents() ([]model.AgentType, error) {
 	requested := []model.AgentType{r.agent}
 	if list := r.optional("agents"); list != nil {
 		more, err := agentList(*list)
@@ -450,6 +446,18 @@ func deleteMCP(r *request) (any, error) {
 				requested = append(requested, id)
 			}
 		}
+	}
+	return requested, nil
+}
+
+func deleteMCP(r *request) (any, error) {
+	s, err := r.writeMCPScope()
+	if err != nil {
+		return nil, err
+	}
+	requested, err := r.requestedAgents()
+	if err != nil {
+		return nil, err
 	}
 	dryRun := !r.flag("confirm")
 	m := r.manager(s)

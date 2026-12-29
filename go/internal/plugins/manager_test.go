@@ -276,7 +276,7 @@ func TestOwnedRootsWithoutAnAnswer(t *testing.T) {
 		name, registry string
 		want           []Root
 	}{
-		{"no file", "", []Root{all}},
+		{"no Claude Code", "", nil},
 		{"broken", "{", []Root{all}},
 		{"other shapes", `{"plugins":{"a@m":5,"b@m":[1,{"installPath":7},{}]}}`, []Root{all}},
 		{"version 2", `{"version":2,"plugins":{"a@m":[{"installPath":"/x/a"},{"installPath":"/y/a"}]}}`, []Root{{"a", "/x/a"}, {"a", "/y/a"}, all}},

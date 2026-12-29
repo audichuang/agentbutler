@@ -160,8 +160,12 @@ func (v *view) delete(key string, done func()) {
 	}
 	v.deleting.Set(true)
 	go func() {
+		var agents []string
+		for _, item := range items {
+			agents = append(agents, *item.Agent)
+		}
 		_, errs := each(items, func(item api.SubAgentResponse) (struct{}, error) {
-			return struct{}{}, v.client.DeleteSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), v.root)
+			return struct{}{}, v.client.DeleteSubAgent(context.Background(), item.Name, *item.Agent, scopeOf(item), v.root, agents...)
 		})
 		var failures []logic.BulkFailedItem
 		for i, item := range items {

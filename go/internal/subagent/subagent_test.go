@@ -37,7 +37,7 @@ func TestOracle(t *testing.T) {
 			if err := os.WriteFile(dir+"/"+c.Stem+".toml", []byte(c.In), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			a = loadCodex(dir, false)[0]
+			a = loadCodex(dir)[0]
 		} else {
 			a = Parse(c.In, c.Stem)
 		}

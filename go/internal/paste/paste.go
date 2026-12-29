@@ -4,6 +4,7 @@ package paste
 import (
 	"cmp"
 	"regexp"
+	"strings"
 )
 
 // Names and sources come from other people's repositories, and a command line is
@@ -40,6 +41,16 @@ func AcceptRename(from, to string) string {
 
 // DeleteSkill deletes a skill.
 func DeleteSkill(skill string) string { return "agentbutler delete skills " + name(skill) + " --yes" }
+
+// DeleteSubAgent deletes a sub-agent from several agents, which `delete` does not take.
+func DeleteSubAgent(project bool, subAgent string, agents []string) string {
+	scope := "-g"
+	if project {
+		scope = "-p"
+	}
+	return "agentbutler " + scope + " reconcile sub-agent --from-agent " + agents[0] + " --name " + name(subAgent) +
+		" --remove " + strings.Join(agents, ",") + " --yes"
+}
 
 // UpdateSkill changes the metadata of a skill.
 func UpdateSkill(skill string) string { return "agentbutler update skills " + name(skill) }

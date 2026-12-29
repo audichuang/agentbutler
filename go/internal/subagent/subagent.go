@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -31,9 +32,24 @@ func Load(d *agents.Descriptor, root string, scope model.ResourceScope) ([]model
 	followDir := scope == model.GlobalOnly
 	f := d.SubAgents.Format
 	if f.TOML {
-		return loadCodex(dir, followDir), nil
+		return loadCodex(dir), nil
 	}
 	return loadMarkdown(dir, f, followDir)
+}
+
+// Reads reports that the agent would load file, which another agent may hold
+// under a different path.
+func Reads(d *agents.Descriptor, root string, scope model.ResourceScope, file string) bool {
+	if d.SubAgents == nil {
+		return false
+	}
+	dir, f, folder := d.SubAgentDir(root, scope), d.SubAgents.Format, paths.Parent(file)
+	if f.NestedFile != "" && filepath.Base(file) == f.NestedFile {
+		folder = paths.Parent(folder)
+	} else if !strings.HasSuffix(file, f.Suffix) {
+		return false
+	}
+	return dir != "" && paths.Same(paths.ResolveExisting(dir), paths.ResolveExisting(folder))
 }
 
 func statDir(dir string, followLink bool) (fs.FileInfo, error) {
@@ -61,7 +77,7 @@ func loadMarkdown(dir string, f agents.SubAgentFormat, followDir bool) ([]model.
 	if err != nil {
 		return nil, atPath(dir, err)
 	}
-	var out []model.SubAgent
+	var out, others []model.SubAgent
 	for _, entry := range entries {
 		name := entry.Name()
 		if !utf8.ValidString(name) {
@@ -92,8 +108,15 @@ func loadMarkdown(dir string, f agents.SubAgentFormat, followDir bool) ([]model.
 		}
 		agent := Parse(content, name)
 		agent.SourcePath = &file
-		out = append(out, agent)
+		if name == sanitizeFile(agent.Name) || f.NestedFile == "" && f.Suffix == ".md" {
+			out = append(out, agent)
+		} else {
+			others = append(others, agent)
+		}
 	}
+	// Of two with one name the file called so comes first: that one is meant. In
+	// Rust it is the only one of that name; plain ".md" files keep Rust's order.
+	out = append(out, others...)
 	slices.SortStableFunc(out, func(a, b model.SubAgent) int { return cmp.Compare(a.Name, b.Name) })
 	return out, nil
 }
@@ -203,11 +226,7 @@ func Render(a model.SubAgent) (string, error) {
 // ── Codex ───────────────────────────────────────────────────────────────────
 
 // loadCodex never fails: what cannot be read or parsed is skipped.
-func loadCodex(dir string, followDir bool) []model.SubAgent {
-	info, err := statDir(dir, followDir)
-	if err != nil || !info.IsDir() {
-		return nil
-	}
+func loadCodex(dir string) []model.SubAgent {
 	entries, _ := paths.ReadDir(dir)
 	var out []model.SubAgent
 	for _, entry := range entries {

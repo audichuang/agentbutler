@@ -58,7 +58,7 @@ func deleteOne(c *Context, cmd *cobra.Command, m *manage.Manager, kind resource,
 			return none, errors.New("--all-agents is not valid for sub-agents")
 		}
 		log.Debugf("Removing sub-agent '%s' (dry_run=%t)", name, dryRun)
-		removal, err = m.RemoveSubAgent(name, dryRun)
+		removal, err = m.RemoveSubAgentSparing(name, dryRun, c.Agents.List)
 	}
 	// Deleting what is gone is a success.
 	if manage.IsNotFound(err) {

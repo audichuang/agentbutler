@@ -40,19 +40,7 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(slot, "SKILL.md"), []byte("---\nname: xlsx\ndescription: d\n---\n"), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			link := func(target, at string) {
-				t.Helper()
-				if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if runtime.GOOS == "windows" {
-					if out, err := exec.Command("cmd", "/c", "mklink", "/J", at, target).CombinedOutput(); err != nil {
-						t.Fatalf("mklink: %v %s", err, out)
-					}
-				} else if err := os.Symlink(target, at); err != nil {
-					t.Fatal(err)
-				}
-			}
+			link := func(target, at string) { linkDir(t, target, at) }
 			gone := []string{slot}
 			if name == "two copies by name" {
 				// Codex links the other copy, in the store.
@@ -95,5 +83,19 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func linkDir(t *testing.T, target, at string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(at), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if runtime.GOOS == "windows" {
+		if out, err := exec.Command("cmd", "/c", "mklink", "/J", at, target).CombinedOutput(); err != nil {
+			t.Fatalf("mklink: %v %s", err, out)
+		}
+	} else if err := os.Symlink(target, at); err != nil {
+		t.Fatal(err)
 	}
 }

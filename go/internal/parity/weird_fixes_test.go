@@ -116,7 +116,7 @@ func TestSubAgentNamesWithUpperAndSpaces(t *testing.T) {
 	}
 }
 
-// global sub-agent directories linked into dotfiles work for read,
+// Global sub-agent directories linked into dotfiles work for read,
 // add, update and delete across Markdown and Codex; project directories that
 // lead out of the project stay refused.
 func TestLinkedGlobalSubAgentDirs(t *testing.T) {
@@ -152,8 +152,8 @@ func TestLinkedGlobalSubAgentDirs(t *testing.T) {
 				if r := run("-g", "-a", agent.id, "delete", "sub-agents", "added", "--yes"); r.code != 0 || s.has(agent.addedFile) {
 					return fmt.Sprintf("%s delete failed: %+v", agent.id, r)
 				}
-				if info, err := os.Lstat(s.at("home/." + agent.id + "/agents")); err != nil || info.Mode()&os.ModeSymlink == 0 {
-					return fmt.Sprintf("%s agents dir is no longer a symlink: %v %v", agent.id, info, err)
+				if _, err := os.Readlink(s.at("home/." + agent.id + "/agents")); err != nil {
+					return fmt.Sprintf("%s agents dir is no longer a link: %v", agent.id, err)
 				}
 			}
 			// A symlinked file inside the symlinked dir stays refused.
@@ -182,6 +182,38 @@ func TestLinkedGlobalSubAgentDirs(t *testing.T) {
 			}
 			return ""
 		})
+	})
+
+	t.Run("one of two readers of a folder", func(t *testing.T) {
+		s := newSandbox(t, tempBase(t), "g")
+		defer s.wipe()
+		const file = "home/.claude/agents/x.md"
+		s.write(s.at(file), "---\nname: x\ndescription: d\n---\nbody\n")
+		dirLink(s, s.at("home/.claude/agents"), s.at("home/.config/opencode/agents"))
+		for _, confirm := range []string{"--dry-run", "--yes"} {
+			if r := s.exec(goBin, "-g", "-a", "opencode", "delete", "sub-agents", "x", confirm); r.code == 0 || !strings.Contains(r.stderr, "claude") || !s.has(file) {
+				t.Errorf("%s took it from Claude: %+v", confirm, r)
+			}
+		}
+		_, advice, _ := strings.Cut(s.exec(goBin, "-g", "-a", "opencode", "delete", "sub-agents", "x", "--yes").stderr, "run `agentbutler ")
+		advice, _, _ = strings.Cut(advice, "`")
+		if r := s.exec(goBin, strings.Fields(advice)...); r.code != 0 || s.has(file) {
+			t.Errorf("as printed, %q: %+v", advice, r)
+		}
+	})
+
+	t.Run("a link inside the project", func(t *testing.T) {
+		s := newSandbox(t, tempBase(t), "g")
+		defer s.wipe()
+		s.write(s.at("proj/shared/r.toml"), "name = \"r\"\ndescription = \"d\"\ndeveloper_instructions = \"b\"\n")
+		dirLink(s, s.at("proj/shared"), s.at("proj/.codex/agents"))
+		s.Dir = s.Project
+		if r := s.exec(goBin, "-p", "-a", "codex", "get", "sub-agents", "--json"); r.code != 0 || !strings.Contains(r.stdout, `"r"`) {
+			t.Errorf("not listed: %+v", r)
+		}
+		if r := s.exec(goBin, "-p", "-a", "codex", "delete", "sub-agents", "r", "--yes"); r.code != 0 || s.has("proj/shared/r.toml") {
+			t.Errorf("not deleted: %+v", r)
+		}
 	})
 
 	t.Run("project symlink outside project stays refused", func(t *testing.T) {
@@ -229,6 +261,10 @@ func TestPluginGuardAndSettingsJSONC(t *testing.T) {
 				s.write(s.at("home/.claude/settings.json"), settings)
 			}
 			if says != nil {
+				// The home of the Windows suite is not under <ROOT>.
+				for file, text := range says {
+					says[file] = strings.ReplaceAll(text, "<PLUGIN>", pluginRoot)
+				}
 				installFakeClaude(s, says)
 			} else {
 				// Remove the sandbox's default claude stub so claude is genuinely absent.
@@ -237,7 +273,7 @@ func TestPluginGuardAndSettingsJSONC(t *testing.T) {
 			}
 		}
 	}
-	listReply := `[{"id":"demo-plug@demo-mkt","version":"1.0.0","scope":"user","enabled":true,"installPath":"<ROOT>/home/.claude/plugins/cache/demo-mkt/demo-plug/1.0.0"}]`
+	listReply := `[{"id":"demo-plug@demo-mkt","version":"1.0.0","scope":"user","enabled":true,"installPath":"<PLUGIN>"}]`
 
 	for name, settings := range map[string]string{
 		"jsonc settings.json":  jsoncSettings,

@@ -484,9 +484,10 @@ func (c *Client) UpdateSubAgent(ctx context.Context, name, agent, scope string, 
 	return fetch[SubAgentResponse](ctx, c, request{method: "PUT", path: subAgentPath(agent, name), query: scoped(scope, root), body: body})
 }
 
-func (c *Client) DeleteSubAgent(ctx context.Context, name, agent, scope, root string) error {
+func (c *Client) DeleteSubAgent(ctx context.Context, name, agent, scope, root string, agents ...string) error {
 	q := scoped(scope, root)
 	q.Set("confirm", "true") // without it the server only previews
+	requestedAgents(q, agent, agents)
 	return c.call(ctx, request{method: "DELETE", path: subAgentPath(agent, name), query: q}, nil)
 }
 

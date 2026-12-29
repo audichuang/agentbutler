@@ -373,7 +373,7 @@ func OwnedRoots(log output.Log) []Root {
 		}
 		return roots, nil
 	})
-	if roots == nil {
+	if roots == nil && paths.IsDir(folder) {
 		roots = append(recordedRoots(registry), Root{"(name unknown)", folder})
 	}
 	return roots

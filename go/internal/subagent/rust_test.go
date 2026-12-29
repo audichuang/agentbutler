@@ -133,6 +133,19 @@ func TestFrontmatterNameHonoredAcrossLayouts(t *testing.T) {
 	expect(t, only(t, load(t, dir, flat)), "Code Reviewer", "d", "\nBody.\n")
 }
 
+// A copy of a file whose name nobody changed: the first is what an update or
+// delete by name takes, whatever the file system lists first.
+func TestTheFileNamedAfterItComesFirst(t *testing.T) {
+	dir := t.TempDir()
+	for _, stem := range []string{"a", "planner", "planner-2", "z"} {
+		put(t, dir, stem+".agent.md", "---\nname: planner\n---\n"+stem)
+	}
+	got := load(t, dir, copilot)
+	if len(got) != 4 || filepath.Base(*got[0].SourcePath) != "planner.agent.md" {
+		t.Errorf("%d, first %s", len(got), *got[0].SourcePath)
+	}
+}
+
 func TestUnmodelledFrontmatterKeysSurvive(t *testing.T) {
 	dir := t.TempDir()
 	put(t, dir, "reviewer.agent.md",
@@ -167,7 +180,7 @@ func TestSymlinks(t *testing.T) {
 	if got := load(t, filepath.Join(dir, "agents"), flat); len(got) != 0 {
 		t.Error(got)
 	}
-	if got := loadCodex(filepath.Join(dir, "agents"), false); len(got) != 0 {
+	if got := loadCodex(filepath.Join(dir, "agents")); len(got) != 0 {
 		t.Error(got)
 	}
 
@@ -199,11 +212,11 @@ func TestCodexFiles(t *testing.T) {
 	dir := t.TempDir()
 	put(t, dir, "reviewer.toml", "name = \"reviewer\"\ndescription = \"PR reviewer\"\n"+
 		"developer_instructions = \"Review code like an owner.\"\nmodel = \"gpt-5.4\"\n")
-	expect(t, only(t, loadCodex(dir, false)), "reviewer", "PR reviewer", "Review code like an owner.")
+	expect(t, only(t, loadCodex(dir)), "reviewer", "PR reviewer", "Review code like an owner.")
 
 	dir = t.TempDir()
 	put(t, dir, "my-agent.toml", "developer_instructions = \"Do something.\"\n")
-	expect(t, only(t, loadCodex(dir, false)), "my-agent", "<none>", "Do something.")
+	expect(t, only(t, loadCodex(dir)), "my-agent", "<none>", "Do something.")
 
 	out := RenderCodex(named("reviewer", "Updated desc", "New instructions."),
 		"name = \"reviewer\"\ndescription = \"PR reviewer\"\ndeveloper_instructions = \"Review code.\"\n"+
@@ -216,7 +229,7 @@ func TestCodexFiles(t *testing.T) {
 
 	dir = t.TempDir()
 	put(t, dir, "test-agent.toml", RenderCodex(named("Test Agent", "A test agent", "Do X."), ""))
-	expect(t, only(t, loadCodex(dir, false)), "Test Agent", "A test agent", "Do X.")
+	expect(t, only(t, loadCodex(dir)), "Test Agent", "A test agent", "Do X.")
 }
 
 func TestMarkdownFrontmatter(t *testing.T) {

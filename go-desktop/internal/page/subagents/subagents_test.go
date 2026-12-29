@@ -430,8 +430,8 @@ func TestDelete(t *testing.T) {
 	s.shows(t9n.T("subAgentDeleted"))
 	s.shows(t9n.T("noSubAgentsDescription"))
 	s.same(got,
-		"DELETE /agents/claude/sub-agents/code-reviewer?confirm=true&scope=global",
-		"DELETE /agents/codex/sub-agents/code-reviewer?confirm=true&scope=global")
+		"DELETE /agents/claude/sub-agents/code-reviewer?agents=claude%2Ccodex&confirm=true&scope=global",
+		"DELETE /agents/codex/sub-agents/code-reviewer?agents=codex%2Cclaude&confirm=true&scope=global")
 }
 
 func TestDeletePartly(t *testing.T) {

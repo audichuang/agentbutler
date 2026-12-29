@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/keyring"
 	"github.com/audichuang/agentbutler/go/internal/model"
 )
@@ -256,5 +257,40 @@ func TestImportAPackage(t *testing.T) {
 	}
 	if left, _ := filepath.Glob(filepath.Join(os.TempDir(), "aghub-package-*")); len(left) > 0 {
 		t.Errorf("left behind: %v", left)
+	}
+}
+
+// The app renames for each agent that shows the sub-agent, and two may read one
+// folder through a link.
+func TestRenameInAFolderOfTwoAgents(t *testing.T) {
+	s, _ := testServer(t, nil)
+	home := os.Getenv("HOME")
+	mine := filepath.Join(home, ".claude", "agents")
+	if err := os.MkdirAll(mine, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(mine, "x.md"), []byte("---\nname: x\ndescription: d\n---\nb\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	linkDir(t, mine, agents.Get(model.OpenCode).SubAgentDir("", model.GlobalOnly))
+	const body = `{"name":"y","description":"d2","instruction":"b"}`
+	for _, agent := range []string{"claude", "opencode"} {
+		if code, out := call(s, "PUT", "/agents/"+agent+"/sub-agents/x?scope=global", body); code != 200 {
+			t.Errorf("%s: %d %s", agent, code, out)
+		}
+	}
+	if code, out := call(s, "PUT", "/agents/opencode/sub-agents/x?scope=global", strings.Replace(body, "d2", "d3", 1)); code != 409 {
+		t.Errorf("another one of that name: %d %s", code, out)
+	}
+	if code, out := call(s, "DELETE", "/agents/opencode/sub-agents/y?scope=global&confirm=true", ""); code < 400 || !strings.Contains(out, "claude") {
+		t.Errorf("took it from Claude: %d %s", code, out)
+	}
+	for _, agent := range []string{"claude", "opencode"} {
+		if code, out := call(s, "DELETE", "/agents/"+agent+"/sub-agents/y?scope=global&confirm=true&agents=claude,opencode", ""); code != 200 {
+			t.Errorf("both, %s: %d %s", agent, code, out)
+		}
+	}
+	if left, _ := os.ReadDir(mine); len(left) != 0 {
+		t.Error(left)
 	}
 }

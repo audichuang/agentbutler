@@ -6,8 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
+	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/serdeyaml"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
@@ -120,7 +123,13 @@ func (m *Manager) PatchSubAgent(name, newName string, description, instruction *
 	}
 	defer guard.Release()
 	renamed := newName != name
-	if renamed && indexSubAgent(m.Res.SubAgents, newName) >= 0 {
+	if there := m.SubAgent(newName); renamed && there != nil {
+		// The app renames for each agent: one that reads the same folder through
+		// a link has it already.
+		if m.SubAgent(name) == nil && description != nil && instruction != nil &&
+			equalText(there.Description, description) && equalText(there.Instruction, instruction) {
+			return *there, nil
+		}
 		return none, model.ResourceExists("sub_agent", newName)
 	}
 	i := indexSubAgent(m.Res.SubAgents, name)
@@ -176,6 +185,30 @@ func (m *Manager) RemoveSubAgent(name string, dryRun bool) (Removal, error) {
 	return m.removeSubAgent(name, dryRun, nil, nil)
 }
 
+// RemoveSubAgentSparing is a direct delete: agents outside requested, which holds
+// every agent this request removes from, must not lose a file they read too,
+// through a link to the same folder.
+func (m *Manager) RemoveSubAgentSparing(name string, dryRun bool, requested []model.AgentType) (Removal, error) {
+	return m.removeSubAgent(name, dryRun, nil, func() error {
+		file := m.SubAgent(name).SourcePath
+		if file == nil {
+			return nil
+		}
+		readers := []string{m.agent()}
+		for _, d := range agents.All {
+			if d.ID != m.D.ID && !slices.Contains(requested, d.ID) && subagent.Reads(d, m.Root, m.Scope(), *file) {
+				readers = append(readers, string(d.ID))
+			}
+		}
+		if len(readers) == 1 {
+			return nil
+		}
+		return model.InvalidConfig("'" + strings.Join(readers, "' and '") + "' read sub-agent '" + name + "' from the same folder (" +
+			paths.Native(paths.ResolveExisting(paths.Parent(*file))) + "), so the others would lose it too. To delete it from all of them, run `" +
+			paste.DeleteSubAgent(m.Root != "", name, readers) + "`; in the app, choose all of them.")
+	})
+}
+
 func (m *Manager) removeSubAgent(name string, dryRun bool, want *unchanged, check func() error) (Removal, error) {
 	var none Removal
 	if dryRun {
@@ -215,13 +248,13 @@ func (m *Manager) removeSubAgent(name string, dryRun bool, want *unchanged, chec
 			}
 		}
 	}
-	if dryRun {
-		return out, nil
-	}
 	if check != nil {
 		if err := check(); err != nil {
 			return none, err
 		}
+	}
+	if dryRun {
+		return out, nil
 	}
 
 	// Rust saves the remaining definitions here, which rewrites files nobody
