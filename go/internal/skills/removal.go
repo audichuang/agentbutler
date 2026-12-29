@@ -484,21 +484,18 @@ func (r Remover) unmanagedDirs(dirs []string, requested []model.AgentType) []str
 	return slices.DeleteFunc(slices.Clone(dirs), func(dir string) bool { return has(managed, dir) })
 }
 
-// removalRoots are where this removal may delete: a project one never reaches
-// into a global store.
+// removalRoots are where this removal may delete: a project one never follows a
+// link of the project into a global skills folder.
 func (r Remover) removalRoots(dirs []string) []string {
-	roots := allowedRoots(dirs, r.root())
 	if r.root() == "" {
-		return roots
+		return allowedRoots(dirs, "")
 	}
-	var global []string
-	for _, store := range storeRoots("") {
-		if real, err := paths.Canonicalize(store); err == nil {
-			global = append(global, real)
-		}
-	}
-	return slices.DeleteFunc(roots, func(root string) bool {
-		return slices.ContainsFunc(global, func(store string) bool { return paths.Within(root, store) })
+	stores := allowedRoots(nil, "")
+	global := allowedRoots(allSkillDirs("", model.GlobalOnly), "")
+	project := paths.ResolveExisting(r.root())
+	return slices.DeleteFunc(allowedRoots(dirs, r.root()), func(root string) bool {
+		return has(stores, root) || !paths.Within(root, project) &&
+			slices.ContainsFunc(global, func(dir string) bool { return paths.Within(root, dir) })
 	})
 }
 

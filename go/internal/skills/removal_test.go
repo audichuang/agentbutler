@@ -4,6 +4,7 @@ package skills
 // global lock is the point.
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -267,6 +268,55 @@ func TestForkedCopies(t *testing.T) {
 		resp, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude, model.Codex}, AllAgents: true})
 		if err != nil || !there(copied) || slices.ContainsFunc(resp.Rows, func(row RemovalRow) bool { return row.outcome == removalRemoved }) {
 			t.Errorf("%+v %v", resp, err)
+		}
+	})
+	t.Run("one copy cannot go and reads through the other", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("links a file")
+		}
+		r, master, copied, _ := fork(t, "s")
+		marker := filepath.Join(copied, "SKILL.md")
+		write(t, filepath.Join(copied, "local.txt"), "mine")
+		if err := errors.Join(os.Remove(marker), os.Symlink(filepath.Join(master, "SKILL.md"), marker)); err != nil {
+			t.Fatal(err)
+		}
+		testhome.Restrict(t, filepath.Dir(copied), 0o500)
+		resp, err := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude, model.Codex}, AllAgents: true})
+		if err != nil || !there(copied) || slices.ContainsFunc(resp.Rows, func(row RemovalRow) bool { return row.outcome == removalRemoved }) {
+			t.Errorf("%+v %v", resp, err)
+		}
+	})
+	t.Run("two of one name in a folder", func(t *testing.T) {
+		r, root := project(t)
+		held(t, root, "foo", "claude")
+		other := writeSkill(t, slot(root, "claude", filepath.Join("alpha", "foo")), "foo")
+		if _, err := r.RemoveAt(other, of(model.Claude)); err == nil || !there(other) {
+			t.Error("it is not said which one goes:", err)
+		}
+	})
+	t.Run("a project whose Claude folder is the global one", func(t *testing.T) {
+		r, _, copied, linked := fork(t, "s")
+		dir := filepath.Dir(linked)
+		if err := os.RemoveAll(dir); err != nil {
+			t.Fatal(err)
+		}
+		global := writeSkill(t, filepath.Join(paths.Home(), ".claude", "skills", "s"), "s")
+		link(t, filepath.Dir(global), dir)
+		_, two := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Codex}, AllAgents: true})
+		if err := os.RemoveAll(copied); err != nil {
+			t.Fatal(err)
+		}
+		_, one := r.Remove(RemovalRequest{Name: "s", Agents: []model.AgentType{model.Claude}, AllAgents: true})
+		if !there(global) {
+			t.Errorf("the global skill is gone: %v, %v", two, one)
+		}
+	})
+	t.Run("a project inside a global folder", func(t *testing.T) {
+		isolate(t)
+		root := filepath.Join(paths.Home(), ".agents", "skills", "mine")
+		dir := writeSkill(t, slot(root, "claude", "s"), "s")
+		if resp := remove(t, removerFor(root), "s", of(model.Claude)); there(dir) {
+			t.Errorf("%+v", resp)
 		}
 	})
 	t.Run("a project whose shared folder is the global one", func(t *testing.T) {
