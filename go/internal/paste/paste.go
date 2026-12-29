@@ -62,6 +62,15 @@ func DeleteGlobalSkill(skill string, agents []string) string {
 	return "agentbutler -g" + named + " delete skills " + name(skill) + " --all-agents --yes"
 }
 
+// ToggleGlobalMCP enables or disables an MCP server in an agent's global config.
+func ToggleGlobalMCP(agent, server string, enabled bool) string {
+	verb := "disable"
+	if enabled {
+		verb = "enable"
+	}
+	return "agentbutler -g -a " + agent + " " + verb + " mcps " + name(server)
+}
+
 // UpdateSkill changes the metadata of a skill.
 func UpdateSkill(skill string) string { return "agentbutler update skills " + name(skill) }
 

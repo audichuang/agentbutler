@@ -29,6 +29,11 @@ project the link it writes into the shared folder is relative (Rust: absolute). 
 it cannot detect lose the skill too. The API judges by the installed agents alone, as the app
 lists no others.
 
+`enable` and `disable` work for Factory's MCP servers, which Rust refuses though `transfer` can write a
+disabled one. Factory itself never switches a project's server in the project's file: it puts a copy in
+the global file and [uses that](https://docs.factory.ai/cli/configuration/mcp). So with a global server of
+the same name a project's toggle is refused and names the `-g` command.
+
 Gemini CLI is retired.
 Antigravity uses `agy`, `~/.gemini/config` and both Markdown sub-agent layouts. See
 [Google’s discovery rules](https://antigravity.google/docs/customization-discovery/?tab=cli).

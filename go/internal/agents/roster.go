@@ -490,7 +490,7 @@ func roster() []*Descriptor {
 		ID: model.Factory, DisplayName: "Factory",
 		MCP:           jsonMap(disabledToggle),
 		MCPGlobalPath: home(".factory/mcp.json"), MCPProjectPath: project(".factory/mcp.json"),
-		DataDir: home(".factory"), MCPStdio: true, MCPRemote: true,
+		DataDir: home(".factory"), MCPStdio: true, MCPRemote: true, MCPEnableDisable: true, MCPGlobalWins: true,
 		ProjectMarkers: []string{".factory"}, SkillsCLIName: "factory",
 	}
 	factory.GlobalSkills, factory.ProjectSkills = sharedGlobal(home(".factory/skills"), nil), sharedProject(".factory/skills")

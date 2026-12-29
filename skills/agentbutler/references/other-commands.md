@@ -20,6 +20,9 @@ Claude Code plugins, `skill-usage`, `audit` and `self-update`. Syntax is in
 `get|describe|add|update|delete mcps` manage MCP servers in an agent's config;
 `enable|disable mcps <NAME>` toggle one (MCP only). An agent that cannot toggle
 refuses, naming itself — claude, the `-a` default, is one, so always pass `-a`.
+With `-a factory -p` it edits the project's file, which teammates share, and
+refuses (`INVALID_CONFIG`) when `~/.factory/mcp.json` has a server of that name:
+Factory uses that one, so run the printed `-g` command.
 Scope and `-a` apply as everywhere; a comma list fans out for
 get/add/update/delete/enable/disable (`describe` takes one agent), and `-a all`
 is accepted by `get` only.

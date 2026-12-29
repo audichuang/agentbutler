@@ -93,4 +93,3 @@ to the schedule, end-to-end suites first; a new schedule is also listed in
   (`release-cli.yml`, [how](go-desktop/ci/release/README.md)): only on a commit of
   `main`. When it is out, run `scripts/update-tap.sh <version>` for Homebrew: no
   workflow does it.
-- `scripts/sync-aghub.sh` merges later work on the Go code of audichuang/aghub.

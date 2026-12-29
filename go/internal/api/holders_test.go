@@ -48,6 +48,7 @@ func TestDeleteByNameKeepsAFolderTheSharedLinkHid(t *testing.T) {
 		t.Fatal(err)
 	}
 	linkDir(t, master, filepath.Join(home, ".agents", "skills", "foo"))
+	t.Setenv("PATH", t.TempDir()) // no agent's command; mklink above needs it
 	body := `{"name":"foo","scopes":[{"scope":"global","agents":["codex","cursor"]}],"confirm":`
 	expect(t, s, "DELETE", "/skills/by-name", body+"false}", 200, `"success":true`)
 	expect(t, s, "DELETE", "/skills/by-name", body+"true}", 200, `"success":true`, `"outcome":"removed"`)

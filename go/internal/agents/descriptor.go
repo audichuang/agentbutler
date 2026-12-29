@@ -97,6 +97,8 @@ type Descriptor struct {
 	MCPStdio         bool
 	MCPRemote        bool
 	MCPEnableDisable bool
+	// Of a server in both the global and the project file, the global one counts.
+	MCPGlobalWins bool
 
 	GlobalSkills  *GlobalSkills
 	ProjectSkills *ProjectSkills

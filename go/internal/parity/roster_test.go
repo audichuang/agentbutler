@@ -17,6 +17,7 @@ func oracleRoster() {
 	home := func(rel string) func() string { return func() string { return paths.Join(paths.Home(), rel) } }
 	project := func(rel string) func(string) string { return func(root string) string { return paths.Join(root, rel) } }
 	testhome.SplitFolders()
+	agents.Get(model.Factory).MCPEnableDisable = false
 	d := agents.Get(model.Antigravity)
 	d.CLIName = "antigravity"
 	d.DataDir = home(".gemini/antigravity")

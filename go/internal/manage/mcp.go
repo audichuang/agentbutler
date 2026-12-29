@@ -8,6 +8,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/batch"
 	"github.com/audichuang/agentbutler/go/internal/format"
 	"github.com/audichuang/agentbutler/go/internal/model"
+	"github.com/audichuang/agentbutler/go/internal/paste"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 )
@@ -242,6 +243,17 @@ func (m *Manager) SetMCPEnabled(name string, enabled bool) error {
 		i := indexMCP(servers, name)
 		if i < 0 {
 			return nil, model.ResourceNotFound("MCP server", name)
+		}
+		if m.D.MCPGlobalWins && m.Root != "" {
+			global, err := New(m.D.ID, "", m.Log).readMCPs()
+			if err != nil {
+				return nil, err
+			}
+			if indexMCP(global, name) >= 0 {
+				return nil, model.InvalidConfig(m.D.DisplayName + " uses the MCP server '" + name +
+					"' of its global config, not the one of this project. Change it there: `" +
+					paste.ToggleGlobalMCP(m.agent(), name, enabled) + "`")
+			}
 		}
 		m.Log.Debugf("setting MCP '%s' enabled=%t for agent '%s'", name, enabled, m.agent())
 		servers[i].Enabled = enabled
