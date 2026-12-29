@@ -114,7 +114,7 @@ func TestShare(t *testing.T) {
 }
 
 func TestUnskipped(t *testing.T) {
-	for skip, want := range map[string][]string{"^TestB": {"TestA"}, "^TestB|/x$": {"TestA", "TestBlocked"}} {
+	for skip, want := range map[string][]string{"^TestB": {"TestA"}, "^TestB|/x$": {"TestA"}, "/x$|^TestB": {"TestA", "TestBlocked"}, "^TestB/x$": {"TestA", "TestBlocked"}} {
 		if got, err := unskipped([]string{"TestA", "TestBlocked"}, []string{"-skip", skip}); err != nil || !slices.Equal(got, want) {
 			t.Errorf("-skip %s leaves %v, %v, want %v", skip, got, err, want)
 		}

@@ -165,13 +165,22 @@ func testNames(list string) []string {
 }
 
 // unskipped leaves out the tests that a -skip of flags takes whole: they would hold
-// a place in a part. One that also names subtests is left to the test program.
+// a place in a part, or be all there is in it. Go looks no further than the first
+// pattern that names subtests, so those before it count.
 func unskipped(names, flags []string) ([]string, error) {
 	i := slices.Index(flags, "-skip")
-	if i < 0 || i+1 == len(flags) || strings.Contains(flags[i+1], "/") {
+	if i < 0 || i+1 == len(flags) {
 		return names, nil
 	}
-	skip, err := regexp.Compile(flags[i+1])
+	whole, _, subtests := strings.Cut(flags[i+1], "/")
+	if subtests {
+		last := strings.LastIndex(whole, "|")
+		if last < 0 {
+			return names, nil
+		}
+		whole = whole[:last]
+	}
+	skip, err := regexp.Compile(whole)
 	if err != nil {
 		return nil, err
 	}
