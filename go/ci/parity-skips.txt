@@ -119,6 +119,7 @@ windows-nosymlink internal/plugins TestUpdateSettingsReadOnlyTarget/file # needs
 windows-nosymlink internal/plugins TestUpdateSettingsReadOnlyTarget/file_and_folder # needs a file symlink
 windows-nosymlink internal/skills TestRenameInAProjectReachedThroughALink # needs a symlink
 windows-nosymlink internal/parity TestSkillUpdates/linked_manifest_stays_a_link # needs a file symlink
+windows-nosymlink internal/parity TestLinkedGlobalSubAgentDirs/claude_and_codex_dotfiles_symlinks # needs a file symlink
 windows-nosymlink internal/parity TestWriteScenarios/sub-agent_behind_a_link # needs a file symlink
 windows-nosymlink internal/parity TestWriteScenarios/symlinked_mcp_config_keeps_its_mode # needs a file symlink
 windows-nosymlink internal/paths TestResolveExistingFollowsSymlinkBeforeDotDot # Windows reads ".." after a junction differently
@@ -149,3 +150,4 @@ windows-long internal/parity TestWriteScenarios/sub-agent_project_copilot # Rust
 windows-long internal/parity TestWriteScenarios/sub-agent_project_antigravity # Rust cannot write past MAX_PATH
 windows-long internal/parity TestWriteScenarios/sub-agent_project_grok # Rust cannot write past MAX_PATH
 linux internal/parity TestCapitalFolderKeptByDoctorAndPrune # its file system tells My-Skill from my-skill
+windows internal/skills TestRenameRollbackOnUnlinkFailureRestoresEverything # a read-only folder does not stop an unlink on Windows

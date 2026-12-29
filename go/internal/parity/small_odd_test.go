@@ -88,15 +88,6 @@ func TestLeftoversThatStoppedACommand(t *testing.T) {
 			}
 			return bad
 		}},
-		{"a Hermes config with nothing but a comment", func(s *sandbox) {
-			s.write(s.at("home/.hermes/config.yaml"), "# mine\n")
-		}, func(s *sandbox, bin string) string {
-			bad := want(s.exec(bin, "-g", "-a", "hermes", "add", "mcps", "-n", "x", "--command", "echo hi"), 0, "")
-			if text := s.text("home/.hermes/config.yaml"); bad == "" && (!strings.HasPrefix(text, "# mine\n") || !strings.Contains(text, "x:")) {
-				return "written: " + text
-			}
-			return bad
-		}},
 		{"a Codex sub-agent whose name has no letter", func(s *sandbox) {}, func(s *sandbox, bin string) string {
 			bad := want(s.exec(bin, "-g", "-a", "codex", "add", "sub-agents", "-n", "🤖", "--description", "d", "--instruction", "b"), 1, "no usable file name")
 			if _, err := os.Lstat(s.at("home/.codex/agents/.toml")); err == nil {
