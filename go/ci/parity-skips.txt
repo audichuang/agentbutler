@@ -87,6 +87,7 @@ windows internal/git TestDownloadOnAFullDiskBlamesTheDisk # the git in the middl
 # Unit tests of the skill removal, transfer and reconcile.
 windows internal/skills TestPruneAbortsOnAnInaccessibleDir # a path through a file is only "not found" there, see parity "prune lock with a file for an agent folder"
 windows internal/skills TestPlanKeepsTheMasterWhenAReferrerCannotBeInspected # a path through a file is only "not found" there, see parity "a holder's link through a file"
+windows internal/skills TestForkedCopies/one_copy_cannot_go_and_reads_through_the_other # links a file, which needs a privilege
 windows internal/skills TestPlannedKeptSharedMaster # a path through a file is only "not found" there, see parity "a holder's link through a file"
 #
 darwin internal/parity TestAPISkills/skill_folder_handed_to_a_launcher # only the Linux launchers can be faked on PATH

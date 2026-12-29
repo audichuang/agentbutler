@@ -289,6 +289,12 @@ func TestForkedCopies(t *testing.T) {
 	t.Run("two of one name in a folder", func(t *testing.T) {
 		r, root := project(t)
 		held(t, root, "foo", "claude")
+		// The agent loads one of the two, by the order of the file system: here the link.
+		linked, err := r.Load(model.Claude)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Over, r.Load = nil, func(model.AgentType) ([]model.Skill, error) { return linked, nil }
 		other := writeSkill(t, slot(root, "claude", filepath.Join("alpha", "foo")), "foo")
 		if _, err := r.RemoveAt(other, of(model.Claude)); err == nil || !there(other) {
 			t.Error("it is not said which one goes:", err)
