@@ -56,15 +56,8 @@ func (m Mutation) Add(agent model.AgentType, wanted model.Skill) (Installed, err
 			"' already exists with different content, so nothing was changed. Edit that skill, or choose another name."}
 	}
 	if i := slices.IndexFunc(current, func(s model.Skill) bool { return s.Name == wanted.Name }); i >= 0 {
-		if dir := referrerDir(agent, m.Scope); dir != "" {
-			slot := paths.Join(dir, safe)
-			real, err := paths.Canonicalize(master)
-			if err != nil {
-				real = master
-			}
-			if target, err := paths.Canonicalize(slot); isLink(slot) && err == nil && paths.Same(target, real) {
-				return Installed{Skill: current[i], AlreadyInstalled: true, listed: true}, nil
-			}
+		if linkedTo(agent, m.Scope, safe, master) {
+			return Installed{Skill: current[i], AlreadyInstalled: true, listed: true}, nil
 		}
 		return none, model.ResourceExists("skill", wanted.Name)
 	}

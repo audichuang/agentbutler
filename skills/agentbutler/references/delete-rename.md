@@ -38,6 +38,12 @@ one); the refusal names them. To remove the skill everywhere: `delete skills <NA
   block: its own row unlinks it. `-a` order never changes the verdict, and
   preview and `--yes` agree. A refusal caused by npx-era or compat leftovers
   names no readers.
+- **"has a copy of … of its own, which the preview listed as kept"** — a shared
+  link hid a real folder in that agent's own dir. The link is gone, the folder
+  stayed. Look at it, then run the same delete again if it should go too.
+- **"is shared: an agent that reads it and was not found on this machine …"** —
+  a note, no refusal: an agent used only as an editor extension may read the
+  shared dir unseen. To keep the skill for it, do not confirm.
 - **"Read only by disabled agent(s)"** — those agents were disabled after being
   granted the skill. aghub never sweeps a disabled agent's dirs unless that agent
   is NAMED (the `-a` target or list, or a `reconcile --remove` row; `-a`

@@ -3,6 +3,7 @@ package skills
 // What a reconcile asks of the removal engine.
 
 import (
+	"github.com/audichuang/agentbutler/go/internal/skill/sanitize"
 	"slices"
 
 	"github.com/audichuang/agentbutler/go/internal/model"
@@ -24,19 +25,35 @@ func (r Remover) HoldersOf(name string) []model.AgentType {
 	return holders
 }
 
-// Left are those of others who still find name once every entry that agents find
-// is gone, or whose folders cannot be read: who only reads the shared folder has
+// Slot is the folder agent has name in: the one older versions linked in only when
+// that holds it and the present one does not.
+func (r Remover) Slot(agent model.AgentType, name string) string {
+	own := r.ownDirs(agent)
+	for _, dir := range own {
+		if dir != "" && entryExists(paths.Join(dir, sanitize.Name(name))) {
+			return dir
+		}
+	}
+	return own[0]
+}
+
+// Left are those of others who still find name once the entries of agents' own
+// are gone, or whose folders cannot be read: who only reads the shared folder has
 // nothing of its own to decide on.
 func (r Remover) Left(name string, agents, others []model.AgentType) []model.AgentType {
 	var gone []string
 	for _, agent := range agents {
-		for _, dir := range readPaths(agent, r.root(), r.resources()) {
-			gone = append(gone, r.reads.readEffectAfter([]string{dir}, name, nil).survivors...)
+		for _, dir := range r.ownDirs(agent) {
+			if dir != "" {
+				gone = append(gone, r.reads.readEffectAfter([]string{dir}, name, nil).survivors...)
+			}
 		}
 	}
 	left := []model.AgentType{}
 	for _, agent := range others {
-		if effect := r.reads.readEffectAfter(readPaths(agent, r.root(), r.resources()), name, gone); effect.incomplete || len(effect.survivors) > 0 {
+		dirs := readPaths(agent, r.root(), r.resources())
+		_, err := r.reads.Dirs(dirs)
+		if effect := r.reads.readEffectAfter(dirs, name, gone); err != nil || effect.incomplete || len(effect.survivors) > 0 {
 			left = append(left, agent)
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 	"github.com/audichuang/agentbutler/go/internal/skill/sanitize"
@@ -49,10 +50,18 @@ func (m Mutation) materialize(fill func(stage string) error, name string, target
 	if len(targets) == 0 {
 		return done, nil
 	}
+	// A link where older versions made it serves the agent, and stays the only one.
+	slot := func(agent model.AgentType) string {
+		dir, former := referrerDir(agent, scope), agents.Get(agent).SkillFormerPath(scope.ProjectRoot, resourceScope(scope))
+		if master := paths.Join(store, name); former != "" && !linksTo(paths.Join(dir, name), master) && linksTo(paths.Join(former, name), master) {
+			return former
+		}
+		return dir
+	}
 	var refused, dirs []string
 	for _, agent := range targets {
 		m.Probe(agent)
-		switch dir := referrerDir(agent, scope); {
+		switch dir := slot(agent); {
 		case dir == "":
 			refused = append(refused, "agent '"+string(agent)+"' does not support persistent skill creation in this scope")
 		case !slices.ContainsFunc(dirs, func(d string) bool { return paths.Same(d, dir) }):
@@ -63,13 +72,17 @@ func (m Mutation) materialize(fill func(stage string) error, name string, target
 	if len(refused) > 0 {
 		return done, model.InvalidConfig("skill install preflight failed: " + strings.Join(refused, "; ") + "; nothing was written")
 	}
+	slots := map[model.AgentType]string{} // as they were: another link may be there by now
+	for _, agent := range targets {
+		slots[agent] = slot(agent)
+	}
 	report, err := installUniversal(fill, paths.Join(store, name), dirs, scope.ProjectRoot != "")
 	done.CreatedMaster, done.CreatedDirs = report.createdMaster, report.linked
 	has := func(list []string, dir string) bool {
 		return slices.ContainsFunc(list, func(d string) bool { return paths.Same(d, dir) })
 	}
 	for _, agent := range targets {
-		dir := referrerDir(agent, scope)
+		dir := slots[agent]
 		row := AgentResult{Agent: agent}
 		switch failure := report.failed[dir]; {
 		case err != nil:
@@ -123,17 +136,23 @@ func Rollback(name string, scope model.WriteScope, dirs []string, removeMaster b
 	}
 }
 
-// linkedTo reports whether agent's slot for name is a link reaching master.
-func linkedTo(agent model.AgentType, scope model.WriteScope, name, master string) bool {
-	dir := referrerDir(agent, scope)
-	if dir == "" {
+// linksTo reports whether entry is a link reaching master.
+func linksTo(entry, master string) bool {
+	if !isLink(entry) {
 		return false
 	}
-	slot := paths.Join(dir, name)
 	real, err := paths.Canonicalize(master)
-	if err != nil || !isLink(slot) {
+	if err != nil {
 		return false
 	}
-	target, err := paths.Canonicalize(slot)
+	target, err := paths.Canonicalize(entry)
 	return err == nil && paths.Same(target, real)
+}
+
+// linkedTo reports whether agent's slot for name, or the one older versions
+// linked at, is a link reaching master.
+func linkedTo(agent model.AgentType, scope model.WriteScope, name, master string) bool {
+	return slices.ContainsFunc(Remover{Mutation: Mutation{Scope: scope}}.ownDirs(agent), func(dir string) bool {
+		return dir != "" && linksTo(paths.Join(dir, name), master)
+	})
 }

@@ -75,6 +75,9 @@ func projectReads(d *agents.Descriptor) []string {
 		return nil
 	}
 	dirs := []string{d.ProjectSkills.Write("")}
+	if d.ProjectSkills.Former != nil {
+		dirs = append(dirs, d.ProjectSkills.Former(""))
+	}
 	if d.ProjectSkills.AlsoReads != nil {
 		dirs = append(dirs, d.ProjectSkills.AlsoReads("")...)
 	}

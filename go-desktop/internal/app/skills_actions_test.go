@@ -507,6 +507,19 @@ func TestWithheld(t *testing.T) {
 	a.wrote("DELETE /agents/claude/skills/old-report")
 }
 
+// Those that share a folder get a skill together, so they are ticked together.
+func TestWithheldTicksThoseThatShare(t *testing.T) {
+	a := openActions(t, nil, ok("GET", "skills/withheld", "withheld"))
+	a.quiet()
+	a.press(zh.T("showMore", "count", 1))
+	a.sees(zh.T("withheldSkillsRow", "count", 2))
+	a.press(zh.T("withheldSkillsReview"))
+	a.press("old-report Gemini CLI")
+	a.button(zh.T("withheldSkillsGrant"))
+	a.wrote("POST /agents/gemini/skills/import")
+	a.sees(zh.T("withheldSkillsGranted", "name", "old-report", "count", 2))
+}
+
 func TestBackgroundCheckNews(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "skill-check-last.json")
 	// Later than any check this test makes.

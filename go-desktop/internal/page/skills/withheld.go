@@ -144,7 +144,13 @@ func (d *Dialogs) Withheld(scope, projectPath string) {
 					ui.Row().Style(s.Wrap(true), s.Gap(kit.Space3)).Children(func() {
 						for _, a := range ui.Untrack(usable) {
 							kit.CheckboxXS(box(it, a.ID), a.DisplayName, kit.CheckOptions{}).
-								Label(sk.Name + " " + a.DisplayName).Disabled(func() bool { return !idle() })
+								Label(sk.Name + " " + a.DisplayName).Disabled(func() bool { return !idle() }).
+								OnChange(func() { // those that share its folder get it too
+									next := box(it, a.ID).Peek()
+									for _, id := range logic.SlotPeers(ui.Untrack(usable), a.ID, scope) {
+										box(it, id).Set(next)
+									}
+								})
 						}
 					})
 				})

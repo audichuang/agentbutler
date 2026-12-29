@@ -3,6 +3,7 @@ package cli
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -133,6 +134,111 @@ func TestTheRefusalNamesTheInstalledAgents(t *testing.T) {
 	turnOff(t)
 	if code, _, _ := runCLI("-g", "-a", "codex,cursor,antigravity", "delete", "skills", "foo", "--yes"); code == 0 {
 		t.Error("the agents turned on lost the skill")
+	}
+}
+
+// The preview said the Master stays, as agents that only read the shared folder
+// counted as holding it, and the run then deleted it.
+func TestTheLastDeleteShowsTheMaster(t *testing.T) {
+	for _, chosen := range []bool{false, true} {
+		home := sharedEnv(t)
+		before0116(t, home, ".agents/skills", ".claude/skills")
+		if chosen {
+			turnOff(t, slices.DeleteFunc(slices.Clone(model.AllAgents), func(a model.AgentType) bool { return a == model.Codex || a == model.Claude })...)
+		}
+		agents := map[bool]string{false: "codex,cursor,antigravity,claude", true: "codex,claude"}[chosen]
+		out := does(t, "-g", "-a", agents, "delete", "skills", "foo")
+		if master := filepath.Join(home, ".agentbutler", "foo"); !strings.Contains(out, master) || strings.Contains(out, "kept") {
+			t.Errorf("chosen %v: the preview: %s", chosen, out)
+		}
+		does(t, "-g", "-a", agents, "delete", "skills", "foo", "--yes")
+		wants(t, "all holders", home)
+	}
+}
+
+// The shared link hid Cursor's own folder from the preview, and it was deleted
+// once that link had gone.
+func TestAFolderTheSharedLinkHidStays(t *testing.T) {
+	for _, agents := range []string{"codex,cursor,antigravity", "cursor,antigravity,codex"} {
+		for _, others := range [][]string{nil, {".claude/skills"}} {
+			home := sharedEnv(t)
+			before0116(t, home, append([]string{".agents/skills"}, others...)...)
+			mine := skillAt(t, filepath.Join(home, ".cursor", "skills", "foo"), "foo", "Edited by hand")
+			_, stdout, stderr := runCLI("-g", "-a", agents, "delete", "skills", "foo", "--yes")
+			if gone(mine) || !strings.Contains(read(filepath.Join(mine, "SKILL.md")), "Edited by hand") {
+				t.Fatalf("%s %v: the folder went: %s%s", agents, others, stdout, stderr)
+			}
+			if out := stdout + stderr; !strings.Contains(out, mine) {
+				t.Errorf("%s %v: nothing names the folder: %s", agents, others, out)
+			}
+		}
+	}
+}
+
+func TestAFormerFolderLinkedToTheStoreIsGuarded(t *testing.T) {
+	home := sharedEnv(t)
+	master := masterOf(t, home, "foo")
+	symlink(t, filepath.Dir(master), filepath.Join(home, ".codex", "skills"))
+	if code, stdout, stderr := runCLI("-g", "-a", "codex", "delete", "skills", "foo", "--yes"); code == 0 || gone(master) {
+		t.Errorf("exit %d: %s%s", code, stdout, stderr)
+	}
+}
+
+// Cursor would go over to the other text in its own folder.
+func TestAnAgentIsNotSwitchedToItsOwnCopy(t *testing.T) {
+	home := sharedEnv(t)
+	before0116(t, home, ".agents/skills", ".gemini/config/skills")
+	skillAt(t, filepath.Join(home, ".cursor", "skills", "foo"), "foo", "Other text")
+	code, stdout, stderr := runCLI("-g", "-a", "codex", "delete", "skills", "foo", "--yes")
+	if out := stdout + stderr; code == 0 || !strings.Contains(out, "cursor") {
+		t.Errorf("exit %d: %s", code, out)
+	}
+	wants(t, "cursor reads it", home, ".agentbutler", ".agents/skills", ".cursor/skills", ".gemini/config/skills")
+}
+
+func TestRepairGivesNothingOfADisabledAgentAway(t *testing.T) {
+	home := sharedEnv(t)
+	before0116(t, home, ".codex/skills")
+	turnOff(t, model.Codex)
+	does(t, "-g", "repair", "foo", "--yes")
+	wants(t, "codex is off", home, ".agentbutler", ".codex/skills")
+}
+
+// An absolute link still leads to the first project once that is copied.
+func TestRepairedProjectLinksAreRelative(t *testing.T) {
+	sharedEnv(t)
+	root, _ := os.Getwd()
+	before0116(t, root, ".codex/skills", ".claude/skills")
+	does(t, "-p", "repair", "foo", "--yes")
+	wants(t, "repaired", root, ".agentbutler", ".agents/skills", ".claude/skills")
+	link := filepath.Join(root, ".agents", "skills", "foo")
+	if to, err := os.Readlink(link); runtime.GOOS != "windows" && (err != nil || filepath.IsAbs(to)) {
+		t.Errorf("the link stores %q %v", to, err)
+	}
+	if _, err := os.Stat(filepath.Join(link, "SKILL.md")); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestALinkOf0115CountsAsInstalled(t *testing.T) {
+	home := sharedEnv(t)
+	before0116(t, home, ".codex/skills", ".cursor/skills", ".claude/skills")
+	does(t, "-g", "-a", "codex", "add", "skills", "--from", filepath.Join(home, ".agentbutler", "foo"))
+	does(t, "-g", "reconcile", "skill", "--from-agent", "claude", "--name", "foo", "--add", "codex", "--yes")
+	wants(t, "added again", home, ".agentbutler", ".claude/skills", ".codex/skills", ".cursor/skills")
+	does(t, "-g", "reconcile", "skill", "--from-agent", "codex", "--name", "foo", "--remove", "cursor", "--yes")
+	wants(t, "cursor's own link", home, ".agentbutler", ".claude/skills", ".codex/skills")
+}
+
+// Copilot as an editor's extension leaves nothing this can find it by.
+func TestDeleteSaysWhoCannotBeSeen(t *testing.T) {
+	home := sharedEnv(t)
+	before0116(t, home, ".agents/skills", ".claude/skills")
+	for _, more := range [][]string{nil, {"--yes"}} {
+		out := does(t, append([]string{"-g", "-a", "codex,cursor,antigravity", "delete", "skills", "foo"}, more...)...)
+		if !strings.Contains(out, "was not found on this machine loses 'foo' too") {
+			t.Errorf("%v: %s", more, out)
+		}
 	}
 }
 

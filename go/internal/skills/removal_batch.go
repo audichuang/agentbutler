@@ -15,6 +15,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
 	"github.com/audichuang/agentbutler/go/internal/paths"
+	"github.com/audichuang/agentbutler/go/internal/settings"
 	"github.com/audichuang/agentbutler/go/internal/skill"
 	"github.com/audichuang/agentbutler/go/internal/skill/sanitize"
 )
@@ -207,7 +208,7 @@ func (r Remover) plannedAt(loaded []model.Skill, agent model.AgentType, name, at
 	}
 	dirs := allSkillDirs(r.root(), r.resources())
 	roots := allowedRoots(dirs, r.root())
-	ownDirs := []string{referrerDir(agent, r.Scope), agents.Get(agent).SkillFormerPath(r.root(), r.resources())}
+	ownDirs := r.ownDirs(agent)
 	if at != "" {
 		dir, err := r.readDirOf(at, s, name, requested, roots)
 		if err != nil {
@@ -219,6 +220,13 @@ func (r Remover) plannedAt(loaded []model.Skill, agent model.AgentType, name, at
 	plan.explicit = allAgents
 	if i := slices.IndexFunc(plan.paths, func(path string) bool { return !has(r.previewed, path) }); r.previewed != nil && i >= 0 {
 		return none, changedMeanwhile(name, plan.paths[i])
+	}
+	// A folder that a shared link hid is found once an earlier row took the link.
+	if i := slices.IndexFunc(plan.paths, func(path string) bool {
+		return !has(r.shown, path) && !isLink(path) && !paths.Same(path, r.masterPath(name))
+	}); r.shown != nil && i >= 0 {
+		return none, model.InvalidConfig("'" + string(agent) + "' has a copy of '" + name + "' of its own, which the preview listed as kept: " +
+			paths.Native(plan.paths[i]) + ". It was kept; to remove it too, delete again")
 	}
 	readDirs := dirs
 	if !allAgents {
@@ -299,8 +307,13 @@ func (r Remover) targets(request RemovalRequest) removalTargets {
 			}
 		}
 	}
+	// Who only reads a link that goes with the request does not keep the Master,
+	// unless it is in use: then the link stays.
+	others := slices.DeleteFunc(slices.Clone(t.holders), func(h model.AgentType) bool { return slices.Contains(t.agents, h) })
+	disabled, _, _ := settings.ReadDisabled() // what it says of a file it cannot read is told elsewhere
 	t.exhaustive = !request.KeepsMaster && (request.AllAgents || len(t.holders) > 0 &&
-		!slices.ContainsFunc(t.holders, func(h model.AgentType) bool { return !slices.Contains(t.agents, h) }))
+		!slices.ContainsFunc(others, func(h model.AgentType) bool { return !slices.Contains(disabled, h) && r.inUse(h) }) &&
+		len(r.Left(request.Name, t.agents, others)) == 0)
 	return t
 }
 
@@ -548,6 +561,7 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 		if !request.KeepsMaster && !kept && !slices.ContainsFunc(out.Rows, func(row RemovalRow) bool { return row.verdict.masterKept() }) {
 			out.prune = r.previewPrune(removing)
 		}
+		r.warnUndetected(name, removing, request)
 		out.Keepers, _ = r.holders(name, removing)
 		out.wouldReclaimMaster = t.exhaustive && !kept && master != "" && paths.Exists(master)
 		return done(out)
@@ -577,9 +591,11 @@ func (r Remover) Remove(request RemovalRequest) (RemovalResponse, error) {
 		failure.Rejected = rejected
 		return none, failure
 	}
+	r.shown = append([]string{}, union(planned.rows)...)
 	if fork, _ := r.misplaced(name, ShapeForkedCopy); fork != "" {
-		r.previewed = append([]string{}, union(planned.rows)...)
+		r.previewed = r.shown
 	}
+	r.warnUndetected(name, r.shown, request)
 	beforeCommit()
 	out, err := r.commit(request)
 	if err != nil {

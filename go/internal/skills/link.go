@@ -89,17 +89,23 @@ func Link(master, agentDir, name string, relative bool) (LinkOutcome, error) {
 	}
 	requested := master
 	if relative {
-		requested = relativePath(agentDir, master)
-		// ".." starts from where agentDir really is, which a link on the way changes.
-		at := paths.ResolveExisting(agentDir)
-		if got, err := paths.Canonicalize(paths.Join(at, requested)); err != nil || !paths.Same(got, real) {
-			requested = relativePath(at, real)
-		}
+		requested = relativeTarget(master, agentDir)
 	}
 	if err := createLink(requested, master, slot); err != nil {
 		return 0, fmt.Errorf("could not link %s -> %s: %s", paths.Native(slot), paths.Native(requested), model.IOMessage(err))
 	}
 	return Created, nil
+}
+
+// relativeTarget is what a link in dir, which exists, stores to reach master.
+func relativeTarget(master, dir string) string {
+	requested, real := relativePath(dir, master), paths.ResolveExisting(master)
+	// ".." starts from where dir really is, which a link on the way changes.
+	at := paths.ResolveExisting(dir)
+	if got, err := paths.Canonicalize(paths.Join(at, requested)); err != nil || !paths.Same(got, real) {
+		requested = relativePath(at, real)
+	}
+	return requested
 }
 
 // relativePath is what a link inside fromDir stores to reach to, compared by

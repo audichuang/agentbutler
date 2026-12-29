@@ -56,9 +56,9 @@ for one of them. Read the matrix correctly:
   goes when the skill is revoked for its agent, and `repair` replaces it with the
   one in the shared dir. `doctor` counts
   every read dir — a Referrer found in a compat dir is `linked`, with the row's
-  `path` naming where — and `repair` grants only to agents that can already
+  `path` naming where — and `repair` links only for turned-on agents that can already
   READ the skill, which is why it may link an agent `coverage` never paired
-  with that dir.
+  with that dir. A link it puts in the shared dir serves everyone who reads that dir.
 - The JSON form carries no directory (use the table). `coverage` is static: per-
   skill state comes from `doctor --verify-links`.
 

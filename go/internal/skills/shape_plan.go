@@ -178,6 +178,8 @@ func planRepair(scope model.WriteScope, name string, inLock bool, grantTo []mode
 
 	// A slot only disabled agents use is not aghub's to touch.
 	disabled := disabledAgents(log)
+	// What only a disabled agent has is not handed to those sharing its slot.
+	grantTo = slices.DeleteFunc(slices.Clone(grantTo), func(a model.AgentType) bool { return slices.Contains(disabled, a) })
 	managed := func(ids []model.AgentType) bool {
 		return slices.ContainsFunc(ids, func(a model.AgentType) bool { return !slices.Contains(disabled, a) })
 	}

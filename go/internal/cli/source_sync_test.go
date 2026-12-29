@@ -2,12 +2,15 @@ package cli
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/audichuang/agentbutler/go/internal/skill/lock"
 	"github.com/audichuang/agentbutler/go/internal/skills"
+	"github.com/audichuang/agentbutler/go/internal/testhome"
 	"github.com/audichuang/agentbutler/go/internal/update"
 )
 
@@ -19,6 +22,28 @@ func TestNarrowByName(t *testing.T) {
 	}
 	if kept, unknown := narrowByName(rows, []string{"x"}); len(kept) != 0 || !slices.Equal(unknown, []string{"x"}) {
 		t.Fatal(kept, unknown)
+	}
+}
+
+// An update changes the Master, which needs no agent: on a machine without any,
+// "-a all" stopped at having nobody to link for.
+func TestUpdateNeedsNoAgentOnThisMachine(t *testing.T) {
+	isolate(t)
+	w := testhome.NewPluginWorld(t, "fail")
+	zip := func(commit byte, text string) string {
+		return w.Zip("o/r", commit, map[string]string{"skills/foo/SKILL.md": "---\nname: foo\ndescription: d\n---\n" + text + "\n"})
+	}
+	does(t, "-g", "-a", "claude", "source", "sync", "o/r", "--archive", zip('a', "one"), "--install-missing", "--yes")
+	t.Setenv("PATH", t.TempDir())
+	if err := os.RemoveAll(filepath.Join(os.Getenv("HOME"), ".claude")); err != nil {
+		t.Fatal(err)
+	}
+	does(t, "-g", "-a", "all", "source", "sync", "o/r", "--archive", zip('b', "two"), "--update", "--yes")
+	if got := read(filepath.Join(os.Getenv("HOME"), ".agentbutler", "foo", "SKILL.md")); !strings.Contains(got, "two") {
+		t.Errorf("the Master is still %q", got)
+	}
+	if code, stdout, stderr := runCLI("-g", "-a", "all", "source", "sync", "o/r", "--archive", zip('b', "two"), "--skill", "foo", "--install-missing"); code == 0 || !strings.Contains(stdout+stderr, "agents installed on this machine") {
+		t.Errorf("an install for nobody: exit %d %s%s", code, stdout, stderr)
 	}
 }
 

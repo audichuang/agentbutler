@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/atomicfile"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/output"
@@ -267,7 +268,7 @@ func (m Mutation) executeRepair(plan repairPlan, dryRun bool) (RepairReport, err
 		if err := paths.MkdirAll(paths.Parent(row.path)); err != nil {
 			return report, repairError("create referrer dir", err)
 		}
-		if err := symlink(plan.master, row.path); err != nil {
+		if err := symlink(plan.target(row), row.path); err != nil {
 			return report, repairError("create referrer", err)
 		}
 	}
@@ -286,7 +287,7 @@ func (m Mutation) executeRepair(plan repairPlan, dryRun bool) (RepairReport, err
 		if dryRun {
 			continue
 		}
-		if err := swapSlot(row.path, plan.master, dest); err != nil {
+		if err := swapSlot(row.path, plan.target(row), dest); err != nil {
 			return report, err
 		}
 	}
@@ -352,6 +353,19 @@ func quarantineDir(plan repairPlan) string {
 	now := time.Now()
 	return paths.Join(paths.Join(paths.Join(paths.Parent(plan.master), ".quarantine"), plan.safe),
 		fmt.Sprintf("%d-%09d", now.Unix(), now.Nanosecond()))
+}
+
+// target is what the link of row stores: absolute as in Rust, but relative for the
+// folder that agents of a project came to share. A project is moved and cloned, and
+// the links this one replaces were relative.
+func (p repairPlan) target(row plannedReferrer) string {
+	root := p.scope.ProjectRoot
+	if root == "" || !slices.ContainsFunc(row.agents, func(a model.AgentType) bool {
+		return agents.Get(a).SkillFormerPath(root, model.ProjectOnly) != ""
+	}) {
+		return p.master
+	}
+	return relativeTarget(p.master, paths.Parent(row.path))
 }
 
 // swapSlot replaces the directory at slot by a link to master, keeping it at

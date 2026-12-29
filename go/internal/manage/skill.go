@@ -25,6 +25,8 @@ type SkillEnv struct {
 	Log output.Log
 	// Probe logs an agent's availability while a link is planned; nil logs none.
 	Probe func(model.AgentType)
+	// InstalledOnly is skills.Remover's.
+	InstalledOnly bool
 }
 
 // Mutation is what a skill write in the scope rooted at root ("" global) needs.
@@ -51,7 +53,8 @@ func (e SkillEnv) mutation(root string, reads *skills.Reads) skills.Mutation {
 func (e SkillEnv) Remover(root string) skills.Remover {
 	over := func(reads *skills.Reads) skills.Remover {
 		m := e.mutation(root, reads)
-		return skills.Remover{Mutation: m, LoadAll: func() []skills.AgentSkills { return allSkills(reads, m.Scope, m.Log) }}
+		return skills.Remover{Mutation: m, InstalledOnly: e.InstalledOnly,
+			LoadAll: func() []skills.AgentSkills { return allSkills(reads, m.Scope, m.Log) }}
 	}
 	r := over(nil)
 	r.Over = over
@@ -189,7 +192,7 @@ type skillPlan struct {
 	preview             *skills.RemovalResponse
 }
 
-func skillBacking(t Target) Backed { return Backed{Path: SkillSlot(t)} }
+func (p *skillPlan) backing(t Target) Backed { return Backed{Path: p.remover.Slot(t.Agent, p.name)} }
 
 func agentIDs(ids []model.AgentType) []string {
 	out := []string{}
@@ -272,7 +275,7 @@ func (p *skillPlan) plan() error {
 		p.unreadable, p.preview = agentIDs(response.Unreadable), &response
 	}
 	p.protect = ProtectedTargets(p.copies, p.source, slices.Contains(p.removed, p.source.Agent), removing, false)
-	return EnsureRemovalsSpare(p.protect, removing, p.source.Agent, skillBacking, false)
+	return EnsureRemovalsSpare(p.protect, removing, p.source.Agent, p.backing, false)
 }
 
 // sharedRefusal says why the Master has to stay for agent.
@@ -436,7 +439,7 @@ func ReconcileSkill(env SkillEnv, source Locator, added, removed []model.AgentTy
 	results, failures := batch.RunStaged(p.copies, p.deletes, p.preflight,
 		func(row Plan) (bool, error) {
 			if row.Action == Delete {
-				return false, EnsureRemovalsSpare(p.protect, []Target{row.Target}, source.Agent, skillBacking, false)
+				return false, EnsureRemovalsSpare(p.protect, []Target{row.Target}, source.Agent, p.backing, false)
 			}
 			present, err := p.copyRow(row)
 			LogOutcome(log, "skill", p.name, row, err)

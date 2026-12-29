@@ -175,6 +175,31 @@ func TestAddAndRemove(t *testing.T) {
 	}
 }
 
+// Up to 0.1.15 each had a link of its own: one click took both.
+func TestRemovingLeavesALinkOfAnothersOwn(t *testing.T) {
+	p, s := open(t, stub.Options{}, nil)
+	skill := func(agent, at string) string {
+		return `{"name":"twin","enabled":true,"source_path":"` + at + `/SKILL.md","canonical_path":"/store/SKILL.md","description":"","author":null,"version":null,"tools":[],"source":"global","agent":"` + agent + `","shared_with":[],"already_installed":false}`
+	}
+	for i, c := range []struct{ gemini, opencode, removed string }{
+		{"/g/twin", "/o/twin", `["gemini"]`},
+		{"/shared/twin", "/shared/twin", `["gemini","opencode"]`},
+	} {
+		s.mu.Lock()
+		s.lists = map[string]string{"agents/all/skills": "[" + skill("claude", "/c/twin") + "," + skill("gemini", c.gemini) + "," + skill("opencode", c.opencode) + "]"}
+		s.mu.Unlock()
+		p.Env.Queries.SkillsWritten()
+		until(t, p, func() bool { return has(p, cell("twin", "Gemini CLI", true)) })
+		p.Settle(t)
+		click(t, p, cell("twin", "Gemini CLI", true))
+		until(t, p, func() bool { return len(s.lines("POST")) == i+1 })
+		if sent := s.lines("POST")[i]; !strings.Contains(sent, `"removed":`+c.removed) {
+			t.Errorf("%+v: sent %s", c, sent)
+		}
+		p.Settle(t)
+	}
+}
+
 // One click deleted a copy that exists nowhere else.
 func TestRemovingAnOwnCopyAsks(t *testing.T) {
 	p, s := open(t, stub.Options{}, nil)

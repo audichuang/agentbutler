@@ -40,6 +40,16 @@ type Remover struct {
 	reads *Reads
 	// previewed is, with two copies of the skill, all that the commit may delete.
 	previewed []string
+	// shown is every path the preflight listed: a real folder not in it stays.
+	shown []string
+	// InstalledOnly is for a caller that lists no other agents: one that is turned
+	// on and not installed keeps no shared link, as nobody could name it.
+	InstalledOnly bool
+}
+
+// ownDirs are where agent's own link or folder is: the slot, and that of 0.1.15.
+func (r Remover) ownDirs(agent model.AgentType) []string {
+	return []string{referrerDir(agent, r.Scope), agents.Get(agent).SkillFormerPath(r.root(), r.resources())}
 }
 
 // fresh is r with nothing read yet. What was read before the lock, or before a
@@ -252,23 +262,41 @@ func (r Remover) readersOutside(dir string, requested []model.AgentType, include
 func (r Remover) slotReaders(dir string) int { return len(r.readersOutside(dir, nil, true)) }
 
 // unselectedReaderNeeds reports whether an agent outside the request would lose
-// the skill with the Referrer in dir.
-func (r Remover) unselectedReaderNeeds(dir, name string, requested []model.AgentType, deleting []string) bool {
+// the skill with the Referrer in dir. A copy of its own that is not master counts
+// as losing it: the agent would switch to other text.
+func (r Remover) unselectedReaderNeeds(dir, name, master string, requested []model.AgentType, deleting []string) bool {
 	// Disabled agents count here: the initiator may itself be disabled.
 	if r.slotReaders(dir) < 2 {
 		return false
 	}
 	return slices.ContainsFunc(r.readersOutside(dir, requested, false), func(agent model.AgentType) bool {
 		effect := r.reads.readEffectAfter(readPaths(agent, r.root(), r.resources()), name, deleting)
-		return effect.incomplete || len(effect.survivors) == 0 && inUse(agent)
+		return effect.incomplete || r.inUse(agent) && !slices.ContainsFunc(effect.survivors, func(entry string) bool {
+			return master == "" || paths.Same(paths.ResolveExisting(entry), paths.ResolveExisting(master))
+		})
 	})
 }
 
 // inUse leaves out, for who never chose which agents to manage, those that are
 // not installed: most read the shared folder, and what is not here loses nothing.
-func inUse(agent model.AgentType) bool {
+func (r Remover) inUse(agent model.AgentType) bool {
 	_, configured, err := settings.ReadDisabled()
-	return configured || err != nil || agents.Get(agent).OnThisMachine()
+	return !r.InstalledOnly && (configured || err != nil) || agents.Get(agent).OnThisMachine()
+}
+
+// warnUndetected says that a shared link also serves agents this machine shows no
+// trace of, such as one used only as an editor's extension.
+func (r Remover) warnUndetected(name string, removing []string, request RemovalRequest) {
+	if _, configured, err := settings.ReadDisabled(); request.AllAgents || configured || err != nil {
+		return
+	}
+	for _, path := range removing {
+		dir := paths.Parent(path)
+		if slices.ContainsFunc(r.readersOutside(dir, request.Agents, false), func(a model.AgentType) bool { return !r.inUse(a) }) {
+			r.Log.Warnf("%s is shared: an agent that reads it and was not found on this machine loses '%s' too. "+
+				"To see which read it, run `agentbutler coverage`", paths.Native(dir), name)
+		}
+	}
 }
 
 // externalReferrer finds a link in dirs that reaches targetDir. Links ignore
@@ -676,7 +704,7 @@ func (r Remover) planLinks(s model.Skill, safe string, ownDirs, dirs, roots []st
 			deleting = append(deleting, master)
 		}
 		for _, t := range targetedEntries {
-			if r.unselectedReaderNeeds(t.dir, s.Name, requested, deleting) {
+			if r.unselectedReaderNeeds(t.dir, s.Name, master, requested, deleting) {
 				otherRefs, referrerKept = true, true
 				plan.skipped = addPath(plan.skipped, t.entry)
 				plan.paths = slices.DeleteFunc(plan.paths, func(p string) bool { return paths.Same(p, t.entry) })
@@ -937,7 +965,7 @@ func (r Remover) evaluate(plan *removalPlan, name string, readDirs, prior, dirs 
 					}
 				}
 			}
-			if here := slices.DeleteFunc(slices.Clone(outside), func(id string) bool { return !inUse(model.AgentType(id)) }); len(here) > 0 {
+			if here := slices.DeleteFunc(slices.Clone(outside), func(id string) bool { return !r.inUse(model.AgentType(id)) }); len(here) > 0 {
 				outside = here
 			}
 			if plan.masterKept && len(outside) > 0 {
@@ -1042,15 +1070,16 @@ func (r Remover) misplaced(name string, want Shape) (at string, readers []string
 	var order []string
 	writers := map[string][]string{}
 	for _, d := range agents.All {
-		dir := referrerDir(d.ID, r.Scope)
-		if dir == "" {
-			continue
+		for _, dir := range r.ownDirs(d.ID) {
+			if dir == "" {
+				continue
+			}
+			path := paths.Join(dir, safe)
+			if writers[path] == nil {
+				order = append(order, path)
+			}
+			writers[path] = append(writers[path], string(d.ID))
 		}
-		path := paths.Join(dir, safe)
-		if writers[path] == nil {
-			order = append(order, path)
-		}
-		writers[path] = append(writers[path], string(d.ID))
 	}
 	rows := order
 	if sharedDir != "" {

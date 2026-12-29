@@ -133,6 +133,7 @@ plugin marketplace -a a -a b add --help
 			// --archive is this build's own: in the help and in clap's usage line.
 			got.stdout = strings.Replace(got.stdout, addedLong["plugin marketplace add"][0], "", 1)
 			got.stderr = strings.Replace(got.stderr, "|--archive <ZIP>", "", 1)
+			got.stdout = withoutGoOnly(t, want.stdout, got.stdout)
 			if got != want {
 				t.Errorf("%q: exit %d, oracle %d\n--- oracle stderr\n%s--- go stderr\n%s--- stdout\n%q %q",
 					args, got.code, want.code, want.stderr, got.stderr, want.stdout, got.stdout)

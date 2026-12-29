@@ -20,6 +20,8 @@ var goOnlyText = []struct{ after, added string }{
 	{"similar subcommands exist: 'transfer', 'enable', 'agents', ", "'audit', "},
 	// clap names every argument of apply-update there.
 	{"--json <RESOURCE|NAME|--outdated|--yes", "|--overwrite-edits|--accept-findings"},
+	// "-a all" (go/README.md).
+	{"to every agent that can hold a skill in the scope", " and is turned on or, while none was chosen, installed here"},
 	// The preview's warning is true of this build only with the flag.
 	{"this OVERWRITES local edits to them", " if you add --overwrite-edits, and keeps edited skills otherwise"},
 }

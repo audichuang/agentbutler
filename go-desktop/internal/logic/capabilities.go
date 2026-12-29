@@ -110,6 +110,16 @@ func SlotPeers(agents []api.AgentInfo, id, scope string) []string {
 	return out
 }
 
+// SlotCoverage is what SlotPeers says of agents, for what works on a Coverage.
+func SlotCoverage(agents []api.AgentInfo, scope string) Coverage {
+	out := Coverage{}
+	for _, a := range agents {
+		peers := filter(SlotPeers(agents, a.ID, scope), func(id string) bool { return id != a.ID })
+		out[a.ID] = api.AgentSkillCoverageDto{NeedsLink: true, SharedWith: peers}
+	}
+	return out
+}
+
 // OncePerSlot keeps the first of ids for each folder written: a request for each
 // agent would find the link the one before it made, and fail.
 func OncePerSlot(agents []api.AgentInfo, ids []string, scope string) []string {

@@ -40,7 +40,10 @@ var (
 		Fields: []jsonc.Field{field("path", jsonString), field("name", optString), field("accept_findings", optBool), judgedField}}
 )
 
-func (r *request) skillEnv() manage.SkillEnv { return manage.SkillEnv{Log: r.server.log} }
+// skillEnv: the app shows installed agents only.
+func (r *request) skillEnv() manage.SkillEnv {
+	return manage.SkillEnv{Log: r.server.log, InstalledOnly: true}
+}
 
 // skillScope is the request's scope, refused when the agent holds no skills
 // there.

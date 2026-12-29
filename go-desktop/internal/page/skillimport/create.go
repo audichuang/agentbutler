@@ -51,6 +51,7 @@ func (f *agentForm) selector(agents []api.AgentInfo) {
 	if !f.seeded && len(agents) > 0 {
 		f.seeded = true
 		f.agents.Set(page.AgentIDs(agents))
+		keepSlotsWhole(f.agents, logic.SlotCoverage(agents, f.scope), page.AgentIDs(agents))
 	}
 	agentTags(f.e, f.e.T.T("targetAgent"), agents, f.agents, func() string {
 		if f.submitted.Get() && len(f.agents.Get()) == 0 {
@@ -92,7 +93,7 @@ func (f *agentForm) send(failedKey string, call func(context.Context, string) er
 		}
 		message := f.e.T.T(failedKey, "error", failed.text()) //keys: createError importError
 		f.failure.Set(message)
-		f.agents.Set(failed.ids)
+		f.agents.Set(logic.ExpandSelection(failed.ids, logic.SlotCoverage(f.shown, f.scope), f.agents.Peek()))
 		if f.left() {
 			f.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: message})
 		}

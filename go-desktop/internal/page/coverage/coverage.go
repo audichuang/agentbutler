@@ -527,7 +527,21 @@ func (v *view) plan(r row, agent string) logic.CellTogglePlan {
 	if r.Kind != "skill" {
 		return logic.PlanCellToggle(installed, agent)
 	}
-	return logic.PlanSlotToggle(installed, agent, logic.SlotPeers(v.e.Agents().UsableInfo(), agent, v.scope.Peek().Scope))
+	peers := logic.SlotPeers(v.e.Agents().UsableInfo(), agent, v.scope.Peek().Scope)
+	if slices.Contains(installed, agent) {
+		// Each may still have a link of its own, from before they shared.
+		at := func(id string) string {
+			for _, x := range v.skills.State().Data {
+				if x.Name == r.Name && deref(x.Agent) == id {
+					return deref(x.SourcePath)
+				}
+			}
+			return ""
+		}
+		mine := at(agent)
+		peers = slices.DeleteFunc(peers, func(id string) bool { return id != agent && at(id) != mine })
+	}
+	return logic.PlanSlotToggle(installed, agent, peers)
 }
 
 func (v *view) write(r row, agent string, plan logic.CellTogglePlan) {

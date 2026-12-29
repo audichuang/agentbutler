@@ -222,10 +222,6 @@ func syncSource(c *Context, o syncOptions) error {
 	}
 
 	targets := syncTargets(c, m.Scope)
-	if len(targets) == 0 {
-		return errors.New("no agent in the current scope can receive skills — nothing to install. " +
-			"`-a all` means the agents installed on this machine, or those turned on with `agentbutler agents enable`; name others with -a")
-	}
 
 	// A named skill is also re-linked when already installed, or when only its
 	// lock entry is left: the install is idempotent and refuses other content.
@@ -253,6 +249,10 @@ func syncSource(c *Context, o syncOptions) error {
 		return err
 	}
 	installs := slices.ContainsFunc(actions, func(a planRow) bool { return a.action == "install" })
+	if installs && len(targets) == 0 {
+		return errors.New("no agent in the current scope can receive skills — nothing to install. " +
+			"`-a all` means the agents installed on this machine, or those turned on with `agentbutler agents enable`; name others with -a")
+	}
 	view := syncOutcomeView{Source: o.source, Scope: c.Scope.Label(), DryRun: !o.do, Actions: []syncActionView{},
 		ZipBecause: c.zipBecause()}
 	if installs {

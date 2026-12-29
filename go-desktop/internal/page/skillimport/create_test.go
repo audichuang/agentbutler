@@ -52,6 +52,23 @@ func TestCreatePanel(t *testing.T) {
 	}
 }
 
+// Unticking one of two that share a folder still gave it the skill.
+func TestThoseThatShareAreUntickedTogether(t *testing.T) {
+	done := 0
+	p, rec := open(t, stub.Options{}, func(e *page.Env) {
+		skillimport.CreatePanel(e, skillimport.CreateOptions{OnDone: func() { done++ }})
+	}, nil)
+	fill(t, p, "技能名稱", "notes")
+	fill(t, p, "描述", "d")
+	fill(t, p, "內容", "c")
+	click(t, p, "OpenCode")
+	click(t, p, "建立")
+	wait(t, p, "the answers", func() bool { return done == 1 })
+	if a, b, c := len(rec.sent("POST", "agents/claude/skills")), len(rec.sent("POST", "agents/gemini/skills")), len(rec.sent("POST", "agents/opencode/skills")); a != 1 || b != 0 || c != 0 {
+		t.Errorf("claude, gemini, opencode got %d, %d, %d requests", a, b, c)
+	}
+}
+
 func TestImportFolderPanel(t *testing.T) {
 	done := 0
 	var chosen string

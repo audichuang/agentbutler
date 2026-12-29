@@ -20,7 +20,16 @@ The desktop seeds a fresh selection with the agents installed on the machine, an
 server honor the saved selection. With none saved, `source sync -a all` links the installed
 agents only, where Rust links every agent it knows; and an agent that is not installed does not
 keep a shared link from being removed. What cannot be read still does. `skills/{name}/holders`
-names as `unmanaged` only the agents that would still have the skill after those managed lost it. Gemini CLI is retired.
+names as `unmanaged` only the agents that would still have the skill after those managed lost it.
+
+Kept safe for who has links or folders from before: a real folder that a shared link hid is not
+deleted unless the preview listed it, a revocation is refused when another agent in use would go
+over to different text of its own, `repair` gives nobody what only a disabled agent holds, and in a
+project the link it writes into the shared folder is relative (Rust: absolute). A removal warns that agents
+it cannot detect lose the skill too. The API judges by the installed agents alone, as the app
+lists no others.
+
+Gemini CLI is retired.
 Antigravity uses `agy`, `~/.gemini/config` and both Markdown sub-agent layouts. See
 [Google’s discovery rules](https://antigravity.google/docs/customization-discovery/?tab=cli).
 
