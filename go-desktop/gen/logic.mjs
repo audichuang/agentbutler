@@ -22,7 +22,6 @@ const modules = [
 	"lib/bulk-errors",
 	"lib/connection-form",
 	"lib/connection-logic",
-	"lib/coverage-matrix",
 	"lib/deep-link",
 	"lib/form-utils",
 	"lib/git-token-forwarding",
@@ -65,10 +64,13 @@ function encode(value) {
 	if (typeof value === "number" && !Number.isFinite(value)) throw SKIP;
 	if (value === undefined || value === null) return null;
 	if (typeof value !== "object") return value;
-	// The sidebar's inference providers are not in this build (go/README.md).
+	// The sidebar's inference providers and coverage page are not in this build
+	// (go/README.md).
 	if (value instanceof Set || Array.isArray(value))
 		return [...value]
-			.filter((v) => v?.id !== "inferenceProviders")
+			.filter(
+				(v) => v?.id !== "inferenceProviders" && v?.id !== "coverage",
+			)
 			.map(encode);
 	if (value instanceof Map) return encode(Object.fromEntries(value));
 	if (value instanceof Date) return value.toISOString();

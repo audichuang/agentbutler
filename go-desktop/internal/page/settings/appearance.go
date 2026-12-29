@@ -143,7 +143,7 @@ func (v *view) sidebarList(q *page.Query[[]logic.SidebarItem]) {
 	})
 	ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 		ui.For(items, func(i logic.ResolvedSidebarItem) string { return i.ID }, func(item logic.ResolvedSidebarItem) {
-			name := t.T(item.LabelKey) //keys: mcpServers skills coverage skillsSh subAgents claudeCodePlugins
+			name := t.T(item.LabelKey) //keys: mcpServers skills skillsSh subAgents claudeCodePlugins
 			at := func() int {
 				return slices.IndexFunc(items(), func(i logic.ResolvedSidebarItem) bool { return i.ID == item.ID })
 			}

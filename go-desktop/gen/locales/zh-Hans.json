@@ -60,7 +60,6 @@
 	"functions": {
 		"mcp": "添加和修改代理使用的 MCP 服务器。",
 		"skills": "查看、修改和删除已有的技能。",
-		"coverage": "看哪个代理有哪些技能，并分给其他代理。",
 		"skillsSh": "找别人分享的技能并安装。",
 		"subAgents": "创建专门做某类工作的小帮手。",
 		"plugins": "安装、更新和停用 Claude Code 插件。",

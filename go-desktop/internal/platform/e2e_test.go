@@ -77,7 +77,7 @@ func TestEveryEntryShowsItsPage(t *testing.T) {
 	)
 	markers := map[string]string{
 		"mcp": "context7", "skills": "anthropics/skills",
-		"coverage": "cursor-only", "skillsSh": "algorithmic-art", "subAgents": "code-reviewer",
+		"skillsSh": "algorithmic-art", "subAgents": "code-reviewer",
 		"plugins": "obra/superpowers-marketplace",
 	}
 	if err := m.Settle(tt, nil); err != nil {

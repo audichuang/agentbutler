@@ -547,10 +547,6 @@ export async function cases(real, record, encode) {
 		"ㄅ",
 		"龍",
 	];
-	run("coverage-matrix.groupResourcesByName", [
-		names.map((name) => ({ name, agent: "claude" })),
-		["claude"],
-	]);
 	run("skill-tags.allTags", [{ x: names }]);
 
 	for (const sidebar of [

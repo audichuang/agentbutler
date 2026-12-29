@@ -223,7 +223,7 @@ func TestMigrationsAreTheApps(t *testing.T) {
 		"starredSkills":[],"starredMcps":[],
 		"onboardingProgress":{"hasSeenWelcome":false,"completedTours":{"productMap":false,"projectWorkflow":false}},
 		"sidebarItems":[{"id":"mcp","visible":true},{"id":"skills","visible":true},
-			{"id":"coverage","visible":true},{"id":"skillsSh","visible":true},{"id":"subAgents","visible":true},{"id":"plugins","visible":true}]}`)
+			{"id":"skillsSh","visible":true},{"id":"subAgents","visible":true},{"id":"plugins","visible":true}]}`)
 
 	s, path = open(t, `{"version":6,"projects":[{"id":"1"}],"sidebarItems":[{"id":"sources","visible":true},{"id":"mcp","visible":false}]}`)
 	if err := s.Migrate(); err != nil {
@@ -296,8 +296,9 @@ func TestFirstLaunchSelectsDetectedDefaults(t *testing.T) {
 	check("codex")
 }
 
-// The page of the inference providers is gone: a sidebar saved with it keeps the
-// order and the hidden pages of the rest, and the file its other settings.
+// The pages of the inference providers and of coverage are gone: a sidebar saved
+// with them keeps the order and the hidden pages of the rest, and the file its
+// other settings.
 func TestASidebarSavedWithARemovedPage(t *testing.T) {
 	s, path := open(t, `{"version":7,"theme":"dark","sidebarItems":[{"id":"inferenceProviders","visible":true},{"id":"plugins","visible":true},
 		{"id":"mcp","visible":false},{"id":"skills","visible":true},{"id":"coverage","visible":false},{"id":"skillsSh","visible":true},{"id":"subAgents","visible":true}]}`)
@@ -305,7 +306,7 @@ func TestASidebarSavedWithARemovedPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	const want = `[{"id":"plugins","visible":true},{"id":"mcp","visible":false},{"id":"skills","visible":true},
-		{"id":"coverage","visible":false},{"id":"skillsSh","visible":true},{"id":"subAgents","visible":true}]`
+		{"id":"skillsSh","visible":true},{"id":"subAgents","visible":true}]`
 	items, err := s.SidebarItems()
 	if err != nil {
 		t.Fatal(err)

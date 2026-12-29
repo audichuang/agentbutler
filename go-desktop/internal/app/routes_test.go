@@ -26,7 +26,7 @@ func TestRoutes(t *testing.T) {
 	// page. What the pages show is for their own tests, so that porting one
 	// needs no edit here.
 	for _, path := range []string{
-		"/mcp?server=github", "/sub-agents", "/coverage", "/cc-plugins",
+		"/mcp?server=github", "/sub-agents", "/cc-plugins",
 		"/settings?tab=skills", "/skills-sh", "/skills-sh/search?q=pdf",
 	} {
 		at(path, path)
@@ -83,12 +83,12 @@ func TestSidebarAndProjects(t *testing.T) {
 	}
 	items := logic.DefaultSidebarItems()
 	for i := range items {
-		items[i].Visible = items[i].ID == "skills" || items[i].ID == "coverage"
+		items[i].Visible = items[i].ID == "skills" || items[i].ID == "plugins"
 	}
 	do(m.env.Store.SaveSidebarItems(items))
 	m.env.Queries.Invalidate(nil, true)
 	do(nil)
-	if shows(m.t.T("mcpServers")) || !shows(m.t.T("coverage")) {
+	if shows(m.t.T("mcpServers")) || !shows(m.t.T("claudeCodePlugins")) {
 		t.Errorf("hidden pages show: %q", tt.Texts())
 	}
 	m.Navigate("/")

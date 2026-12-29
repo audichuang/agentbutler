@@ -63,7 +63,6 @@ type SidebarEntry struct {
 var SidebarEntries = []SidebarEntry{
 	{"mcp", "mcpServers", "/mcp", "nav-mcp"},
 	{"skills", "skills", "/skills", "nav-skills"},
-	{"coverage", "coverage", "/coverage", ""},
 	{"skillsSh", "skillsSh", "/skills-sh", "nav-market"},
 	{"subAgents", "subAgents", "/sub-agents", ""},
 	{"plugins", "claudeCodePlugins", "/cc-plugins", ""},
