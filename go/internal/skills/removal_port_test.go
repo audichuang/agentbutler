@@ -339,7 +339,7 @@ func TestLinkReferrers(t *testing.T) {
 	at := filepath.Join(claude, "foo")
 	link(t, master, at)
 	// On Windows these are junctions.
-	if got, ok := externalReferrer(master, []string{claude}, "foo", func(string) bool { return false }, nil); !ok || !paths.Same(got, at) {
+	if got, ok := (*Reads)(nil).externalReferrer(master, []string{claude}, "foo", func(string) bool { return false }, nil); !ok || !paths.Same(got, at) {
 		t.Errorf("%q %t", got, ok)
 	}
 	if plan := r.plan(linked(master, claude), claude, []string{claude}, false, nil); !plan.symlinks || !has(plan.paths, at) {

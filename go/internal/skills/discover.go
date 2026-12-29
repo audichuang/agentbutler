@@ -26,7 +26,11 @@ func ReadDirs(dirs []string) ([]model.Skill, error) { return (*Reads)(nil).Dirs(
 // Reads keeps what was read of each folder: many agents share one, and a removal
 // asks about it for each of them, a hundred times over. It holds for as long as
 // nothing is written. nil keeps nothing.
-type Reads struct{ dirs map[string]walker }
+type Reads struct {
+	dirs  map[string]walker
+	links map[string][]referrer      // to one folder
+	names map[string]map[string]bool // what stays on disk without some paths
+}
 
 // walked is where a test counts the folders that are read.
 var walked = func(string) {}

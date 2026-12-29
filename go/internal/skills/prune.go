@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/audichuang/agentbutler/go/internal/model"
@@ -156,11 +157,24 @@ func (r Remover) previewPrune(removing []string) PruneStatus {
 	if !ok {
 		return PruneStatus{}
 	}
-	disk, err := diskNames(scopeSkillDirs(r.Scope), func(found string) bool {
-		return has(removing, found) || has(gone, entryIdentity(found))
-	})
-	if err != nil {
-		return PruneStatus{}
+	key := strings.Join(removing, "\x00")
+	disk, known := map[string]bool(nil), false
+	if r.reads != nil {
+		disk, known = r.reads.names[key]
+	}
+	if !known {
+		var err error
+		if disk, err = diskNames(scopeSkillDirs(r.Scope), func(found string) bool {
+			return has(removing, found) || has(gone, entryIdentity(found))
+		}); err != nil {
+			return PruneStatus{}
+		}
+		if r.reads != nil {
+			if r.reads.names == nil {
+				r.reads.names = map[string]map[string]bool{}
+			}
+			r.reads.names[key] = disk
+		}
 	}
 	return PruneStatus{Would: absentKeys(keys, disk)}
 }

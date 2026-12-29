@@ -137,7 +137,7 @@ func TestExternalReferrerIsFoundByWhatItPointsAt(t *testing.T) {
 	peer := filepath.Join(root, ".gemini", "skills")
 	referrer := filepath.Join(peer, "team", "legacy")
 	link(t, master, referrer)
-	got, ok := externalReferrer(master, []string{peer}, "demo", func(string) bool { return false }, nil)
+	got, ok := (*Reads)(nil).externalReferrer(master, []string{peer}, "demo", func(string) bool { return false }, nil)
 	if !ok || !paths.Same(got, referrer) {
 		t.Errorf("got %q, %t", got, ok)
 	}

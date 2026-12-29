@@ -264,16 +264,52 @@ func (r Remover) unselectedReaderNeeds(dir, name string, requested []model.Agent
 
 // externalReferrer finds a link in dirs that reaches targetDir. Links ignore
 // accepts are collected in ignored instead.
-func externalReferrer(targetDir string, dirs []string, name string, ignore func(string) bool, ignored *[]string) (string, bool) {
+func (r *Reads) externalReferrer(targetDir string, dirs []string, name string, ignore func(string) bool, ignored *[]string) (string, bool) {
+	for _, link := range r.referrers(targetDir, dirs, name) {
+		if link.unsure || !ignore(link.path) {
+			return link.path, true
+		}
+		if ignored != nil {
+			*ignored = addPath(*ignored, link.path)
+		}
+	}
+	return "", false
+}
+
+// referrer is a link that reaches a folder, or, unsure, what could not be asked.
+type referrer struct {
+	path   string
+	unsure bool
+}
+
+// referrers are the links in dirs that reach targetDir, up to the first entry
+// that could not be asked.
+func (r *Reads) referrers(targetDir string, dirs []string, name string) []referrer {
+	if r == nil {
+		return findReferrers(targetDir, dirs, name)
+	}
+	key := strings.Join(append([]string{targetDir, name}, dirs...), "\x00")
+	found, ok := r.links[key]
+	if !ok {
+		if r.links == nil {
+			r.links = map[string][]referrer{}
+		}
+		found = findReferrers(targetDir, dirs, name)
+		r.links[key] = found
+	}
+	return found
+}
+
+func findReferrers(targetDir string, dirs []string, name string) (out []referrer) {
 	target, err := paths.Canonicalize(targetDir)
 	if err != nil {
-		return "", false
+		return nil
 	}
 	safe := sanitize.Name(name)
 	for _, dir := range dirs {
 		entries, unlisted := referrerCandidates(dir, safe)
 		if unlisted {
-			return dir, true
+			return append(out, referrer{dir, true})
 		}
 		for _, entry := range entries {
 			if _, err := os.Lstat(entry); err != nil {
@@ -287,7 +323,7 @@ func externalReferrer(targetDir string, dirs []string, name string, ignore func(
 				}) {
 					continue
 				}
-				return entry, true
+				return append(out, referrer{entry, true})
 			}
 			if !isLink(entry) {
 				continue
@@ -295,18 +331,13 @@ func externalReferrer(targetDir string, dirs []string, name string, ignore func(
 			real, err := paths.Canonicalize(entry)
 			switch {
 			case err == nil && paths.Same(real, target):
-				if !ignore(entry) {
-					return entry, true
-				}
-				if ignored != nil {
-					*ignored = addPath(*ignored, entry)
-				}
+				out = append(out, referrer{entry, false})
 			case err != nil && !errors.Is(err, fs.ErrNotExist):
-				return entry, true
+				return append(out, referrer{entry, true})
 			}
 		}
 	}
-	return "", false
+	return out
 }
 
 // ── git ─────────────────────────────────────────────────────────────────────
@@ -376,7 +407,7 @@ func (r Remover) linkOwnedByRequested(link string, requested []model.AgentType) 
 // releasePaths is dir followed by the inbound links the request owns.
 func (r Remover) releasePaths(dir string, dirs, roots []string, name string, requested []model.AgentType) []string {
 	var links []string
-	externalReferrer(dir, dirs, name, func(link string) bool { return r.linkOwnedByRequested(link, requested) }, &links)
+	r.reads.externalReferrer(dir, dirs, name, func(link string) bool { return r.linkOwnedByRequested(link, requested) }, &links)
 	out := []string{dir}
 	for _, link := range links {
 		if entryExists(link) && !has(out, link) && containedIn(paths.Parent(link), roots, false) {
@@ -396,7 +427,7 @@ func (r Remover) keepReason(dir string, dirs []string, name string, requested []
 	if containedIn(dir, stores, true) {
 		return keepMaster, ""
 	}
-	if link, ok := externalReferrer(dir, dirs, name, func(link string) bool { return r.linkOwnedByRequested(link, requested) }, nil); ok {
+	if link, ok := r.reads.externalReferrer(dir, dirs, name, func(link string) bool { return r.linkOwnedByRequested(link, requested) }, nil); ok {
 		return keepReferrer, link
 	}
 	if len(requested) > 0 && len(r.readersOutside(dir, requested, false)) > 0 {
