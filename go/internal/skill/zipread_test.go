@@ -3,6 +3,7 @@ package skill
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -138,6 +139,10 @@ func TestOracleZip(t *testing.T) {
 			if !strings.Contains(string(out), "Failed to hash skill") {
 				t.Errorf("%s: go accepts, rust: %s", label, out)
 			}
+		} else if failure := (*Error)(nil); errors.As(err, &failure) && failure.Kind == ErrMissingSkillMD && strings.Contains(string(out), "Failed to hash skill") {
+			// On purpose: Rust takes a file whose name only ends in SKILL.md, such as the
+			// "._SKILL.md" of macOS, and then fails to install it.
+			return
 		} else if !strings.Contains(string(out), err.Error()) {
 			t.Errorf("%s: go %v, rust: %s", label, err, out)
 		}
