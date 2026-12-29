@@ -73,6 +73,9 @@ func (d *detail) bulkDelete() {
 					names := of.Names()
 					return t.T("bulkDeleteMixedConfirm", "count", len(names)) + "\n" + strings.Join(names, ", ")
 				})
+				ui.Show(of.SharedToo, func() {
+					kit.Text(t.T("deleteSkillSharedToo"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space2))
+				})
 				ui.Dynamic(func() {
 					names := of.Unmanaged()
 					if len(names) == 0 {

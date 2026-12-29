@@ -157,9 +157,9 @@ func (e *BulkOperationError) Error() string {
 	return fmt.Sprintf("%d operations failed", len(e.Failures))
 }
 
-// BulkFailureItemsLabel names the first three failures.
+// BulkFailureItemsLabel names every failure, each on a line.
 func BulkFailureItemsLabel(failures []BulkFailedItem) (count int, items string) {
-	previews := mapped(failures[:min(3, len(failures))], func(f BulkFailedItem) string {
+	return len(failures), strings.Join(mapped(failures, func(f BulkFailedItem) string {
 		target := f.Name
 		if f.Agent != "" {
 			target += " (" + f.Agent + ")"
@@ -168,10 +168,5 @@ func BulkFailureItemsLabel(failures []BulkFailedItem) (count int, items string) 
 			target += ": " + f.Error
 		}
 		return target
-	})
-	items = strings.Join(previews, ", ")
-	if rest := len(failures) - len(previews); rest > 0 {
-		items += fmt.Sprintf(", +%d", rest)
-	}
-	return len(failures), items
+	}), "\n")
 }

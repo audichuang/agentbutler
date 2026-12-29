@@ -192,6 +192,28 @@ func TestDeleteNamesHoldersWithoutARow(t *testing.T) {
 	}
 }
 
+// Who is not on this machine is named, or the skill stays on disk, and not shown.
+func TestDeleteNamesAbsentHoldersUnseen(t *testing.T) {
+	items := []DeleteItem{{Name: "a", Agent: "claude", Source: "global"}}
+	held, err := FetchHoldersForSkill(t.Context(), func(context.Context, string, string, string) (api.SkillHoldersResponse, error) {
+		return api.SkillHoldersResponse{Managed: []string{"claude"}, Absent: []string{"grok"}}, nil
+	}, "a", items, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := SplitDeleteTargets(items, held, false)
+	if len(got.Managed) != 1 || len(got.Unmanaged) != 0 || len(got.Absent) != 1 || len(got.Named) != 2 || got.Named[1].Agent != "grok" {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestBulkFailureItemsLabelHasThemAll(t *testing.T) {
+	n, items := BulkFailureItemsLabel([]BulkFailedItem{{Name: "a", Error: "x"}, {Name: "b", Agent: "codex"}, {Name: "c"}, {Name: "d", Error: "y"}})
+	if n != 4 || items != "a: x\nb (codex)\nc\nd: y" {
+		t.Errorf("%d %q", n, items)
+	}
+}
+
 func TestHoldersMergeScopesAndSkipMcp(t *testing.T) {
 	var asked []string
 	read := func(_ context.Context, name, scope, root string) (api.SkillHoldersResponse, error) {

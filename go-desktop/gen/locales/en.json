@@ -222,5 +222,6 @@
 	"onboardingProjectBulkDescription": "Press here to select several items and delete them together.",
 	"manageAgentsConfirmRemoveBody": "This removes the skill from {{agents}}. This cannot be undone.",
 	"bulkAgentsConfirmRemoveBody": "This removes {{count}} skill(s) from {{agents}}. This cannot be undone.",
-	"bulkMcpAgentsConfirmRemoveBody": "This removes {{count}} MCP server(s) from {{agents}}. This cannot be undone."
+	"bulkMcpAgentsConfirmRemoveBody": "This removes {{count}} MCP server(s) from {{agents}}. This cannot be undone.",
+	"deleteSkillSharedToo": "The skill also goes from the shared folder: no agent on this computer reads it there."
 }

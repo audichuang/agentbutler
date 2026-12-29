@@ -88,6 +88,8 @@ func Detail(e *page.Env, o DetailOptions) {
 	d.editors = page.Use(e, query.CodeEditors(e.API))
 	d.prefs = page.Use(e, query.IntegrationPreferences(e.Store))
 
+	readyToDelete(e, o.Name, d.scope, o.ProjectPath)
+
 	// The files follow the place the skill is read from.
 	kit.DynamicOn(d.path, func(at string) {
 		d.gen++

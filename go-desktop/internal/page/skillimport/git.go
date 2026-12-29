@@ -775,11 +775,13 @@ func (g *gitPanel) tellUnseen(res api.GitInstallResponse, err error) {
 		g.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: g.e.T.T("skillInstallFailed"), Description: reason(err)})
 		return
 	}
+	var failed []string
 	for _, r := range res.Results {
 		if !r.Success {
-			g.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: r.Name + " (" + g.e.Agents().Name(r.Agent) + ")", Description: g.entryError(r)})
+			failed = append(failed, r.Name+" ("+g.e.Agents().Name(r.Agent)+"): "+g.entryError(r))
 		}
 	}
+	g.e.ToastFailures(failed)
 }
 
 func (g *gitPanel) entryError(r api.GitInstallResultEntry) string {

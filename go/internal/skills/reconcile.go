@@ -6,6 +6,7 @@ import (
 	"github.com/audichuang/agentbutler/go/internal/skill/sanitize"
 	"slices"
 
+	"github.com/audichuang/agentbutler/go/internal/agents"
 	"github.com/audichuang/agentbutler/go/internal/model"
 	"github.com/audichuang/agentbutler/go/internal/paths"
 )
@@ -58,6 +59,55 @@ func (r Remover) Left(name string, agents, others []model.AgentType) []model.Age
 		}
 	}
 	return left
+}
+
+// Holding is who has a skill, as the app asks before it deletes one.
+type Holding struct {
+	Managed []model.AgentType
+	// Unmanaged would still have it once it is gone from Managed.
+	Unmanaged []model.AgentType
+	// Absent are not on this machine and would keep the skill on disk: a delete
+	// names them, and nobody has to be asked. One with a copy that no installed
+	// agent has is in Unmanaged.
+	Absent []model.AgentType
+}
+
+// Holding sorts the agents that discover name.
+func (r Remover) Holding(name string) Holding {
+	h := Holding{Managed: []model.AgentType{}}
+	var off, away []model.AgentType
+	for _, agent := range r.HoldersOf(name) {
+		switch {
+		case !agents.Get(agent).OnThisMachine():
+			away = append(away, agent)
+		case r.Managed(agent):
+			h.Managed = append(h.Managed, agent)
+		default:
+			off = append(off, agent)
+		}
+	}
+	h.Unmanaged = r.Left(name, h.Managed, off)
+	here := slices.Concat(h.Managed, off)
+	finds := func(agent model.AgentType) readEffect {
+		return r.reads.readEffectAfter(readPaths(agent, r.root(), r.resources()), name, nil)
+	}
+	var known []string // the folders installed agents have
+	for _, agent := range here {
+		for _, entry := range finds(agent).survivors {
+			known = append(known, paths.ResolveExisting(entry))
+		}
+	}
+	for _, agent := range r.Left(name, here, away) {
+		effect := finds(agent)
+		if effect.incomplete || slices.ContainsFunc(effect.survivors, func(entry string) bool {
+			return !isLink(entry) && !has(known, paths.ResolveExisting(entry))
+		}) {
+			h.Unmanaged = append(h.Unmanaged, agent)
+		} else {
+			h.Absent = append(h.Absent, agent)
+		}
+	}
+	return h
 }
 
 // Managed reports whether the user has agent turned on.

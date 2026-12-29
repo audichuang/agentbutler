@@ -20,7 +20,10 @@ The desktop seeds a fresh selection with the agents installed on the machine, an
 server honor the saved selection. With none saved, `source sync -a all` links the installed
 agents only, where Rust links every agent it knows; and an agent that is not installed does not
 keep a shared link from being removed. What cannot be read still does. `skills/{name}/holders`
-names as `unmanaged` only the agents that would still have the skill after those managed lost it.
+names as `unmanaged` only the agents that would still have the skill after those managed lost it, and
+in both lists only agents on this machine. Those that are not here and would keep it on disk are
+`absent` (Go only): the app deletes for them too without a row for each. One with a copy of other text
+stays `unmanaged`.
 
 Kept safe for who has links or folders from before: a real folder that a shared link hid is not
 deleted unless the preview listed it, a revocation is refused when another agent in use would go

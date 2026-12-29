@@ -338,6 +338,28 @@ func (a actions) start(label string) {
 	a.Advance(100 * time.Millisecond)
 }
 
+// The dialog that asked stays open, so the errors have to come over it.
+func TestLongErrorsOverTheBulkDialog(t *testing.T) {
+	why := strings.Repeat("Cannot remove it: Access is denied. ", 8) + "end"
+	a := openActions(t, nil, answer("GET", "/holders", claudeHolds),
+		stub.SubagentsRule{Method: "DELETE", Path: "skills/by-name", Status: 403, Body: `{"error":"` + why + `"}`})
+	a.quiet()
+	a.press(zh.T("multiSelect"))
+	a.press("pdf")
+	a.button(zh.T("deleteSelected"))
+	a.sees(zh.T("bulkDeleteSkillConfirm", "count", 1))
+	a.button(zh.T("deleteSelected"))
+	a.sees(zh.T("errorBoundaryTitle"), why)
+	a.Advance(time.Minute)
+	a.press(zh.T("copy"))
+	if got := a.Clipboard(); !strings.Contains(got, why) {
+		t.Errorf("copied %q", got)
+	}
+	a.button(zh.T("menu.close"))
+	a.until("closed errors", func() bool { return !a.HasText(why) })
+	a.sees(zh.T("bulkDeleteSkillConfirm", "count", 1))
+}
+
 const claudeHolds = `{"managed":["claude"],"unmanaged":[],"all":["claude"]}`
 
 func heldRefusal() stub.SubagentsRule {

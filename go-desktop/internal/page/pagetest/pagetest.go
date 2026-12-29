@@ -69,6 +69,7 @@ func Open(t *testing.T, at string, view func(*page.Env, *ui.Route), o stub.Optio
 		env.Mount()
 		kit.Toasts("Close")
 		env.GuardDialog()
+		env.ErrorDialog()
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Stretch)).Children(func() {
 			env.Router.View(func(r *ui.Route) {
 				r.Match(page.ProjectRoute) // for r.Param

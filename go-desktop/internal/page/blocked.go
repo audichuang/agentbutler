@@ -142,7 +142,7 @@ func (e *Env) zipActions(b api.Blocked, picked func(path string)) {
 			path, err := PickZIP()
 			e.Post(func() {
 				if err != nil {
-					kit.ShowToast(e.window, kit.ToastOptions{Status: kit.StatusDanger, Title: t.T("chooseDownloadedZip"), Description: err.Error()})
+					e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: t.T("chooseDownloadedZip"), Description: err.Error()})
 				} else if path != "" {
 					picked(path)
 				}

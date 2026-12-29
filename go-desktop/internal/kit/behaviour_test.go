@@ -535,16 +535,33 @@ func TestToast(t *testing.T) {
 		c := ui.Current()
 		Toasts("Close toast")
 		Button(Primary, ButtonMd, "", "Fail", func() { Toast(c, StatusDanger, "Failed") })
+		Button(Primary, ButtonMd, "", "Save", func() { Toast(c, StatusSuccess, "Saved") })
 	})
+	focus(t, tt, "Save")
+	press(tt, ui.KeyEnter)
+	if !exists(tt, "Saved") {
+		t.Fatal("no toast")
+	}
+	tt.Advance(5 * time.Second)
+	tt.Advance(time.Second)
+	if exists(tt, "Saved") {
+		t.Error("the toast is still there after 4s")
+	}
 	focus(t, tt, "Fail")
 	press(tt, ui.KeyEnter)
 	if _, ok := tt.AccessByRole(ui.RoleStatus, "Failed"); !ok {
 		t.Fatal("no toast")
 	}
 	wantFocus(t, tt, "Fail", "the toast, which takes no focus")
-	tt.Advance(5 * time.Second)
+	tt.Advance(time.Minute)
+	if !exists(tt, "Failed") {
+		t.Fatal("an error went before it was closed")
+	}
+	if err := tt.Click("Close toast"); err != nil {
+		t.Fatal(err)
+	}
 	tt.Advance(time.Second)
 	if exists(tt, "Failed") {
-		t.Error("the toast is still there after 4s")
+		t.Error("the closed toast is still there")
 	}
 }

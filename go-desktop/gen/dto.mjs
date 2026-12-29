@@ -49,6 +49,7 @@ const goOnly = {
 		accept_findings: "bool",
 		...judged,
 	},
+	SkillHoldersResponse: { absent: "[]string" },
 	ImportSkillRequest: { accept_findings: "bool", ...judged },
 	InstallSkillRequest: { accept_findings: "bool", ...judged },
 	ProjectSkillLockResponse: { unread: "string" },

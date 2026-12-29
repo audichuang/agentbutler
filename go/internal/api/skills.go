@@ -348,19 +348,11 @@ func skillHolders(r *request) (any, error) {
 	// folders: claude takes a second to list them, so it starts now.
 	go manage.PluginRoots(r.server.log)
 	remover := r.skillEnv().Remover(s.root)
-	out := struct {
+	held := remover.Holding(r.params["name"])
+	return struct {
 		Managed   []model.AgentType `json:"managed"`
 		Unmanaged []model.AgentType `json:"unmanaged"`
+		Absent    []model.AgentType `json:"absent,omitempty"`
 		All       []model.AgentType `json:"all"`
-	}{[]model.AgentType{}, []model.AgentType{}, []model.AgentType{}}
-	for _, agent := range remover.HoldersOf(r.params["name"]) {
-		out.All = append(out.All, agent)
-		if remover.Managed(agent) {
-			out.Managed = append(out.Managed, agent)
-		} else {
-			out.Unmanaged = append(out.Unmanaged, agent)
-		}
-	}
-	out.Unmanaged = remover.Left(r.params["name"], out.Managed, out.Unmanaged)
-	return out, nil
+	}{held.Managed, held.Unmanaged, held.Absent, append([]model.AgentType{}, remover.HoldersOf(r.params["name"])...)}, nil
 }

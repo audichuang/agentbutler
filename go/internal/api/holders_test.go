@@ -1,9 +1,11 @@
 package api
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -25,10 +27,78 @@ func TestHoldersTurnedOffAreThoseWithTheirOwn(t *testing.T) {
 		}
 	}
 	linkDir(t, master, filepath.Join(home, ".agents", "skills", "foo"))
+	if err := os.MkdirAll(filepath.Join(home, ".codex"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	expect(t, s, "GET", "/skills/foo/holders", "", 200, `"managed":["codex"]`, `"unmanaged":[]`)
 	// Cursor's link of 0.1.15 would stay.
 	linkDir(t, master, filepath.Join(home, ".cursor", "skills", "foo"))
 	expect(t, s, "GET", "/skills/foo/holders", "", 200, `"managed":["codex"]`, `"unmanaged":["cursor"]`)
+}
+
+// Every agent that reads the shared folder was named, and had to be decided on, on a
+// machine with one of them.
+func TestHoldersAreThoseOnThisMachine(t *testing.T) {
+	skill := func(t *testing.T, dir, text string) {
+		t.Helper()
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: foo\ndescription: "+text+"\n---\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []struct{ name, settings string }{{"nothing chosen", ""}, {"all turned on", `{"disabled":[]}`}} {
+		t.Run(c.name, func(t *testing.T) {
+			s, _ := testServer(t, nil)
+			home := os.Getenv("HOME")
+			if c.settings != "" {
+				if err := os.WriteFile(filepath.Join(os.Getenv("AGHUB_DATA_DIR"), "agents.json"), []byte(c.settings), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.MkdirAll(filepath.Join(home, ".codex"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			skill(t, filepath.Join(home, ".agents", "skills", "foo"), "d")
+			t.Setenv("PATH", t.TempDir())
+			expect(t, s, "GET", "/skills/foo/holders", "", 200, `{"managed":["codex"],"unmanaged":[],"all":["codex",`)
+		})
+	}
+	// Claude Code links to the shared folder, as npx skills sets it up, and nobody
+	// here reads that: the skill must still leave the disk.
+	t.Run("shared folder of no one here", func(t *testing.T) {
+		s, _ := testServer(t, nil)
+		home := os.Getenv("HOME")
+		shared := filepath.Join(home, ".agents", "skills", "foo")
+		skill(t, shared, "d")
+		linkDir(t, shared, filepath.Join(home, ".claude", "skills", "foo"))
+		t.Setenv("PATH", t.TempDir())
+		expect(t, s, "GET", "/skills/foo/holders", "", 200, `"managed":["claude"]`, `"unmanaged":[]`, `"absent":["codex",`)
+		_, r := call(s, "GET", "/skills/foo/holders", "")
+		var held struct{ Managed, Absent []string }
+		if err := json.Unmarshal([]byte(r), &held); err != nil {
+			t.Fatal(err)
+		}
+		body, _ := json.Marshal(map[string]any{"name": "foo", "confirm": true,
+			"scopes": []any{map[string]any{"scope": "global", "agents": append(held.Managed, held.Absent...)}}})
+		expect(t, s, "DELETE", "/skills/by-name", string(body), 200, `"outcome":"removed"`)
+		if _, err := os.Lstat(shared); !os.IsNotExist(err) {
+			t.Errorf("it stayed: %v", err)
+		}
+	})
+	// Another text under the same name is nobody's to delete unasked.
+	t.Run("another copy", func(t *testing.T) {
+		s, _ := testServer(t, nil)
+		home := os.Getenv("HOME")
+		skill(t, filepath.Join(home, ".agents", "skills", "foo"), "other")
+		skill(t, filepath.Join(home, ".claude", "skills", "foo"), "d")
+		t.Setenv("PATH", t.TempDir())
+		expect(t, s, "GET", "/skills/foo/holders", "", 200, `"managed":["claude"]`, `"unmanaged":["codex",`)
+		if _, r := call(s, "GET", "/skills/foo/holders", ""); strings.Contains(r, "absent") {
+			t.Error(r)
+		}
+	})
 }
 
 // The Master went and then the call answered "partial", after a preview without a word.

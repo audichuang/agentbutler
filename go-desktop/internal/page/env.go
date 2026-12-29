@@ -37,6 +37,9 @@ type Env struct {
 	asking  *zipAsk // the open question of ZIPDialog
 	// questions wait for GuardDialog, the one showing first.
 	questions []*question
+	errors    []kit.ToastOptions // shown by ErrorDialog
+	read      bool               // it was closed on them
+	told      int                // goes up with each
 	open      []interface{ fetching() bool }
 
 	roster      *Query[[]api.AgentInfo]
@@ -100,9 +103,16 @@ func (e *Env) Post(fn func()) {
 // Go shows the page at path, which may carry a query.
 func (e *Env) Go(path string) { e.Router.Push(path) }
 
-// Toast shows a toast. Any goroutine may call it.
+// Toast shows a toast, or an error too long for one in ErrorDialog. Any goroutine
+// may call it.
 func (e *Env) Toast(o kit.ToastOptions) {
-	e.Post(func() { kit.ShowToast(e.window, o) })
+	e.Post(func() {
+		if o.Status == kit.StatusDanger && o.Action == "" && tooLong(o) {
+			e.tellError(o)
+			return
+		}
+		kit.ShowToast(e.window, o)
+	})
 }
 
 // Query is one query as a page reads it: State follows its changes.

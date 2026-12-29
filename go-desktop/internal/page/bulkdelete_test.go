@@ -97,7 +97,7 @@ func TestBulkDeleteTakesWhatItWasOpenedWith(t *testing.T) {
 	}
 	read := func() bool { return !b.Holders().Reading }
 	done, told := false, false
-	failed := p.Env.T.T("bulkDeleteFailedItems", "count", 2, "items", "db (codex): read only, foreign: "+p.Env.T.T("bulkDeleteKept"))
+	failed := p.Env.T.T("bulkDeleteFailedItems", "count", 2, "items", "db (codex): read only\nforeign: "+p.Env.T.T("bulkDeleteKept"))
 	run := func() (sent, asked []string) {
 		t.Helper()
 		mu.Lock()

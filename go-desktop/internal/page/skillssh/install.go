@@ -115,11 +115,13 @@ func (in *installer) send(x *install, body api.InstallSkillRequest, pending []lo
 				return
 			}
 			// Nobody is looking at the results, so failures are told.
+			var failed []string
 			for _, r := range settled {
 				if r.Status == "error" {
-					e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: r.DisplayName + ": " + r.Error})
+					failed = append(failed, r.DisplayName+": "+r.Error)
 				}
 			}
+			e.ToastFailures(failed)
 		})
 	}()
 }

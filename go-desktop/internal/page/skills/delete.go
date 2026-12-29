@@ -94,8 +94,8 @@ func (d *Dialogs) Delete(g page.SkillGroup, projectPath string) {
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(pending.Get)
 			// "All" of one copy reads as more than it is.
 			copies := func() int {
-				if named := len(targets().Named); named > 0 {
-					return named
+				if tg := targets(); len(tg.Named) > 0 {
+					return len(tg.Named) - len(tg.Absent)
 				}
 				return len(items) // the server has not said yet
 			}
@@ -152,7 +152,7 @@ func (d *Dialogs) deleteTargets(tg logic.DeleteTargets, include *ui.Signal[bool]
 		kit.Line(strings.ToUpper(text), kit.TextXS, kit.LineXS, kit.Muted).Role(ui.RoleHeading).Level(4).
 			Style(s.FontWeight(s.Medium), s.LetterSpacing(.3))
 	}
-	kit.Text(t.T("deleteSkillWarning", "count", len(tg.Named)), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginBottom(kit.Space4))
+	kit.Text(t.T("deleteSkillWarning", "count", len(tg.Named)-len(tg.Absent)), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginBottom(kit.Space4))
 	ui.Column().Style(s.Gap(kit.Space4), s.Align(s.Stretch)).Children(func() {
 		for _, section := range []struct{ scope, title string }{
 			{"global", t.T("globalSkills")}, {"project", t.T("projectSkills")},
@@ -174,6 +174,9 @@ func (d *Dialogs) deleteTargets(tg logic.DeleteTargets, include *ui.Signal[bool]
 			})
 		}
 	})
+	if len(tg.Absent) > 0 {
+		kit.Text(t.T("deleteSkillSharedToo"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space4))
+	}
 	if len(tg.Unmanaged) == 0 {
 		return
 	}
@@ -191,6 +194,17 @@ func (d *Dialogs) deleteTargets(tg logic.DeleteTargets, include *ui.Signal[bool]
 	})
 }
 
+// readyToDelete has the server read what a delete waits for, the plugins' folders,
+// which takes claude a second or two; asking who has the skill does that.
+func readyToDelete(e *page.Env, name, scope, projectPath string) {
+	root := ""
+	if scope == "project" {
+		root = projectPath
+	}
+	client := e.API
+	go func() { _, _ = client.SkillHolders(context.Background(), name, scope, root) }()
+}
+
 // DeleteLocation asks to remove the one copy of name that l is.
 func (d *Dialogs) DeleteLocation(name string, l logic.LocationGroup, projectPath string) {
 	e, t := d.e, d.e.T
@@ -202,6 +216,7 @@ func (d *Dialogs) DeleteLocation(name string, l logic.LocationGroup, projectPath
 	if l.Installations[0].Source == "project" {
 		scope = "project"
 	}
+	readyToDelete(e, name, scope, projectPath)
 	var ids, names []string
 	for _, x := range l.Installations {
 		ids = append(ids, x.Agent)

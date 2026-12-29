@@ -1215,5 +1215,6 @@
 	"mutationBusy": "Another program is changing skills right now. Try again in a moment.",
 	"resourceGone": "It no longer exists; another program may have removed it. Refresh to see the current list.",
 	"requestTimedOut": "No answer in time, but the work may still have been done. Refresh and check before trying again.",
-	"cloneFailed": "The content of this source could not be read."
+	"cloneFailed": "The content of this source could not be read.",
+	"deleteSkillSharedToo": "The skill also goes from the shared folder: no agent on this computer reads it there."
 }

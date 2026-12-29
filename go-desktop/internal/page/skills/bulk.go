@@ -56,6 +56,9 @@ func (d *Dialogs) BulkDelete(checked func() []page.SkillGroup, projectPath strin
 						kit.Text(t.T("bulkDeleteSkillConfirm", "count", len(ui.Untrack(of.Names))), kit.TextSm, kit.LineSm, kit.Muted)
 						// Some may be hidden by the search.
 						kit.Text(v.names, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.MarginTop(kit.Space2))
+						ui.Show(of.SharedToo, func() {
+							kit.Text(t.T("deleteSkillSharedToo"), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space2))
+						})
 						ui.Dynamic(func() { d.bulkUnmanaged(of) })
 					}
 				})

@@ -145,6 +145,20 @@ func TestDeleteSkill(t *testing.T) {
 	a.until("closed dialog", func() bool { return !a.HasText(warning) })
 }
 
+// The agents not on this machine were rows to read and tick.
+func TestDeleteSkillShowsNoAbsentAgents(t *testing.T) {
+	a := openActions(t, nil, answer("GET", "/holders", `{"managed":["claude","codex"],"unmanaged":[],"absent":["grok","opencode"],"all":["claude","codex","grok","opencode"]}`))
+	a.press(zh.T("deleteSkill"))
+	a.sees(zh.T("deleteSkillWarning", "count", 2), zh.T("deleteSkillSharedToo"))
+	for _, no := range []string{"Grok", zh.T("deleteSkillUnmanagedTitle"), zh.T("deleteSkillIncludeUnmanaged")} {
+		if a.HasText(no) {
+			t.Errorf("it shows %q", no)
+		}
+	}
+	a.press(zh.T("deleteAll"))
+	a.wrote("DELETE /skills/by-name", `"agents":["claude","codex","grok","opencode"]`)
+}
+
 func TestDeleteSkillRefused(t *testing.T) {
 	a := openActions(t, nil, stub.SubagentsRule{Method: "DELETE", Path: "skills/by-name", Status: 400, Body: `{"error":"boom","code":"INTERNAL"}`})
 	a.press(zh.T("deleteSkill"))

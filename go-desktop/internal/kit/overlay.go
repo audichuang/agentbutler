@@ -341,11 +341,14 @@ type ToastOptions struct {
 	Action        string
 	OnAction      func()
 	ActionVariant Variant
-	// Persist keeps the toast until closed, the app's timeout: 0.
+	// Persist keeps the toast until closed, as an error always is.
 	Persist bool
+	// Brief lets an error go like any other toast: the page shows it too.
+	Brief bool
 }
 
-// Toast shows message near the bottom right for four seconds: HeroUI's
+// Toast shows message near the bottom right for four seconds, an error until it is
+// closed: HeroUI's
 // toast.info is StatusAccent, toast.success StatusSuccess and so on. The
 // window's view must call Toasts.
 func Toast(c *ui.Context, status Status, message string) string {
@@ -359,7 +362,7 @@ func ShowToast(c *ui.Context, o ToastOptions) string {
 		// ui.Toast has no member of its own for the two, so Type carries them.
 		Type: fmt.Sprintf("%d %d", o.Status, o.ActionVariant),
 	}
-	if o.Persist {
+	if o.Persist || o.Status == StatusDanger && !o.Brief {
 		t.Timeout = -1
 	}
 	return c.AddToast(t)
@@ -442,7 +445,13 @@ func Toasts(close string) {
 		x.Label(close).Style(
 			s.Position(s.Absolute), s.Top(-Space1), s.Right(-Space1), s.Width(Space5), s.Height(Space5), s.Radius(10),
 			s.Align(s.Center), s.Justify(s.Center), s.Background(Overlay), s.BorderWidth(1), s.BorderColor(Border),
-			s.Opacity(0), s.GroupHover(s.Opacity(1)), s.FocusVisible(s.Opacity(1)),
+			s.GroupHover(s.Opacity(1)), s.FocusVisible(s.Opacity(1)),
+			s.Opacity(func() float32 {
+				if status == StatusDanger && depth() == 0 { // it does not go by itself
+					return 1
+				}
+				return 0
+			}),
 		)
 		x.Children(func() { Icon("Close", Space3, Muted) })
 	})

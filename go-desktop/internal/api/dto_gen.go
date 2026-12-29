@@ -788,6 +788,7 @@ type SkillHoldersResponse struct {
 	Managed   []string `json:"managed"`
 	Unmanaged []string `json:"unmanaged"`
 	All       []string `json:"all"`
+	Absent    []string `json:"absent,omitzero"`
 }
 
 type SkillLockEntryResponse struct {

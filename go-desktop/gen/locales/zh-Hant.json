@@ -222,5 +222,6 @@
 	"onboardingProjectBulkDescription": "按這裡就能選好幾個項目，一起刪除。",
 	"manageAgentsConfirmRemoveBody": "這會從 {{agents}} 移除此技能，且無法復原。",
 	"bulkAgentsConfirmRemoveBody": "這會從 {{agents}} 移除 {{count}} 個 skill，且無法復原。",
-	"bulkMcpAgentsConfirmRemoveBody": "這會從 {{agents}} 移除 {{count}} 個 MCP 伺服器，且無法復原。"
+	"bulkMcpAgentsConfirmRemoveBody": "這會從 {{agents}} 移除 {{count}} 個 MCP 伺服器，且無法復原。",
+	"deleteSkillSharedToo": "共用資料夾裡的這個技能也會一併移除：這台電腦上沒有代理從那裡讀取它。"
 }

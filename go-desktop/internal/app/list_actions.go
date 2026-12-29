@@ -117,7 +117,7 @@ func (m *Model) refreshSkills() {
 func (m *Model) checkToast(rows []api.SkillUpdateResponse, err error) kit.ToastOptions {
 	if err != nil {
 		// The reason is in the strip above the list.
-		return kit.ToastOptions{Status: kit.StatusDanger, Title: m.t.T("skillUpdateCheckError")}
+		return kit.ToastOptions{Status: kit.StatusDanger, Title: m.t.T("skillUpdateCheckError"), Brief: true}
 	}
 	updates, unchecked := 0, 0
 	for _, r := range rows {
@@ -130,7 +130,7 @@ func (m *Model) checkToast(rows []api.SkillUpdateResponse, err error) kit.ToastO
 	}
 	// Nothing was checked: the strip above the list names the file.
 	if m.lockUnread != "" {
-		return kit.ToastOptions{Status: kit.StatusDanger, Title: m.t.T("skillUpdateCheckError")}
+		return kit.ToastOptions{Status: kit.StatusDanger, Title: m.t.T("skillUpdateCheckError"), Brief: true}
 	}
 	// A bare count leaves nothing to act on: name the skills and why.
 	details := logic.UncheckableDetails(rows, 3)

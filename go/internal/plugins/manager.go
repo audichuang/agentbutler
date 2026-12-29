@@ -304,8 +304,9 @@ func (m *Manager) RemoveConfig(id ID) error {
 type Root struct{ Plugin, Path string }
 
 // Backstop expiry: claude also lists sources that never touch
-// installed_plugins.json.
-const rootsTTL = 10 * time.Second
+// installed_plugins.json. Long enough to read a dialog: the app has the list read as
+// a skill is shown, so that a delete does not wait a second or two for claude.
+const rootsTTL = 2 * time.Minute
 
 type registryKey struct {
 	path        string

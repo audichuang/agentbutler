@@ -41,6 +41,9 @@ type Holders struct {
 	// Unlisted are the holders without a row, as the lists show only the agents
 	// found on this machine. A delete that leaves one out is refused.
 	Unlisted []DeleteItem `json:"unlisted,omitzero"`
+	// Absent are holders that are not on this machine. The delete names them, or
+	// the skill would stay on disk for nobody; no dialog lists them.
+	Absent []DeleteItem `json:"absent,omitzero"`
 }
 
 func (h Holders) group(key string) Holders {
@@ -55,6 +58,8 @@ type DeleteTargets struct {
 	Unmanaged []DeleteItem `json:"unmanaged"`
 	// Named is what the delete names: unmanaged rows only if the user opted in.
 	Named []DeleteItem `json:"named"`
+	// Absent is the part of Named that is not on this machine.
+	Absent []DeleteItem `json:"absent,omitzero"`
 }
 
 // SplitDeleteTargets splits by the server's classification, never a local guess.
@@ -65,6 +70,10 @@ func SplitDeleteTargets(items []DeleteItem, holders Holders, includeUnmanaged bo
 	t.Named = t.Managed
 	if includeUnmanaged {
 		t.Named = slices.Concat(t.Managed, t.Unmanaged)
+	}
+	if len(holders.Absent) > 0 && len(t.Named) > 0 {
+		t.Absent = holders.Absent
+		t.Named = slices.Concat(t.Named, t.Absent)
 	}
 	return t
 }
@@ -203,6 +212,9 @@ func FetchHoldersForSkill(ctx context.Context, read HoldersReader, name string, 
 				held.Unlisted = append(held.Unlisted, DeleteItem{Name: name, Agent: agent, Source: scope})
 			}
 		}
+		for _, agent := range res.Absent {
+			held.Absent = append(held.Absent, DeleteItem{Name: name, Agent: agent, Source: scope})
+		}
 	}
 	return held, nil
 }
@@ -225,6 +237,7 @@ func FetchBulkHolders(ctx context.Context, read HoldersReader, groups []DeleteGr
 		if prior := out.ByGroup[g.Key]; prior != nil {
 			h.Managed = union(prior.Managed, h.Managed)
 			h.Unlisted = append(prior.Unlisted, h.Unlisted...)
+			h.Absent = append(prior.Absent, h.Absent...)
 		}
 		out.ByGroup[g.Key] = &h
 		out.Managed = union(out.Managed, h.Managed)

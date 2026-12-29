@@ -81,6 +81,7 @@ func (b *BulkDelete) Read() {
 				was := b.first[key]
 				h.Managed = slices.DeleteFunc(slices.Clone(h.Managed), func(id string) bool { return !slices.Contains(was.Managed, id) })
 				h.Unlisted = slices.DeleteFunc(slices.Clone(h.Unlisted), func(x logic.DeleteItem) bool { return !slices.Contains(was.Unlisted, x) })
+				h.Absent = slices.DeleteFunc(slices.Clone(h.Absent), func(x logic.DeleteItem) bool { return !slices.Contains(was.Absent, x) })
 			}
 			b.holders.Set(BulkHolders{Err: err, held: held})
 		})
@@ -127,6 +128,16 @@ func (b *BulkDelete) Unmanaged() []string {
 		}
 	}
 	return out
+}
+
+// SharedToo reports that skills also go from the shared folder, where no agent on
+// this machine reads them, followed.
+func (b *BulkDelete) SharedToo() bool {
+	held := b.holders.Get().held
+	return slices.ContainsFunc(b.groups(), func(g logic.DeleteGroup) bool {
+		h := held.ByGroup[g.Key]
+		return g.ResourceType == "skill" && h != nil && len(logic.SplitDeleteTargets(g.Items, *h, b.Include.Get()).Absent) > 0
+	})
 }
 
 // plan is empty until the server said who manages what.

@@ -62,7 +62,9 @@ func skillCases() []apiCase {
 			get("/skills/health"), get("/skills/health?scope=all&project_root={PROJ}"), get("/skills/health?agents=all"),
 			get("/skills/health?agents=claude,cursor&scope=project&project_root={PROJ}"), get("/skills/health?agents=nobody"),
 			get("/skills/health?agents=all,claude"),
-			get("/skills/alpha/holders"), get("/skills/shared/holders"), get("/skills/nope/holders"), get("/skills/local/holders" + project),
+			get("/skills/alpha/holders"), get("/skills/nope/holders"), get("/skills/local/holders" + project),
+			// Not of "shared": Rust also names agents that are not on this machine
+			// (api.TestHoldersAreThoseOnThisMachine).
 			get("/skills/alpha/holders?scope=all"),
 			get("/skills/lock/global"), get("/skills/lock/project?project_path={PROJ}"), get("/skills/lock/project"),
 			get("/skills/lock/project?project_path={HOME}/nowhere"),

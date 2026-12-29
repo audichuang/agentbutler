@@ -142,12 +142,6 @@ export async function cases(real, record, encode) {
 			new Set(selected),
 		]);
 
-	const items = Array.from({ length: 5 }, (_, i) => ({
-		name: "s" + i,
-		...(i % 2 ? { agent: "claude" } : { error: "boom" }),
-	}));
-	run("bulk-errors.bulkFailureItemsLabel", [items]);
-
 	for (const port of [
 		"",
 		" 22 ",
