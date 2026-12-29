@@ -23,6 +23,13 @@ func dotfiles(s *sandbox) {
 	gitAt(s, "home/.agents", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "mine")
 }
 
+// forked is dotfiles with another copy of the skill in the store, which Codex links.
+func forked(s *sandbox) {
+	dotfiles(s)
+	put("home/.agentbutler/xlsx/SKILL.md", manifest("xlsx", "other: 1"))(s)
+	link("home/.agentbutler/xlsx", "home/.codex/skills/xlsx")(s)
+}
+
 func gitAt(s *sandbox, dir string, args ...string) string {
 	cmd := exec.Command("git", append([]string{"-C", s.at(dir), "-c", "core.autocrlf=false"}, args...)...)
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
@@ -50,6 +57,14 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 		}
 		return ""
 	}
+	both := func(s *sandbox) string {
+		for _, path := range []string{"home/.agentbutler/xlsx", "home/.codex/skills/xlsx"} {
+			if s.has(path) {
+				return path + " is left"
+			}
+		}
+		return home(s)
+	}
 	hangs := func(s *sandbox) {
 		s.write(s.at("bin/git"), "#!/bin/sh\ntouch '"+s.at("asked")+"'\nexec sleep 30\n")
 		if err := os.Chmod(s.at("bin/git"), 0o755); err != nil {
@@ -67,6 +82,8 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 	}{
 		"every agent":                     {dotfiles, "-g delete skills xlsx --all-agents", "home/.agents/skills/xlsx", home, false},
 		"every agent named, some are off": {all(dotfiles, settings(`{"disabled":["codex","cursor"]}`)), "-g -a " + strings.Join(everyone, ",") + " delete skills xlsx", "home/.agents/skills/xlsx", home, false},
+		"two copies":                      {forked, "-g delete skills xlsx --all-agents", "home/.agents/skills/xlsx", both, false},
+		"two copies, every agent named":   {forked, "-g -a " + strings.Join(everyone, ",") + " delete skills xlsx", "home/.agents/skills/xlsx", both, false},
 		"a hanging git":                   {all(dotfiles, hangs), "-g delete skills xlsx --all-agents", "home/.agents/skills/xlsx", home, true},
 		"a project":                       {projectGit, "-p delete skills s --all-agents", "proj/.agents/skills/s", project, false},
 		"a broken repository": {all(inProjectDir, put("proj/.agents/skills/s/SKILL.md", manifest("s")), put("proj/.git", "not a gitfile\n")),
@@ -94,4 +111,21 @@ func TestDeleteTakesWhatGitTracks(t *testing.T) {
 			})
 		})
 	}
+}
+
+// For one agent two copies are refused; what the message says to do then works.
+func TestForkedCopyRefusalSaysWhatWorks(t *testing.T) {
+	fixedDefect(t, forked, func(s *sandbox, bin string) string {
+		r := s.exec(bin, line("-g delete skills xlsx --yes")...)
+		if r.code == 0 || !strings.Contains(r.stderr, "a forked copy at") || !s.has("home/.agents/skills/xlsx") || !s.has("home/.agentbutler/xlsx") {
+			return fmt.Sprintf("one agent: %+v", r)
+		}
+		if !strings.Contains(r.stderr, "for every agent (--all-agents)") {
+			return "it does not say what works: " + r.stderr
+		}
+		if r = s.exec(bin, line("-g delete skills xlsx --yes --all-agents")...); r.code != 0 || s.has("home/.agents/skills/xlsx") || s.has("home/.agentbutler/xlsx") {
+			return fmt.Sprintf("every agent: %+v", r)
+		}
+		return ""
+	})
 }

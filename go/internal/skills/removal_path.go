@@ -198,13 +198,14 @@ func (r Remover) RemoveAt(source string, request RemovalRequest) (RemovalRespons
 
 	var result removalOutcome
 	s := find(loaded, name)
-	if s != nil && s.CanonicalPath != nil || isLink(dir) {
+	if isLink(dir) || s != nil && s.CanonicalPath != nil && sameObject(Root(*s), dir) { // else a copy beside the Master
 		result, err = r.plannedAt(loaded, first, name, dir, false, request.DryRun, request.Agents, nil)
 	} else {
 		dirs := allSkillDirs(r.root(), r.resources())
 		unmanaged := r.unmanagedDirs(dirs, request.Agents)
 		copied := model.Skill{Name: name, SourcePath: &dir}
 		plan := r.planCopy(copied, sanitize.Name(name), dirs, unmanaged, roots, false, request.Agents)
+		plan.explicit = true
 		v := r.evaluate(&plan, name, readPaths(first, r.root(), r.resources()), nil, dirs, false, request.Agents)
 		result, err = r.settle(plan, v, !request.DryRun, false, first, roots, name, request.Agents...)
 	}

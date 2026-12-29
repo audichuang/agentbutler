@@ -27,6 +27,7 @@ func ownName(out string) string {
 	out = untrack.ReplaceAllString(out, "`git -C $1 rm -r --cached $1$2$3`")
 	out = consolidate.ReplaceAllString(out, "$1. An agent whose copy you moved gets the skill back with "+
 		"`agentbutler <-g|-p> -a <agent> source sync <source> --skill <name> --install-missing --yes`")
+	out = forkedAdvice.ReplaceAllString(out, "$1, or delete both copies for every agent (--all-agents).")
 	return inspectThose.ReplaceAllString(out, "$1 $2 -a$3 Sync leaves a slot alone that holds a link to elsewhere or a real directory: preview `agentbutler $2 repair <name>`, then add --yes.")
 }
 
@@ -47,6 +48,7 @@ var (
 			"--skill <name> --install-missing --yes` (or `agentbutler <-g|-p> -a <agent> add skill --from <dir>`)")
 	untrack      = regexp.MustCompile("`git rm -r --cached ([^ `<]*[^ `</\\\\])([/\\\\]+[^ /\\\\`]+)([^`]*)`") // it works in its repository only; JSON doubles a backslash
 	inspectThose = regexp.MustCompile("(agentbutler) (\\S+) -a( <agent> source sync <source> [^\\n]*\\n\\(<source> [^\\n]*?) Foreign links and real-path conflicts are not repaired by sync — inspect those\\.")
+	forkedAdvice = regexp.MustCompile("(its content may exist nowhere else\\. Run `agentbutler repair [^`]*` first); deleting now could destroy content aghub cannot recover\\.") // repair refuses one that git tracks
 	consolidate  = regexp.MustCompile("(move the copy you do not want aside and re-run `agentbutler repair [^`]*`)")
 )
 

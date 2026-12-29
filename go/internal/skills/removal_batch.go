@@ -214,6 +214,7 @@ func (r Remover) plannedAt(loaded []model.Skill, agent model.AgentType, name, at
 		}
 	}
 	plan := r.plan(s, ownDir, dirs, allAgents, requested)
+	plan.explicit = allAgents || at != ""
 	readDirs := dirs
 	if !allAgents {
 		readDirs = readPaths(agent, r.root(), r.resources())
@@ -626,6 +627,7 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 
 	var results []RemovalRow
 	var pruned []string
+	swept := false // a row took every copy, also those that later rows held
 	for _, agent := range order {
 		loaded, err := r.Load(agent)
 		if err != nil {
@@ -648,6 +650,7 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 		switch {
 		case err == nil:
 			if result.executed {
+				swept = swept || exhaustive
 				credits.Credit(agent)
 				if result.prune.Error != "" {
 					pruned = append(pruned, result.prune.Pruned...)
@@ -674,7 +677,7 @@ func (r Remover) commit(request RemovalRequest) (RemovalResponse, error) {
 				row.message = strings.TrimPrefix(failure.Error(), "Invalid configuration: ")
 			}
 			results = append(results, row)
-		case notFound(err) && credits.AlreadyTaken(agent):
+		case notFound(err) && (credits.AlreadyTaken(agent) || swept && exhaustive):
 			results = append(results, RemovalRow{Agent: agent, verdict: verdict{kind: verdictRemoved}, outcome: removalRemoved})
 		case notFound(err) && !request.KeepsMaster && len(t.holders) == 0 && r.stored(name):
 			results = append(results, r.storedRow(agent, name))

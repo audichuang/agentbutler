@@ -50,6 +50,11 @@ readers. To remove the skill everywhere: `delete skills <NAME> --all-agents`.
   "Manage agents"): an explicit removal removes. Git is not asked and the index
   is not touched, so the files show as deleted in `git status`. Check for
   uncommitted work there before `--yes`. Only `source accept-rename` and `repair` keep such a directory.
+- **"a forked copy at … in the shared slot"** — the shared folder holds a real
+  directory and the store another copy, maybe with other content. A delete for
+  some of the agents is refused. To delete the skill, use `--all-agents`: the
+  preview lists both copies and `--yes` takes both, tracked by git or not. To
+  keep one, compare them first; `repair` refuses a copy that git tracks.
 - **"was kept: it does not read as the skill"** — `--all-agents` takes only real
   directories that read as the skill. A category folder of that name with other
   skills in it, one whose `SKILL.md` names another skill and one whose

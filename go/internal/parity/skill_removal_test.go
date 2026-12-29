@@ -130,8 +130,9 @@ func TestSkillRemovals(t *testing.T) {
 		{name: "shared slot linked", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")), link("home/.agentbutler/s", "home/.agents/skills/s"),
 			link("home/.agentbutler/s", "home/.claude/skills/s")), steps: append(append(every("-a codex delete skills s"),
 			every("delete skills s")...), every("-a codex delete skills s")...)},
+		// For every agent: TestDeleteTakesWhatGitTracks.
 		{name: "forked copy", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")), put("home/.agents/skills/s/SKILL.md", manifest("s", "fork: 1")),
-			link("home/.agentbutler/s", "home/.claude/skills/s")), steps: append(every("delete skills s"), every("delete skills s --all-agents")...)},
+			link("home/.agentbutler/s", "home/.claude/skills/s")), steps: every("delete skills s")},
 		{name: "forked copy under another folder", fixture: all(put("home/.agentbutler/s/SKILL.md", manifest("s")),
 			put("home/.agents/skills/t/SKILL.md", manifest("s")), link("home/.agentbutler/s", "home/.claude/skills/s")),
 			steps: every("delete skills s")},

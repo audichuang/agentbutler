@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -185,6 +186,47 @@ func TestSettleRefusesAForkedCopyBeforeDeleting(t *testing.T) {
 	if err == nil || !there(filepath.Join(forked, "SKILL.md")) {
 		t.Fatal("a forked copy must refuse the commit:", err)
 	}
+}
+
+// Two copies of one skill: a delete for all takes both, one by path only the named one.
+func TestForkedCopies(t *testing.T) {
+	fork := func(t *testing.T, stored string) (Remover, string, string, string) {
+		r, root := project(t)
+		master := writeSkill(t, filepath.Join(root, ".agentbutler", "s"), stored)
+		link(t, master, slot(root, "claude", "s"))
+		return r, master, writeSkill(t, slot(root, "agents", "s"), "s"), slot(root, "claude", "s")
+	}
+	t.Run("a part of the agents", func(t *testing.T) {
+		r, master, copied, _ := fork(t, "s")
+		all, _ := r.holders("s", nil)
+		for _, request := range []RemovalRequest{of(model.Claude), {Agents: all, KeepsMaster: true}} {
+			request.Name = "s"
+			if _, err := r.Remove(request); err == nil || !strings.Contains(err.Error(), "a forked copy at") || !there(master) || !there(copied) {
+				t.Errorf("%+v: %v", request, err)
+			}
+		}
+	})
+	t.Run("every agent", func(t *testing.T) {
+		r, master, copied, linked := fork(t, "s")
+		resp := remove(t, r, "s", everyone(model.Cline))
+		if there(copied) || there(master) || there(linked) || len(resp.Rows[0].paths) != 3 {
+			t.Errorf("%+v", resp)
+		}
+	})
+	t.Run("the store has another skill there", func(t *testing.T) {
+		r, master, copied, linked := fork(t, "other")
+		resp := remove(t, r, "s", everyone(model.Cline))
+		if there(copied) || !there(master) || !there(linked) || !slices.Contains(resp.Others(), master) {
+			t.Errorf("%+v", resp)
+		}
+	})
+	t.Run("by path", func(t *testing.T) {
+		r, master, copied, linked := fork(t, "s")
+		resp, err := r.RemoveAt(copied, of(r.readersOutside(filepath.Dir(copied), nil, true)...))
+		if err != nil || resp.Rows[0].outcome != removalRemoved || there(copied) || !there(master) || !there(linked) {
+			t.Errorf("%+v %v", resp, err)
+		}
+	})
 }
 
 func TestSettleReportsASkippedPathAsPartial(t *testing.T) {

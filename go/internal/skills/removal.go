@@ -448,6 +448,7 @@ type removalPlan struct {
 	hints                                []string // why git keeps some of skipped
 	unneeded                             []string // of skipped, links that no kept link runs through
 	others                               []string // folders of the skill's name, or links, that are not that skill
+	explicit                             bool     // every copy goes, or the one folder the request names
 }
 
 // allSkillDirs is the union of every agent's read directories in the scope.
@@ -503,6 +504,16 @@ func (r Remover) plan(s model.Skill, ownDir string, dirs []string, allAgents boo
 	var unmanaged []string
 	if allAgents {
 		unmanaged = r.unmanagedDirs(dirs, requested)
+		if r.misplaced(s.Name, ShapeForkedCopy) != "" {
+			// Agents load one copy or the other: whichever s is, both go.
+			plan := r.planCopy(s, safe, dirs, unmanaged, roots, true, requested)
+			master, err := storedMaster(s.Name, r.Scope)
+			if err != nil {
+				plan.others = append(plan.others, r.masterPath(s.Name)) // not proven to be this skill
+				return plan
+			}
+			return r.withMaster(plan, s.Name, master, dirs, roots, unmanaged)
+		}
 	}
 	if s.CanonicalPath == nil {
 		return r.planCopy(s, safe, dirs, unmanaged, roots, allAgents, requested)
@@ -744,6 +755,11 @@ func (r Remover) planRename(name string) (plan removalPlan, master string, roots
 	if master, _ = storedMaster(name, r.Scope); master == "" {
 		return plan, "", roots // or not proven to be this skill
 	}
+	return r.withMaster(plan, name, master, dirs, roots, unmanaged), master, roots
+}
+
+// withMaster is plan, which takes copies, with the Master and the links to it.
+func (r Remover) withMaster(plan removalPlan, name, master string, dirs, roots, unmanaged []string) removalPlan {
 	marker := paths.Join(master, "SKILL.md")
 	links := r.planLinks(model.Skill{Name: name, SourcePath: &marker}, sanitize.Name(name), "", dirs, roots, true, unmanaged, nil)
 	plan.incomplete = plan.incomplete || links.incomplete
@@ -760,7 +776,7 @@ func (r Remover) planRename(name string) (plan removalPlan, master string, roots
 	for _, path := range links.skipped {
 		plan.skipped = addPath(plan.skipped, path)
 	}
-	return plan, master, roots
+	return plan
 }
 
 // planRelease deletes a directory nobody outside the request reads.
@@ -910,11 +926,27 @@ func (r Remover) refusedError(v verdict, allAgents bool, agent model.AgentType, 
 // ── shape guard ─────────────────────────────────────────────────────────────
 
 // verifyRemovalShape refuses a removal while a Referrer could be the only copy
-// of something.
-func (r Remover) verifyRemovalShape(name string) error {
+// of something. An explicit one lists each copy it takes, so a fork is no surprise.
+func (r Remover) verifyRemovalShape(name string, explicit bool) error {
+	if at := r.misplaced(name, ShapeForkedCopy); at != "" && !explicit {
+		return model.Unsupported("Cannot remove skill '" + name + "': a forked copy at " + at + " — a real directory sits in the shared slot " +
+			"where a link to the store belongs, and its content may exist nowhere else. Run `" + paste.Repair(name) +
+			"` first, or delete both copies for every agent (--all-agents).")
+	}
+	if at := r.misplaced(name, ShapeAliasedMaster); at != "" {
+		return model.Unsupported("Cannot remove skill '" + name + "': an aliased master at " + at + " — it IS the master reached through a " +
+			"symlinked parent, so the \"duplicate\" is the only copy. Run `" + paste.Repair(name) +
+			"` first; deleting now could destroy content aghub cannot recover.")
+	}
+	return nil
+}
+
+// misplaced says where a Referrer of name has that shape and whose directory it is
+// in, "" for nowhere. A fork counts in the shared slot only.
+func (r Remover) misplaced(name string, want Shape) string {
 	store := MasterStoreDir(r.Scope)
 	if store == "" {
-		return nil
+		return ""
 	}
 	safe := sanitize.Name(name)
 	master := paths.Join(store, safe)
@@ -951,25 +983,15 @@ func (r Remover) verifyRemovalShape(name string) error {
 		if i >= len(order) {
 			agentsOf = writers[slot]
 		}
-		label, detail := "", ""
-		switch shape, _ := ClassifyShape(path, master); {
-		case shape == ShapeForkedCopy && shared:
-			label = "a forked copy"
-			detail = "a real directory sits in the shared slot where a link to the store belongs, and its content may exist nowhere else"
-		case shape == ShapeAliasedMaster:
-			label = "an aliased master"
-			detail = "it IS the master reached through a symlinked parent, so the \"duplicate\" is the only copy"
-		default:
+		if shape, _ := ClassifyShape(path, master); shape != want || want == ShapeForkedCopy && !shared {
 			continue
 		}
-		list := ""
 		if len(agentsOf) > 0 {
-			list = " (the skills directory of " + strings.Join(agentsOf, ", ") + ")"
+			return paths.Native(path) + " (the skills directory of " + strings.Join(agentsOf, ", ") + ")"
 		}
-		return model.Unsupported("Cannot remove skill '" + name + "': " + label + " at " + paths.Native(path) + list + " — " + detail +
-			". Run `" + paste.Repair(name) + "` first; deleting now could destroy content aghub cannot recover.")
+		return paths.Native(path)
 	}
-	return nil
+	return ""
 }
 
 // ── execution ───────────────────────────────────────────────────────────────
@@ -1218,7 +1240,7 @@ func (t *taken) drop() (removed, skipped []string, failed []removalFailure) {
 
 // preview reports the plan without touching anything.
 func (r Remover) preview(plan removalPlan, v verdict, name string) (removalOutcome, error) {
-	if err := r.verifyRemovalShape(name); err != nil {
+	if err := r.verifyRemovalShape(name, plan.explicit); err != nil {
 		return removalOutcome{}, err
 	}
 	out := removalOutcome{plan: plan, verdict: v}
@@ -1243,7 +1265,7 @@ func (r Remover) settle(plan removalPlan, v verdict, executed, allAgents bool, a
 		layout = "Symlink"
 	}
 	r.Log.Debugf("removing skill '%s' (layout=%s, all_agents=%t)", name, layout, allAgents)
-	if err := r.verifyRemovalShape(name); err != nil {
+	if err := r.verifyRemovalShape(name, plan.explicit); err != nil {
 		return removalOutcome{}, err
 	}
 	removed, skipped, failed := executeRemoval(plan.paths, roots)
