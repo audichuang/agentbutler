@@ -377,6 +377,8 @@ func (v *view) table(all *page.Query[[]api.CCPluginMarketResponse]) {
 
 // install installs one after another, as concurrent `claude plugin install`
 // runs contend. Each says how it went; one failure stops none of the rest.
+// An uninstall leaves the state of its plugin on purpose: once cleared, a batch
+// still running or an old tick would install the plugin again.
 func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 	m, t := &v.market, v.e.T
 	scope := v.installScope()
