@@ -242,5 +242,19 @@
 	"codexPluginUpdateRestartHint": "重新啟動 Codex 以載入新版本。",
 	"codexNotInstalled": "找不到 Codex CLI。安裝後再按重試。",
 	"codexPluginsTooOld": "那台電腦上的 agentbutler 太舊，還不能管理 Codex 外掛。請先更新它。",
-	"pluginMarketMore": "只列出前 {{count}} 個。輸入名稱可以找到其他外掛。"
+	"pluginMarketMore": "只列出前 {{count}} 個。輸入名稱可以找到其他外掛。",
+	"pluginInstallSelectedCount": "安裝選取（{{count}}）",
+	"pluginInstallAllCount": "全部安裝（{{count}}）",
+	"confirmUninstallDescription": "確定要解除安裝「{{name}}」嗎？此操作無法復原。",
+	"confirmUninstallInScope": "確定要解除安裝「{{name}}」（{{scope}}）嗎？此操作無法復原。",
+	"installAllSkillsFromSource": "安裝此來源的所有技能",
+	"skillsshLockErrorTitle": "無法讀取安裝紀錄",
+	"skillsshLockErrorBody": "部分已安裝標記可能無法顯示，仍可搜尋與安裝技能。",
+	"scopeSwitchLocal": "本機",
+	"manageAgentsOf": "管理「{{name}}」的代理",
+	"agentAddFailed": "新增失敗",
+	"agentAddFailedReason": "新增失敗：{{reason}}",
+	"agentRemoveFailed": "移除失敗",
+	"agentRemoveFailedReason": "移除失敗：{{reason}}",
+	"update": "更新"
 }
