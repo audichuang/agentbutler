@@ -162,12 +162,12 @@ func (m *Model) overview(addProject func()) {
 	open := ui.NewSignal(false)
 	ui.Shortcut(appMod(), ui.KeyK, func() { open.Set(true) })
 	label := t.T("functionsTitle")
-	m.navItem(label, page.Mark{Icon: "MagnifyingGlass", Hue: kit.HuePlain}, func() { open.Set(true) }, false).Children(func() {
+	m.navItem(label, page.Mark{Icon: "MagnifyingGlass", Hue: kit.HuePlain}, func() { open.Set(true) }, func() bool { return false }, new(kit.Slide)).Children(func() {
 		ui.Spacer()
 		kit.Line(ui.ShortcutText(appMod(), ui.KeyK), kit.TextXS, kit.LineXS, kit.Muted).Style(s.NoShrink(true)).AccessHidden(true)
 	})
 	all, window := m.functions(addProject), ui.Current()
-	kit.Modal(open, kit.ModalOptions{Title: label, Width: 560, Close: t.T("menu.close")}, func() {
+	kit.Modal(open, kit.ModalOptions{Title: label, Width: 560, Close: t.T("menu.close"), Still: true}, func() {
 		query := ui.NewSignal("")
 		var box *ui.ComboboxParts
 		ui.Row().Style(
@@ -199,6 +199,7 @@ func (m *Model) overview(addProject func()) {
 					s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(kit.Space3), s.Padding(kit.Space2, kit.Space3),
 					s.Radius(kit.RadiusField), s.NoShrink(true), s.Cursor(s.CursorPointer), s.Checked(s.Background(kit.Default), s.BorderColor(ring)), s.BorderWidth(1), s.BorderColor(s.Transparent),
 				).OnClick(func() {
+					window.DisableAnimations()
 					open.Set(false)
 					if f.run != nil {
 						f.run()

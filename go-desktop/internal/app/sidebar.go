@@ -33,19 +33,19 @@ func (m *Model) sidebar() {
 		// menu would close whenever any query answered.
 		entries := func() string {
 			m.version.Get()
-			key := e.Router.Path()
+			var ids []string
 			items, _ := e.Sidebar()
 			for _, item := range logic.ResolveSidebarItems(items) {
 				if item.Visible {
-					key += "\n" + item.ID
+					ids = append(ids, item.ID)
 				}
 			}
-			return key
+			return strings.Join(ids, "\n")
 		}
 		// Large text or many projects scroll here, so that the last two stay.
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Margin(0, -kit.Space1), s.PaddingX(kit.Space1), s.Align(s.Stretch), s.Overflow(s.Scroll)).Children(func() {
-			kit.DynamicOn(entries, func(key string) {
-				path, ids, _ := strings.Cut(key, "\n")
+			kit.DynamicOn(entries, func(ids string) {
+				slide := new(kit.Slide)
 				ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch), s.MarginTop(kit.Space2)).Children(func() {
 					for _, id := range strings.Split(ids, "\n") {
 						i := slices.IndexFunc(logic.SidebarEntries, func(x logic.SidebarEntry) bool { return x.ID == id })
@@ -53,7 +53,7 @@ func (m *Model) sidebar() {
 							continue
 						}
 						item := logic.SidebarEntries[i]
-						el := m.navItem(m.t.T(item.LabelKey), page.Marks[id], func() { e.Go(item.Href) }, logic.IsSidebarHrefActive(path, item.Href))
+						el := m.navItem(m.t.T(item.LabelKey), page.Marks[id], func() { e.Go(item.Href) }, func() bool { return logic.IsSidebarHrefActive(e.Router.Path(), item.Href) }, slide)
 						if item.Tour != "" {
 							page.TourAnchor(e, item.Tour, el)
 						}
@@ -65,30 +65,27 @@ func (m *Model) sidebar() {
 		})
 		m.overview(func() { adding.Set(true) })
 		settings := func() bool { return logic.IsSidebarHrefActive(e.Router.Path(), "/settings") }
-		kit.DynamicOn(settings, func(active bool) {
-			page.TourAnchor(e, "nav-settings", m.navItem(m.t.T("settings"), page.Mark{Icon: "Cog6Tooth", Hue: kit.HuePlain}, func() { e.Go("/settings") }, active))
-		})
+		page.TourAnchor(e, "nav-settings", m.navItem(m.t.T("settings"), page.Mark{Icon: "Cog6Tooth", Hue: kit.HuePlain}, func() { e.Go("/settings") }, settings, new(kit.Slide)))
 	})
 }
 
-func (m *Model) navItem(label string, of page.Mark, press func(), active bool) ui.Element {
-	weight, bg := s.Regular, s.Transparent
-	if active {
-		weight, bg = s.Medium, kit.Surface
-	}
+// navItem is one place to go. Its highlight slides from that of another item of
+// slide.
+func (m *Model) navItem(label string, of page.Mark, press func(), active func() bool, slide *kit.Slide) ui.Element {
 	el := ui.ButtonBase().Style(
-		s.Height(32), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.Background(bg),
-		s.Justify(s.Start), s.Align(s.Center), s.Cursor(s.CursorPointer),
-		s.Checked(s.Background(kit.Surface), s.TextColor(kit.Foreground)),
+		s.Height(kit.Control), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField),
+		s.Justify(s.Start), s.Align(s.Center), s.Cursor(s.CursorPointer), kit.HoverMotion,
+		s.When(func() bool { return !active() }, s.Hover(s.Background(kit.DefaultHover.Alpha(.6)))),
 	)
-	if active {
-		el.Style(s.Shadow(kit.SurfaceShadow))
-	} else {
-		el.Style(s.Hover(s.Background(kit.DefaultHover.Alpha(.6))))
-	}
-	el.Label(label).Selected(active).OnClick(press).Children(func() {
+	el.Label(label).Checked(active).OnClick(press).Children(func() {
+		slide.Raise(el, active, s.Radius(kit.RadiusField), s.Background(kit.Surface), s.Shadow(kit.SurfaceShadow))
 		kit.Icon(of.Icon, 16, of.Hue.Ink)
-		kit.Line(label, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(weight))
+		kit.Line(label, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(func() s.Weight {
+			if active() {
+				return s.Medium
+			}
+			return s.Regular
+		}))
 	})
 	return el
 }
@@ -100,45 +97,37 @@ func (m *Model) projectList(open, adding *ui.Signal[bool]) {
 		head.OnClick(func() { open.Set(!open.Peek()) }).Label(m.t.T("projects")).Children(func() {
 			kit.Line(m.t.T("projects"), kit.TextXS, kit.LineXS, kit.Muted).
 				Style(s.FontWeight(s.Medium))
-			kit.DynamicOn(open.Get, func(open bool) {
-				if open {
-					kit.Icon("ChevronUp", 12, kit.Muted)
-				} else {
-					kit.Icon("ChevronDown", 12, kit.Muted)
-				}
-			})
+			kit.Chevron(open.Get, false, 12, kit.Muted)
 		})
 		page.TourAnchor(e, "project-add",
 			kit.IconButton("Plus", 16, 24, kit.Muted, m.t.T("addProject"), func() { adding.Set(true) }))
 	})
 	shown := func() string {
 		m.version.Get()
-		if !open.Get() {
-			return ""
-		}
-		key := e.Router.Path()
+		all := ""
 		for _, p := range e.Projects() {
-			key += "\n" + p.ID + "\x00" + p.Name
+			all += "\n" + p.ID + "\x00" + p.Name
 		}
-		return key
+		return all
 	}
-	kit.DynamicOn(shown, func(key string) {
-		if key == "" {
-			return
-		}
-		path, _, _ := strings.Cut(key, "\n")
-		ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
-			for _, p := range ui.Untrack(e.Projects) {
-				m.projectItem(p, path == "/projects/"+p.ID)
-			}
+	ui.Show(open.Get, func() {
+		ui.Column().Style(s.Align(s.Stretch), s.NoShrink(true), kit.FoldMotion).Children(func() {
+			kit.DynamicOn(shown, func(string) {
+				ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
+					for _, p := range ui.Untrack(e.Projects) {
+						m.projectItem(p)
+					}
+				})
+			})
 		})
 	})
 }
 
-func (m *Model) projectItem(p logic.Project, active bool) {
+func (m *Model) projectItem(p logic.Project) {
+	active := func() bool { return m.env.Router.Path() == "/projects/"+p.ID }
 	row := ui.Column().Style(s.Align(s.Stretch)).Group()
 	row.Children(func() {
-		m.navItem(p.Name, page.Mark{Icon: "Folder", Hue: kit.HuePlain}, func() { m.env.Go("/projects/" + p.ID) }, active)
+		m.navItem(p.Name, page.Mark{Icon: "Folder", Hue: kit.HuePlain}, func() { m.env.Go("/projects/" + p.ID) }, active, new(kit.Slide))
 		ui.Box().Style(s.Position(s.Absolute), s.Right(kit.Space1), s.Top(0)).Children(func() {
 			dots := ui.ButtonBase().Style(
 				s.Width(32), s.Height(32), s.Radius(16), s.Align(s.Center), s.Justify(s.Center), s.Cursor(s.CursorPointer),

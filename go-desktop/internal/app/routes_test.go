@@ -60,6 +60,26 @@ func inSidebar(tt *ui.Tester, name string) (ui.Point, bool) {
 	return ui.Point{}, false
 }
 
+// Going somewhere leaves the sidebar as it is: the keyboard stays on the entry it
+// pressed, whose highlight does not slide there.
+func TestSidebarKeepsTheFocus(t *testing.T) {
+	m, tt := open(t, stub.New(stub.Options{}))
+	name := m.t.T("claudeCodePlugins")
+	if err := tt.Focus(name); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyEnter)
+	if err := m.Settle(tt, nil); err != nil {
+		t.Fatal(err)
+	}
+	if m.Location() != "/cc-plugins" {
+		t.Fatalf("Enter went to %s", m.Location())
+	}
+	if !tt.Focused(name) || !tt.Checked(name) {
+		t.Errorf("focused %v, marked %v", tt.Focused(name), tt.Checked(name))
+	}
+}
+
 func TestSidebarAndProjects(t *testing.T) {
 	m, tt := open(t, stub.New(stub.Options{}))
 	do := func(err error) {
