@@ -148,7 +148,7 @@ func FloatingBar(count func() string, body func()) {
 				// The room of a second digit, so that the bar stays as the count grows.
 				ui.Show(func() bool { return !twoDigits.MatchString(count()) }, func() { ui.Box().Style(s.Width(Space2)) })
 			})
-			ui.Row().Style(s.Gap(Space2), s.Wrap(true)).Children(body)
+			ui.Row().Style(s.Gap(Space2), s.Wrap(true), s.NoShrink(true), s.MaxWidth(s.Percent(100))).Children(body)
 		})
 	})
 }

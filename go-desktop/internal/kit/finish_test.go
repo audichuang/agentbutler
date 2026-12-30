@@ -36,20 +36,32 @@ func TestFloatingBarKeepsItsWidth(t *testing.T) {
 	}
 }
 
-// Nothing of the longest bar is outside the list, whose edge would cut it.
+// Nothing of a bar is outside the list, whose edge would cut it, and what fits
+// on one line stays there.
 func TestFloatingBarStaysInTheList(t *testing.T) {
-	const count = "12 selected, 10 not shown"
-	tt := newTester(t, func() {
-		ui.Column().Style(s.Width(320), s.Height(400)).Children(func() {
-			FloatingBar(func() string { return count }, func() {
-				Button(Secondary, ButtonSm, "UserGroup", "Manage agents", func() {})
-				Button(Destructive, ButtonSm, "Trash", "Delete selected", func() {})
+	for _, c := range []struct {
+		count, manage, remove string
+		height                float32
+	}{
+		{"已選 1", "管理代理", "刪除已選", ButtonSm + 2*Space2},
+		{"已選 1，含 1 項未顯示", "管理代理", "刪除已選", LineSm + Space1 + ButtonSm + 2*Space2},
+		{"12 selected, 10 not shown", "Manage agents", "Delete selected", LineSm + Space1 + ButtonSm + Space2 + ButtonSm + 2*Space2},
+	} {
+		tt := newTester(t, func() {
+			ui.Column().Style(s.Width(320), s.Height(400)).Children(func() {
+				FloatingBar(func() string { return c.count }, func() {
+					Button(Secondary, ButtonSm, "UserGroup", c.manage, func() {})
+					Button(Destructive, ButtonSm, "Trash", c.remove, func() {})
+				})
 			})
 		})
-	})
-	for _, a := range tt.AccessAll() {
-		if (a.Role == ui.RoleToolbar || a.Role == ui.RoleButton) && (a.Bounds.X < 0 || a.Bounds.X+a.Bounds.W > 320) {
-			t.Errorf("%q at %+v", a.Name, a.Bounds)
+		for _, a := range tt.AccessAll() {
+			if (a.Role == ui.RoleToolbar || a.Role == ui.RoleButton) && (a.Bounds.X < 0 || a.Bounds.X+a.Bounds.W > 320) {
+				t.Errorf("%s: %q at %+v", c.count, a.Name, a.Bounds)
+			}
+			if a.Role == ui.RoleToolbar && a.Bounds.H != c.height {
+				t.Errorf("%s: %v high, want %v", c.count, a.Bounds.H, c.height)
+			}
 		}
 	}
 }
