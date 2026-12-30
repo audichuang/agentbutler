@@ -1392,3 +1392,10 @@ func TestUpdateKeepsTheFocus(t *testing.T) {
 		})
 	}
 }
+
+func TestBarLeavesTheLastPlugin(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.click(f.tr("multiSelect"))
+	f.click("frontend-design")
+	pagetest.ChecksLastRow(t, f.Tester, 160, "superpowers", true)
+}

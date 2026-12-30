@@ -125,7 +125,7 @@ func init() {
 		scene{name: "mcp-transfer", at: "/mcp", prefs: project, act: press(t.T("transfer"), t.T("selectScopePlaceholder"), "demo-app")},
 		scene{name: "mcp-multi", at: "/mcp", act: multi},
 		scene{name: "mcp-bulk-delete", at: "/mcp", act: then(multi, press(t.T("deleteSelected")))},
-		scene{name: "mcp-bulk-agents", at: "/mcp", act: then(multi, press(t.T("manageAgents")))},
+		scene{name: "mcp-bulk-agents", at: "/mcp", act: then(multi, press(t.T("bulkManageMcpAgents")))},
 	)
 }
 

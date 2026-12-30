@@ -125,8 +125,9 @@ func KeyValueEditor(m *KeyValues, o KeyValueOptions) ui.Element {
 
 var twoDigits = regexp.MustCompile("^[^0-9]*[0-9][0-9]")
 
-// FloatingBar is the bar of actions on a multiple selection, over the bottom
-// of its parent: a count and what body adds.
+// FloatingBar is the bar of actions on a multiple selection: a count and what
+// body adds. It comes last in the column of the list, which gives way to it, so
+// that it covers no row.
 func FloatingBar(count func() string, body func()) {
 	rise := s.Of(
 		ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: lasting(baseTime)}),
@@ -136,7 +137,7 @@ func FloatingBar(count func() string, body func()) {
 	// its parent on both sides, so that a column too narrow for the bar neither
 	// squeezes it nor moves it off center, as React's does.
 	const past = 512
-	ui.Row().Style(s.Position(s.Absolute), s.Left(-past), s.Right(-past), s.Bottom(Space6), s.Justify(s.Center), rise).PassThrough(true).Children(func() {
+	ui.Row().Style(s.Margin(Space2, -past, Space6), s.NoShrink(true), s.Justify(s.Center), rise).PassThrough(true).Children(func() {
 		bar := ui.Row().Style(
 			s.Padding(Space2, Space2, Space2, Space4), s.GapX(Space4), s.GapY(Space1), s.Align(s.Center), s.Radius(RadiusCard), s.Background(Overlay),
 			// What is too long for one line goes on the next, inside the list.

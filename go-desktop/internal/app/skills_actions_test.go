@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
 	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
@@ -586,5 +587,40 @@ func TestLastCheckPath(t *testing.T) {
 		if got := logic.LastCheckPath(c.goos, env(c.env), c.home); got != want {
 			t.Errorf("%s %v: %q, want %q", c.goos, c.env, got, want)
 		}
+	}
+}
+
+func TestBarLeavesTheLastSkill(t *testing.T) {
+	a := openActions(t, nil)
+	a.quiet()
+	a.press(zh.T("multiSelect"))
+	a.press("pdf")
+	names := a.list.Names()
+	pagetest.ChecksLastRow(t, a.Tester, 400, names[len(names)-1], true)
+}
+
+// A selection is of one data root: neither the click a range starts from nor the
+// end of a removal started there reaches the next.
+func TestEachScopeHasItsOwnSelection(t *testing.T) {
+	a := openActions(t, func(m *Model) {
+		if _, err := m.env.Store.AddProject(m.env.Connection, "demo-app", "/Users/demo/demo-app"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	ordered := []string{"pdf", "docx"}
+	a.selectScope("project", "/Users/demo/demo-app")
+	a.settle()
+	a.clickSkill("pdf", ordered, 0)
+	was := a.sel
+	a.selectScope("global", "")
+	a.settle()
+	a.press(zh.T("multiSelect"))
+	a.clickSkill("docx", ordered, ui.Shift)
+	if got := a.sel.Keys(); len(got) != 1 || got[0] != "docx" {
+		t.Errorf("shift takes the click of the other scope along: %q", got)
+	}
+	was.Clear()
+	if !a.sel.Has("docx") {
+		t.Error("what ended in the other scope unchecked it")
 	}
 }

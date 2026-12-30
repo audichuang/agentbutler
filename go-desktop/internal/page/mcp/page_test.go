@@ -833,7 +833,7 @@ func TestBulkNamesWhatIsLost(t *testing.T) {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Claude Code")
 	h.click(h.tr("bulkAgentsApply"))
 	// Not playwright, which was not chosen, nor Codex, whose box was left alone.
@@ -985,7 +985,7 @@ func TestBulk(t *testing.T) {
 	h.click("filesystem")
 	h.has("已選 2") // not playwright, which was on show
 
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.has(h.tr("bulkManageMcpAgentsHint", "count", 2), "2/2", "1/2")
 	// codex has one of the two: checking it adds the other.
 	h.tag("Codex")
@@ -995,7 +995,7 @@ func TestBulk(t *testing.T) {
 	wantSent(t, b.sent(), `POST mcps/reconcile {"source":{"agent":"claude","scope":"global","project_root":null,"name":"filesystem"},"added":["codex"],"removed":null,"confirm":true}`)
 
 	// Removing asks first, and a refusal says why.
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Claude Code")
 	b.script(func(string) (int, string) { return 409, `{"error":"read from the shared master","code":"INVALID"}` })
 	h.click(h.tr("bulkAgentsApply"))
@@ -1009,7 +1009,7 @@ func TestBulk(t *testing.T) {
 	}
 
 	// So does an agent refused within an answer of 200.
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Codex")
 	b.script(func(string) (int, string) {
 		return 200, `{"success_count":0,"failed_count":1,"results":[{"agent":"codex","success":false,"error":"config is read-only"}]}`
@@ -1063,7 +1063,7 @@ func TestAHostLeftBehindGetsTheRest(t *testing.T) {
 			h.button(h.tr("deleteSelected"))
 		},
 		"bulk agents": func(h harness) {
-			h.click(h.tr("manageAgents"))
+			h.click(h.tr("bulkManageMcpAgents"))
 			h.tag("Claude Code")
 			h.click(h.tr("bulkAgentsApply"))
 			h.shows(h.tr("bulkAgentsConfirmRemoveTitle"))
@@ -1117,15 +1117,15 @@ func TestClosedBulkManageIsForgotten(t *testing.T) {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Claude Code")
 	h.click(h.tr("bulkAgentsApply"))
 	h.button(h.tr("menu.close"))
-	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("bulkManageMcpAgents")) })
+	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("bulkManageMcpAgentsHint", "count", 2)) })
 	h.click("playwright")
 	h.click("github")
 	h.click("filesystem")
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.has(h.tr("bulkManageMcpAgentsHint", "count", 1))
 	h.tag("Codex") // dead while the dialog is busy
 	close(release)
@@ -1233,7 +1233,7 @@ func (h harness) bulkAddsCodex() {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Codex")
 	h.click(h.tr("bulkAgentsApply"))
 }
@@ -1435,4 +1435,102 @@ func TestStarPopsAsItIsSet(t *testing.T) {
 		}
 		h.Advance(time.Second)
 	}
+}
+
+// servers answers the list with what list returns, which a test changes under
+// the lock.
+func servers(list func() string) *backend {
+	b := &backend{}
+	b.read = func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/agents/all/mcps") {
+			return 0, "", false
+		}
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		return 200, list(), true
+	}
+	return b
+}
+
+func server(name, agent, command, token string) string {
+	return `{"name":"` + name + `","enabled":true,"transport":{"type":"stdio","command":"` + command + `","args":[],"env":{"TOKEN":"` + token + `"}},"source":"global","agent":"` + agent + `"}`
+}
+
+// Without a choice the detail is of the first server: another agent's taking
+// that place is another server, though of the same name.
+func TestSameNameInTheFirstPlaceIsMasked(t *testing.T) {
+	first := server("github", "claude", "one", "first-token") + ","
+	b := servers(func() string { return "[" + first + server("github", "codex", "two", "second-token") + "]" })
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("showValue", "name", "TOKEN"))
+	h.has("first-token")
+	b.mu.Lock()
+	first = ""
+	b.mu.Unlock()
+	h.click(h.tr("refreshServers"))
+	h.until("the second server", func() bool { return !h.HasText("one") })
+	h.has("TOKEN")
+	h.lacks("second-token")
+}
+
+// The dialog names the server it writes to, as it is when it opens.
+func TestManageNamesWhatItWrites(t *testing.T) {
+	name := "before-name"
+	b := servers(func() string { return "[" + server(name, "claude", "one", "x") + "]" })
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	b.mu.Lock()
+	name = "renamed"
+	b.mu.Unlock()
+	h.click(h.tr("refreshServers"))
+	h.shows("renamed")
+	h.click(h.tr("manageAgents"))
+	h.has(h.tr("manageAgentsOf", "name", "renamed"))
+	h.tag("Codex")
+	h.click(h.tr("applyChanges"))
+	h.until("a request", func() bool { return len(b.sent()) > 0 })
+	if got := b.sent()[0]; !strings.Contains(got, `"name":"renamed"`) {
+		t.Errorf("sent %q", got)
+	}
+}
+
+// A form opened before the first answer would be lost when that is a failure.
+func TestNoFormBeforeTheFirstAnswer(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{Delay: time.Second}, nil)
+	add := func() bool {
+		a, ok := h.AccessNamed(h.tr("addMcpServer"))
+		if !ok {
+			t.Fatalf("no button: %q", h.Texts())
+		}
+		return !a.Disabled
+	}
+	if add() {
+		t.Error("a server can be added while the list loads")
+	}
+	h.Settle(t)
+	if !add() {
+		t.Error("no server can be added after it")
+	}
+}
+
+// Two buttons say "manage agents" in the mode, and a screen reader tells them apart.
+func TestBulkManageHasANameOfItsOwn(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{}, nil)
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	n := 0
+	for _, a := range h.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == h.tr("manageAgents") {
+			n++
+		}
+	}
+	if _, ok := h.AccessByRole(ui.RoleButton, h.tr("bulkManageMcpAgents")); n != 1 || !ok {
+		t.Errorf("%d buttons are called %q, the one of the bar by its own name: %v", n, h.tr("manageAgents"), ok)
+	}
+}
+
+func TestBarLeavesTheLastServer(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{}, nil)
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	pagetest.ChecksLastRow(t, h.Tester, 160, "內部知識庫搜尋伺服器", true)
 }

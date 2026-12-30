@@ -287,7 +287,9 @@ func (v *view) actions() {
 	t := v.e.T
 	v.sel.Button(t)
 	add := kit.IconButton("Plus", 16, 32, kit.Muted, t.T("addMcpServer"), nil)
-	add.Disabled(func() bool { v.e.Agents(); return len(v.capable()) == 0 })
+	// While the first answer is awaited a failure would take the form, and what
+	// was typed, away.
+	add.Disabled(func() bool { v.e.Agents(); return v.stage() == "loading" || len(v.capable()) == 0 })
 	kit.Dropdown(add, []kit.MenuItem{
 		{Label: t.T("manualCreation"), OnClick: func() { v.open("create") }},
 		{Label: t.T("importFromJson"), OnClick: func() { v.open("import") }},
@@ -316,7 +318,7 @@ func (v *view) detailPane() {
 	kit.DynamicOn(v.active, func(key string) {
 		chosen := v.route.Query("server")
 		if g, ok := v.group(key); ok {
-			chosen += "\x00" + g.Items[0].Name
+			chosen += "\x00" + deref(g.Items[0].Agent) + "\x00" + g.Items[0].Name
 		}
 		if chosen != server {
 			server, revealed = chosen, page.Reveals{}

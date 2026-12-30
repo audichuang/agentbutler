@@ -79,7 +79,9 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 	open, applying := ui.NewSignal(false), ui.NewSignal(false)
 	removal := page.NewRemoval(v.e, applying.Set)
 	results := newResults()
+	// What it opened for, whatever the page shows by now; name is target's.
 	var target page.McpGroup
+	name := ui.NewSignal("")
 	var agents []api.AgentInfo
 	var choice *page.AgentChoice
 
@@ -129,40 +131,47 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 	}
 	return dialog{
 		show: func() {
-			target = group()
+			g := group()
+			if len(g.Items) == 0 {
+				return
+			}
+			target = g
+			name.Set(g.Items[0].Name)
 			agents = v.capableIn(v.scope, logic.SupportsMcp)
 			choice = page.NewAgentChoice(func() []api.AgentInfo { return agents }, installed)
 			results.Set(map[string]result{})
 			open.Set(true)
 		},
 		dialog: func() {
-			title := t.T("manageAgents")
-			if g := group(); len(g.Items) > 0 && g.Items[0].Name != "" {
-				title = t.T("manageAgentsOf", "name", g.Items[0].Name)
-			}
-			kit.Modal(open, kit.ModalOptions{Title: title, Close: t.T("menu.close"), Width: dialogWidth}, func() {
-				padded(0, func() {
-					agentRows(t.T("selectAgentsForMcp"), func() {
-						for _, a := range agents {
-							on := func() bool { return slices.Contains(choice.Diff().Selected, a.ID) }
-							checked := ui.NewSignal(on())
-							ui.Watch(on, func(now, _ bool) { checked.Set(now) })
-							v.agentRow(a, checked, applying.Get, func() result { return results.Get()[a.ID] }, func() string { return choice.Diff().Labels[a.ID] }).
-								OnChange(func() { choice.Toggle(a.ID, checked.Peek()) })
-						}
+			kit.DynamicOn(name.Get, func(name string) {
+				title := t.T("manageAgents")
+				if name != "" {
+					title = t.T("manageAgentsOf", "name", name)
+				}
+				kit.Modal(open, kit.ModalOptions{Title: title, Close: t.T("menu.close"), Width: dialogWidth}, func() {
+					padded(0, func() {
+						agentRows(t.T("selectAgentsForMcp"), func() {
+							for _, a := range agents {
+								on := func() bool { return slices.Contains(choice.Diff().Selected, a.ID) }
+								checked := ui.NewSignal(on())
+								ui.Watch(on, func(now, _ bool) { checked.Set(now) })
+								v.agentRow(a, checked, applying.Get, func() result { return results.Get()[a.ID] }, func() string { return choice.Diff().Labels[a.ID] }).
+									OnChange(func() { choice.Toggle(a.ID, checked.Peek()) })
+							}
+						})
 					})
-				})
-			}, func() {
-				removal.View()
-				kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(applying.Get)
-				kit.DynamicOn(applying.Get, func(on bool) {
-					label := t.T("applyChanges")
-					if on {
-						label = t.T("applying")
-					}
-					kit.Button(kit.Primary, kit.ButtonMd, "", label, press).Disabled(func() bool {
-						d := choice.Diff()
-						return applying.Get() || len(d.Added)+len(d.Removed) == 0
+				}, func() {
+					removal.View()
+					kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Disabled(applying.Get)
+					kit.DynamicOn(applying.Get, func(on bool) {
+						label := t.T("applyChanges")
+						if on {
+							label = t.T("applying")
+						}
+						kit.Button(kit.Primary, kit.ButtonMd, "", label, press).Disabled(func() bool {
+							d := choice.Diff()
+							return applying.Get() || len(d.Added)+len(d.Removed) == 0
+						})
 					})
 				})
 			})

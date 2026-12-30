@@ -165,7 +165,12 @@ func (r *Resources) Show() {
 		}
 		hidden := func() int {
 			mcps, skills := checked()
-			return len(mcps) - len(RankMcps(mcps, r.Query.Get())) + r.skills.Hidden(skills)
+			d, a := r.Data(), r.Env.Agents()
+			listed := RankMcps(GroupMcps(d.Mcps, a.Usable), r.Query.Get())
+			mcps = slices.DeleteFunc(mcps, func(g McpGroup) bool {
+				return slices.ContainsFunc(listed, func(x McpGroup) bool { return x.Key == g.Key })
+			})
+			return len(mcps) + r.skills.Hidden(skills)
 		}
 		if r.OnDelete != nil {
 			FloatingBar(t, count, hidden, nil, nil, r.OnDelete)

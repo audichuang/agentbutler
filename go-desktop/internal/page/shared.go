@@ -451,7 +451,7 @@ func (l *Selection) Button(t i18n.Table) {
 	})
 }
 
-// FloatingBar offers the actions on a selection over the bottom of its parent,
+// FloatingBar offers the actions on a selection under the list it follows,
 // while count returns more than 0: how many the actions act on. hidden is how
 // many of them the search leaves out of the list. A nil action has no button.
 func FloatingBar(t i18n.Table, count, hidden func() int, manageAgents, manageTags, remove func()) {
@@ -462,14 +462,16 @@ func FloatingBar(t i18n.Table, count, hidden func() int, manageAgents, manageTag
 			}
 			return t.T("selectedCount", "count", count())
 		}, func() {
-			button := func(v kit.Variant, icon, label string, click func()) {
+			// name is what a screen reader says, which tells a button from one of
+			// the detail with the same text.
+			button := func(v kit.Variant, icon, text, name string, click func()) {
 				if click != nil {
-					kit.Button(v, kit.ButtonSm, icon, label, click)
+					kit.Button(v, kit.ButtonSm, icon, text, click).Label(name)
 				}
 			}
-			button(kit.Secondary, "UserGroup", t.T("manageAgents"), manageAgents)
-			button(kit.Secondary, "Tag", t.T("manageTags"), manageTags)
-			button(kit.Destructive, "Trash", t.T("deleteSelected"), remove)
+			button(kit.Secondary, "UserGroup", t.T("manageAgents"), t.T("bulkManageMcpAgents"), manageAgents)
+			button(kit.Secondary, "Tag", t.T("manageTags"), t.T("manageTags"), manageTags)
+			button(kit.Destructive, "Trash", t.T("delete"), t.T("deleteSelected"), remove)
 		})
 	})
 }

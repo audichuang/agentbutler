@@ -689,3 +689,12 @@ func TestRereadStaysOnItsHost(t *testing.T) {
 		t.Errorf("the new host, which has none, lists %d of the old one", len(got))
 	}
 }
+
+// A form opened before the first answer would be lost when that is a failure.
+func TestNoFormBeforeTheFirstAnswer(t *testing.T) {
+	s := open(t, stub.Options{Delay: time.Second}, nil)
+	if p, ok := s.AccessNamed(t9n.T("createSubAgent")); !ok || !p.Disabled {
+		t.Errorf("a sub-agent can be created while the list loads: button %v", ok)
+	}
+	s.wait("the button", func() bool { p, _ := s.AccessNamed(t9n.T("createSubAgent")); return p.Name != "" && !p.Disabled })
+}

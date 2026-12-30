@@ -226,7 +226,6 @@ func (m *Model) skillListView() *page.TaggedSkillList {
 			g, ok := m.active()
 			return ok && g.Name == name
 		},
-		Checks:         m.sel,
 		Click:          func(name string, ordered []string) { m.clickSkill(name, ordered, c.Modifiers()) },
 		Changed:        m.changed,
 		OnViewSource:   m.showSource,

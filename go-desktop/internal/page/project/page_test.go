@@ -575,3 +575,10 @@ func TestBulkDeleteRetriesTheCopyThatStayed(t *testing.T) {
 	h.wrote(first, "DELETE /agents/gemini/mcps/work?agents=gemini%2Cclaude&confirm=true&"+inProject+"&scope=project",
 		"DELETE /agents/gemini/mcps/work?confirm=true&"+inProject+"&scope=project")
 }
+
+func TestBarLeavesTheLastSkill(t *testing.T) {
+	h := open(t, "", stub.Options{})
+	h.button(h.tr("multiSelect"))
+	h.click("postgres")
+	pagetest.ChecksLastRow(t, h.Tester, 160, "發版前檢查員", false)
+}

@@ -221,7 +221,7 @@ func (v *view) marketFooter(all *page.Query[[]api.CCPluginMarketResponse]) {
 				return
 			}
 			button := func(variant kit.Variant, label, joined string) {
-				ids := strings.FieldsFunc(joined, func(r rune) bool { return r == 0 }) // none for ""
+				ids := strings.FieldsFunc(joined, func(r rune) bool { return r == 0 })                                                // none for ""
 				kit.Button(variant, kit.ButtonMd, "", t.T(label, "count", len(ids)), func() { install(ids) }).Disabled(len(ids) == 0) //keys: pluginInstallAllCount pluginInstallSelectedCount
 			}
 			if !k.more { // else it is not all

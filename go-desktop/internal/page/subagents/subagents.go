@@ -249,7 +249,10 @@ func (v *view) listColumn() {
 		s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 	).Children(func() {
 		page.SearchHeader(v.search, t.T("searchSubAgents"), func() {
-			kit.IconButton("Plus", 16, 32, kit.Muted, t.T("createSubAgent"), v.create)
+			kit.IconButton("Plus", 16, 32, kit.Muted, t.T("createSubAgent"), v.create).
+				// While the first answer is awaited a failure would take the form,
+				// and what was typed, away.
+				Disabled(func() bool { return v.data.Get().stage == loading })
 		})
 		// The last answer stays on screen when reading it again fails.
 		kit.DynamicOn(func() string {

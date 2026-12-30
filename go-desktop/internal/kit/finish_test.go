@@ -43,9 +43,9 @@ func TestFloatingBarStaysInTheList(t *testing.T) {
 		count, manage, remove string
 		height                float32
 	}{
-		{"已選 1", "管理代理", "刪除已選", ButtonSm + 2*Space2},
-		{"已選 1，含 1 項未顯示", "管理代理", "刪除已選", LineSm + Space1 + ButtonSm + 2*Space2},
-		{"12 selected, 10 not shown", "Manage agents", "Delete selected", LineSm + Space1 + ButtonSm + Space2 + ButtonSm + 2*Space2},
+		{"已選 1", "管理代理", "刪除", ButtonSm + 2*Space2},
+		{"已選 1，含 1 項未顯示", "管理代理", "刪除", LineSm + Space1 + ButtonSm + 2*Space2},
+		{"12 selected, 10 not shown", "Manage Agents", "Delete", LineSm + Space1 + ButtonSm + 2*Space2},
 	} {
 		tt := newTester(t, func() {
 			ui.Column().Style(s.Width(320), s.Height(400)).Children(func() {
