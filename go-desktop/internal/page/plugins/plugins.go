@@ -134,6 +134,11 @@ func show(e *page.Env, client *api.Client) {
 	})
 }
 
+// writing reports that the write key names is in flight, and is followed.
+func (v *view) writing(key string) func() bool {
+	return func() bool { v.e.Version(); return v.busy[key] }
+}
+
 // loading reports that there is no answer yet.
 func (v *view) loading() bool { return !v.list.State().HasData }
 

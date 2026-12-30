@@ -116,15 +116,10 @@ func (l *installed) notice() {
 					fold.Trigger.Style(s.Gap(kit.Space1), s.Align(s.Center), s.Cursor(s.CursorPointer)).Label(t.T("errorBoundaryDetailsToggle"))
 					fold.Trigger.Children(func() {
 						kit.Line(t.T("errorBoundaryDetailsToggle"), kit.TextXS, kit.LineXS, kit.Muted)
-						ui.Icon(func() *ui.SVG {
-							if open.Get() {
-								return kit.SVG("ChevronUp")
-							}
-							return kit.SVG("ChevronDown")
-						}).Style(s.Width(kit.Space3), s.Height(kit.Space3), s.TextColor(kit.Muted), s.NoShrink(true))
+						kit.Chevron(open.Get, false, kit.Space3, kit.Muted)
 					})
 					fold.Panel(func(panel ui.Element) {
-						panel.Style(s.PaddingTop(kit.Space1))
+						panel.Style(s.PaddingTop(kit.Space1), kit.FoldMotion)
 						kit.Text(reason, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
 					})
 				})

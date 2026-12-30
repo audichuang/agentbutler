@@ -29,17 +29,23 @@ func CardTagGroup(label string, options []Option, selected *ui.Signal[[]string],
 				}),
 			).Tooltip(o.Label)
 			if mark {
-				ui.Box().Style(s.Width(Space3), s.Height(Space3), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					ui.DynamicOn(on, func(chosen bool) {
-						if chosen {
-							Icon("Check", Space3, AccentForeground)
-							return
-						}
-						Icon("Plus", Space3, Muted)
-					})
-				})
+				PickMark(on)
 			}
 		})
 	})
 	return g
+}
+
+// PickMark ends a tag that can be chosen: a plus until it is, then a check in
+// the same space, so that choosing never wraps the tags anew.
+func PickMark(on func() bool) {
+	ui.Box().Style(s.Width(Space3), s.Height(Space3), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+		ui.DynamicOn(on, func(chosen bool) {
+			if chosen {
+				Icon("Check", Space3, AccentForeground).Style(CheckMotion)
+				return
+			}
+			Icon("Plus", Space3, Muted)
+		})
+	})
 }

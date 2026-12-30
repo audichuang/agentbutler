@@ -122,7 +122,7 @@ func (d *Dialogs) ManageAgents(group func() (page.SkillGroup, bool), projectPath
 				Body: t.T("manageAgentsConfirmRemoveBody", "agents", e.Agents().Names(c.Removed)), Confirm: t.T("applyChanges"),
 			}, func() { run(c) })
 		}
-		kit.Modal(open, kit.ModalOptions{Title: t.T("manageAgents"), Width: dialogWidth, Close: t.T("menu.close")}, func() {
+		kit.Modal(open, kit.ModalOptions{Title: t.T("manageAgentsOf", "name", primary.Name), Width: dialogWidth, Close: t.T("menu.close")}, func() {
 			ui.Column().Style(bodyInset, s.Gap(kit.Space4), s.Align(s.Stretch), s.NoShrink(true), s.When(applying.Get, s.Opacity(.5))).Children(func() {
 				// React leaves the boxes dead and says nothing when the coverage
 				// cannot be read.

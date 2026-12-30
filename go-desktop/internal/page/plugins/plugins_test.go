@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
+	"image/color"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -1144,7 +1145,7 @@ func TestPluginMcpValuesMasked(t *testing.T) {
 	f.see("FIGMA_TOKEN")
 	f.see("LOG_LEVEL")
 	f.see("Authorization")
-	f.see(maskedValue)
+	f.see("••••••••")
 	noLeak("${FIGMA_TOKEN}")
 	noLeak("Bearer ${DESIGN_TOKEN}")
 
@@ -1177,4 +1178,101 @@ func TestPluginMcpValuesMasked(t *testing.T) {
 	f.click("frontend-design")
 	f.see("figma-bridge")
 	noLeak("${FIGMA_TOKEN}")
+}
+
+// A plugin just installed gets its check with a motion, once: where it is
+// offered, or, when the list has it first, where it is installed.
+func TestInstalledCheckMovesInOnce(t *testing.T) {
+	const id = "code-review@claude-plugins-official"
+	for _, listed := range []bool{false, true} {
+		t.Run(map[bool]string{false: "offered", true: "listed first"}[listed], func(t *testing.T) {
+			f := open(t, stub.Options{})
+			f.market()
+			list := `{"plugins":[{"id":"` + id + `","name":"code-review","version":"1","enabled":true,"scopes":[],"source_info":{"label":"x"}}]}`
+			if listed {
+				f.set(func() { f.answers["plugins"] = list })
+			}
+			f.click(f.tr("install") + " code-review")
+			row := func() bool {
+				_, ok := f.AccessNamed(f.tr("disablePlugin") + " code-review")
+				return ok
+			}
+			if listed {
+				f.until("the installed row", row)
+			}
+			f.see(f.tr("pluginInstalled", "id", id))
+			check := func() bool { _, ok := f.AccessNamed(f.tr("installed") + " code-review"); return ok }
+			if check() {
+				t.Fatal("the check is there before its time")
+			}
+			for range 200 {
+				if f.Advance(16 * time.Millisecond); check() {
+					break
+				}
+			}
+			if !check() || !f.Animating() {
+				t.Fatalf("check shown %v, moving %v", check(), f.Animating())
+			}
+			f.Advance(300 * time.Millisecond)
+			if f.Animating() {
+				t.Fatal("it goes on moving")
+			}
+			if listed {
+				return
+			}
+			// The list has it later: the check goes on, and does not move again.
+			f.set(func() { f.answers["plugins"] = list })
+			f.Env.Queries.PluginsWritten()
+			f.until("the installed row", row)
+			at, _ := f.AccessNamed(f.tr("installed") + " code-review")
+			shot := func() (out []color.RGBA) {
+				im := f.Image()
+				for x := range int(at.Bounds.W) {
+					out = append(out, im.RGBAAt(int(at.Bounds.X)+x, int(at.Bounds.Center().Y)))
+				}
+				return out
+			}
+			early := shot()
+			f.Advance(time.Second)
+			if late := shot(); !check() || !slices.Equal(early, late) {
+				t.Errorf("in the installed row the check is shown %v and moves from %v to %v", check(), early, late)
+			}
+		})
+	}
+}
+
+// A refresh keeps its button, and with it the focus, while it turns.
+func TestUpdateKeepsTheFocus(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		open func(f fixture) string
+	}{
+		{"plugin", func(f fixture) string { return f.tr("updatePlugin") }},
+		{"marketplace", func(f fixture) string {
+			f.sourcesTab()
+			return f.tr("marketplaceRefresh") + " superpowers-marketplace"
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f := open(t, stub.Options{})
+			button := c.open(f)
+			hold := make(chan struct{})
+			defer close(hold)
+			f.set(func() { f.hold = hold })
+			if err := f.Focus(button); err != nil {
+				t.Fatal(err)
+			}
+			f.Key(0, ui.KeyEnter)
+			f.until("the request", func() bool { return len(f.writes()) == 1 })
+			f.Advance(time.Second)
+			if !f.Focused(button) || !f.Animating() {
+				t.Errorf("focused %v, turning %v", f.Focused(button), f.Animating())
+			}
+			f.Key(0, ui.KeyEnter)
+			f.Advance(200 * time.Millisecond)
+			if n := len(f.writes()); n != 1 {
+				t.Errorf("sent %d times", n)
+			}
+		})
+	}
 }

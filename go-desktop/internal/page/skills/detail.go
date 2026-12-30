@@ -53,6 +53,7 @@ type detail struct {
 	updates     *page.Query[[]api.SkillUpdateResponse]
 	usage       *page.Query[[]api.SkillUsageResponse]
 	stars       *page.Query[[]string]
+	pop         kit.Pop // of the star
 	editors     *page.Query[[]api.ToolInfoDto]
 	prefs       *page.Query[logic.IntegrationPreferences]
 	content     *page.Query[string]
@@ -85,6 +86,7 @@ func Detail(e *page.Env, o DetailOptions) {
 	checks.Disabled = true
 	d.updates = page.Use(e, checks)
 	d.stars = page.Use(e, query.StarredSkills(e.Store))
+	d.pop = kit.NewPop()
 	d.editors = page.Use(e, query.CodeEditors(e.API))
 	d.prefs = page.Use(e, query.IntegrationPreferences(e.Store))
 
@@ -321,19 +323,21 @@ func (d *detail) actions(g page.SkillGroup) {
 	if len([]rune(term)) < 2 {
 		search.Disabled(true)
 	}
-	star, color, label := "StarOutline", kit.Muted, t.T("starSkill")
-	if slices.Contains(ui.Untrack(d.stars.State).Data, name) {
-		star, color, label = "Star", kit.Warning, t.T("unstarSkill")
+	starred, label := slices.Contains(ui.Untrack(d.stars.State).Data, name), t.T("starSkill")
+	if starred {
+		label = t.T("unstarSkill")
 	}
-	kit.IconButton(star, 16, 32, color, label, func() { d.toggleStar(name) })
+	page.StarButton(starred, label, d.pop, func() { d.toggleStar(name, !starred) })
 	kit.IconButton("Tag", 16, 32, kit.Muted, t.T("manageTags"), func() { d.o.Dialogs.Tags([]string{name}) })
 	kit.IconButton("Trash", 16, 32, s.Color{}, t.T("deleteSkill"), func() { d.o.Dialogs.Delete(g, d.o.ProjectPath) }).
 		Style(s.TextColor(kit.Muted), s.Hover(s.Background(kit.DangerSoft), s.TextColor(kit.DangerSoftForeground)))
 }
 
-func (d *detail) toggleStar(name string) {
+func (d *detail) toggleStar(name string, on bool) {
 	if err := d.e.Queries.ToggleSkillStar(d.e.Store, name); err != nil {
 		d.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: d.e.T.T("favoriteSaveError"), Description: err.Error()})
+	} else if on {
+		d.pop.Play()
 	}
 }
 

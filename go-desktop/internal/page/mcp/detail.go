@@ -29,45 +29,7 @@ func (v *view) agentName(agent *string) string {
 	return logic.Capitalize(*agent)
 }
 
-// revealState keeps per-row reveal signals across background refreshes of the
-// same server (whose merge key changes if env or headers change), while
-// resetting whenever the user switches servers or leaves the detail view.
-type revealState struct {
-	server   string
-	left     bool
-	revealed map[string]*ui.Signal[bool]
-}
-
-var (
-	revealMu     sync.Mutex
-	revealByView = map[*view]*revealState{}
-)
-
-func (v *view) revealMap(server string) map[string]*ui.Signal[bool] {
-	revealMu.Lock()
-	st := revealByView[v]
-	if st == nil || st.server != server {
-		st = &revealState{server: server, revealed: map[string]*ui.Signal[bool]{}}
-		revealByView[v] = st
-	}
-	st.left = false
-	revealMu.Unlock()
-	ui.OnCleanup(func() {
-		revealMu.Lock()
-		st.left = true
-		revealMu.Unlock()
-		v.e.Post(func() {
-			revealMu.Lock()
-			if cur := revealByView[v]; cur == st && cur.left {
-				delete(revealByView, v)
-			}
-			revealMu.Unlock()
-		})
-	})
-	return st.revealed
-}
-
-func (v *view) detail(key string) {
+func (v *view) detail(key string, revealed page.Reveals) {
 	t := v.e.T
 	c := ui.Current()
 	showHeaders, showEnv := ui.NewSignal(false), ui.NewSignal(false)
@@ -76,25 +38,18 @@ func (v *view) detail(key string) {
 		g, _ := v.group(key)
 		return g
 	}
-	serverName := ""
-	if g := ui.Untrack(group); len(g.Items) > 0 {
-		serverName = g.Items[0].Name
-	}
-	revealed := v.revealMap(serverName)
-	revealOf := func(kind, name string) *ui.Signal[bool] {
-		id := kind + "\x00" + name
-		if revealed[id] == nil {
-			revealed[id] = ui.NewSignal(false)
-		}
-		return revealed[id]
-	}
 	deleting := v.deleteDialog(group)
 	manage := v.newManage(group)
 	transfer := v.newTransfer(group)
 
+	pop := kit.NewPop()
+	starred := func() bool { return slices.Contains(ui.Untrack(v.stars.State).Data, key) }
 	star := func() {
+		on := !starred()
 		if err := v.e.Queries.ToggleMCPStar(v.e.Store, key); err != nil {
 			v.toast(kit.StatusDanger, t.T("favoriteSaveError"), "")
+		} else if on {
+			pop.Play()
 		}
 		v.e.Changed()
 	}
@@ -157,18 +112,18 @@ func (v *view) detail(key string) {
 							}
 						})
 					}, func() {
-						icon, label, color := "StarOutline", t.T("starServer"), kit.Muted
-						if slices.Contains(ui.Untrack(v.stars.State).Data, key) {
-							icon, label, color = "Star", t.T("unstarServer"), kit.Warning
+						label := t.T("starServer")
+						if starred() {
+							label = t.T("unstarServer")
 						}
-						kit.IconButton(icon, 16, 32, color, label, star)
+						page.StarButton(starred(), label, pop, star)
 						kit.IconButton("Pencil", 16, 32, kit.Muted, t.T("editTooltip"), func() { v.panel.Set(panel{kind: "edit", key: key}) })
 						kit.IconButton("Trash", 16, 32, s.Color{}, t.T("deleteTooltip"), deleting).
 							Style(s.TextColor(kit.Muted), s.Hover(s.Background(kit.DangerSoft), s.TextColor(kit.DangerSoftForeground)))
 					})
 					ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
 						v.agentChips(g)
-						v.transport(g, showHeaders, showEnv, revealOf)
+						v.transport(g, showHeaders, showEnv, revealed)
 					})
 				})
 			})
@@ -281,10 +236,7 @@ func moreButton(icon, label string, click func()) {
 	})
 }
 
-// maskedValue is eight fixed dots so hidden values reveal neither content nor length.
-const maskedValue = "••••••••"
-
-func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool], revealOf func(kind, name string) *ui.Signal[bool]) {
+func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool], revealed page.Reveals) {
 	t := v.e.T
 	first := g.Items[0]
 	tr := first.Transport
@@ -330,42 +282,7 @@ func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool],
 		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 				for _, k := range shown {
-					val := (*values)[k]
-					open := revealOf(kind, k)
-					ui.Row().Style(
-						s.PaddingX(kit.Space3), s.PaddingY(kit.Space2), s.Gap(kit.Space2), s.Align(s.Center), s.Radius(kit.RadiusField),
-						s.Background(kit.SurfaceSecondary),
-					).Children(func() {
-						ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
-							kit.Text(k, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
-							kit.DynamicOn(open.Get, func(on bool) {
-								if !on {
-									kit.Text(maskedValue, kit.TextXS, kit.LineSm, kit.Muted).Style(s.Font("monospace"))
-									return
-								}
-								kit.Text(val, kit.TextXS, kit.LineSm, kit.Foreground).Style(s.Font("monospace")).Selectable()
-							})
-						})
-						label := func() string {
-							if open.Get() {
-								return t.T("hideValue", "name", k)
-							}
-							return t.T("showValue", "name", k)
-						}
-						b := ui.ButtonBase().Style(
-							s.Width(kit.Control), s.Height(kit.Control), s.Radius(kit.RadiusSm), s.NoShrink(true),
-							s.Hover(s.Background(kit.Default)), s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center),
-						).Label(label).Tooltip(label).TooltipPlacement(ui.Placement{Side: ui.SideTop, Offset: 3}).
-							OnClick(func() { open.Set(!open.Peek()) })
-						b.Children(func() {
-							ui.Icon(func() *ui.SVG {
-								if open.Get() {
-									return kit.SVG("EyeSlash")
-								}
-								return kit.SVG("Eye")
-							}).Style(s.Width(kit.Space4), s.Height(kit.Space4), s.TextColor(kit.Muted), s.NoShrink(true))
-						})
-					})
+					page.MaskedRow(t, revealed, kind+"\x00"+k, k, (*values)[k], s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary))
 				}
 			})
 			if len(keys) > 2 {

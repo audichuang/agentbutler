@@ -307,29 +307,33 @@ func TestAppearanceMaxWidthAndSidebarSlide(t *testing.T) {
 	} else if right := reset.Bounds.X + reset.Bounds.W; right > 720+24+1 {
 		t.Errorf("appearance content wider than 720: reset right = %v", right)
 	}
-	// Moving a sidebar row slides it smoothly with Position transition.
-	moveDown := s.Env.T.T("moveSidebarItemDown", "name", s.Env.T.T("mcpServers"))
-	btn, ok := s.AccessByRole(ui.RoleButton, moveDown)
-	if !ok {
-		t.Fatalf("missing %q", moveDown)
+	// A moved row glides to its place. Its height says so and not Animating: the
+	// button pressed fades too, also under Reduce Motion.
+	move := func(key string) (early, late float32) {
+		name := s.Env.T.T("mcpServers")
+		btn, ok := s.AccessByRole(ui.RoleButton, s.Env.T.T(key, "name", name))
+		if !ok {
+			t.Fatalf("missing %q", key)
+		}
+		top := func() float32 {
+			box, ok := s.AccessByRole(ui.RoleCheckBox, name)
+			if !ok {
+				t.Fatalf("no row %q", name)
+			}
+			return box.Bounds.Y
+		}
+		s.ClickAt(btn.Bounds.Center())
+		s.Advance(16 * time.Millisecond)
+		early = top()
+		s.Advance(time.Second)
+		return early, top()
 	}
-	s.ClickAt(btn.Bounds.Center())
-	s.Advance(16 * time.Millisecond)
-	if !s.Animating() {
-		t.Error("sidebar row move did not animate")
+	if early, late := move("moveSidebarItemDown"); early == late {
+		t.Error("the row jumps to its place")
 	}
-	s.Advance(time.Second)
-	// Under Reduce Motion, Position snaps immediately.
 	s.SetReduceMotion(true)
-	moveUp := s.Env.T.T("moveSidebarItemUp", "name", s.Env.T.T("mcpServers"))
-	btnUp, ok := s.AccessByRole(ui.RoleButton, moveUp)
-	if !ok {
-		t.Fatalf("missing %q", moveUp)
-	}
-	s.ClickAt(btnUp.Bounds.Center())
-	s.Advance(16 * time.Millisecond)
-	if s.Animating() {
-		t.Error("sidebar row move animated under Reduce Motion")
+	if early, late := move("moveSidebarItemUp"); early != late {
+		t.Errorf("under Reduce Motion the row is at %v on its way to %v", early, late)
 	}
 }
 

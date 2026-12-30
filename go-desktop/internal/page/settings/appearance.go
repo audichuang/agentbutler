@@ -2,7 +2,6 @@ package settings
 
 import (
 	"slices"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -153,7 +152,7 @@ func (v *view) sidebarList(q *page.Query[[]logic.SidebarItem]) {
 			}
 			ui.Row().Style(
 				s.Gap(kit.Space3), s.Align(s.Center), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary),
-				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 180 * time.Millisecond, Ease: ui.EaseOut}, Position: true}),
+				kit.MoveMotion,
 			).Children(func() {
 				checked := ui.NewSignal(item.Visible)
 				box := kit.Checkbox(checked, "", kit.CheckOptions{Secondary: true}).Label(name)

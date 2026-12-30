@@ -69,6 +69,32 @@ func TestCheckMarkMovesOnlyOnChange(t *testing.T) {
 	}
 }
 
+// A star pops where it was just set, also when that has it made again, and not
+// on being made.
+func TestPopPlaysOnlyWhenAsked(t *testing.T) {
+	made := ui.NewSignal(0)
+	var pop Pop
+	tt := newTester(t, func() {
+		pop = NewPop()
+		ui.DynamicOn(made.Get, func(int) { pop.On(ui.Box().Style(s.Width(16), s.Height(16))) })
+	})
+	made.Set(1)
+	tt.Advance(frame)
+	if tt.Animating() {
+		t.Error("a star made again pops")
+	}
+	pop.Play()
+	made.Set(2)
+	tt.Advance(3 * frame)
+	if !tt.Animating() {
+		t.Error("a star just set does not pop")
+	}
+	tt.Advance(baseTime)
+	if tt.Animating() {
+		t.Error("it goes on past its time")
+	}
+}
+
 // A fold opens its height for a press, and not where it is made open.
 func TestFoldOpensItsHeight(t *testing.T) {
 	open, made := ui.NewSignal(false), ui.NewSignal(0)
@@ -171,6 +197,12 @@ func TestDisabledPrimaryIsGrey(t *testing.T) {
 	}
 	if got := fill(func() { PendingButton(Primary, ButtonMd, "", "Go", yes, nil).Disabled(true) }); got != "colored" {
 		t.Errorf("a pending primary is %s", got)
+	}
+	for _, busy := range []bool{false, true} {
+		want := map[bool]string{false: "grey", true: "colored"}[busy]
+		if got := fill(func() { BusyButton(Primary, ButtonMd, "", "Go", func() bool { return busy }, nil).Disabled(true) }); got != want {
+			t.Errorf("a disabled primary with busy %v is %s", busy, got)
+		}
 	}
 }
 

@@ -269,8 +269,8 @@ func (v *view) pluginsTab(all *page.Query[[]api.CCPluginMarketResponse]) {
 			})
 		})
 		// The scroll view stays while what it holds is made anew, or every answer
-		// would scroll back to the top. Keyed without plugin Enabled or toggle
-		// busy state so switches keep their elements and finish sliding.
+		// would scroll back to the top. Keyed without what a row follows by
+		// itself (on or off, installing), so that it stays and finishes moving.
 		ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 			kit.DynamicOn(func() string { return v.tableKey(all) }, func(string) {
 				v.table(all)
@@ -299,7 +299,7 @@ func (v *view) tableKey(all *page.Query[[]api.CCPluginMarketResponse]) string {
 		if p, ok := find(plugins, entry.ID); ok {
 			fmt.Fprintf(&b, "I:%s:%s:%s:%d:%t:%t:%s|", entry.ID, entry.Name, entry.Description, entry.Installs, p.BuiltIn, p.SourceInfo.CanReinstall, displayScope(p))
 		} else {
-			fmt.Fprintf(&b, "A:%s:%s:%s:%d:%s|", entry.ID, entry.Name, entry.Description, entry.Installs, m.state(entry.ID))
+			fmt.Fprintf(&b, "A:%s:%s:%s:%d|", entry.ID, entry.Name, entry.Description, entry.Installs)
 		}
 	}
 	return b.String()
@@ -458,16 +458,14 @@ func (v *view) installedRow(entry api.CCPluginMarketResponse, p api.CCPluginResp
 	}
 	v.rowFrame(entry, func() {}, func() {
 		kit.TextChip(kit.Default, t.T("pluginStateInstalled"))
+		// The list may have it before the install has turned its time.
+		ui.Show(func() bool { v.e.Version(); return v.market.state(entry.ID) == "installed" }, func() {
+			kit.Icon("CheckCircle", 16, kit.Success).Role(ui.RoleImage).Label(t.T("installed") + " " + entry.Name).Style(kit.CheckMotion)
+		})
 	}, func() {
 		if p.SourceInfo.CanReinstall {
-			kit.DynamicOn(func() bool { v.e.Version(); return v.busy["update "+p.ID] }, func(busy bool) {
-				b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, t.T("updatePlugin"), func() { v.update(p, scope) }).
-					Label(t.T("updatePlugin") + " " + entry.Name)
-				if busy {
-					b.Disabled(true)
-					kit.Spin(b, time.Second)
-				}
-			})
+			kit.IconButtonBusy("ArrowPath", 16, 32, kit.Muted, t.T("updatePlugin"), v.writing("update "+p.ID), func() { v.update(p, scope) }).
+				Label(t.T("updatePlugin") + " " + entry.Name)
 		}
 		v.enableSwitch(p.ID, entry.Name)
 		if !p.BuiltIn {
@@ -483,22 +481,24 @@ func (v *view) installedRow(entry api.CCPluginMarketResponse, p api.CCPluginResp
 
 func (v *view) availableRow(entry api.CCPluginMarketResponse) {
 	m, t := &v.market, v.e.T
-	state := m.state(entry.ID)
+	state := func() string { v.e.Version(); return m.state(entry.ID) }
 	v.rowFrame(entry, func() {
 		box := kit.Checkbox(m.tick(entry.ID), "", kit.CheckOptions{}).Label(t.T("select") + " " + entry.Name)
-		box.Disabled(state == "installed")
+		box.Disabled(func() bool { return state() == "installed" })
 	}, func() {}, func() {
-		if state == "installed" {
-			kit.Icon("CheckCircle", 20, kit.Success).Role(ui.RoleImage).Label(t.T("installed") + " " + entry.Name)
-			return
-		}
-		installing := state == "installing"
-		icon := "ArrowDownTray"
-		if installing {
-			icon = "Spinner"
-		}
-		kit.BusyButton(kit.Secondary, kit.ButtonSm, icon, t.T("install"), func() bool { return installing }, func() {
-			v.install([]api.CCPluginMarketResponse{entry}, []string{entry.ID})
-		}).Label(t.T("install") + " " + entry.Name).Style(s.Grow(1)).Disabled(installing)
+		kit.DynamicOn(state, func(state string) {
+			if state == "installed" {
+				kit.Icon("CheckCircle", 20, kit.Success).Role(ui.RoleImage).Label(t.T("installed") + " " + entry.Name).Style(kit.CheckMotion)
+				return
+			}
+			installing := state == "installing"
+			icon := "ArrowDownTray"
+			if installing {
+				icon = "Spinner"
+			}
+			kit.BusyButton(kit.Secondary, kit.ButtonSm, icon, t.T("install"), func() bool { return installing }, func() {
+				v.install([]api.CCPluginMarketResponse{entry}, []string{entry.ID})
+			}).Label(t.T("install") + " " + entry.Name).Style(s.Grow(1)).Disabled(installing)
+		})
 	})
 }

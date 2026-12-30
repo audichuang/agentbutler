@@ -270,15 +270,7 @@ func AgentSelector(t i18n.Table, agents []api.AgentInfo, selected *ui.Signal[[]s
 							return kit.DefaultForeground
 						}),
 					).Tooltip(a.DisplayName)
-					ui.Box().Style(s.Width(kit.Space3), s.Height(kit.Space3), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-						ui.DynamicOn(on, func(chosen bool) {
-							if chosen {
-								kit.Icon("Check", kit.Space3, kit.AccentForeground)
-								return
-							}
-							kit.Icon("Plus", kit.Space3, kit.Muted)
-						})
-					})
+					kit.PickMark(on)
 				}
 			}
 		}
@@ -479,5 +471,57 @@ func FloatingBar(t i18n.Table, count, hidden func() int, manageAgents, manageTag
 			button(kit.Secondary, "Tag", t.T("manageTags"), manageTags)
 			button(kit.Destructive, "Trash", t.T("deleteSelected"), remove)
 		})
+	})
+}
+
+// StarButton stars what a detail shows. pop plays where click has just starred it.
+func StarButton(starred bool, label string, pop kit.Pop, click func()) {
+	icon, color := "StarOutline", kit.Muted
+	if starred {
+		icon, color = "Star", kit.Warning
+	}
+	pop.On(ui.Box()).Children(func() { kit.IconButton(icon, 16, 32, color, label, click) })
+}
+
+// Reveals are the masked values of a detail that the user has shown, each a
+// signal that stays while the detail is read anew.
+type Reveals map[string]*ui.Signal[bool]
+
+func (r Reveals) of(id string) *ui.Signal[bool] {
+	if r[id] == nil {
+		r[id] = ui.NewSignal(false).OwnedWrite()
+	}
+	return r[id]
+}
+
+// maskedValue is eight fixed dots so that a hidden value tells neither its
+// content nor its length.
+const maskedValue = "••••••••"
+
+// MaskedRow is a variable or header under its name, hidden until its button is
+// pressed. id tells it apart in shown; look is the row's fill and corners.
+func MaskedRow(t i18n.Table, shown Reveals, id, name, value string, look ...s.Attr) {
+	open := shown.of(id)
+	ui.Row().Style(s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center)).Style(look...).Children(func() {
+		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
+			kit.Text(name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
+			kit.DynamicOn(open.Get, func(on bool) {
+				if !on {
+					kit.Text(maskedValue, kit.TextXS, kit.LineSm, kit.Muted).Style(s.Font("monospace"))
+					return
+				}
+				kit.Text(value, kit.TextXS, kit.LineSm, kit.Foreground).Style(s.Font("monospace")).Selectable()
+			})
+		})
+		either := func(shown, hidden string) func() string {
+			return func() string {
+				if open.Get() {
+					return shown
+				}
+				return hidden
+			}
+		}
+		kit.IconToggle(either("EyeSlash", "Eye"), 16, 32, kit.Muted, either(t.T("hideValue", "name", name), t.T("showValue", "name", name)),
+			func() { open.Set(!open.Peek()) })
 	})
 }

@@ -309,7 +309,18 @@ func (v *view) click(key string, ordered []string, mods ui.Modifiers) {
 
 // detailPane is the selected server, or what to do when there is none.
 func (v *view) detailPane() {
+	// What the user has shown of a server, until another is chosen. Its key may
+	// change as it is read anew, being made of the values too.
+	var server string
+	revealed := page.Reveals{}
 	kit.DynamicOn(v.active, func(key string) {
+		chosen := v.route.Query("server")
+		if g, ok := v.group(key); ok {
+			chosen += "\x00" + g.Items[0].Name
+		}
+		if chosen != server {
+			server, revealed = chosen, page.Reveals{}
+		}
 		if key == "" {
 			v.noSelection()
 			return
@@ -331,7 +342,7 @@ func (v *view) detailPane() {
 				})
 			})
 		})
-		v.detail(key)
+		v.detail(key, revealed)
 	})
 }
 

@@ -207,12 +207,9 @@ func (v *view) marketplaceActions(entry api.CCMarketplaceEntryResponse) {
 	updating, removing := m.updating[name], m.removing[name]
 	ui.Row().Style(s.Gap(kit.Space1), s.Justify(s.End)).Children(func() {
 		if len(v.refreshable([]api.CCMarketplaceEntryResponse{entry})) > 0 {
-			b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("marketplaceRefresh"), func() { v.refreshOne(name) }).
-				Label(t.T("marketplaceRefresh") + " " + name)
-			b.Disabled(updating || m.updatingAll || removing)
-			if updating {
-				kit.Spin(b, time.Second)
-			}
+			kit.IconButtonBusy("ArrowPath", 16, 32, kit.DefaultForeground, t.T("marketplaceRefresh"), func() bool { return updating }, func() { v.refreshOne(name) }).
+				Label(t.T("marketplaceRefresh") + " " + name).
+				Disabled(!updating && (m.updatingAll || removing))
 		}
 		if v.codex() && logic.CodexMarketplaceProtected(name) || !v.codex() && logic.MarketplaceProtected(name) {
 			ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.NoShrink(true))

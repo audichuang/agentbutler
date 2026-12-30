@@ -59,6 +59,9 @@ var (
 		s.Enter(s.Opacity(0), s.Collapse(true)), s.Exit(s.Opacity(0), s.Collapse(true)),
 	)
 
+	// MoveMotion glides a row of a ui.For to its new place.
+	MoveMotion = ui.Animate(&ui.Transition{Position: true, Animation: lasting(baseTime)})
+
 	// CheckMotion is a mark appearing where something was just done: a box
 	// checked, a plugin installed. It plays nothing on what is made with its
 	// surroundings.
@@ -117,11 +120,16 @@ func Chevron(open func() bool, leading bool, size float32, color s.Color) ui.Ele
 	}), turnMotion)
 }
 
-// Pop has el grow and come back once as it is made: a star just set.
-func Pop(el ui.Element) ui.Element {
-	size := ui.NewAnimated(1, lasting(baseTime))
-	size.Play([]ui.Keyframe{{Value: 1}, {At: baseTime / 2, Value: 1.1, Ease: ui.EaseOut}, {At: baseTime, Value: 1, Ease: ui.EaseOut}})
-	return el.Style(s.Scale(size.Get))
+// Pop grows what it is put on, and has it come back, once for each Play: a star
+// just set. It is made with the view and outlives what it is on being made again.
+type Pop struct{ size *ui.Animated }
+
+func NewPop() Pop { return Pop{ui.NewAnimated(1, lasting(baseTime))} }
+
+func (p Pop) On(el ui.Element) ui.Element { return el.Style(s.Scale(p.size.Get)) }
+
+func (p Pop) Play() {
+	p.size.Play([]ui.Keyframe{{Value: 1}, {At: baseTime / 2, Value: 1.1, Ease: ui.EaseOut}, {At: baseTime, Value: 1, Ease: ui.EaseOut}})
 }
 
 // busyIcon is an icon that turns while busy; what holds it stays still.

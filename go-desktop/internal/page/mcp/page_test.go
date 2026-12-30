@@ -1397,3 +1397,42 @@ func TestMaskedValuesInDetail(t *testing.T) {
 	h.has("GITHUB_PERSONAL_ACCESS_TOKEN", showToken)
 	noLeak("example-token-not-real")
 }
+
+// What is shown of one server stays hidden in another of the same name.
+func TestSameNameIsMaskedApart(t *testing.T) {
+	b := &backend{}
+	b.read = func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/agents/all/mcps") {
+			return 0, "", false
+		}
+		server := func(command, token string) string {
+			return `{"name":"github","enabled":true,"transport":{"type":"stdio","command":"` + command + `","args":[],"env":{"TOKEN":"` + token + `"}},"source":"global","agent":"claude"}`
+		}
+		return 200, "[" + server("one", "first-token") + "," + server("two", "second-token") + "]", true
+	}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("showValue", "name", "TOKEN"))
+	h.has("first-token")
+	h.click("two") // the line under its name in the list
+	h.has(h.tr("showValue", "name", "TOKEN"))
+	h.lacks("second-token", "first-token")
+}
+
+// A star pops as it is set, and does nothing as it is taken away.
+func TestStarPopsAsItIsSet(t *testing.T) {
+	h := open(t, "/mcp", &backend{}, stub.Options{}, nil)
+	h.click("filesystem")
+	for _, c := range []struct {
+		label string
+		pops  bool
+	}{{"starServer", true}, {"unstarServer", false}} {
+		if err := h.Click(h.tr(c.label)); err != nil {
+			t.Fatal(err)
+		}
+		h.Advance(140 * time.Millisecond) // past the button's own way back
+		if h.Animating() != c.pops {
+			t.Errorf("%s moves %v", c.label, h.Animating())
+		}
+		h.Advance(time.Second)
+	}
+}

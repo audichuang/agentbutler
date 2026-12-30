@@ -242,7 +242,16 @@ func IconButtonBusy(icon string, mark, box float32, color s.Color, label string,
 	return b
 }
 
-func iconShell(box float32, label string) ui.Element {
+// IconToggle is IconButton whose icon and label follow what it switches.
+func IconToggle(icon func() string, mark, box float32, color s.Color, label func() string, click func()) ui.Element {
+	b := iconShell(box, label).OnClick(click)
+	b.Children(func() {
+		ui.Icon(func() *ui.SVG { return SVG(icon()) }).Style(s.Width(mark), s.Height(mark), s.TextColor(color), s.NoShrink(true))
+	})
+	return b
+}
+
+func iconShell[L ui.StringValue](box float32, label L) ui.Element {
 	return ui.ButtonBase().Style(
 		s.Width(box), s.Height(box), s.Radius(RadiusSm), s.NoShrink(true),
 		s.Hover(s.Background(Default)), pressed(.95), s.Cursor(s.CursorPointer), faded,
