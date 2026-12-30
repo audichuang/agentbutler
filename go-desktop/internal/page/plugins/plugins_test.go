@@ -1399,3 +1399,103 @@ func TestBarLeavesTheLastPlugin(t *testing.T) {
 	f.click("frontend-design")
 	pagetest.ChecksLastRow(t, f.Tester, 160, "superpowers", true)
 }
+
+// What was shown is that value: another in its place is hidden.
+func TestNewPluginValueIsMasked(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.see("figma-bridge")
+	detail := func(value string) {
+		read := f.count("GET plugins/detail")
+		f.set(func() {
+			f.answers["plugins/detail"] = `{"id":"frontend-design@claude-plugins-official","name":"frontend-design","version":"1","enabled":true,"scopes":[],"source_info":{"label":"x"},"provided_skills":[],
+				"mcp_config":{"servers":[{"name":"figma-bridge","transport_type":"stdio","command":"npx","args":[],"env":{"FIGMA_TOKEN":"` + value + `"}}]}}`
+		})
+		f.Env.Queries.PluginsWritten()
+		f.until("the detail", func() bool { return f.count("GET plugins/detail") > read })
+		f.Settle(t)
+	}
+	detail("old-token")
+	f.click(f.tr("showValue", "name", "FIGMA_TOKEN"))
+	f.see("old-token")
+	detail("old-token")
+	f.see("old-token")
+	detail("new-token")
+	f.see(f.tr("showValue", "name", "FIGMA_TOKEN"))
+	if f.says("new-token") {
+		t.Error("the new value shows unasked")
+	}
+}
+
+// All of a batch are taken as it starts. One that fails is offered again, still
+// ticked, and the rest goes on.
+func TestMarketBatchTakesAllAtOnce(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.market()
+	hold := make(chan struct{})
+	f.set(func() {
+		f.hold = hold
+		f.fails[`"security-guidance@`] = "Failed to install plugin"
+	})
+	names := []string{"code-review", "security-guidance", "postgres-tools"}
+	for _, name := range names {
+		f.click(f.tr("select") + " " + name)
+	}
+	f.click(f.tr("pluginInstallSelectedCount", "count", 3))
+	f.until("the first request", func() bool { return len(f.writes()) == 1 })
+	for _, name := range names {
+		if b, ok := f.AccessNamed(f.tr("install") + " " + name); !ok || !b.Disabled {
+			t.Errorf("%s can be installed on its own while the batch has it", name)
+		}
+		if _, ok := f.AccessNamed(f.tr("uninstallPlugin") + " " + name); ok {
+			t.Errorf("%s can be removed while the batch has it", name)
+		}
+	}
+	close(hold)
+	f.sends(
+		installLine("code-review@claude-plugins-official"),
+		installLine("security-guidance@claude-plugins-official"),
+		installLine("postgres-tools@claude-plugins-official"),
+	)
+	f.until("the last check", func() bool { _, ok := f.AccessNamed(f.tr("installed") + " postgres-tools"); return ok })
+	if b, ok := f.AccessNamed(f.tr("install") + " security-guidance"); !ok || b.Disabled {
+		t.Error("the one that failed is not offered again")
+	}
+	f.see(f.tr("pluginInstallSelectedCount", "count", 1))
+}
+
+// A tick is spent by the install, so that it does not come back with an uninstall.
+func TestInstalledPluginLosesItsTick(t *testing.T) {
+	const id = "code-review@claude-plugins-official"
+	for _, during := range []bool{false, true} {
+		t.Run(fmt.Sprint("ticked while installing ", during), func(t *testing.T) {
+			f := open(t, stub.Options{})
+			f.market()
+			f.click(f.tr("select") + " security-guidance")
+			hold := make(chan struct{})
+			f.set(func() {
+				f.hold = hold
+				f.answers["plugins"] = `{"plugins":[{"id":"` + id + `","name":"code-review","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x","can_reinstall":true}}]}`
+			})
+			if !during {
+				f.click(f.tr("select") + " code-review")
+			}
+			f.click(f.tr("install") + " code-review")
+			f.until("the request", func() bool { return len(f.writes()) == 1 })
+			if during {
+				f.click(f.tr("select") + " code-review")
+			}
+			close(hold)
+			f.until("the check", func() bool { _, ok := f.AccessNamed(f.tr("installed") + " code-review"); return ok })
+			f.click(f.tr("uninstallPlugin") + " code-review")
+			f.set(func() { f.answers["plugins"] = `{"plugins":[]}` })
+			f.click(f.tr("uninstall"))
+			f.until("an install button", func() bool { _, ok := f.AccessNamed(f.tr("install") + " code-review"); return ok })
+			f.see(f.tr("pluginInstallSelectedCount", "count", 1))
+			f.click(f.tr("pluginInstallSelectedCount", "count", 1))
+			f.until("the install", func() bool { return len(f.writes()) == 3 })
+			if got := f.writes()[2]; got != installLine("security-guidance@claude-plugins-official") {
+				t.Errorf("sent %q", got)
+			}
+		})
+	}
+}

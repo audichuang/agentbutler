@@ -503,7 +503,7 @@ const maskedValue = "••••••••"
 // MaskedRow is a variable or header under its name, hidden until its button is
 // pressed. id tells it apart in shown; look is the row's fill and corners.
 func MaskedRow(t i18n.Table, shown Reveals, id, name, value string, look ...s.Attr) {
-	open := shown.of(id)
+	open := shown.of(id + "\x00" + value) // another value is not what was shown
 	ui.Row().Style(s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center)).Style(look...).Children(func() {
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 			kit.Text(name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))

@@ -1534,3 +1534,45 @@ func TestBarLeavesTheLastServer(t *testing.T) {
 	h.click("github")
 	pagetest.ChecksLastRow(t, h.Tester, 160, "內部知識庫搜尋伺服器", true)
 }
+
+// What was shown is that value: another in its place, of whichever agent, is
+// hidden.
+func TestNewValueIsMasked(t *testing.T) {
+	remote := func(host, token string) string {
+		return `{"name":"github","enabled":true,"transport":{"type":"streamable_http","url":"https://` + host + `/mcp","headers":{"TOKEN":"` + token + `"}},"source":"global","agent":"claude"}`
+	}
+	codex := server("github", "codex", "one", "old-token")
+	for _, c := range []struct {
+		name string
+		// lists follow each other; the value is shown in the one before the last.
+		lists []string
+		by    string
+	}{
+		{"the server splits again", []string{server("github", "claude", "one", "old-token") + "," + codex, codex, server("github", "claude", "two", "new-token") + "," + codex}, "two"},
+		{"new address and header", []string{remote("one.example", "old-token"), remote("two.example", "new-token")}, "https://two.example/mcp"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			at := 0
+			b := servers(func() string { return "[" + c.lists[at] + "]" })
+			h := open(t, "/mcp", b, stub.Options{}, nil)
+			next := func() {
+				b.mu.Lock()
+				at++
+				b.mu.Unlock()
+				h.click(h.tr("refreshServers"))
+				h.Settle(t)
+			}
+			for range len(c.lists) - 2 {
+				next()
+			}
+			h.click(h.tr("showValue", "name", "TOKEN"))
+			h.has("old-token")
+			h.click(h.tr("refreshServers"))
+			h.Settle(t)
+			h.has("old-token")
+			next()
+			h.until("the new server", func() bool { return h.HasText(c.by) })
+			h.lacks("new-token")
+		})
+	}
+}

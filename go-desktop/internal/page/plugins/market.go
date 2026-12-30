@@ -177,9 +177,6 @@ func (v *view) marketFooter(all *page.Query[[]api.CCPluginMarketResponse]) {
 	install := func(listed []string) {
 		sets := ui.Untrack(func() marketSets { return v.marketInstallSets(all.State()) })
 		ids := slices.DeleteFunc(slices.Clone(listed), func(id string) bool { return !slices.Contains(sets.installable, id) })
-		for _, id := range ids {
-			m.tick(id).Set(false)
-		}
 		v.install(sets.filtered, ids)
 	}
 	ui.Row().Style(
@@ -384,21 +381,18 @@ func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 	for _, p := range listed {
 		if slices.Contains(ids, p.ID) && m.state(p.ID) == "" {
 			queue = append(queue, p)
+			// All at once: one that waits is not to be installed on its own.
+			m.installs.MarkInstalling(p, m.now())
 		}
 	}
 	// next is the UI thread's part between two installs.
 	var next func()
 	next = func() {
-		for len(queue) > 0 && m.state(queue[0].ID) != "" {
-			queue = queue[1:]
-		}
 		if len(queue) == 0 {
 			return
 		}
 		p := queue[0]
 		queue = queue[1:]
-		m.installs.MarkInstalling(p, m.now())
-		v.e.Changed()
 		go func() {
 			var via api.ZIPNote
 			_, err := v.api.InstallPlugin(via.Context(context.Background()), api.CCPluginInstallRequest{PluginID: p.ID, Scope: scope})
@@ -410,6 +404,7 @@ func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 					m.installs.Clear(p.ID)
 					v.danger(err.Error(), "")
 				} else {
+					m.tick(p.ID).Set(false)
 					v.success(page.ViaZIP(t, t.T("pluginInstalled", "id", p.ID), &via), "")
 					done := m.now()
 					wait := m.installs.MarkInstalled(p.ID, done)
@@ -422,6 +417,7 @@ func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 			})
 		}()
 	}
+	v.e.Changed()
 	next()
 }
 
