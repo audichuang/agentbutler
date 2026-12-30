@@ -476,6 +476,7 @@ func TagGroup(label string, options []Option, selected *ui.Signal[[]string], mul
 			}
 			el.Style(
 				s.PaddingX(Space2), s.PaddingY(Space1), s.Gap(Space1), s.Radius(RadiusField), s.Cursor(s.CursorPointer),
+				s.MaxWidth(s.Percent(100)), s.MinWidth(s.Px(0)),
 				s.Background(bg), s.Hover(s.Background(hover)),
 				s.When(on, s.Background(Accent), s.Hover(s.Background(AccentHover))),
 			)
@@ -487,12 +488,15 @@ func TagGroup(label string, options []Option, selected *ui.Signal[[]string], mul
 				o.Content()
 				return
 			}
-			Line(o.Label, TextXS, LineXS, DefaultForeground).Style(s.FontWeight(s.Medium), s.TextColor(func() s.Color {
-				if on() {
-					return AccentForeground
-				}
-				return DefaultForeground
-			}))
+			Line(o.Label, TextXS, LineXS, DefaultForeground).Style(
+				s.FontWeight(s.Medium), s.Shrink(1), s.MinWidth(s.Px(0)),
+				s.TextColor(func() s.Color {
+					if on() {
+						return AccentForeground
+					}
+					return DefaultForeground
+				}),
+			).Tooltip(o.Label)
 		})
 	})
 	return g

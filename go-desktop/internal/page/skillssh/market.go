@@ -37,7 +37,7 @@ func market(e *page.Env, locks *installed, in *installer) {
 			return 1
 		}
 		kit.DynamicOn(columns, func(n int) {
-			ui.Box().Style(s.Columns(s.Repeat(n, s.Fr(1))), s.Gap(kit.Space3), s.NoShrink(true)).Children(func() {
+			ui.Box().Style(s.Columns(s.Repeat(n, s.Fr(1))), s.Gap(kit.Space3), s.PaddingBottom(kit.Space6), s.NoShrink(true)).Children(func() {
 				for _, skill := range featured {
 					featuredCard(e, locks, in, skill)
 				}

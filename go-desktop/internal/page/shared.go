@@ -226,13 +226,18 @@ func AgentSelector(t i18n.Table, agents []api.AgentInfo, selected *ui.Signal[[]s
 			if o.MarkSelected {
 				options[i].Content = func() {
 					on := func() bool { return slices.Contains(selected.Get(), a.ID) }
-					kit.Line(a.DisplayName, kit.TextXS, kit.LineXS, kit.DefaultForeground).Style(s.FontWeight(s.Medium), s.TextColor(func() s.Color {
-						if on() {
-							return kit.AccentForeground
-						}
-						return kit.DefaultForeground
-					}))
-					ui.Show(on, func() { kit.Icon("Plus", 12, kit.AccentForeground) })
+					kit.Line(a.DisplayName, kit.TextXS, kit.LineXS, kit.DefaultForeground).Style(
+						s.FontWeight(s.Medium), s.Shrink(1), s.MinWidth(s.Px(0)),
+						s.TextColor(func() s.Color {
+							if on() {
+								return kit.AccentForeground
+							}
+							return kit.DefaultForeground
+						}),
+					).Tooltip(a.DisplayName)
+					ui.Box().Style(s.Width(kit.Space3), s.Height(kit.Space3), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+						ui.Show(on, func() { kit.Icon("Check", kit.Space3, kit.AccentForeground) })
+					})
 				}
 			}
 		}
