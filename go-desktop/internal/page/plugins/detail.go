@@ -54,7 +54,7 @@ func (v *view) detailPane() {
 func (v *view) emptyDetail() {
 	t := v.e.T
 	kit.Centered().Style(s.Padding(kit.Space12), s.Gap(kit.Space4)).Children(func() {
-		kit.HueTile(kit.HuePlugin, "PuzzlePiece", 48).Style(s.MarginBottom(kit.Space2))
+		v.e.EmptyLinks("plugins", func(a api.AgentInfo) bool { return a.ID == "claude" || a.ID == "codex" })
 		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 			kit.Text(t.T("plugins"), kit.TextBase, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Medium))
 			kit.Text(t.T("pluginsEmptyStateHint"), kit.TextSm, kit.LineSm, kit.Muted)

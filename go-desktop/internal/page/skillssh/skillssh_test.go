@@ -571,3 +571,32 @@ func TestInstallWithWarningSigns(t *testing.T) {
 		}
 	}
 }
+
+// A retry asks for the failed agent alone and leaves the others' rows.
+func TestRetryOneAgent(t *testing.T) {
+	p, s := open(t, "/skills-sh", stub.Options{}, nil)
+	show(t, p, "pptx")
+	click(t, p, "Claude Code")
+	click(t, p, "Codex")
+	click(t, p, "安裝")
+	until(t, p, has(p, "failed to clone"))
+	hold := make(chan struct{})
+	s.set(func(s *spy) {
+		s.hold = hold
+		s.answer = func(r *http.Request) (int, string, bool) {
+			return 200, `{"success":true,"agents":[{"name":"pptx","agent":"codex","success":true,"error":null}]}`, strings.HasSuffix(r.URL.Path, "skills/install")
+		}
+	})
+	click(t, p, "重試 Codex")
+	until(t, p, has(p, "安裝中..."))
+	if n := count(p, "安裝成功"); n != 1 {
+		t.Errorf("%d rows installed while one is tried again: %q", n, p.Texts())
+	}
+	close(hold)
+	until(t, p, func() bool { return count(p, "安裝成功") == 2 })
+	hides(t, p, "failed to clone", "重試")
+	want := `POST skills/install {"source":"anthropics/skills","agents":["codex"],"skills":["pptx"],"scope":"global"`
+	if sent := installs(s); len(sent) != 2 || !strings.HasPrefix(sent[1], want) {
+		t.Errorf("sent %q", sent)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -39,9 +40,10 @@ type Env struct {
 	asking  *zipAsk // the open question of ZIPDialog
 	// questions wait for GuardDialog, the one showing first.
 	questions []*question
-	errors    []kit.ToastOptions // shown by ErrorDialog
-	read      bool               // it was closed on them
-	told      int                // goes up with each
+	errors    []kit.ToastOptions    // shown by ErrorDialog
+	read      bool                  // it was closed on them
+	told      int                   // goes up with each
+	linked    map[string]*time.Time // when EmptyLinks first drew each
 	open      []interface{ fetching() bool }
 
 	roster      *Query[[]api.AgentInfo]

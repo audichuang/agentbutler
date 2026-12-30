@@ -16,8 +16,6 @@ import (
 func init() {
 	// Every scene has fresh preferences; only these show the welcome.
 	onboarding.FirstRunWelcome = false
-	// The clips are on a CDN, which the baselines cut off too.
-	onboarding.OpenVideo = func(string) (*ui.VideoPlayer, error) { return nil, errors.New("offline") }
 
 	welcome := func(name string, steps ...connStep) {
 		scenes = append(scenes, scene{

@@ -356,7 +356,7 @@ func (v *view) noSelection() {
 				kit.Text(t.T("noTargetAgents"), kit.TextSm, kit.LineSm, kit.Muted)
 				return
 			}
-			kit.HueTile(kit.HueMCP, "Server", 48)
+			v.e.EmptyLinks("mcp", logic.SupportsMcp)
 			ui.Column().Style(s.Align(s.Center), s.Gap(kit.Space2)).Children(func() {
 				kit.Text(t.T("selectServer"), kit.TextSm, kit.LineSm, kit.Muted)
 				kit.Text(t.T("orCreateNew"), kit.TextXS, kit.LineXS, kit.Muted)

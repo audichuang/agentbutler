@@ -394,7 +394,7 @@ func (v *view) nothingChosen() {
 	}
 	t := v.e.T
 	ui.Column().Style(s.Grow(1), s.Gap(kit.Space4), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-		kit.HueTile(kit.HueSubAgent, "CpuChip", 48)
+		v.e.EmptyLinks("subAgents", logic.SupportsSubAgent)
 		kit.Text(t.T("noSubAgentsDescription"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.MarginBottom(kit.Space2))
 		kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("createSubAgent"), v.create)
 	})

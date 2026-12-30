@@ -30,7 +30,8 @@ type install struct {
 	all, toProject *ui.Signal[bool]
 	project        *ui.Signal[string]
 	results        *ui.Signal[[]logic.InstallResult]
-	via            api.ZIPNote // the web's ZIP stood in for git
+	sent           api.InstallSkillRequest // what was asked for first, for retry
+	via            api.ZIPNote             // the web's ZIP stood in for git
 }
 
 func newInstaller(e *page.Env) *installer {
@@ -80,15 +81,36 @@ func (in *installer) submit(x *install) {
 	if !ok {
 		return
 	}
-	pending := logic.PendingInstalls(chosen, e.Agents().Info)
-	x.results.Set(pending)
-	in.send(x, body, pending, nil)
+	x.sent = body
+	in.send(x, body, logic.PendingInstalls(chosen, e.Agents().Info), nil)
+}
+
+// retry installs to one agent again, asking anew about what was refused.
+func (in *installer) retry(x *install, r logic.InstallResult) {
+	body := x.sent
+	body.Agents = []string{r.AgentID}
+	r.Status, r.Error = "pending", ""
+	in.send(x, body, []logic.InstallResult{r}, nil)
+}
+
+// put shows rows in the place of their agents' earlier ones.
+func (x *install) put(rows []logic.InstallResult) {
+	all := slices.Clone(x.results.Peek())
+	for _, r := range rows {
+		if i := slices.IndexFunc(all, func(o logic.InstallResult) bool { return o.AgentID == r.AgentID }); i >= 0 {
+			all[i] = r
+		} else {
+			all = append(all, r)
+		}
+	}
+	x.results.Set(all)
 }
 
 // send installs body; before is what an earlier send answered for the skills
 // that body does not ask for again.
 func (in *installer) send(x *install, body api.InstallSkillRequest, pending []logic.InstallResult, before []api.GitInstallResultEntry) {
 	e := in.e
+	x.put(pending)
 	failed := e.T.T("skillInstallFailed")
 	go func() {
 		var response api.InstallSkillResponse
@@ -102,12 +124,11 @@ func (in *installer) send(x *install, body api.InstallSkillRequest, pending []lo
 			response.Agents = logic.MergeInstall(before, response.Agents, body.Skills)
 			e.WordRefusals(response.Agents)
 			settled := logic.SettleInstalls(pending, response, err, failed)
-			x.results.Set(settled)
+			x.put(settled)
 			if !body.AcceptFindings {
 				e.AskRows(response.Agents, func(labels []string, judged map[string]string) {
 					all := false
 					body.Skills, body.InstallAll, body.AcceptFindings, body.Judged = labels, &all, true, judged
-					x.results.Set(pending)
 					in.send(x, body, pending, response.Agents)
 				})
 			}
@@ -236,7 +257,16 @@ func (in *installer) results(x *install) {
 				case "success":
 					said = page.ViaZIP(t, t.T("installSuccess"), &x.via)
 				}
-				resultStatus(r.DisplayName, r.Status, said, r.Error)
+				var again func()
+				if r.Status == "error" {
+					again = func() {
+						// One at a time: the answers of two would each ask about their findings.
+						kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("retry"), func() { in.retry(x, r) }).
+							Label(t.T("retry") + " " + r.DisplayName).
+							Disabled(func() bool { return pendingOf(x.results.Get()) > 0 })
+					}
+				}
+				resultStatus(r.DisplayName, r.Status, said, r.Error, again)
 			}
 		})
 	})

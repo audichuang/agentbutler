@@ -1,31 +1,26 @@
 package onboarding
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/video"
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 )
 
-// OpenVideo opens a clip of the welcome. Tests and screenshots replace it, as
-// the clips are on a CDN.
-var OpenVideo = video.OpenURL
-
-// WindowHidden tells that nothing of the window shows; tests replace it.
-var WindowHidden = (*ui.Context).WindowHidden
-
-const clips = "https://cdn.jsdelivr.net/gh/AkaraChen/aghub-docs@main/public/"
-
-var wizard = [...]struct{ icon, title, description, clip string }{
-	{"BookOpen", "onboardingStepSkillsTitle", "onboardingStepSkillsDescription", clips + "skills.mp4"},
-	{"Server", "onboardingStepMcpTitle", "onboardingStepMcpDescription", clips + "mcp.mp4"},
-	{"Folder", "onboardingStepProjectsTitle", "onboardingStepProjectsDescription", clips + "project.mp4"},
+var wizard = [...]struct {
+	mark               page.Mark
+	title, description string
+}{
+	{page.Marks["skills"], "onboardingStepSkillsTitle", "onboardingStepSkillsDescription"},
+	{page.Marks["mcp"], "onboardingStepMcpTitle", "onboardingStepMcpDescription"},
+	{page.Mark{Icon: "Folder", Hue: kit.Hue{Ink: kit.AccentSoftForeground, Soft: kit.AccentSoft}}, "onboardingStepProjectsTitle", "onboardingStepProjectsDescription"},
 }
 
 func (c *controller) welcomeDialog() {
 	t := c.e.T
-	full := ui.NewSignal[*ui.VideoPlayer](nil)
 	kit.Modal(c.welcome, kit.ModalOptions{Title: t.T("onboardingWizardTitle"), Width: 896, Close: t.T("menu.close")}, func() {
 		ui.Column().Style(s.PaddingBottom(kit.Space2), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 			// The subtitle sits 4px under the heading, which is the dialog's.
@@ -39,17 +34,10 @@ func (c *controller) welcomeDialog() {
 					})
 				})
 				ui.Column().Style(s.Grow(3), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-					// MyGo stops decoding out of sight but keeps the player's
-					// memory, so there is none while the window shows nothing.
-					hidden := WindowHidden(c.window)
-					type shown struct {
-						step   int
-						hidden bool
-					}
-					kit.DynamicOn(func() shown { return shown{c.step.Get(), hidden.Get()} }, func(now shown) {
-						if !now.hidden {
-							c.illustration(wizard[now.step].clip, full)
-						}
+					kit.DynamicOn(c.step.Get, func(current int) {
+						ui.Column().Style(
+							s.MinHeight(320), s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Radius(kit.RadiusCard), s.Background(kit.SurfaceSecondary.Alpha(.6)),
+						).Children(func() { page.Links(wizard[current].mark, page.KnownAgents, new(time.Time)) })
 					})
 				})
 			})
@@ -70,7 +58,6 @@ func (c *controller) welcomeDialog() {
 			})
 		})
 	})
-	c.fullscreen(full)
 }
 
 func (c *controller) stepButton(i int, chosen bool) {
@@ -90,74 +77,12 @@ func (c *controller) stepButton(i int, chosen bool) {
 	b.Children(func() {
 		ui.Box().Style(
 			s.Width(36), s.Height(36), s.Radius(kit.RadiusSm), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Background(tile),
-		).Children(func() { kit.Icon(st.icon, 20, mark) })
+		).Children(func() { kit.Icon(st.mark.Icon, 20, mark) })
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 			kit.Text(title, kit.TextSm, kit.LineSm, text).Style(s.FontWeight(s.Semibold))
 			if chosen {
 				kit.Text(t.T(st.description), kit.TextXS, 20, kit.Muted) //keys: onboardingStepMcpDescription onboardingStepSkillsDescription onboardingStepProjectsDescription
 			}
-		})
-	})
-}
-
-// illustration plays the step's clip, and says so when it cannot.
-func (c *controller) illustration(clip string, full *ui.Signal[*ui.VideoPlayer]) {
-	t := c.e.T
-	player, err := OpenVideo(clip)
-	if err == nil {
-		player.SetLoop(true).SetMuted(true)
-		ui.OnCleanup(func() {
-			full.Set(nil)
-			player.Close()
-		})
-	}
-	box := ui.Column().Role(ui.RoleGroup).Style(
-		s.MinHeight(320), s.Grow(1), s.Align(s.Stretch), s.Justify(s.Center), s.Radius(kit.RadiusCard), s.BorderWidth(1), s.BorderColor(kit.Border),
-		s.Background(kit.SurfaceSecondary.Alpha(.6)), s.Overflow(s.Clip),
-	).Group()
-	box.Children(func() {
-		failed := func() bool { return err != nil || player.Err() != nil }
-		ui.Show(failed, func() {
-			ui.Column().Style(s.Align(s.Center), s.Gap(kit.Space2), s.PaddingX(kit.Space6)).Children(func() {
-				kit.Icon("VideoCameraSlash", 32, kit.Muted)
-				kit.Text(t.T("onboardingVideoFailed"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.TextAlign(s.Center))
-			})
-		}, func() {
-			ui.Video(player).Fit(ui.Cover).Style(s.Position(s.Absolute), s.Insets(0))
-			ui.Show(func() bool { return !player.Ready() }, func() {
-				ui.Row().Style(s.Justify(s.Center)).Children(func() { kit.Spinner(32) })
-			})
-			b := ui.ButtonBase().Label(t.T("onboardingVideoFullscreen")).Style(
-				s.Position(s.Absolute), s.Right(kit.Space2), s.Top(kit.Space2), s.Width(32), s.Height(32), s.Radius(kit.RadiusSm),
-				s.Align(s.Center), s.Justify(s.Center), s.Background(kit.Foreground.Alpha(.7)), s.Cursor(s.CursorPointer),
-				s.Opacity(0), s.GroupHover(s.Opacity(1)), s.FocusVisible(s.Opacity(1)),
-			)
-			b.OnClick(func() { full.Set(player) })
-			b.Children(func() { kit.Icon("ArrowsPointingOut", 16, kit.Background) })
-		})
-	})
-}
-
-// fullscreen fills the window with the clip; a press or Escape leaves.
-func (c *controller) fullscreen(full *ui.Signal[*ui.VideoPlayer]) {
-	label := c.e.T.T("onboardingVideoFullscreen")
-	kit.DynamicOn(full.Get, func(player *ui.VideoPlayer) {
-		if player == nil {
-			return
-		}
-		open := ui.NewSignal(true)
-		ui.Watch(open.Get, func(now, was bool) {
-			if was && !now {
-				c.window.After(0, func() { full.Set(nil) })
-			}
-		})
-		ui.DialogBase(open, func(backdrop, panel ui.Element) {
-			backdrop.Style(s.Background(s.RGB(0, 0, 0)))
-			panel.Label(label).Style(s.Width(s.Fill), s.Height(s.Fill), s.MaxHeight(s.Percent(100)), s.Padding(0))
-			panel.OnClick(func() { open.Set(false) })
-			panel.Children(func() {
-				ui.Video(player).Fit(ui.Contain).Style(s.Width(s.Fill), s.Height(s.Fill))
-			})
 		})
 	})
 }

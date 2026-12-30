@@ -1,7 +1,6 @@
 package platform_test
 
 import (
-	"errors"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
@@ -15,7 +14,6 @@ import (
 	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/deeplink"
-	"github.com/audichuang/agentbutler/go-desktop/internal/page/onboarding"
 	"github.com/audichuang/agentbutler/go-desktop/internal/platform"
 	"github.com/audichuang/agentbutler/go-desktop/internal/store"
 	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
@@ -93,11 +91,7 @@ func TestEveryEntryShowsItsPage(t *testing.T) {
 	}
 	press(table.T("settings"))
 	shows("settings", "/settings", appearance)
-	// The panel's replay reaches the welcome the window holds. Its clips are on
-	// a CDN.
-	open := onboarding.OpenVideo
-	t.Cleanup(func() { onboarding.OpenVideo = open })
-	onboarding.OpenVideo = func(string) (*ui.VideoPlayer, error) { return nil, errors.New("offline") }
+	// The panel's replay reaches the welcome the window holds.
 	m.Navigate("/settings?tab=application")
 	shows("application tab", "/settings?tab=application", table.T("replayAppTour"))
 	welcome := table.T("onboardingWizardTitle")
