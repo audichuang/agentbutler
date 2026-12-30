@@ -297,10 +297,14 @@ func (v *view) actions() {
 	kit.IconButtonBusy("ArrowPath", 16, 32, kit.Muted, t.T("refreshServers"), func() bool { return v.mcps.State().Fetching }, v.refresh)
 }
 
+// listed are the groups of usable agents.
+func (v *view) listed() []page.McpGroup {
+	return page.GroupMcps(v.mcps.State().Data, v.e.Agents().Usable)
+}
+
 // shown are the groups the list shows, in Fuse's order with the starred first.
 func (v *view) shown() []page.McpGroup {
-	listed := page.GroupMcps(v.mcps.State().Data, v.e.Agents().Usable)
-	return page.ShownMcps(listed, v.search.Get(), v.stars.State().Data)
+	return page.ShownMcps(v.listed(), v.search.Get(), v.stars.State().Data)
 }
 
 func (v *view) click(key string, ordered []string, mods ui.Modifiers) {
@@ -350,16 +354,28 @@ func (v *view) detailPane() {
 
 func (v *view) noSelection() {
 	t := v.e.T
-	kit.DynamicOn(func() bool { return len(v.capable()) > 0 }, func(capable bool) {
+	type state struct{ capable, any bool }
+	kit.DynamicOn(func() state {
+		return state{capable: len(v.capable()) > 0, any: len(v.listed()) > 0}
+	}, func(st state) {
 		kit.Centered().Style(s.Grow(1)).Children(func() {
-			if !capable {
+			if !st.capable {
 				kit.Text(t.T("noTargetAgents"), kit.TextSm, kit.LineSm, kit.Muted)
+				return
+			}
+			if st.any {
+				kit.HueTile(kit.HueMCP, "Server", 48)
+				ui.Column().Style(s.Align(s.Center), s.Gap(kit.Space2)).Children(func() {
+					kit.Text(t.T("selectServer"), kit.TextSm, kit.LineSm, kit.Muted)
+					kit.Text(t.T("orCreateNew"), kit.TextXS, kit.LineXS, kit.Muted)
+				})
+				kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addMcpServer"), func() { v.open("create") })
 				return
 			}
 			v.e.EmptyLinks("mcp", logic.SupportsMcp)
 			ui.Column().Style(s.Align(s.Center), s.Gap(kit.Space2)).Children(func() {
-				kit.Text(t.T("selectServer"), kit.TextSm, kit.LineSm, kit.Muted)
-				kit.Text(t.T("orCreateNew"), kit.TextXS, kit.LineXS, kit.Muted)
+				kit.Text(t.T("mcpEmptyTitle"), kit.TextBase, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Medium))
+				kit.Text(t.T("mcpEmptyDescription"), kit.TextSm, kit.LineSm, kit.Muted)
 			})
 			kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addMcpServer"), func() { v.open("create") })
 		})

@@ -87,23 +87,18 @@ func (in *installer) submit(x *install) {
 
 // retry installs to one agent again, asking anew about what was refused.
 func (in *installer) retry(x *install, r logic.InstallResult) {
+	if logic.PendingInstallCount(x.results.Peek()) > 0 {
+		return
+	}
 	body := x.sent
 	body.Agents = []string{r.AgentID}
-	r.Status, r.Error = "pending", ""
+	r.Status, r.Error, r.Code = "pending", "", ""
 	in.send(x, body, []logic.InstallResult{r}, nil)
 }
 
 // put shows rows in the place of their agents' earlier ones.
 func (x *install) put(rows []logic.InstallResult) {
-	all := slices.Clone(x.results.Peek())
-	for _, r := range rows {
-		if i := slices.IndexFunc(all, func(o logic.InstallResult) bool { return o.AgentID == r.AgentID }); i >= 0 {
-			all[i] = r
-		} else {
-			all = append(all, r)
-		}
-	}
-	x.results.Set(all)
+	x.results.Set(logic.PutInstallResults(x.results.Peek(), rows))
 }
 
 // send installs body; before is what an earlier send answered for the skills
@@ -111,7 +106,6 @@ func (x *install) put(rows []logic.InstallResult) {
 func (in *installer) send(x *install, body api.InstallSkillRequest, pending []logic.InstallResult, before []api.GitInstallResultEntry) {
 	e := in.e
 	x.put(pending)
-	failed := e.T.T("skillInstallFailed")
 	go func() {
 		var response api.InstallSkillResponse
 		forward, err := logic.ForwardForSource(e.API, body.Source)
@@ -121,15 +115,13 @@ func (in *installer) send(x *install, body api.InstallSkillRequest, pending []lo
 		e.Post(func() {
 			// A request that failed may still have written something.
 			e.Queries.SkillsWritten()
-			response.Agents = logic.MergeInstall(before, response.Agents, body.Skills)
-			e.WordRefusals(response.Agents)
-			settled := logic.SettleInstalls(pending, response, err, failed)
+			rows, settled := page.SettleSkillInstall(e, pending, before, response, body.Skills, err)
 			x.put(settled)
 			if !body.AcceptFindings {
-				e.AskRows(response.Agents, func(labels []string, judged map[string]string) {
+				e.AskRows(rows, func(labels []string, judged map[string]string) {
 					all := false
 					body.Skills, body.InstallAll, body.AcceptFindings, body.Judged = labels, &all, true, judged
-					in.send(x, body, pending, response.Agents)
+					in.send(x, body, pending, rows)
 				})
 			}
 			if !in.gone && in.open.Peek() && in.current.Peek() == x {
@@ -246,38 +238,5 @@ func (in *installer) picker(x *install) {
 }
 
 func (in *installer) results(x *install) {
-	t := in.e.T
-	ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
-		kit.DynamicOn(func() int { return pendingOf(x.results.Get()) }, func(int) {
-			for _, r := range x.results.Peek() {
-				said := ""
-				switch r.Status {
-				case "pending":
-					said = t.T("installing")
-				case "success":
-					said = page.ViaZIP(t, t.T("installSuccess"), &x.via)
-				}
-				var again func()
-				if r.Status == "error" {
-					again = func() {
-						// One at a time: the answers of two would each ask about their findings.
-						kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("retry"), func() { in.retry(x, r) }).
-							Label(t.T("retry") + " " + r.DisplayName).
-							Disabled(func() bool { return pendingOf(x.results.Get()) > 0 })
-					}
-				}
-				resultStatus(r.DisplayName, r.Status, said, r.Error, again)
-			}
-		})
-	})
-}
-
-func pendingOf(results []logic.InstallResult) int {
-	n := 0
-	for _, r := range results {
-		if r.Status == "pending" {
-			n++
-		}
-	}
-	return n
+	page.InstallResults(in.e, x.results, &x.via, x.skill.Source, func(r logic.InstallResult) { in.retry(x, r) })
 }

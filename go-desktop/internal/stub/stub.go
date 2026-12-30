@@ -31,6 +31,8 @@ type Options struct {
 	Page string
 	// Undetected leaves no agent detected on the machine.
 	Undetected bool
+	// OneAgent leaves only Claude Code detected on the machine.
+	OneAgent bool
 	// Broken is a route, as "skills/lock/global", that answers 500.
 	Broken string
 	// OpenError is why skills/open fails. It answers 200 with it, as the Rust
@@ -188,6 +190,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	if o.Undetected && name == "availability" {
 		name = "availability.undetected"
+	}
+	if o.OneAgent && name == "availability" {
+		io.WriteString(w, `[{"id":"claude","has_global_directory":true,"has_cli":true,"is_available":true}]`)
+		return
 	}
 	if o.Empty {
 		switch name {

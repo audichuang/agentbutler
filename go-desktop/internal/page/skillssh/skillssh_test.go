@@ -340,8 +340,15 @@ func TestInstall(t *testing.T) {
 	if got := installs(s); !slices.Equal(got, want) {
 		t.Errorf("sent %q, want %q", got, want)
 	}
-	// Partial: one agent succeeded, the other says why not.
-	shows(t, p, "安裝成功", "could not resolve host", "完成")
+	// Partial: one agent succeeded, the other shows a plain reason with raw text folded.
+	plain := p.Env.T.T("installErrorNetworkGitHub")
+	shows(t, p, "安裝成功", plain, p.Env.T.T("errorBoundaryDetailsToggle"), "完成")
+	hides(t, p, "could not resolve host")
+	if _, ok := p.AccessByRole(ui.RoleAlert, plain); !ok {
+		t.Errorf("failed row missing RoleAlert %q", plain)
+	}
+	click(t, p, p.Env.T.T("errorBoundaryDetailsToggle"))
+	until(t, p, has(p, "could not resolve host"))
 	until(t, p, func() bool { return len(s.lines("GET skills/lock/global")) > locks })
 	click(t, p, "完成")
 	until(t, p, func() bool { return !p.HasText("安裝技能") })
@@ -579,7 +586,8 @@ func TestRetryOneAgent(t *testing.T) {
 	click(t, p, "Claude Code")
 	click(t, p, "Codex")
 	click(t, p, "安裝")
-	until(t, p, has(p, "failed to clone"))
+	plain := p.Env.T.T("installErrorNetworkGitHub")
+	until(t, p, has(p, plain))
 	hold := make(chan struct{})
 	s.set(func(s *spy) {
 		s.hold = hold
@@ -594,9 +602,49 @@ func TestRetryOneAgent(t *testing.T) {
 	}
 	close(hold)
 	until(t, p, func() bool { return count(p, "安裝成功") == 2 })
-	hides(t, p, "failed to clone", "重試")
+	hides(t, p, plain, "failed to clone", "重試")
 	want := `POST skills/install {"source":"anthropics/skills","agents":["codex"],"skills":["pptx"],"scope":"global"`
 	if sent := installs(s); len(sent) != 2 || !strings.HasPrefix(sent[1], want) {
 		t.Errorf("sent %q", sent)
+	}
+}
+
+// Retrying after a refusal for warning signs asks again and never sends
+// accept_findings by itself.
+func TestRetryAfterWarningSignsAsksAgain(t *testing.T) {
+	refused := `{"success":false,"agents":[{"name":"pptx","agent":"claude","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pptx","judged":{"pptx":"h1"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]}]}`
+	p, s := open(t, "/skills-sh", stub.Options{}, nil)
+	s.set(func(s *spy) {
+		s.answer = func(r *http.Request) (int, string, bool) {
+			if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "skills/install") {
+				return 0, "", false
+			}
+			if b, _ := io.ReadAll(r.Body); strings.Contains(string(b), `"accept_findings":true`) {
+				return 200, `{"success":true,"agents":[{"name":"pptx","agent":"claude","success":true,"error":null}]}`, true
+			}
+			return 200, refused, true
+		}
+	})
+	show(t, p, "pptx")
+	click(t, p, "Claude Code")
+	click(t, p, "安裝")
+	until(t, p, has(p, "仍要安裝"))
+	click(t, p, "不要安裝")
+	until(t, p, func() bool { return !p.HasText("仍要安裝") })
+	shows(t, p, "沒有安裝：發現可疑跡象")
+	hides(t, p, p.Env.T.T("errorBoundaryDetailsToggle"), "run --accept-findings")
+
+	click(t, p, "重試 Claude Code")
+	until(t, p, has(p, "仍要安裝"))
+	shows(t, p, "install.sh:2")
+	sent := installs(s)
+	if len(sent) != 2 || strings.Contains(sent[1], `"accept_findings":true`) || strings.Contains(sent[1], `"judged"`) {
+		t.Fatalf("retry sent consent on its own: %q", sent)
+	}
+	click(t, p, "仍要安裝")
+	until(t, p, has(p, "安裝成功"))
+	sent = installs(s)
+	if len(sent) != 3 || !strings.Contains(sent[2], `"accept_findings":true`) || !strings.Contains(sent[2], `"judged":{"pptx":"h1"}`) {
+		t.Errorf("after yes sent: %q", sent)
 	}
 }

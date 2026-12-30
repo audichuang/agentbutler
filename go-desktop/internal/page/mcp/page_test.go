@@ -272,11 +272,25 @@ func TestListSearchAndDetail(t *testing.T) {
 
 func TestStates(t *testing.T) {
 	empty := open(t, "/mcp", nil, stub.Options{Empty: true}, nil)
-	empty.has(empty.tr("noServersMatch"), empty.tr("selectServer"), empty.tr("addMcpServer"))
+	empty.has(empty.tr("noServersInstalled"), empty.tr("mcpEmptyTitle"), empty.tr("mcpEmptyDescription"), empty.tr("addMcpServer"))
+	empty.lacks(empty.tr("noServersMatch"), empty.tr("selectServer"))
+	// A search without matches still says noServersMatch.
+	empty.into(empty.tr("searchServers"), "zzzz")
+	empty.has(empty.tr("noServersMatch"))
+
+	// Servers exist, but none is selected: keep selectServer / orCreateNew, not the empty-page copy.
+	unselected := open(t, "/mcp?server=missing", nil, stub.Options{}, nil)
+	unselected.has(unselected.tr("selectServer"), unselected.tr("orCreateNew"), unselected.tr("addMcpServer"))
+	unselected.lacks(unselected.tr("mcpEmptyTitle"))
+
+	// No capable agent: still says noTargetAgents.
+	noAgents := open(t, "/mcp", nil, stub.Options{Empty: true, Undetected: true}, nil)
+	noAgents.has(noAgents.tr("noTargetAgents"))
+	noAgents.lacks(noAgents.tr("mcpEmptyTitle"))
 
 	failing := open(t, "/mcp", nil, stub.Options{Fail: true}, nil)
 	failing.has(failing.tr("errorBoundaryTitle"))
-	failing.lacks(failing.tr("noServersMatch"))
+	failing.lacks(failing.tr("noServersMatch"), failing.tr("noServersInstalled"))
 	// The details start where a 448 column centered in the card does.
 	var center, details float32
 	for _, a := range failing.AccessAll() {
@@ -298,7 +312,7 @@ func TestStates(t *testing.T) {
 	failing.has("filesystem")
 
 	loading := open(t, "/mcp", nil, stub.Options{Delay: time.Hour}, nil)
-	loading.lacks(loading.tr("noServersMatch"), loading.tr("selectServer"), loading.tr("errorBoundaryTitle"))
+	loading.lacks(loading.tr("noServersMatch"), loading.tr("noServersInstalled"), loading.tr("selectServer"), loading.tr("mcpEmptyTitle"), loading.tr("errorBoundaryTitle"))
 
 	// A refresh that fails keeps the list and says so.
 	stale := open(t, "/mcp", nil, stub.Options{}, nil)

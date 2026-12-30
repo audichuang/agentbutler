@@ -31,6 +31,9 @@ type writes struct {
 	fails map[string]string
 	// refused answers an install that does not accept the warning signs.
 	refused string
+	// answer, when set, handles a non-GET request before the default rules.
+	answer func(line string) (status int, body string, ok bool)
+	hold   chan struct{}
 }
 
 func (b *writes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -48,8 +51,19 @@ func (b *writes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			failure = reason
 		}
 	}
-	refused := b.refused
+	refused, answer, hold := b.refused, b.answer, b.hold
 	b.mu.Unlock()
+	if hold != nil {
+		<-hold
+	}
+	if answer != nil {
+		if status, resp, ok := answer(line); ok {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			io.WriteString(w, resp)
+			return
+		}
+	}
 	if refused != "" && !strings.Contains(line, `"accept_findings":true`) {
 		w.Header().Set("Content-Type", "application/json")
 		io.WriteString(w, refused)
@@ -185,7 +199,16 @@ func TestPartialFailureAndTheNextLink(t *testing.T) {
 	h.click(t, "Codex")
 	h.click(t, "我了解此匯入會持久保存一個可執行命令，供代理稍後執行。")
 	h.click(t, "安裝")
-	h.see(t, "安裝成功", "disk full")
+	plain := h.Env.T.T("installErrorDiskFull")
+	h.see(t, "安裝成功", plain, h.Env.T.T("errorBoundaryDetailsToggle"))
+	if h.HasText("disk full") {
+		t.Error("raw error shown before opening technical details")
+	}
+	if _, ok := h.AccessByRole(ui.RoleAlert, plain); !ok {
+		t.Errorf("failed row missing RoleAlert %q", plain)
+	}
+	h.click(t, h.Env.T.T("errorBoundaryDetailsToggle"))
+	h.see(t, "disk full")
 	if h.HasText("安裝中...") {
 		t.Error("still installing")
 	}
@@ -233,5 +256,126 @@ func TestSkillImportWithWarningSigns(t *testing.T) {
 	}
 	if sent := h.b.lines(); len(sent) != 2 || !strings.Contains(sent[1], `"accept_findings":true`) || !strings.Contains(sent[1], `"judged":{"pdf":"h1"}`) || h.HasText("沒有安裝：發現可疑跡象") {
 		t.Errorf("sent %q, shown %q", sent, h.Texts())
+	}
+}
+
+func (h *harness) until(t *testing.T, ok func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
+		h.Advance(50 * time.Millisecond)
+		if ok() {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("never happened: %q", h.Texts())
+}
+
+// Retrying one failed MCP agent resends only that agent, keeps the other rows,
+// and disables retry buttons while any row is pending.
+func TestRetryOneAgentMcp(t *testing.T) {
+	h := open(t, stdioLink)
+	h.b.fails = map[string]string{"agents/codex/mcps": "disk full", "agents/gemini/mcps": "disk full"}
+	h.click(t, "Claude Code")
+	h.click(t, "Codex")
+	h.click(t, "Gemini CLI")
+	h.click(t, "我了解此匯入會持久保存一個可執行命令，供代理稍後執行。")
+	h.click(t, "安裝")
+	h.see(t, "安裝成功", h.Env.T.T("installErrorDiskFull"))
+
+	hold := make(chan struct{})
+	h.b.mu.Lock()
+	h.b.fails = nil
+	h.b.hold = hold
+	h.b.mu.Unlock()
+
+	h.click(t, "重試 Codex")
+	h.until(t, func() bool { return h.HasText("安裝中...") })
+	// Claude's row stayed installed, and the other failed row's retry is disabled while pending.
+	h.see(t, "安裝成功")
+	retryGemini, ok := h.AccessByRole(ui.RoleButton, "重試 Gemini CLI")
+	if !ok || !retryGemini.Disabled {
+		t.Errorf("other retry button while pending: ok=%v disabled=%v", ok, retryGemini.Disabled)
+	}
+	close(hold)
+	h.until(t, func() bool { return !h.HasText("安裝中...") })
+	sent := h.b.lines()
+	if len(sent) != 4 || !strings.HasPrefix(sent[3], "POST agents/codex/mcps ") {
+		t.Errorf("retry sent %q", sent)
+	}
+}
+
+// Retrying one failed skill agent resends only that agent, keeps the other
+// rows, and never reuses an earlier consent to warning-sign findings.
+func TestRetryOneAgentSkillAndFreshConsent(t *testing.T) {
+	refusedBoth := `{"success":false,"agents":[{"name":"pdf","agent":"claude","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pdf","judged":{"pdf":"h1"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]},{"name":"pdf","agent":"codex","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pdf","judged":{"pdf":"h1"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]}]}`
+	refusedCodex := `{"success":false,"agents":[{"name":"pdf","agent":"codex","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pdf","judged":{"pdf":"h2"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]}]}`
+	h := open(t, skillLink)
+	step := 0
+	h.b.mu.Lock()
+	h.b.answer = func(line string) (int, string, bool) {
+		if !strings.HasPrefix(line, "POST skills/install ") {
+			return 0, "", false
+		}
+		step++
+		switch step {
+		case 1:
+			return 200, refusedBoth, true
+		case 2:
+			// First consent: claude succeeds, codex fails with an auth error.
+			return 200, `{"success":false,"agents":[{"name":"pdf","agent":"claude","success":true,"error":null},{"name":"pdf","agent":"codex","success":false,"error":"Failed to access repository: authentication required","code":"CLONE_FAILED"}]}`, true
+		case 3:
+			// Retry codex: refused again; must NOT have reused accept_findings.
+			return 200, refusedCodex, true
+		default:
+			return 200, `{"success":true,"agents":[{"name":"pdf","agent":"codex","success":true,"error":null}]}`, true
+		}
+	}
+	h.b.mu.Unlock()
+
+	h.click(t, "Claude Code")
+	h.click(t, "Codex")
+	h.click(t, "安裝")
+	h.until(t, func() bool { return h.HasText("仍要安裝") })
+	h.click(t, "仍要安裝")
+	authPlain := h.Env.T.T("installErrorAuthGitHub")
+	h.until(t, func() bool { return h.HasText(authPlain) })
+	h.see(t, "安裝成功", authPlain)
+
+	h.click(t, "重試 Codex")
+	h.until(t, func() bool { return h.HasText("仍要安裝") })
+	sent := h.b.lines()
+	if len(sent) != 3 || !strings.Contains(sent[2], `"agents":["codex"]`) || strings.Contains(sent[2], `"accept_findings":true`) || strings.Contains(sent[2], `"judged"`) {
+		t.Fatalf("retry reused consent or sent wrong agents: %q", sent)
+	}
+	h.click(t, "仍要安裝")
+	h.until(t, func() bool { return !h.HasText("沒有安裝：發現可疑跡象") && !h.HasText("重試 Codex") })
+	sent = h.b.lines()
+	if len(sent) != 4 || !strings.Contains(sent[3], `"agents":["codex"]`) || !strings.Contains(sent[3], `"accept_findings":true`) || !strings.Contains(sent[3], `"judged":{"pdf":"h2"}`) {
+		t.Errorf("after fresh consent sent: %q", sent)
+	}
+}
+
+// Closing the dialog while pending toasts the raw error text and never leaks
+// results into the next link.
+func TestClosedWhilePendingToastsRawError(t *testing.T) {
+	h := open(t, stdioLink, skillLink)
+	hold := make(chan struct{})
+	h.b.mu.Lock()
+	h.b.fails = map[string]string{"agents/codex/mcps": "disk full"}
+	h.b.hold = hold
+	h.b.mu.Unlock()
+
+	h.click(t, "Codex")
+	h.click(t, "我了解此匯入會持久保存一個可執行命令，供代理稍後執行。")
+	h.click(t, "安裝")
+	h.until(t, func() bool { return h.HasText("安裝中...") })
+	h.click(t, "完成")
+	h.until(t, func() bool { return h.HasText("PDF Processing") })
+	close(hold)
+	h.until(t, func() bool { return h.HasText("Codex: disk full") })
+	// The next link stays in picker phase with no leaked result rows.
+	if h.HasText("安裝成功") || h.HasText(h.Env.T.T("installErrorDiskFull")) {
+		t.Errorf("earlier opening leaked into the next link: %q", h.Texts())
 	}
 }

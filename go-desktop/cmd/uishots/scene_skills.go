@@ -24,6 +24,7 @@ func init() {
 			return nil
 		}},
 		scene{name: "empty", at: at, stub: stub.Options{Empty: true}},
+		scene{name: "empty-one-agent", at: at, stub: stub.Options{Empty: true, OneAgent: true}},
 		scene{name: "loading", at: at, stub: stub.Options{Delay: time.Hour}, loading: true},
 		scene{name: "error", at: at, stub: stub.Options{Fail: true}},
 		scene{name: "conn-error", at: at, refused: true},

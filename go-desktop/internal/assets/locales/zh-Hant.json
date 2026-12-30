@@ -1233,5 +1233,16 @@
 	"agentRemoveFailedReason": "移除失敗：{{reason}}",
 	"update": "更新",
 	"showValue": "顯示 {{name}}",
-	"hideValue": "隱藏 {{name}}"
+	"hideValue": "隱藏 {{name}}",
+	"noServersInstalled": "尚無伺服器",
+	"mcpEmptyTitle": "還沒有 MCP 伺服器",
+	"mcpEmptyDescription": "MCP 讓代理使用外部工具，例如 GitHub 或資料庫。",
+	"installErrorNetwork": "目前無法連線或主機沒有回應，請檢查網路連線後重試。",
+	"installErrorNetworkGitHub": "目前連不到 GitHub 或沒有回應，請檢查網路連線後重試。",
+	"installErrorAuth": "這個來源需要登入，或目前沒有讀取權限。",
+	"installErrorAuthGitHub": "這個 GitHub 來源需要登入，或目前的帳號沒有讀取權限。",
+	"installErrorNotFound": "找不到這個來源，可能已經不存在或已移除。",
+	"installErrorNotFoundGitHub": "在 GitHub 上找不到這個來源，可能已經不存在、改名，或需要權限。",
+	"installErrorDiskFull": "磁碟空間不足，無法完成安裝。請清出空間後再試。",
+	"installErrorNotWritable": "無法寫入目標檔案或資料夾，請檢查權限或是否為唯讀。"
 }

@@ -112,6 +112,7 @@ type InstallResult struct {
 	DisplayName string `json:"displayName"`
 	Status      string `json:"status"`
 	Error       string `json:"error,omitzero"`
+	Code        string `json:"code,omitzero"`
 }
 
 func PendingInstalls(selected []string, agents []api.AgentInfo) []InstallResult {
@@ -124,11 +125,49 @@ func PendingInstalls(selected []string, agents []api.AgentInfo) []InstallResult 
 	})
 }
 
+// PutInstallResults replaces each agent's earlier row with its row in rows,
+// preserving the order of existing rows and appending any new ones.
+func PutInstallResults(all, rows []InstallResult) []InstallResult {
+	out := slices.Clone(all)
+	for _, r := range rows {
+		if i := slices.IndexFunc(out, func(o InstallResult) bool { return o.AgentID == r.AgentID }); i >= 0 {
+			out[i] = r
+		} else {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// PendingInstallCount is how many rows are still installing.
+func PendingInstallCount(results []InstallResult) int {
+	n := 0
+	for _, r := range results {
+		if r.Status == "pending" {
+			n++
+		}
+	}
+	return n
+}
+
+// InstallErrorOf returns the server error code (or api.CodeTimeout) and the raw
+// error text of err before Client.Worded rewords it.
+func InstallErrorOf(err error) (code, raw string) {
+	if body := api.ErrorBodyOf(err); body != nil && body.Error != "" {
+		return body.Code, body.Error
+	}
+	var late *api.TimeoutError
+	if errors.As(err, &late) {
+		return api.CodeTimeout, "Request timed out: " + late.Method + " " + late.URL
+	}
+	return "", err.Error()
+}
+
 // SettleInstalls reads each agent's outcome; failed is the text for a refusal
 // without one.
 func SettleInstalls(pending []InstallResult, response api.InstallSkillResponse, err error, failed string) []InstallResult {
 	return mapped(pending, func(r InstallResult) InstallResult {
-		ok, message := response.Success, failed
+		ok, message, code := response.Success, failed, ""
 		// An install of a whole source answers one row per skill: a failed one
 		// speaks for the agent.
 		i := slices.IndexFunc(response.Agents, func(a api.GitInstallResultEntry) bool { return a.Agent == r.AgentID && !a.Success })
@@ -136,17 +175,18 @@ func SettleInstalls(pending []InstallResult, response api.InstallSkillResponse, 
 			i = slices.IndexFunc(response.Agents, func(a api.GitInstallResultEntry) bool { return a.Agent == r.AgentID })
 		}
 		if i >= 0 {
-			ok = response.Agents[i].Success
+			ok, code = response.Agents[i].Success, response.Agents[i].Code
 			if e := response.Agents[i].Error; e != nil {
 				message = *e
 			}
 		}
 		if err != nil {
-			ok, message = false, err.Error()
+			ok = false
+			code, message = InstallErrorOf(err)
 		}
-		r.Status, r.Error = "success", ""
+		r.Status, r.Error, r.Code = "success", "", ""
 		if !ok {
-			r.Status, r.Error = "error", message
+			r.Status, r.Error, r.Code = "error", message, code
 		}
 		return r
 	})

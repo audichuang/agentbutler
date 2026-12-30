@@ -218,7 +218,7 @@ func (m *Model) skillListView() *page.TaggedSkillList {
 			return page.SkillListData{
 				Groups: groups, Sources: sources, Updates: m.updates, Starred: starred,
 				Query: m.query.Get(), Agent: m.agent.Get(), SelectedSource: m.selectedSource(),
-				Filtered: len(m.tagFilter.Get()) > 0,
+				Filtered: len(m.tagFilter.Get()) > 0, Agents: m.agents,
 			}
 		},
 		Selected: func(name string) bool {

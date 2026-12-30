@@ -1,6 +1,7 @@
 package onboarding
 
 import (
+	"bytes"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
@@ -213,4 +214,22 @@ func TestMissingTargetIsTold(t *testing.T) {
 	h.Advance(6 * time.Second)
 	h.settle()
 	h.see(t, "發生錯誤")
+}
+
+// Step "專案" renders its own resource-to-project-to-agents picture rather than
+// the same agent-only picture used by the first two steps.
+func TestWelcomeProjectStepPicture(t *testing.T) {
+	h := open(t, false)
+	h.Advance(2 * time.Second)
+	stepSkills := bytes.Clone(h.Image().Pix)
+	h.click(t, "下一步")
+	h.Advance(2 * time.Second)
+	stepMcp := bytes.Clone(h.Image().Pix)
+	h.click(t, "下一步")
+	h.Advance(2 * time.Second)
+	stepProjects := bytes.Clone(h.Image().Pix)
+	h.see(t, "專案", "開始使用")
+	if bytes.Equal(stepProjects, stepSkills) || bytes.Equal(stepProjects, stepMcp) {
+		t.Error("projects step did not draw a distinct picture")
+	}
 }
