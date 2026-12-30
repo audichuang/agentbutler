@@ -299,6 +299,9 @@ func (v *view) askBulk() {
 				v.e.Queries.PluginsRemoved()
 				return err
 			}, func(err error) {
+				for _, p := range chosen {
+					v.market.installs.Clear(p.ID)
+				}
 				if err != nil {
 					v.danger(t.T("bulkUninstallPluginsFailed", "error", err.Error()), "")
 					return

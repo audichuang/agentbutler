@@ -244,7 +244,9 @@ func (v *view) enableSwitch(id, name string) {
 	sw.Style(s.AlignSelf(s.Center))
 	sw.OnChange(func() {
 		if p, ok := find(v.plugins(), id); ok {
-			v.toggle(p)
+			// Not left to the watch: a write refused at once may change nothing
+			// that it sees.
+			v.toggle(p, func() { on.Set(ui.Untrack(enabled)) })
 		}
 	})
 }

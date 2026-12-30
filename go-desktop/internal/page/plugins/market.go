@@ -167,19 +167,16 @@ func (v *view) marketInstallSets(st query.State[[]api.CCPluginMarketResponse]) m
 func (v *view) marketFooter(all *page.Query[[]api.CCPluginMarketResponse]) {
 	m, t := &v.market, v.e.T
 	type footerKey struct {
-		tab                   int
-		installable, selected int
+		tab int
+		// The ids the buttons install, so that they are made anew with the list.
+		installable, selected string
 		more                  bool
 	}
-	install := func(selectedOnly bool) {
+	const sep = "\x00"
+	// The market may hold others by now than were listed as the button was made.
+	install := func(listed []string) {
 		sets := ui.Untrack(func() marketSets { return v.marketInstallSets(all.State()) })
-		ids := sets.installable
-		if selectedOnly {
-			ids = sets.selected
-		}
-		if len(ids) == 0 {
-			return
-		}
+		ids := slices.DeleteFunc(slices.Clone(listed), func(id string) bool { return !slices.Contains(sets.installable, id) })
 		for _, id := range ids {
 			m.tick(id).Set(false)
 		}
@@ -218,17 +215,19 @@ func (v *view) marketFooter(all *page.Query[[]api.CCPluginMarketResponse]) {
 				return footerKey{tab: tab}
 			}
 			sets := v.marketInstallSets(all.State())
-			return footerKey{tab: 0, installable: len(sets.installable), selected: len(sets.selected), more: sets.more}
+			return footerKey{tab: 0, installable: strings.Join(sets.installable, sep), selected: strings.Join(sets.selected, sep), more: sets.more}
 		}, func(k footerKey) {
 			if k.tab != 0 {
 				return
 			}
-			if !k.more { // else it is not all
-				kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("pluginInstallAllCount", "count", k.installable), func() { install(false) }).
-					Disabled(k.installable == 0)
+			button := func(variant kit.Variant, label, joined string) {
+				ids := strings.FieldsFunc(joined, func(r rune) bool { return r == 0 }) // none for ""
+				kit.Button(variant, kit.ButtonMd, "", t.T(label, "count", len(ids)), func() { install(ids) }).Disabled(len(ids) == 0) //keys: pluginInstallAllCount pluginInstallSelectedCount
 			}
-			kit.Button(kit.Primary, kit.ButtonMd, "", t.T("pluginInstallSelectedCount", "count", k.selected), func() { install(true) }).
-				Disabled(k.selected == 0)
+			if !k.more { // else it is not all
+				button(kit.Secondary, "pluginInstallAllCount", k.installable)
+			}
+			button(kit.Primary, "pluginInstallSelectedCount", k.selected)
 		})
 	})
 }

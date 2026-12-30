@@ -4,11 +4,13 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"image/color"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -473,6 +475,67 @@ func TestPendingUpdateIsSentOnce(t *testing.T) {
 	f.see(f.tr("pluginUpdated", "version", "1.3.0"))
 }
 
+// A write refused before the window drew what it hoped for changes nothing that
+// the window sees.
+func TestToggleRefusedAtOnceLeavesTheSwitch(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.set(func() { f.fails["plugins/disable"] = "Failed to disable plugin" })
+	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(1)) // the click is drawn before anything is sent
+	if err := f.Click(f.tr("disablePlugin")); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	f.see("Failed to disable plugin")
+	f.Advance(time.Second)
+	if _, ok := f.AccessByRole(ui.RoleSwitch, f.tr("disablePlugin")); !ok {
+		t.Fatal("the switch is off, the plugin on")
+	}
+}
+
+// What was installed here and then uninstalled can be installed again.
+func TestInstallAgainAfterUninstall(t *testing.T) {
+	const id = "code-review@claude-plugins-official"
+	for _, how := range []string{"single", "bulk", "a reinstall that stops halfway"} {
+		t.Run(how, func(t *testing.T) {
+			f := open(t, stub.Options{})
+			none := `{"plugins":[]}`
+			list := `{"plugins":[{"id":"` + id + `","name":"code-review","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x","can_reinstall":true}}]}`
+			f.market()
+			f.set(func() { f.answers["plugins"] = list })
+			f.click(f.tr("install") + " code-review")
+			f.until("the check", func() bool { _, ok := f.AccessNamed(f.tr("installed") + " code-review"); return ok })
+			if how == "bulk" {
+				f.closeMarket(0)
+				f.click(f.tr("multiSelect"))
+				f.click("code-review")
+				f.click(f.tr("deleteSelected"))
+			} else if how == "single" {
+				f.click(f.tr("uninstallPlugin") + " code-review")
+			} else {
+				f.closeMarket(0)
+				f.click(f.tr("reinstallPlugin"))
+			}
+			f.set(func() {
+				f.answers["plugins"] = none
+				f.fails["plugins/install"] = "Failed to install plugin"
+			})
+			switch how {
+			case "bulk":
+				f.click(f.tr("deleteSelected"))
+				f.see(f.tr("pluginsUninstalled", "count", 1))
+				f.click(f.tr("installFromMarket"))
+			case "single":
+				f.click(f.tr("uninstall"))
+			default:
+				f.click(f.tr("reinstall"))
+				f.see("Failed to install plugin")
+				f.click(f.tr("installFromMarket"))
+			}
+			f.until("an install button", func() bool { _, ok := f.AccessNamed(f.tr("install") + " code-review"); return ok })
+		})
+	}
+}
+
 func TestUninstallAsksFirst(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.click(f.tr("uninstallPlugin"))
@@ -696,6 +759,59 @@ func TestMarketInstallAllGoesOnPastAFailure(t *testing.T) {
 	f.see("Failed to install plugin")
 	// The one that failed is offered again.
 	f.see(f.tr("pluginInstallAllCount", "count", 1))
+}
+
+// What the market holds may change while a button is held: it installs only what
+// was listed as it was pressed.
+func TestMarketInstallsOnlyWhatWasListed(t *testing.T) {
+	entry := func(id string) string {
+		return `{"id":"` + id + `","name":"` + id + `","description":"","category":"","installs":1}`
+	}
+	for _, selected := range []bool{false, true} {
+		for _, c := range []struct {
+			name  string
+			then  string
+			drawn bool
+			want  []string
+		}{
+			{"more than listed", entry("one@market") + "," + entry("two@market"), false, []string{installLine("one@market")}},
+			{"another one", entry("two@market"), true, nil},
+		} {
+			t.Run(fmt.Sprint(c.name, " selected ", selected), func(t *testing.T) {
+				f := open(t, stub.Options{})
+				f.set(func() { f.answers["plugins-market"] = "[" + entry("one@market") + "]" })
+				f.click(f.tr("installFromMarket"))
+				f.Settle(t)
+				button := f.tr("pluginInstallAllCount", "count", 1)
+				if selected {
+					f.click(f.tr("select") + " one@market")
+					button = f.tr("pluginInstallSelectedCount", "count", 1)
+				}
+				at, ok := f.AccessNamed(button)
+				if !ok {
+					t.Fatalf("no %s: %q", button, f.Texts())
+				}
+				f.Press(at.Bounds.Center(), 0)
+				read := f.count("GET plugins-market")
+				f.set(func() { f.answers["plugins-market"] = "[" + c.then + "]" })
+				f.Env.Queries.PluginsWritten()
+				for f.count("GET plugins-market") == read {
+					time.Sleep(time.Millisecond)
+				}
+				time.Sleep(100 * time.Millisecond) // the answer is read, and not drawn yet
+				if c.drawn {
+					f.see("two@market")
+				}
+				f.Release(at.Bounds.Center())
+				f.Advance(time.Second)
+				time.Sleep(200 * time.Millisecond)
+				f.Advance(time.Second)
+				if got := f.writes(); !slices.Equal(got, c.want) {
+					t.Errorf("sent %q, want %q", got, c.want)
+				}
+			})
+		}
+	}
 }
 
 func TestMarketInstallSelected(t *testing.T) {

@@ -41,12 +41,14 @@ func (v *view) run(key string, send func(context.Context) error, done func(error
 	}()
 }
 
-func (v *view) toggle(p api.CCPluginResponse) {
+// toggle calls ended once the write is over, whatever became of it.
+func (v *view) toggle(p api.CCPluginResponse, ended func()) {
 	enable := !p.Enabled
 	v.run("toggle "+p.ID, func(ctx context.Context) error {
 		_, err := v.e.Queries.TogglePlugin(ctx, v.api, p, enable)
 		return err
 	}, func(err error) {
+		ended()
 		if err == nil {
 			return
 		}
@@ -118,6 +120,7 @@ func (v *view) reinstall(p api.CCPluginResponse, scope string) {
 		v.e.Queries.PluginsRemoved()
 		return err
 	}, func(err error) {
+		v.market.installs.Clear(p.ID)
 		if err != nil {
 			v.danger(err.Error(), "")
 			return
@@ -133,6 +136,8 @@ func (v *view) uninstall(p api.CCPluginResponse, scope string) {
 		v.e.Queries.PluginsRemoved()
 		return err
 	}, func(err error) {
+		// The list says what is still installed.
+		v.market.installs.Clear(p.ID)
 		if err != nil {
 			v.danger(err.Error(), "")
 			return
