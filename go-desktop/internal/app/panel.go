@@ -93,12 +93,13 @@ func (m *Model) panel() {
 
 func (m *Model) emptyPanel() {
 	kit.Centered().Children(func() {
-		kit.HueTile(kit.HueSkill, "BookOpen", 48)
 		if len(m.groups) > 0 {
+			kit.HueTile(kit.HueSkill, "BookOpen", 48)
 			// The agent filter left none to show.
 			kit.Text(m.t.T("selectSkill"), kit.TextSm, kit.LineSm, kit.Muted)
 			return
 		}
+		m.env.EmptyLinks("skills", logic.SupportsSkill)
 		kit.Text(m.t.T("skillsEmptyStateHint"), kit.TextSm, kit.LineSm, kit.Muted)
 		ui.Row().Style(s.Gap(kit.Space2)).Children(func() {
 			kit.Button(kit.Primary, kit.ButtonMd, "", m.t.T("menu.discoverSkills"), func() { m.env.Go("/skills-sh") })
