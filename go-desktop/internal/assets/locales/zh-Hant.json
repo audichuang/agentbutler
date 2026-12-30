@@ -1215,6 +1215,7 @@
 	"codexConfigOverridden": "另一個 Codex 設定（例如組織管理的設定）決定了這個外掛的開關，所以沒有改成功。",
 	"codexMarketplaceInUse": "請先移除這個來源的外掛：{{names}}。",
 	"codexPluginUpdateRestartHint": "重新啟動 Codex 以載入新版本。",
+	"codexMarketLoading": "Codex 的外掛目錄超過三小時沒更新時會重新下載，可能要幾分鐘。",
 	"codexNotInstalled": "找不到 Codex CLI。安裝後再按重試。",
 	"codexPluginsTooOld": "那台電腦上的 agentbutler 太舊，還不能管理 Codex 外掛。請先更新它。",
 	"pluginMarketMore": "只列出前 {{count}} 個。輸入名稱可以找到其他外掛。",

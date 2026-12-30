@@ -83,13 +83,9 @@ func listCodexPlugins(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	found, err := codex.List(false)
+	found, home, err := codex.Installed()
 	if err != nil {
 		return nil, r.pluginFailure(http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to list Codex plugins", err)
-	}
-	home, err := codex.Home()
-	if err != nil {
-		return nil, r.pluginFailure(http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to find Codex's folder", err)
 	}
 	out := []pluginView{}
 	for _, p := range found {
@@ -288,7 +284,7 @@ func codexMarket(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	found, err := codex.List(true)
+	found, err := codex.List("--available")
 	if err != nil {
 		return nil, r.pluginFailure(http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to list Codex plugins", err)
 	}

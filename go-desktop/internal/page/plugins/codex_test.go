@@ -118,3 +118,10 @@ func TestTabKeyGoesFromTheTabsIntoThePage(t *testing.T) {
 		})
 	}
 }
+
+func TestCodexMarketSaysWhyItTakesLong(t *testing.T) {
+	f := openCodex(t)
+	f.set(func() { f.holdReads = "codex-plugins-market" })
+	f.click(f.tr("installFromMarket"))
+	f.see(f.tr("codexMarketLoading"))
+}

@@ -327,6 +327,9 @@ What codex does by itself, and what is done about it:
   them, until they are uninstalled.
 - What comes with Codex (`openai-bundled` and the like) would come back: it can be disabled, not removed.
 - Plugins of OpenAI's catalog are kept up to date by Codex: they have no update here.
+- `plugin list` first downloads OpenAI's whole catalog (25,000 plugins, about four minutes) when its copy is
+  over three hours old, even to list what is installed: that is asked of `codex app-server`, and only the
+  market waits for the catalog.
 
 There is no ZIP route, project scope or description of the catalog's plugins, which `codex plugin list`
 does not give.

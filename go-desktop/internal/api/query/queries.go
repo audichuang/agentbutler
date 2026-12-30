@@ -245,7 +245,11 @@ func PluginDetail(a *api.Client, pluginID string) Options[api.CCPluginDetailResp
 }
 
 func PluginMarket(a *api.Client) Options[[]api.CCPluginMarketResponse] {
-	return simple(pluginKey(a, "market"), listStale, a.PluginMarket)
+	o := simple(pluginKey(a, "market"), listStale, a.PluginMarket)
+	if a.IsCodex() { // another try would download it all again
+		o.Retry = func(int, error) bool { return false }
+	}
+	return o
 }
 
 func Marketplaces(a *api.Client) Options[api.CCMarketplaceListResponse] {

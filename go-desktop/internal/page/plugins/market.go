@@ -312,7 +312,12 @@ func (v *view) table(all *page.Query[[]api.CCPluginMarketResponse]) {
 	st := ui.Untrack(all.State)
 	if !st.HasData {
 		if st.Err == nil {
-			middle(func() { kit.Spinner(32) })
+			middle(func() {
+				kit.Spinner(32)
+				if v.codex() {
+					kit.Text(t.T("codexMarketLoading"), kit.TextSm, kit.LineSm, kit.Muted)
+				}
+			})
 			return
 		}
 		middle(func() {
