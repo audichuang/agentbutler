@@ -139,6 +139,7 @@ func (v *view) uninstall(p api.CCPluginResponse, scope string) {
 			v.danger(err.Error(), "")
 			return
 		}
+		v.market.uninstalled(p.ID)
 		v.success(v.e.T.T("pluginUninstalled"), "")
 	})
 }

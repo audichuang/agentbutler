@@ -47,8 +47,10 @@ type backend struct {
 	gone string
 	// answers takes the place of the recording for a path.
 	answers map[string]string
-	// hold, while open, keeps every write unanswered.
-	hold chan struct{}
+	// hold, while open, keeps every write unanswered, or only those whose path
+	// holds holdPath when set.
+	hold     chan struct{}
+	holdPath string
 	// holdReads keeps the reads of that path unanswered.
 	holdReads string
 }
@@ -66,7 +68,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	b.mu.Lock()
 	b.sent = append(b.sent, line)
-	failure, hold := "", b.hold
+	failure, hold, holdPath := "", b.hold, b.holdPath
 	for match, reason := range b.fails {
 		if strings.Contains(line, match) {
 			failure = reason
@@ -84,7 +86,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		<-r.Context().Done()
 		return
 	}
-	if r.Method != http.MethodGet && hold != nil {
+	if r.Method != http.MethodGet && hold != nil && (holdPath == "" || strings.Contains(path, holdPath)) {
 		select {
 		case <-hold:
 		case <-r.Context().Done():
@@ -1390,9 +1392,14 @@ func TestNewPluginValueIsMasked(t *testing.T) {
 	}
 }
 
+// installedListIn is the plugins read once only name@market is installed.
+func installedListIn(name, marketplace string) string {
+	return `{"plugins":[{"id":"` + name + `@` + marketplace + `","name":"` + name + `","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x"}}]}`
+}
+
 // installedList is the plugins read once only name is installed.
 func installedList(name string) string {
-	return `{"plugins":[{"id":"` + name + `@claude-plugins-official","name":"` + name + `","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x"}}]}`
+	return installedListIn(name, "claude-plugins-official")
 }
 
 // removes takes the only plugin off in the market.
@@ -1455,5 +1462,249 @@ func TestFailedInstallThatWorkedLosesItsTick(t *testing.T) {
 	f.until("the install", func() bool { return len(f.writes()) > sent })
 	if got := f.writes()[sent]; got != installLine("postgres-tools@claude-plugins-official") {
 		t.Errorf("sent %q", got)
+	}
+}
+
+func threeMarketPlugins() string {
+	entry := func(name string, installs int) string {
+		return fmt.Sprintf(`{"id":"%s@m","name":"%s","marketplace":"m","description":"","category":"","installs":%d}`, name, name, installs)
+	}
+	return "[" + entry("one", 3) + "," + entry("two", 2) + "," + entry("three", 1) + "]"
+}
+
+// A plugin installed from the market and then uninstalled can be installed
+// again without leaving the page, whichever uninstall entry point was used.
+func TestMarketUninstallAllowsReinstall(t *testing.T) {
+	const id = "code-review@claude-plugins-official"
+	for _, way := range []string{"market row", "detail", "bulk"} {
+		t.Run(way, func(t *testing.T) {
+			f := open(t, stub.Options{})
+			f.market()
+			f.set(func() { f.answers["plugins"] = installedList("code-review") })
+			f.click(f.tr("install") + " code-review")
+			f.until("installed check", func() bool {
+				_, ok := f.AccessNamed(f.tr("installed") + " code-review")
+				return ok
+			})
+			switch way {
+			case "market row":
+				f.removes("code-review")
+			case "detail":
+				f.closeMarket(1)
+				f.until("detail uninstall", func() bool {
+					_, ok := f.AccessNamed(f.tr("uninstallPlugin"))
+					return ok
+				})
+				f.click(f.tr("uninstallPlugin"))
+				f.set(func() { f.answers["plugins"] = `{"plugins":[]}` })
+				f.click(f.tr("uninstall"))
+				f.see(f.tr("pluginUninstalled"))
+				f.until("empty list", func() bool { return f.says(f.tr("noPluginsInstalled")) })
+				f.click(f.tr("installFromMarket"))
+			case "bulk":
+				f.closeMarket(1)
+				f.click(f.tr("multiSelect"))
+				f.click("code-review")
+				f.click(f.tr("deleteSelected"))
+				f.set(func() { f.answers["plugins"] = `{"plugins":[]}` })
+				f.click(f.tr("deleteSelected"))
+				f.see(f.tr("pluginsUninstalled", "count", 1))
+				f.until("empty list", func() bool { return f.says(f.tr("noPluginsInstalled")) })
+				f.click(f.tr("installFromMarket"))
+			}
+			f.until("install button back", func() bool {
+				btn, ok := f.AccessNamed(f.tr("install") + " code-review")
+				return ok && !btn.Disabled
+			})
+			if _, ok := f.AccessNamed(f.tr("installed") + " code-review"); ok {
+				t.Fatal("installed check still shown after uninstall")
+			}
+			sent := len(f.writes())
+			f.click(f.tr("install") + " code-review")
+			f.until("second install", func() bool { return len(f.writes()) > sent })
+			if got := f.writes()[sent]; got != installLine(id) {
+				t.Fatalf("sent %q, want %q", got, installLine(id))
+			}
+		})
+	}
+}
+
+// In a batch of three, if the last queued plugin is installed by itself and
+// uninstalled before its turn, the batch skips it while leaving it installable.
+func TestMarketBatchOfThreeDropsUninstalledLast(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.set(func() {
+		f.answers["plugins"] = `{"plugins":[]}`
+		f.answers["plugins-market"] = threeMarketPlugins()
+	})
+	f.Env.Queries.PluginsWritten()
+	f.click(f.tr("installFromMarket"))
+	f.see(f.tr("pluginInstallAllCount", "count", 3))
+
+	hold := make(chan struct{})
+	f.set(func() { f.hold = hold })
+	f.click(f.tr("pluginInstallAllCount", "count", 3))
+	f.until("first install", func() bool { return len(f.writes()) == 1 })
+
+	f.set(func() {
+		f.hold = nil
+		f.answers["plugins"] = installedListIn("three", "m")
+	})
+	f.click(f.tr("install") + " three")
+	f.removes("three")
+	f.until("three installable again", func() bool {
+		btn, ok := f.AccessNamed(f.tr("install") + " three")
+		return ok && !btn.Disabled
+	})
+
+	close(hold)
+	f.see(f.tr("pluginInstalled", "id", "two@m"))
+	f.Advance(time.Second)
+	time.Sleep(100 * time.Millisecond)
+	f.Advance(time.Second)
+
+	n := 0
+	for _, line := range f.writes() {
+		if line == installLine("three@m") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("three@m installed %d times: %q", n, f.writes())
+	}
+	if btn, ok := f.AccessNamed(f.tr("install") + " three"); !ok || btn.Disabled {
+		t.Fatalf("three should remain installable: ok=%v btn=%+v", ok, btn)
+	}
+}
+
+// After a confirmed uninstall, the plugin's old tick is cleared so "Install
+// selected" does not count or reinstall it.
+func TestMarketUninstallClearsTickAndSelectedCount(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.market()
+
+	hold := make(chan struct{})
+	f.set(func() {
+		f.hold = hold
+		f.holdPath = "plugins/install"
+	})
+	f.click(f.tr("select") + " security-guidance")
+	f.see(f.tr("pluginInstallSelectedCount", "count", 1))
+
+	// Tick code-review while its install is in flight so its tick is true when
+	// the uninstall runs.
+	f.click(f.tr("install") + " code-review")
+	f.until("install in flight", func() bool { return len(f.writes()) == 1 })
+	f.click(f.tr("select") + " code-review")
+
+	f.set(func() {
+		f.holdPath = ""
+		f.answers["plugins"] = installedList("code-review")
+	})
+	close(hold)
+	f.removes("code-review")
+
+	f.until("code-review installable again", func() bool {
+		btn, ok := f.AccessNamed(f.tr("install") + " code-review")
+		return ok && !btn.Disabled
+	})
+	// Only security-guidance remains counted; code-review's tick was cleared.
+	f.see(f.tr("pluginInstallSelectedCount", "count", 1))
+	sent := len(f.writes())
+	f.click(f.tr("pluginInstallSelectedCount", "count", 1))
+	f.until("selected installed", func() bool { return len(f.writes()) > sent })
+	f.Advance(200 * time.Millisecond)
+	if got := f.writes()[sent:]; !slices.Equal(got, []string{installLine("security-guidance@claude-plugins-official")}) {
+		t.Fatalf("sent %q, want only security-guidance", got)
+	}
+	if btn, ok := f.AccessByRole(ui.RoleButton, f.tr("pluginInstallSelectedCount", "count", 0)); !ok || !btn.Disabled {
+		t.Fatalf("install selected should be disabled at 0: ok=%v btn=%+v", ok, btn)
+	}
+}
+
+// A failed or timed-out uninstall leaves the market's install state untouched.
+func TestFailedUninstallLeavesMarketState(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.market()
+	f.set(func() { f.answers["plugins"] = installedList("code-review") })
+	f.click(f.tr("install") + " code-review")
+	f.until("installed check", func() bool {
+		_, ok := f.AccessNamed(f.tr("installed") + " code-review")
+		return ok
+	})
+	f.set(func() {
+		f.fails["plugins/uninstall"] = "timed out"
+		f.answers["plugins"] = `{"plugins":[]}`
+	})
+	f.click(f.tr("uninstallPlugin") + " code-review")
+	f.click(f.tr("uninstall"))
+	f.see("timed out")
+	f.until("row no longer listed as installed", func() bool {
+		_, ok := f.AccessNamed(f.tr("uninstallPlugin") + " code-review")
+		return !ok
+	})
+	if _, ok := f.AccessNamed(f.tr("installed") + " code-review"); !ok {
+		t.Fatal("failed uninstall cleared the installed check")
+	}
+	if _, ok := f.AccessNamed(f.tr("install") + " code-review"); ok {
+		t.Fatal("failed uninstall re-enabled the install button")
+	}
+}
+
+// An uninstall that completes while an install of the same plugin is in flight
+// does not clear its installing state.
+func TestUninstallWhileInstallInFlightKeepsInstallingState(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.market()
+	hold := make(chan struct{})
+	f.set(func() {
+		f.hold = hold
+		f.holdPath = "plugins/install"
+	})
+	f.click(f.tr("install") + " code-review")
+	f.until("install in flight", func() bool { return len(f.writes()) == 1 })
+
+	// Suppose another scope was installed so uninstall succeeds while install is
+	// still running.
+	f.set(func() { f.answers["plugins"] = installedList("code-review") })
+	f.Env.Queries.PluginsWritten()
+	f.removes("code-review")
+
+	f.until("available row back", func() bool {
+		_, ok := f.AccessNamed(f.tr("install") + " code-review")
+		return ok
+	})
+	btn, ok := f.AccessNamed(f.tr("install") + " code-review")
+	if !ok || !btn.Disabled {
+		t.Fatalf("in-flight install should stay disabled: ok=%v btn=%+v", ok, btn)
+	}
+	sent := len(f.writes())
+	f.Click(f.tr("install") + " code-review")
+	f.Advance(200 * time.Millisecond)
+	if len(f.writes()) != sent {
+		t.Fatalf("in-flight install allowed a second request: %q", f.writes())
+	}
+
+	close(hold)
+	f.until("installed check after in-flight finishes", func() bool {
+		_, ok := f.AccessNamed(f.tr("installed") + " code-review")
+		return ok
+	})
+}
+
+// Uninstalling during the minInstalling grace period clears the pending timer
+// so the check mark never comes back after the uninstall.
+func TestUninstallDuringMinInstallingGraceClearsState(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.market()
+	f.set(func() { f.answers["plugins"] = installedList("code-review") })
+	f.click(f.tr("install") + " code-review")
+	f.removes("code-review")
+	f.Advance(2 * time.Second)
+	if _, ok := f.AccessNamed(f.tr("installed") + " code-review"); ok {
+		t.Fatal("stale minInstalling timer marked uninstalled plugin as installed")
+	}
+	if btn, ok := f.AccessNamed(f.tr("install") + " code-review"); !ok || btn.Disabled {
+		t.Fatalf("install button should be enabled: ok=%v btn=%+v", ok, btn)
 	}
 }

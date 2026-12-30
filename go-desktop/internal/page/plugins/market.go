@@ -22,6 +22,99 @@ import (
 
 const allCategories = "__all__"
 
+// installQueue tracks market installs and waiting batches across tab switches
+// on the plugins page. It is used on the UI thread.
+type installQueue struct {
+	installs logic.PluginInstalls
+	// floor is the earliest the clock reads once a timer of installs has fired.
+	floor time.Time
+	// batches are the queues waiting for earlier installs to finish, so a
+	// confirmed uninstall can drop its plugin from every one of them.
+	batches []*installBatch
+	// installing are the plugins whose install request is currently in flight.
+	installing map[string]bool
+	// timers cancel pending "installed" check-mark timers.
+	timers map[string]func()
+}
+
+type installBatch struct {
+	queue []api.CCPluginMarketResponse
+}
+
+// fired notes that the timer due at end went off. Timers need not fire in the
+// order of their deadlines: the clock never goes back.
+func (q *installQueue) fired(end time.Time) {
+	if end.After(q.floor) {
+		q.floor = end
+	}
+}
+
+func (q *installQueue) now() time.Time {
+	if now := time.Now(); now.After(q.floor) {
+		return now
+	}
+	return q.floor
+}
+
+func (q *installQueue) state(id string) string { return q.installs.State(id, q.now()) }
+
+func (q *installQueue) addBatch(queue []api.CCPluginMarketResponse) *installBatch {
+	b := &installBatch{queue: queue}
+	q.batches = append(q.batches, b)
+	return b
+}
+
+func (q *installQueue) dropBatch(b *installBatch) {
+	q.batches = slices.DeleteFunc(q.batches, func(x *installBatch) bool { return x == b })
+}
+
+func (q *installQueue) cancelTimer(id string) {
+	if cancel := q.timers[id]; cancel != nil {
+		cancel()
+		delete(q.timers, id)
+	}
+}
+
+func (q *installQueue) start(p api.CCPluginMarketResponse) {
+	if q.installing == nil {
+		q.installing = map[string]bool{}
+	}
+	q.cancelTimer(p.ID)
+	q.installing[p.ID] = true
+	q.installs.MarkInstalling(p, q.now())
+}
+
+func (q *installQueue) fail(id string) {
+	delete(q.installing, id)
+	q.cancelTimer(id)
+	q.installs.Clear(id)
+}
+
+func (q *installQueue) succeed(id string, window *ui.Context, changed func()) {
+	delete(q.installing, id)
+	done := q.now()
+	wait := q.installs.MarkInstalled(id, done)
+	q.cancelTimer(id)
+	if q.timers == nil {
+		q.timers = map[string]func(){}
+	}
+	q.timers[id] = window.After(wait, func() {
+		delete(q.timers, id)
+		q.fired(done.Add(wait))
+		changed()
+	})
+}
+
+func (q *installQueue) uninstalled(id string) {
+	for _, b := range q.batches {
+		b.queue = slices.DeleteFunc(b.queue, func(p api.CCPluginMarketResponse) bool { return p.ID == id })
+	}
+	if !q.installing[id] {
+		q.cancelTimer(id)
+		q.installs.Clear(id)
+	}
+}
+
 // market is the dialog's state, which outlives the dialog being closed.
 type market struct {
 	open             *ui.Signal[bool]
@@ -30,19 +123,25 @@ type market struct {
 	// ticked are the plugins checked to install, each a signal that stays.
 	ticked map[string]*ui.Signal[bool]
 	// manual are the groups the user left open, nil until they touched one.
-	manual   []string
-	installs logic.PluginInstalls
-	// floor is the earliest the clock reads once a timer of installs has fired.
-	floor time.Time
+	manual []string
+	queue  *installQueue
 
 	sources sources
 }
 
-func (m *market) init() {
+func (m *market) init(q *installQueue) {
 	m.open, m.tab = ui.NewSignal(false), ui.NewSignal(0)
 	m.search, m.category = ui.NewSignal(""), ui.NewSignal(allCategories)
 	m.ticked = map[string]*ui.Signal[bool]{}
+	m.queue = q
 	m.sources.init()
+}
+
+func (m *market) q() *installQueue {
+	if m.queue == nil {
+		m.queue = &installQueue{}
+	}
+	return m.queue
 }
 
 // reset is what closing the dialog forgets. Installs go on.
@@ -54,22 +153,18 @@ func (m *market) reset() {
 	m.sources.text.Set("")
 }
 
-// fired notes that the timer due at end went off. Timers need not fire in the
-// order of their deadlines: the clock never goes back.
-func (m *market) fired(end time.Time) {
-	if end.After(m.floor) {
-		m.floor = end
+func (m *market) fired(end time.Time) { m.q().fired(end) }
+
+func (m *market) now() time.Time { return m.q().now() }
+
+func (m *market) state(id string) string { return m.q().state(id) }
+
+func (m *market) uninstalled(id string) {
+	m.q().uninstalled(id)
+	if tick := m.ticked[id]; tick != nil {
+		tick.Set(false)
 	}
 }
-
-func (m *market) now() time.Time {
-	if now := time.Now(); now.After(m.floor) {
-		return now
-	}
-	return m.floor
-}
-
-func (m *market) state(id string) string { return m.installs.State(id, m.now()) }
 
 func (m *market) tick(id string) *ui.Signal[bool] {
 	if m.ticked[id] == nil {
@@ -96,9 +191,9 @@ func (v *view) listing(all []api.CCPluginMarketResponse) listing {
 		installed: map[string]bool{},
 	}
 	if v.codex() {
-		l.filtered, l.more = logic.FilterCodexMarket(all, m.search.Get(), m.installs.Transient())
+		l.filtered, l.more = logic.FilterCodexMarket(all, m.search.Get(), m.q().installs.Transient())
 	} else {
-		l.filtered = logic.FilterMarketPlugins(all, m.search.Get(), category, m.installs.Transient())
+		l.filtered = logic.FilterMarketPlugins(all, m.search.Get(), category, m.q().installs.Transient())
 	}
 	for _, p := range v.plugins() {
 		l.installed[p.ID] = true
@@ -382,29 +477,36 @@ func (v *view) table(all *page.Query[[]api.CCPluginMarketResponse]) {
 
 // install installs one after another, as concurrent `claude plugin install`
 // runs contend. Each says how it went; one failure stops none of the rest.
-// An uninstall leaves the state of its plugin on purpose: once cleared, a batch
-// still running or an old tick would install the plugin again.
+// Waiting batches live on the tab's installQueue so a confirmed uninstall drops
+// the plugin from every waiting batch before clearing its install state and
+// tick.
 func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 	m, t := &v.market, v.e.T
+	q := m.q()
 	scope := v.installScope()
 	var queue []api.CCPluginMarketResponse
 	for _, p := range listed {
-		if slices.Contains(ids, p.ID) && m.state(p.ID) == "" {
+		if slices.Contains(ids, p.ID) && q.state(p.ID) == "" {
 			queue = append(queue, p)
 		}
 	}
+	if len(queue) == 0 {
+		return
+	}
+	batch := q.addBatch(queue)
 	// next is the UI thread's part between two installs.
 	var next func()
 	next = func() {
-		for len(queue) > 0 && m.state(queue[0].ID) != "" {
-			queue = queue[1:]
+		for len(batch.queue) > 0 && q.state(batch.queue[0].ID) != "" {
+			batch.queue = batch.queue[1:]
 		}
-		if len(queue) == 0 {
+		if len(batch.queue) == 0 {
+			q.dropBatch(batch)
 			return
 		}
-		p := queue[0]
-		queue = queue[1:]
-		m.installs.MarkInstalling(p, m.now())
+		p := batch.queue[0]
+		batch.queue = batch.queue[1:]
+		q.start(p)
 		v.e.Changed()
 		go func() {
 			var via api.ZIPNote
@@ -414,16 +516,11 @@ func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 			}
 			v.e.Post(func() {
 				if err != nil {
-					m.installs.Clear(p.ID)
+					q.fail(p.ID)
 					v.danger(err.Error(), "")
 				} else {
 					v.success(page.ViaZIP(t, t.T("pluginInstalled", "id", p.ID), &via), "")
-					done := m.now()
-					wait := m.installs.MarkInstalled(p.ID, done)
-					v.window.After(wait, func() {
-						m.fired(done.Add(wait))
-						v.e.Changed()
-					})
+					q.succeed(p.ID, v.window, v.e.Changed)
 				}
 				next()
 			})
