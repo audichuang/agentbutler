@@ -34,10 +34,18 @@ func installResultsKey(rows []logic.InstallResult) string {
 // installFailure returns the text to display for a failed row, and the raw
 // technical text to fold beneath it when reworded ("" when shown as-is).
 func installFailure(e *Env, code, raw, source string) (shown, details string) {
-	if key := logic.InstallErrorKey(code, raw, source); key != "" {
-		return e.T.T(key), raw //keys: installErrorNetwork installErrorNetworkGitHub installErrorAuth installErrorAuthGitHub installErrorNotFound installErrorNotFoundGitHub installErrorDiskFull installErrorNotWritable
+	if logic.RefusalKey(code) != "" {
+		return raw, ""
 	}
-	if code != "" && logic.RefusalKey(code) == "" {
+	if code != "" && code != "CLONE_FAILED" {
+		if why := e.Why(code, raw); why != raw {
+			return why, raw
+		}
+	}
+	if key := logic.InstallErrorKey(code, raw, source); key != "" {
+		return e.T.T(key), raw //keys: installErrorNetwork installErrorNetworkGitHub installErrorAuth installErrorAuthGitHub installErrorNotFound installErrorNotFoundGitHub installErrorDiskFull installErrorNotWritable mutationBusy requestTimedOut
+	}
+	if code == "CLONE_FAILED" {
 		if why := e.Why(code, raw); why != raw {
 			return why, raw
 		}

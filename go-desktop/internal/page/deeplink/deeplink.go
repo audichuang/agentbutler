@@ -77,6 +77,7 @@ type review struct {
 	project            *ui.Signal[string]
 	results            *ui.Signal[[]logic.InstallResult]
 	scope, root        string
+	client             *api.Client             // host of the first send, kept for resend and retry
 	sent               api.InstallSkillRequest // what was asked for first, for retry
 	via                api.ZIPNote             // the web's ZIP stood in for git
 }
@@ -196,7 +197,7 @@ func (d *dialog) toastIfClosed(x *review, settled []logic.InstallResult) {
 	var failed []string
 	for _, r := range settled {
 		if r.Status == "error" {
-			failed = append(failed, r.DisplayName+": "+r.Error)
+			failed = append(failed, r.DisplayName+": "+d.e.Why(r.Code, r.Error))
 		}
 	}
 	d.e.ToastFailures(failed)
@@ -212,7 +213,7 @@ func (d *dialog) install() {
 	if x.toProject.Peek() {
 		root, _ = d.projectPath(x)
 	}
-	x.scope, x.root = scope, root
+	x.scope, x.root, x.client = scope, root, e.API
 	pending := logic.PendingInstalls(chosen, e.Agents().Info)
 	if isMcp(x) {
 		d.sendMcp(x, pending)
@@ -243,7 +244,7 @@ func (d *dialog) retry(x *review, r logic.InstallResult) {
 }
 
 func (d *dialog) sendSkill(x *review, body api.InstallSkillRequest, pending []logic.InstallResult, before []api.GitInstallResultEntry) {
-	e, client := d.e, d.e.API
+	e, client := d.e, x.client
 	x.put(pending)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
@@ -270,7 +271,7 @@ func (d *dialog) sendSkill(x *review, body api.InstallSkillRequest, pending []lo
 }
 
 func (d *dialog) sendMcp(x *review, pending []logic.InstallResult) {
-	e, client, intent, scope, root := d.e, d.e.API, x.intent, x.scope, x.root
+	e, client, intent, scope, root := d.e, x.client, x.intent, x.scope, x.root
 	x.put(pending)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)

@@ -297,6 +297,16 @@ func (v *view) actions() {
 	kit.IconButtonBusy("ArrowPath", 16, 32, kit.Muted, t.T("refreshServers"), func() bool { return v.mcps.State().Fetching }, v.refresh)
 }
 
+// empty reports that there is genuinely no MCP server: no server of any agent
+// (disabled or unavailable ones included) and no config that could not be read.
+func (v *view) empty() bool {
+	if len(v.groups()) > 0 {
+		return false
+	}
+	u := v.unread.State()
+	return u.HasData && u.Err == nil && len(u.Data) == 0
+}
+
 // listed are the groups of usable agents.
 func (v *view) listed() []page.McpGroup {
 	return page.GroupMcps(v.mcps.State().Data, v.e.Agents().Usable)
@@ -354,16 +364,16 @@ func (v *view) detailPane() {
 
 func (v *view) noSelection() {
 	t := v.e.T
-	type state struct{ capable, any bool }
+	type state struct{ capable, empty bool }
 	kit.DynamicOn(func() state {
-		return state{capable: len(v.capable()) > 0, any: len(v.listed()) > 0}
+		return state{capable: len(v.capable()) > 0, empty: v.empty()}
 	}, func(st state) {
 		kit.Centered().Style(s.Grow(1)).Children(func() {
 			if !st.capable {
 				kit.Text(t.T("noTargetAgents"), kit.TextSm, kit.LineSm, kit.Muted)
 				return
 			}
-			if st.any {
+			if !st.empty {
 				kit.HueTile(kit.HueMCP, "Server", 48)
 				ui.Column().Style(s.Align(s.Center), s.Gap(kit.Space2)).Children(func() {
 					kit.Text(t.T("selectServer"), kit.TextSm, kit.LineSm, kit.Muted)

@@ -1,7 +1,7 @@
 package onboarding
 
 import (
-	"bytes"
+	"image"
 	"net/http/httptest"
 	"path/filepath"
 	"slices"
@@ -216,20 +216,79 @@ func TestMissingTargetIsTold(t *testing.T) {
 	h.see(t, "發生錯誤")
 }
 
-// Step "專案" renders its own resource-to-project-to-agents picture rather than
-// the same agent-only picture used by the first two steps.
+// Step "專案" renders the resource-to-project-to-agents picture drawn by
+// page.LinksBetween rather than the agent-only page.Links picture.
 func TestWelcomeProjectStepPicture(t *testing.T) {
 	h := open(t, false)
-	h.Advance(2 * time.Second)
-	stepSkills := bytes.Clone(h.Image().Pix)
+	h.click(t, "下一步")
 	h.click(t, "下一步")
 	h.Advance(2 * time.Second)
-	stepMcp := bytes.Clone(h.Image().Pix)
-	h.click(t, "下一步")
-	h.Advance(2 * time.Second)
-	stepProjects := bytes.Clone(h.Image().Pix)
 	h.see(t, "專案", "開始使用")
-	if bytes.Equal(stepProjects, stepSkills) || bytes.Equal(stepProjects, stepMcp) {
-		t.Error("projects step did not draw a distinct picture")
+	got := h.Image()
+
+	// Crop strictly to the right-hand picture area of the dialog.
+	var stepTop, stepRight, footerTop, footerRight float32
+	for _, a := range h.AccessAll() {
+		switch a.Name {
+		case "技能":
+			stepTop = a.Bounds.Y
+		case "專案":
+			stepRight = a.Bounds.X + a.Bounds.W
+		case "開始使用":
+			footerTop = a.Bounds.Y
+			footerRight = a.Bounds.X + a.Bounds.W
+		}
 	}
+	area := image.Rect(int(stepRight), int(stepTop)-40, int(footerRight), int(footerTop)).Intersect(got.Bounds())
+
+	wantTester := ui.NewTesterWith(func() {
+		kit.Themes(ui.Current())
+		ui.Column().Style(s.Width(360), s.Height(180), s.Background(kit.Overlay), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+			ui.Column().Style(s.Width(360), s.Height(180), s.Background(kit.SurfaceSecondary.Alpha(.6)), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				page.LinksBetween(wizard[2].mark,
+					[]page.Mark{page.Marks["skills"], page.Marks["mcp"], page.Marks["subAgents"]},
+					[]string{"claude", "codex"}, new(time.Time))
+			})
+		})
+	}, 360, 180, ui.TesterOptions{ReduceMotion: true})
+	defer wantTester.Close()
+	want := wantTester.Image()
+
+	if diff := bestPatchDiff(got, area, want); diff > 1.5 {
+		t.Errorf("projects step picture area does not match page.LinksBetween (min mean channel diff %.2f)", diff)
+	}
+}
+
+// bestPatchDiff returns the smallest mean absolute RGB difference (0..255) of
+// placing needle anywhere inside area of haystack.
+func bestPatchDiff(haystack *image.RGBA, area image.Rectangle, needle *image.RGBA) float64 {
+	nw, nh := needle.Bounds().Dx(), needle.Bounds().Dy()
+	bestSum := ^uint64(0)
+	for y := area.Min.Y; y <= area.Max.Y-nh; y++ {
+		for x := area.Min.X; x <= area.Max.X-nw; x++ {
+			var sum uint64
+			for ny := range nh {
+				hOff := (y+ny-haystack.Bounds().Min.Y)*haystack.Stride + (x-haystack.Bounds().Min.X)*4
+				nOff := ny * needle.Stride
+				for nx := range nw {
+					for c := range 3 {
+						a := int(haystack.Pix[hOff+nx*4+c])
+						b := int(needle.Pix[nOff+nx*4+c])
+						if a > b {
+							sum += uint64(a - b)
+						} else {
+							sum += uint64(b - a)
+						}
+					}
+				}
+				if sum >= bestSum {
+					break
+				}
+			}
+			if sum < bestSum {
+				bestSum = sum
+			}
+		}
+	}
+	return float64(bestSum) / float64(nw*nh*3)
 }

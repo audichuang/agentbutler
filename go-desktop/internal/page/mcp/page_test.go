@@ -322,6 +322,39 @@ func TestStates(t *testing.T) {
 	stale.has("filesystem", "status code 500", stale.tr("retry"))
 }
 
+// Empty-page copy ("尚無伺服器" / "還沒有 MCP 伺服器") appears only when no
+// agent (not even a disabled/unavailable one) has a server and no config failed
+// to read.
+func TestEmptyStateOnlyWhenTrulyEmpty(t *testing.T) {
+	t.Run("disabled agent has server", func(t *testing.T) {
+		b := &backend{read: func(r *http.Request) (int, string, bool) {
+			if strings.HasSuffix(r.URL.Path, "/agents/all/mcps") {
+				return 200, `[{"name":"cursor-only","enabled":true,"transport":{"type":"stdio","command":"npx","timeout":null},"timeout":null,"source":"global","agent":"cursor"}]`, true
+			}
+			return 0, "", false
+		}}
+		h := open(t, "/mcp?server=missing", b, stub.Options{}, nil)
+		h.has(h.tr("noServersMatch"), h.tr("selectServer"), h.tr("orCreateNew"))
+		h.lacks(h.tr("noServersInstalled"), h.tr("mcpEmptyTitle"))
+	})
+
+	t.Run("unread config with empty server list", func(t *testing.T) {
+		b := &backend{read: func(r *http.Request) (int, string, bool) {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/agents/all/mcps"):
+				return 200, `[]`, true
+			case strings.HasSuffix(r.URL.Path, "/mcps/unread"):
+				return 200, `[{"agent":"codex","path":"/Users/demo/.codex/config.toml","error":"TOML parse error"}]`, true
+			}
+			return 0, "", false
+		}}
+		h := open(t, "/mcp", b, stub.Options{}, nil)
+		h.until("unread notice", func() bool { return h.HasText(h.tr("unreadMcpTitle", "agent", "Codex")) })
+		h.has(h.tr("noServersMatch"), h.tr("selectServer"), h.tr("orCreateNew"))
+		h.lacks(h.tr("noServersInstalled"), h.tr("mcpEmptyTitle"))
+	})
+}
+
 // Servers of a config that cannot be read are missing from the list, which has
 // to say so, until a refresh finds the file mended.
 func TestUnreadConfigIsNamed(t *testing.T) {

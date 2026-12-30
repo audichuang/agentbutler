@@ -1708,3 +1708,128 @@ func TestUninstallDuringMinInstallingGraceClearsState(t *testing.T) {
 		t.Fatalf("install button should be enabled: ok=%v btn=%+v", ok, btn)
 	}
 }
+
+// In a bulk uninstall where one plugin succeeds and another fails, the removed
+// plugin is installable from the market at once while the failed one is not.
+func TestBulkUninstallPartlyFailsClearsRemovedOnly(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.set(func() { f.answers["plugins"] = `{"plugins":[]}` })
+	f.Env.Queries.PluginsWritten()
+	f.until("empty list", func() bool { return f.says(f.tr("noPluginsInstalled")) })
+
+	twoInstalled := `{"plugins":[` +
+		`{"id":"code-review@claude-plugins-official","name":"code-review","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x"}},` +
+		`{"id":"security-guidance@claude-plugins-official","name":"security-guidance","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x"}}` +
+		`]}`
+	f.market()
+	f.set(func() { f.answers["plugins"] = installedList("code-review") })
+	f.click(f.tr("install") + " code-review")
+	f.until("code-review installed", func() bool {
+		_, ok := f.AccessNamed(f.tr("installed") + " code-review")
+		return ok
+	})
+	f.set(func() { f.answers["plugins"] = twoInstalled })
+	f.click(f.tr("install") + " security-guidance")
+	f.until("security-guidance installed", func() bool {
+		_, ok := f.AccessNamed(f.tr("installed") + " security-guidance")
+		return ok
+	})
+	f.closeMarket(1)
+
+	f.click(f.tr("multiSelect"))
+	f.click("code-review")
+	f.click("security-guidance")
+	f.click(f.tr("deleteSelected"))
+	f.set(func() {
+		f.fails[`"security-guidance@claude-plugins-official"`] = "Failed to uninstall plugin"
+		f.answers["plugins"] = installedList("security-guidance")
+	})
+	f.click(f.tr("deleteSelected"))
+	f.see("security-guidance@claude-plugins-official (global): Failed to uninstall plugin")
+	f.click(f.tr("cancel"))
+	f.click(f.tr("doneSelecting"))
+
+	f.market()
+	if btn, ok := f.AccessNamed(f.tr("install") + " code-review"); !ok || btn.Disabled {
+		t.Fatalf("removed plugin should be installable again: ok=%v btn=%+v", ok, btn)
+	}
+	if _, ok := f.AccessNamed(f.tr("installed") + " code-review"); ok {
+		t.Fatal("removed plugin still has installed check mark")
+	}
+	if _, ok := f.AccessNamed(f.tr("uninstallPlugin") + " security-guidance"); !ok {
+		t.Fatal("failed plugin should still be installed")
+	}
+}
+
+// Reinstalling a plugin that removes it and then fails to install clears its
+// market state so it can be installed from the market at once; failing at
+// uninstall changes nothing.
+func TestReinstallFailureMarketState(t *testing.T) {
+	reinstallable := `{"plugins":[{"id":"code-review@claude-plugins-official","name":"code-review","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x","can_reinstall":true}}]}`
+
+	t.Run("removed then install fails allows market install", func(t *testing.T) {
+		f := open(t, stub.Options{})
+		f.set(func() { f.answers["plugins"] = `{"plugins":[]}` })
+		f.Env.Queries.PluginsWritten()
+		f.until("empty list", func() bool { return f.says(f.tr("noPluginsInstalled")) })
+
+		f.market()
+		f.set(func() { f.answers["plugins"] = reinstallable })
+		f.click(f.tr("install") + " code-review")
+		f.until("code-review installed", func() bool {
+			_, ok := f.AccessNamed(f.tr("installed") + " code-review")
+			return ok
+		})
+		f.closeMarket(1)
+
+		f.set(func() {
+			f.fails["plugins/install"] = "Failed to install plugin"
+			f.answers["plugins"] = `{"plugins":[]}`
+		})
+		f.click(f.tr("reinstallPlugin"))
+		f.click(f.tr("reinstall"))
+		f.see("Failed to install plugin")
+		f.until("plugin gone from list", func() bool { return f.says(f.tr("noPluginsInstalled")) })
+
+		f.market()
+		if btn, ok := f.AccessNamed(f.tr("install") + " code-review"); !ok || btn.Disabled {
+			t.Fatalf("plugin removed during failed reinstall should be installable: ok=%v btn=%+v", ok, btn)
+		}
+		if _, ok := f.AccessNamed(f.tr("installed") + " code-review"); ok {
+			t.Fatal("stale installed check remained after reinstall removed plugin")
+		}
+	})
+
+	t.Run("uninstall fails leaves market state untouched", func(t *testing.T) {
+		f := open(t, stub.Options{})
+		f.set(func() { f.answers["plugins"] = `{"plugins":[]}` })
+		f.Env.Queries.PluginsWritten()
+		f.until("empty list", func() bool { return f.says(f.tr("noPluginsInstalled")) })
+
+		f.market()
+		f.set(func() { f.answers["plugins"] = reinstallable })
+		f.click(f.tr("install") + " code-review")
+		f.until("code-review installed", func() bool {
+			_, ok := f.AccessNamed(f.tr("installed") + " code-review")
+			return ok
+		})
+		f.closeMarket(1)
+
+		f.set(func() {
+			f.fails["plugins/uninstall"] = "Failed to uninstall plugin"
+			f.answers["plugins"] = `{"plugins":[]}`
+		})
+		f.click(f.tr("reinstallPlugin"))
+		f.click(f.tr("reinstall"))
+		f.see("Failed to uninstall plugin")
+		f.until("list refreshed", func() bool { return f.says(f.tr("noPluginsInstalled")) })
+
+		f.market()
+		if _, ok := f.AccessNamed(f.tr("installed") + " code-review"); !ok {
+			t.Fatal("failed uninstall during reinstall cleared the installed check")
+		}
+		if _, ok := f.AccessNamed(f.tr("install") + " code-review"); ok {
+			t.Fatal("failed uninstall during reinstall re-enabled the install button")
+		}
+	})
+}

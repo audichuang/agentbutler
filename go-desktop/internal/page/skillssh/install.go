@@ -30,6 +30,7 @@ type install struct {
 	all, toProject *ui.Signal[bool]
 	project        *ui.Signal[string]
 	results        *ui.Signal[[]logic.InstallResult]
+	client         *api.Client             // host of the first send, kept for resend and retry
 	sent           api.InstallSkillRequest // what was asked for first, for retry
 	via            api.ZIPNote             // the web's ZIP stood in for git
 }
@@ -81,7 +82,7 @@ func (in *installer) submit(x *install) {
 	if !ok {
 		return
 	}
-	x.sent = body
+	x.sent, x.client = body, e.API
 	in.send(x, body, logic.PendingInstalls(chosen, e.Agents().Info), nil)
 }
 
@@ -104,13 +105,13 @@ func (x *install) put(rows []logic.InstallResult) {
 // send installs body; before is what an earlier send answered for the skills
 // that body does not ask for again.
 func (in *installer) send(x *install, body api.InstallSkillRequest, pending []logic.InstallResult, before []api.GitInstallResultEntry) {
-	e := in.e
+	e, client := in.e, x.client
 	x.put(pending)
 	go func() {
 		var response api.InstallSkillResponse
-		forward, err := logic.ForwardForSource(e.API, body.Source)
+		forward, err := logic.ForwardForSource(client, body.Source)
 		if err == nil {
-			response, err = e.API.InstallSkill(x.via.Context(context.Background()), body, forward)
+			response, err = client.InstallSkill(x.via.Context(context.Background()), body, forward)
 		}
 		e.Post(func() {
 			// A request that failed may still have written something.
@@ -131,7 +132,7 @@ func (in *installer) send(x *install, body api.InstallSkillRequest, pending []lo
 			var failed []string
 			for _, r := range settled {
 				if r.Status == "error" {
-					failed = append(failed, r.DisplayName+": "+r.Error)
+					failed = append(failed, r.DisplayName+": "+e.Why(r.Code, r.Error))
 				}
 			}
 			e.ToastFailures(failed)

@@ -4,6 +4,8 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
 )
 
 // Matches git's "fatal: repository '<url>' not found" (go/internal/update/repository.go).
@@ -65,6 +67,10 @@ func InstallErrorKey(code, raw, source string) string {
 
 	// 1. Server error codes with a certain cause.
 	switch code {
+	case api.CodeTimeout:
+		return "requestTimedOut"
+	case "SKILL_MUTATION_LOCK_BUSY":
+		return "mutationBusy"
 	case "SKILLS_INSTALL_TIMEOUT":
 		return pick("installErrorNetworkGitHub", "installErrorNetwork")
 	case "CLONE_FAILED":
@@ -78,6 +84,8 @@ func InstallErrorKey(code, raw, source string) string {
 
 	// 2. Fallback to exact texts produced by Go/Rust/git/OS.
 	switch {
+	case strings.Contains(lower, "timed out waiting for the skill mutation lock"):
+		return "mutationBusy"
 	case isInstallDiskFull(lower):
 		return "installErrorDiskFull"
 	case isInstallAuth(lower):
@@ -133,7 +141,6 @@ func isInstallNotFound(lower string) bool {
 
 func isInstallNetwork(lower string) bool {
 	return containsAny(lower,
-		"request failed due to a network error",
 		"could not resolve",
 		"failed to connect",
 		"unable to connect to ",

@@ -1,6 +1,10 @@
 package logic
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+)
 
 func TestIsGitHubSource(t *testing.T) {
 	for _, tc := range []struct {
@@ -51,6 +55,10 @@ func TestInstallErrorKey(t *testing.T) {
 		{"content changed", CodeContentChanged, "沒有寫入：詢問之後內容已經改變", gh, ""},
 
 		// Server error codes take precedence over text.
+		{"request timeout code github", api.CodeTimeout, "Request timed out: POST http://127.0.0.1:8899/api/v1/skills/install", gh, "requestTimedOut"},
+		{"request timeout code mcp", api.CodeTimeout, "Request timed out: POST http://127.0.0.1:8899/api/v1/agents/claude/mcps", "", "requestTimedOut"},
+		{"mutation lock busy code", "SKILL_MUTATION_LOCK_BUSY", "another aghub mutation is still in progress, so 'install' timed out waiting for the skill mutation lock; retry once it finishes", gh, "mutationBusy"},
+		{"mutation lock timeout without code", "", "another aghub mutation is still in progress, so 'install' timed out waiting for the skill mutation lock; retry once it finishes", gh, "mutationBusy"},
 		{"install timeout github", "SKILLS_INSTALL_TIMEOUT", "Skills installation timed out after 5 minutes", gh, "installErrorNetworkGitHub"},
 		{"install timeout non-github", "SKILLS_INSTALL_TIMEOUT", "Skills installation timed out after 5 minutes", other, "installErrorNetwork"},
 		{"clone auth code github", "CLONE_FAILED", "Failed to access repository: authentication required", "anthropics/skills", "installErrorAuthGitHub"},
@@ -61,7 +69,8 @@ func TestInstallErrorKey(t *testing.T) {
 		// Network / host does not answer.
 		{"could not resolve host github", "", "failed to clone https://github.com/anthropics/skills.git: could not resolve host", gh, "installErrorNetworkGitHub"},
 		{"could not resolve host non-github", "", "failed to clone https://git.internal.example/team/skills.git: could not resolve host", other, "installErrorNetwork"},
-		{"network error mcp", "", "Request failed due to a network error: POST http://127.0.0.1:8899/api/v1/agents/claude/mcps", "", "installErrorNetwork"},
+		{"local server network error mcp stays raw", "", "Request failed due to a network error: POST http://127.0.0.1:8899/api/v1/agents/claude/mcps", "", ""},
+		{"local server network error github stays raw", "", "Request failed due to a network error: POST http://127.0.0.1:8899/api/v1/skills/install", gh, ""},
 		{"failed to connect", "", "fatal: unable to access 'https://git.internal.example/a/b': Failed to connect to git.internal.example port 443", other, "installErrorNetwork"},
 		{"connection failed", "", "Fetch failed: connection failed", gh, "installErrorNetworkGitHub"},
 		{"operation timed out", "", "operation timed out", other, "installErrorNetwork"},

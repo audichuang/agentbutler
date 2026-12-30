@@ -16,7 +16,7 @@ func (v *view) list() {
 	listed := v.listed()
 	shown := page.ShownMcps(listed, v.search.Get(), v.stars.State().Data)
 	empty := ""
-	if len(listed) == 0 && strings.TrimSpace(v.search.Get()) == "" {
+	if v.empty() && strings.TrimSpace(v.search.Get()) == "" {
 		empty = v.e.T.T("noServersInstalled")
 	}
 	page.McpList(v.e.T, v.e.Agents(), shown, v.stars.State().Data, empty,

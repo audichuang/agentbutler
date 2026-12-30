@@ -115,11 +115,16 @@ func (v *view) update(p api.CCPluginResponse, scope string) {
 // happened when it fails, so what is shown goes stale either way.
 func (v *view) reinstall(p api.CCPluginResponse, scope string) {
 	var via api.ZIPNote
+	var removed bool
 	v.run("reinstall "+p.ID, func(ctx context.Context) error {
-		_, err := v.api.ReinstallPlugin(via.Context(ctx), p.ID, scope, true)
+		var err error
+		_, removed, err = v.api.ReinstallPlugin(via.Context(ctx), p.ID, scope, true)
 		v.e.Queries.PluginsRemoved()
 		return err
 	}, func(err error) {
+		if removed {
+			v.market.uninstalled(p.ID)
+		}
 		if err != nil {
 			v.danger(err.Error(), "")
 			return

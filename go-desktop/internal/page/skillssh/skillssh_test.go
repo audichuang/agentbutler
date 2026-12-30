@@ -1,6 +1,7 @@
 package skillssh_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -647,4 +648,120 @@ func TestRetryAfterWarningSignsAsksAgain(t *testing.T) {
 	if len(sent) != 3 || !strings.Contains(sent[2], `"accept_findings":true`) || !strings.Contains(sent[2], `"judged":{"pptx":"h1"}`) {
 		t.Errorf("after yes sent: %q", sent)
 	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// Request timeouts say requestTimedOut in the open dialog and in the toast of a
+// closed dialog.
+func TestInstallTimeoutSaysRequestTimedOut(t *testing.T) {
+	t.Run("open dialog", func(t *testing.T) {
+		p, s := open(t, "/skills-sh", stub.Options{}, nil)
+		p.Env.API.HTTP = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "skills/install") {
+				return nil, &api.TimeoutError{Method: r.Method, URL: r.URL.String(), Err: context.DeadlineExceeded}
+			}
+			return s.RoundTrip(r)
+		})}
+		show(t, p, "pptx")
+		click(t, p, "Claude Code")
+		click(t, p, "安裝")
+		want := p.Env.T.T("requestTimedOut")
+		until(t, p, has(p, want))
+		hides(t, p, p.Env.T.T("installErrorNetworkGitHub"))
+	})
+	t.Run("closed dialog toast", func(t *testing.T) {
+		p, s := open(t, "/skills-sh", stub.Options{}, nil)
+		hold := make(chan struct{})
+		p.Env.API.HTTP = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "skills/install") {
+				<-hold
+				return nil, &api.TimeoutError{Method: r.Method, URL: r.URL.String(), Err: context.DeadlineExceeded}
+			}
+			return s.RoundTrip(r)
+		})}
+		show(t, p, "pptx")
+		click(t, p, "Claude Code")
+		click(t, p, "安裝")
+		until(t, p, has(p, "安裝中..."))
+		click(t, p, "完成")
+		close(hold)
+		want := "Claude Code: " + p.Env.T.T("requestTimedOut")
+		until(t, p, has(p, want))
+	})
+}
+
+// Switching to another host keeps the warning-signs resend and per-agent retry
+// on the original host.
+func TestHostSwitchKeepsOriginalClient(t *testing.T) {
+	refused := `{"success":false,"agents":[{"name":"pptx","agent":"claude","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pptx","judged":{"pptx":"h1"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]}]}`
+	t.Run("warning resend after close and host switch", func(t *testing.T) {
+		p, s := open(t, "/skills-sh", stub.Options{}, nil)
+		hold := make(chan struct{})
+		s.set(func(s *spy) {
+			s.hold = hold
+			s.answer = func(r *http.Request) (int, string, bool) {
+				if r.Method != http.MethodPost || !strings.HasSuffix(r.URL.Path, "skills/install") {
+					return 0, "", false
+				}
+				if b, _ := io.ReadAll(r.Body); strings.Contains(string(b), `"accept_findings":true`) {
+					return 200, `{"success":true,"agents":[{"name":"pptx","agent":"claude","success":true,"error":null}]}`, true
+				}
+				return 200, refused, true
+			}
+		})
+		second := &spy{}
+		srv2 := httptest.NewServer(stub.New(stub.Options{}))
+		t.Cleanup(srv2.Close)
+		client2 := api.New(srv2.URL + "/api/v1")
+		client2.HTTP = &http.Client{Transport: second}
+
+		show(t, p, "pptx")
+		click(t, p, "Claude Code")
+		click(t, p, "安裝")
+		until(t, p, has(p, "安裝中..."))
+		click(t, p, "完成")
+
+		p.Env.Switch("other")
+		p.Env.Serve(client2)
+		s.set(func(s *spy) { s.hold = nil })
+		close(hold)
+
+		until(t, p, has(p, "仍要安裝"))
+		click(t, p, "仍要安裝")
+		until(t, p, func() bool { return len(installs(s))+len(installs(second)) >= 2 })
+		p.Advance(300 * time.Millisecond)
+		if got := installs(second); len(got) != 0 {
+			t.Errorf("resend hit the new host: %q", got)
+		}
+		if got := installs(s); len(got) != 2 || !strings.Contains(got[1], `"accept_findings":true`) {
+			t.Errorf("original host sent %q", got)
+		}
+	})
+	t.Run("retry after host switch", func(t *testing.T) {
+		p, s := open(t, "/skills-sh", stub.Options{}, nil)
+		second := &spy{}
+		srv2 := httptest.NewServer(stub.New(stub.Options{}))
+		t.Cleanup(srv2.Close)
+		client2 := api.New(srv2.URL + "/api/v1")
+		client2.HTTP = &http.Client{Transport: second}
+
+		show(t, p, "pptx")
+		click(t, p, "Codex")
+		click(t, p, "安裝")
+		until(t, p, has(p, "重試 Codex"))
+
+		p.Env.Serve(client2)
+		click(t, p, "重試 Codex")
+		until(t, p, func() bool { return len(installs(s))+len(installs(second)) >= 2 })
+		p.Advance(300 * time.Millisecond)
+		if got := installs(second); len(got) != 0 {
+			t.Errorf("retry hit the new host: %q", got)
+		}
+		if got := installs(s); len(got) != 2 {
+			t.Errorf("original host sent %q", got)
+		}
+	})
 }

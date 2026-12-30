@@ -295,17 +295,19 @@ func (v *view) askBulk() {
 		disabled: func() bool { v.e.Version(); return len(v.chosen()) == 0 },
 		run: func() {
 			chosen := v.chosen()
+			var removed []string
 			v.run(key, func(ctx context.Context) error {
-				err := v.api.UninstallPlugins(ctx, chosen)
+				var err error
+				removed, err = v.api.UninstallPlugins(ctx, chosen)
 				v.e.Queries.PluginsRemoved()
 				return err
 			}, func(err error) {
+				for _, id := range removed {
+					v.market.uninstalled(id)
+				}
 				if err != nil {
 					v.danger(t.T("bulkUninstallPluginsFailed", "error", err.Error()), "")
 					return
-				}
-				for _, p := range chosen {
-					v.market.uninstalled(p.ID)
 				}
 				v.success(t.T("pluginsUninstalled", "count", len(chosen)), "")
 				current := v.current.Peek()
