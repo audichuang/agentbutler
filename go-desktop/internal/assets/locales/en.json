@@ -1227,5 +1227,7 @@
 	"agentAddFailedReason": "Failed to add: {{reason}}",
 	"agentRemoveFailed": "Failed to remove",
 	"agentRemoveFailedReason": "Failed to remove: {{reason}}",
-	"update": "Update"
+	"update": "Update",
+	"showValue": "Show {{name}}",
+	"hideValue": "Hide {{name}}"
 }

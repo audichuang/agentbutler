@@ -96,6 +96,7 @@ func init() {
 
 	scenes = append(scenes,
 		scene{name: "mcp-list", at: "/mcp"},
+		scene{name: "mcp-detail-revealed", at: "/mcp", act: press(t.T("showValue", "name", "GITHUB_HOST"))},
 		scene{name: "mcp-detail-http", at: remote},
 		scene{name: "mcp-detail-long", at: at(api.TransportDto{Type: "stdio", Command: "uvx", Args: []string{
 			"mcp-server-postgres", "--connection-string",

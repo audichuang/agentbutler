@@ -24,6 +24,17 @@ type detailQueries struct {
 	detail  *page.Query[api.CCPluginDetailResponse]
 	editors *page.Query[[]api.ToolInfoDto]
 	prefs   *page.Query[logic.IntegrationPreferences]
+	// revealed holds per-row env/header reveal state for the active plugin so
+	// refreshes preserve what the user opened while switching plugins resets it.
+	revealed map[string]*ui.Signal[bool]
+}
+
+func (q detailQueries) revealOf(key, name string) *ui.Signal[bool] {
+	id := key + "\x00" + name
+	if q.revealed[id] == nil {
+		q.revealed[id] = ui.NewSignal(false)
+	}
+	return q.revealed[id]
 }
 
 func (v *view) detailPane() {
@@ -34,9 +45,10 @@ func (v *view) detailPane() {
 				return
 			}
 			q := detailQueries{
-				detail:  page.Use(v.e, query.PluginDetail(v.api, id)),
-				editors: page.Use(v.e, query.CodeEditors(v.e.API)),
-				prefs:   page.Use(v.e, query.IntegrationPreferences(v.e.Store)),
+				detail:   page.Use(v.e, query.PluginDetail(v.api, id)),
+				editors:  page.Use(v.e, query.CodeEditors(v.e.API)),
+				prefs:    page.Use(v.e, query.IntegrationPreferences(v.e.Store)),
+				revealed: map[string]*ui.Signal[bool]{},
 			}
 			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 				ui.Column().Style(s.Padding(kit.Space6), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
@@ -117,7 +129,7 @@ func (v *view) detailSections(id string, q detailQueries) {
 		}
 		if detail.HasData {
 			v.providedSkills(id, scope, detail.Data.ProvidedSkills, q)
-			v.mcpServers(id, detail.Data.MCPConfig)
+			v.mcpServers(id, detail.Data.MCPConfig, q)
 		}
 	})
 }
@@ -437,13 +449,13 @@ func copyText(server api.CCPluginMcpServerResponse, mode string) (string, error)
 	return logic.McpImportJSON(server.Name, transport)
 }
 
-func (v *view) mcpServers(id string, config *api.CCPluginMcpConfigResponse) {
+func (v *view) mcpServers(id string, config *api.CCPluginMcpConfigResponse, q detailQueries) {
 	if config == nil || len(config.Servers) == 0 {
 		return
 	}
 	kit.Section(v.e.T.T("mcpServers"), func() {
 		for _, server := range config.Servers {
-			v.mcpServer(id+" "+server.Name, server)
+			v.mcpServer(id+" "+server.Name, server, q)
 		}
 	})
 }
@@ -469,7 +481,7 @@ func codeBox(text string) {
 const metaLimit = 200
 
 // mcpServer is one server's card; key tells what is unfolded in it apart.
-func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse) {
+func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse, q detailQueries) {
 	t := v.e.T
 	c := ui.Current()
 	transport := server.TransportType
@@ -502,8 +514,8 @@ func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse) {
 				codeBox(shown)
 			})
 		}
-		v.pairs(key+" env", t.T("envCount", "count", len(server.Env)), server.Env)
-		v.pairs(key+" headers", t.T("headersCount", "count", len(server.Headers)), server.Headers)
+		v.pairs(key+" env", t.T("envCount", "count", len(server.Env)), server.Env, q)
+		v.pairs(key+" headers", t.T("headersCount", "count", len(server.Headers)), server.Headers, q)
 		ui.Row().Style(
 			s.PaddingTop(kit.Space3), s.Gap(kit.Space2), s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Separator.Alpha(.7)),
 		).Children(func() {
@@ -526,7 +538,10 @@ func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse) {
 // collapsedPairs is how many of the variables or headers show unasked.
 const collapsedPairs = 2
 
-func (v *view) pairs(key, title string, values map[string]string) {
+// maskedValue is eight fixed dots so hidden values reveal neither content nor length.
+const maskedValue = "••••••••"
+
+func (v *view) pairs(key, title string, values map[string]string, q detailQueries) {
 	if len(values) == 0 {
 		return
 	}
@@ -543,14 +558,43 @@ func (v *view) pairs(key, title string, values map[string]string) {
 				}
 				ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 					for _, name := range shown {
-						ui.Column().Style(
-							s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space1), s.Align(s.Stretch), s.Radius(kit.RadiusSm),
+						val := values[name]
+						revealed := q.revealOf(key, name)
+						ui.Row().Style(
+							s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.Radius(kit.RadiusSm),
 							s.Background(kit.Surface),
 						).Children(func() {
-							kit.Text(name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
-							ui.Text(values[name]).Selectable().Style(
-								s.Font("monospace"), s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Foreground),
-							)
+							ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
+								kit.Text(name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
+								kit.DynamicOn(revealed.Get, func(on bool) {
+									if !on {
+										kit.Text(maskedValue, kit.TextXS, kit.LineSm, kit.Muted).Style(s.Font("monospace"))
+										return
+									}
+									ui.Text(val).Selectable().Style(
+										s.Font("monospace"), s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Foreground),
+									)
+								})
+							})
+							label := func() string {
+								if revealed.Get() {
+									return t.T("hideValue", "name", name)
+								}
+								return t.T("showValue", "name", name)
+							}
+							b := ui.ButtonBase().Style(
+								s.Width(kit.Control), s.Height(kit.Control), s.Radius(kit.RadiusSm), s.NoShrink(true),
+								s.Hover(s.Background(kit.Default)), s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center),
+							).Label(label).Tooltip(label).TooltipPlacement(ui.Placement{Side: ui.SideTop, Offset: 3}).
+								OnClick(func() { revealed.Set(!revealed.Peek()) })
+							b.Children(func() {
+								ui.Icon(func() *ui.SVG {
+									if revealed.Get() {
+										return kit.SVG("EyeSlash")
+									}
+									return kit.SVG("Eye")
+								}).Style(s.Width(kit.Space4), s.Height(kit.Space4), s.TextColor(kit.Muted), s.NoShrink(true))
+							})
 						})
 					}
 				})

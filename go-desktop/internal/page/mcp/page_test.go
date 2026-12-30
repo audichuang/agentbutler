@@ -1271,3 +1271,90 @@ func TestBulkDeleteRetriesTheCopyThatStayed(t *testing.T) {
 	h.pass(time.Second)
 	wantSent(t, b.sent(), "DELETE agents/gemini/mcps/work?confirm=true&scope=global")
 }
+
+// Env and header values stay hidden across text and accessibility until
+// revealed row by row, survive a refresh of the same server, hide again after
+// switching servers, and copy as JSON keeps the real values.
+func TestMaskedValuesInDetail(t *testing.T) {
+	b := &backend{}
+	envJSON := gitEnv
+	b.read = func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/agents/all/mcps") {
+			return 0, "", false
+		}
+		b.mu.Lock()
+		env := envJSON
+		b.mu.Unlock()
+		return 200, `[` +
+			`{"name":"github","enabled":true,"transport":{"type":"stdio","command":"npx","args":["-y","@modelcontextprotocol/server-github"],"env":` + env + `},"source":"global","agent":"claude"},` +
+			`{"name":"remote","enabled":true,"transport":{"type":"http","url":"https://api.example.com/mcp","headers":{"Authorization":"Bearer secret-hdr","X-Client":"aghub"}},"source":"global","agent":"claude"}` +
+			`]`, true
+	}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	noLeak := func(secret string) {
+		t.Helper()
+		if h.HasText(secret) {
+			t.Fatalf("hidden value %q leaked into Texts: %q", secret, h.Texts())
+		}
+		for _, a := range h.AccessAll() {
+			if strings.Contains(a.Name, secret) || strings.Contains(a.Description, secret) || strings.Contains(a.Value, secret) {
+				t.Fatalf("hidden value %q leaked into AccessInfo: %+v", secret, a)
+			}
+		}
+	}
+
+	// Both visible env values are hidden on arrival.
+	h.has("GITHUB_HOST", "GITHUB_PERSONAL_ACCESS_TOKEN", "••••••••")
+	noLeak("github.example.com")
+	noLeak("example-token-not-real")
+
+	// Copy as JSON still copies the real unmasked values while hidden.
+	h.click(h.tr("copyConfig"))
+	h.shows(h.tr("copyConfigSuccess"))
+	if clip := h.Clipboard(); !strings.Contains(clip, `"example-token-not-real"`) || !strings.Contains(clip, `"github.example.com"`) {
+		t.Fatalf("copyConfig did not copy real values: %q", clip)
+	}
+
+	// Button is focusable by keyboard and reveals only its own row while keeping focus.
+	showToken := h.tr("showValue", "name", "GITHUB_PERSONAL_ACCESS_TOKEN")
+	hideToken := h.tr("hideValue", "name", "GITHUB_PERSONAL_ACCESS_TOKEN")
+	if btn, ok := h.AccessByRole(ui.RoleButton, showToken); !ok || !btn.Focusable {
+		t.Fatalf("reveal button missing or not focusable: %+v", btn)
+	}
+	if err := h.Focus(showToken); err != nil {
+		t.Fatal(err)
+	}
+	h.Key(0, ui.KeySpace)
+	h.pass(100 * time.Millisecond)
+	h.has("example-token-not-real", hideToken)
+	if !h.Focused(hideToken) {
+		t.Error("reveal button lost focus after keyboard toggle")
+	}
+	noLeak("github.example.com")
+
+	// A background refresh of the same server keeps the revealed row open and
+	// leaves new or untouched rows hidden.
+	b.mu.Lock()
+	envJSON = `{"AAA_NEW":"brand-new-secret","GITHUB_HOST":"github.example.com","GITHUB_PERSONAL_ACCESS_TOKEN":"example-token-not-real","LOG_LEVEL":"info"}`
+	b.mu.Unlock()
+	h.click(h.tr("refreshServers"))
+	h.shows("AAA_NEW")
+	h.click(h.tr("showMore", "count", 2))
+	h.has("example-token-not-real")
+	noLeak("brand-new-secret")
+	noLeak("github.example.com")
+
+	// Switching to another server masks its headers too, and returning hides github again.
+	h.click("remote")
+	h.has("Authorization", "X-Client", "••••••••")
+	noLeak("Bearer secret-hdr")
+	noLeak("aghub")
+	h.click(h.tr("showValue", "name", "Authorization"))
+	h.has("Bearer secret-hdr")
+	noLeak("aghub")
+
+	h.click("github")
+	h.click(h.tr("showMore", "count", 2))
+	h.has("GITHUB_PERSONAL_ACCESS_TOKEN", showToken)
+	noLeak("example-token-not-real")
+}

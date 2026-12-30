@@ -1227,5 +1227,7 @@
 	"agentAddFailedReason": "新增失敗：{{reason}}",
 	"agentRemoveFailed": "移除失敗",
 	"agentRemoveFailedReason": "移除失敗：{{reason}}",
-	"update": "更新"
+	"update": "更新",
+	"showValue": "顯示 {{name}}",
+	"hideValue": "隱藏 {{name}}"
 }

@@ -1122,3 +1122,59 @@ func TestPluginSwitchKeepsElementAndSlidesBackOnFailure(t *testing.T) {
 		t.Fatal("switch did not return to enabled state")
 	}
 }
+
+func TestPluginMcpValuesMasked(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.see("figma-bridge")
+	noLeak := func(secret string) {
+		t.Helper()
+		if f.HasText(secret) {
+			t.Fatalf("hidden value %q leaked into Texts: %q", secret, f.Texts())
+		}
+		for _, a := range f.AccessAll() {
+			if strings.Contains(a.Name, secret) || strings.Contains(a.Description, secret) || strings.Contains(a.Value, secret) {
+				t.Fatalf("hidden value %q leaked into AccessInfo: %+v", secret, a)
+			}
+		}
+	}
+
+	// Scroll down to MCP servers section so all buttons are laid out.
+	f.Wheel(ui.Point{X: 800, Y: 500}, 0, 2000, true, 0)
+	f.Advance(200 * time.Millisecond)
+	f.see("FIGMA_TOKEN")
+	f.see("LOG_LEVEL")
+	f.see("Authorization")
+	f.see(maskedValue)
+	noLeak("${FIGMA_TOKEN}")
+	noLeak("Bearer ${DESIGN_TOKEN}")
+
+	// Copy config still copies real unmasked env values while hidden.
+	f.click(f.tr("copyConfig") + " figma-bridge")
+	f.see(f.tr("copyConfigSuccess"))
+	if clip := f.Clipboard(); !strings.Contains(clip, `"${FIGMA_TOKEN}"`) {
+		t.Fatalf("copyConfig did not copy real value: %q", clip)
+	}
+
+	// Reveal one env value only; header and other env stay hidden.
+	showFigma := f.tr("showValue", "name", "FIGMA_TOKEN")
+	if btn, ok := f.AccessByRole(ui.RoleButton, showFigma); !ok || !btn.Focusable {
+		t.Fatalf("reveal button missing or not focusable: %+v", btn)
+	}
+	f.click(showFigma)
+	f.see("${FIGMA_TOKEN}")
+	f.see(f.tr("hideValue", "name", "FIGMA_TOKEN"))
+	noLeak("Bearer ${DESIGN_TOKEN}")
+
+	// Background refresh keeps the revealed row open.
+	f.Env.Changed()
+	f.Advance(200 * time.Millisecond)
+	f.see("${FIGMA_TOKEN}")
+	noLeak("Bearer ${DESIGN_TOKEN}")
+
+	// Switching to another plugin and coming back hides again.
+	f.click("context7")
+	f.see("Up-to-date documentation lookup for any library")
+	f.click("frontend-design")
+	f.see("figma-bridge")
+	noLeak("${FIGMA_TOKEN}")
+}
