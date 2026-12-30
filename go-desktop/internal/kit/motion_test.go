@@ -252,3 +252,50 @@ func TestIconButtonBusy(t *testing.T) {
 		t.Error("the icon does not turn")
 	}
 }
+
+// However it is chosen, no frame is without the highlight.
+func TestHighlightIsNeverMissing(t *testing.T) {
+	names := []string{"One", "Two", "Three"}
+	for group, view := range map[string]func(*ui.Signal[int]){
+		"Tabs":     func(at *ui.Signal[int]) { Tabs(at, "Group", names...) },
+		"FullTabs": func(at *ui.Signal[int]) { FullTabs(at, "Group", names...) },
+		"ToggleGroup": func(at *ui.Signal[int]) {
+			ToggleGroup(at, "Group", []ToggleItem{{Label: "One"}, {Label: "Two"}, {Label: "Three"}})
+		},
+	} {
+		at := ui.NewSignal(0)
+		tt := newTester(t, func() { ui.Column().Style(s.Width(400), s.Align(s.Stretch)).Children(func() { view(at) }) })
+		tt.SetDark(false)
+		tt.Advance(time.Second)
+		one, _ := tt.AccessNamed("One")
+		y := int(one.Bounds.Y) + 4 // over the text
+		raised := tt.Image().RGBAAt(int(one.Bounds.X)+8, y)
+		frames := func(how string) {
+			t.Helper()
+			for i := range 16 {
+				img, wide := tt.Image(), 0
+				for x := range 400 {
+					if img.RGBAAt(x, y) == raised {
+						wide++
+					}
+				}
+				if wide < 24 {
+					t.Errorf("%s, %s, frame %d: %d pixels of highlight", group, how, i, wide)
+				}
+				tt.Frame()
+			}
+		}
+		if err := tt.Click("Three"); err != nil {
+			t.Fatal(err)
+		}
+		frames("pointer")
+		focus(t, tt, "Three")
+		for _, key := range []ui.Key{ui.KeyLeft, ui.KeyEnter, ui.KeyLeft, ui.KeyEnter} {
+			tt.KeyPress(0, key)
+			frames("keyboard")
+		}
+		if at.Peek() != 0 {
+			t.Errorf("%s: the keys chose %d", group, at.Peek())
+		}
+	}
+}
