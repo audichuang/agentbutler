@@ -27,6 +27,17 @@ func (v *view) selected() []page.McpGroup {
 	return slices.DeleteFunc(v.groups(), func(g page.McpGroup) bool { return !v.sel.Has(g.Key) })
 }
 
+// hidden counts those of them the search leaves out of the list.
+func (v *view) hidden() int {
+	shown, n := v.shown(), 0
+	for _, g := range v.selected() {
+		if !slices.ContainsFunc(shown, func(x page.McpGroup) bool { return x.Key == g.Key }) {
+			n++
+		}
+	}
+	return n
+}
+
 func (v *view) newBulk() bulk {
 	removeOpen, removeDialog := v.bulkDelete()
 	manageOpen, manageDialog := v.bulkAgents()

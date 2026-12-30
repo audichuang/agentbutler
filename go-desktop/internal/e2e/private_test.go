@@ -95,9 +95,9 @@ func TestPrivateSourceOnARemote(t *testing.T) {
 	source.publish("private-skill", "second version")
 	w.go_("/skills?skill=private-skill")
 	w.click(tr.T("refreshSkills"))
-	w.sees(tr.T("apply"))
+	w.sees(tr.T("update"))
 	w.Advance(time.Minute)
-	w.button(tr.T("apply"))
+	w.button(tr.T("update"))
 	w.until("the new version", func() bool {
 		b, _ := os.ReadFile(installed)
 		return strings.Contains(string(b), "second version")

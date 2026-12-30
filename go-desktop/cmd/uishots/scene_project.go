@@ -61,7 +61,7 @@ func init() {
 		}
 	}
 	press := func(key string) step {
-		return at(tr.T(key), ui.RoleButton) //keys: multiSelect deleteSelected cancel editTooltip skillLayoutReview refreshResources addProject create selectProjectFolder addToAgent transfer
+		return at(tr.T(key), ui.RoleButton) //keys: multiSelect deleteSelected cancel editTooltip skillLayoutReview refreshResources addProject create selectProjectFolder manageAgents transfer
 	}
 	add := func(key string) []step {
 		return []step{click(tr.T("add")), click(tr.T(key))} //keys: manualCreation importFromJson createSubAgent
@@ -148,7 +148,7 @@ func init() {
 	page("mcp-edit", click("postgres"), press("editTooltip"))
 	page("mcp-create", add("manualCreation")...)
 	page("mcp-import", add("importFromJson")...)
-	page("mcp-manage", click("postgres"), press("addToAgent"))
+	page("mcp-manage", click("postgres"), press("manageAgents"))
 	transfer := []step{click("postgres"), press("transfer"), click(tr.T("selectScopePlaceholder"))}
 	page("mcp-transfer", transfer...)
 	// Claude Code has the server there already.

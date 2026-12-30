@@ -143,14 +143,12 @@ func (in *installer) dialog() {
 			if x == nil {
 				return
 			}
-			ui.Column().Style(s.PaddingY(kit.Space2), s.Align(s.Stretch), s.NoShrink(true), s.TextColor(kit.Foreground)).Children(func() {
-				// Nothing is between the card and what follows it: its "mb-0"
-				// undoes the React body's spacing below it.
+			ui.Column().Style(s.PaddingY(kit.Space2), s.Gap(kit.Space3), s.Align(s.Stretch), s.NoShrink(true), s.TextColor(kit.Foreground)).Children(func() {
 				ui.Column().Style(s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary), s.PaddingX(kit.Space3), s.PaddingY(10), s.Align(s.Stretch)).Children(func() {
 					kit.DynamicOn(x.all.Get, func(all bool) {
 						name := x.skill.Name
 						if all {
-							name = ""
+							name = t.T("installAllSkillsFromSource")
 						}
 						skillInfo(name, x.skill.Source, kit.TextSm, kit.LineSm)
 					})

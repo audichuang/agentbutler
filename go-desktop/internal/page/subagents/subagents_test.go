@@ -211,7 +211,7 @@ func TestListAndDetail(t *testing.T) {
 		t.Errorf("nothing chosen: %q", s.Texts())
 	}
 	s.click("code-reviewer")
-	for _, text := range []string{"Reviews a diff for correctness before it is merged.", "Claude Code", "Codex", t9n.T("addToAgent")} {
+	for _, text := range []string{"Reviews a diff for correctness before it is merged.", "Claude Code", "Codex", t9n.T("manageAgents")} {
 		s.shows(text)
 	}
 	if s.HasText("Report only defects") {
@@ -235,7 +235,10 @@ func TestListAndDetail(t *testing.T) {
 
 func TestEmptyAndLoading(t *testing.T) {
 	s := open(t, stub.Options{Empty: true}, nil)
-	s.shows(t9n.T("noSubAgents"))
+	s.shows(t9n.T("noSubAgentsDescription"))
+	if s.HasText(t9n.T("noSubAgents")) {
+		t.Error("both sides say that there are none")
+	}
 	s = open(t, stub.Options{Delay: time.Hour}, nil)
 	for _, text := range []string{t9n.T("noSubAgents"), t9n.T("noSubAgentsDescription")} {
 		if s.HasText(text) {
@@ -389,7 +392,7 @@ func TestEditCancel(t *testing.T) {
 	s.click("test-writer")
 	s.click(t9n.T("editSubAgent"))
 	s.press(t9n.T("cancel"))
-	s.shows(t9n.T("addToAgent"))
+	s.shows(t9n.T("manageAgents"))
 	if len(s.net.Writes()) != 0 {
 		t.Errorf("sent %q", s.net.Writes())
 	}
@@ -441,7 +444,7 @@ func TestDeletePartly(t *testing.T) {
 	s.press(t9n.T("deleteSubAgent"))
 	s.shows(t9n.T("bulkDeleteFailedItems", "count", 1, "items", "code-reviewer (codex): permission denied"))
 	s.wait("the dialog to close", func() bool { return !s.HasText(t9n.T("deleteSubAgentConfirm", "name", "code-reviewer")) })
-	s.shows(t9n.T("addToAgent"))
+	s.shows(t9n.T("manageAgents"))
 }
 
 const source = `{"source":{"agent":"claude","scope":"global","project_root":null,"name":"code-reviewer"},`
@@ -449,7 +452,8 @@ const source = `{"source":{"agent":"claude","scope":"global","project_root":null
 func TestManageAgents(t *testing.T) {
 	s := open(t, stub.Options{}, nil, hold("POST", "reconcile"))
 	s.click("test-writer")
-	s.press(t9n.T("addToAgent"))
+	s.press(t9n.T("manageAgents"))
+	s.shows(t9n.T("manageAgentsOf", "name", "test-writer"))
 	s.shows(t9n.T("alreadyAdded"))
 	s.shows(t9n.T("unconfigured"))
 	if !s.disabled(t9n.T("applyChanges")) {
@@ -474,7 +478,7 @@ func TestManageAgents(t *testing.T) {
 func TestManageAsksBeforeLosingSettings(t *testing.T) {
 	s := open(t, stub.Options{}, nil, stub.SubagentsRule{Method: "GET", Path: "sub-agents/native", Status: 200, Body: `[{"agent":"claude","name":"test-writer"}]`})
 	s.click("test-writer")
-	s.press(t9n.T("addToAgent"))
+	s.press(t9n.T("manageAgents"))
 	s.pick("Codex")
 	s.pick("Claude Code")
 	s.press(t9n.T("applyChanges"))
@@ -501,7 +505,7 @@ func TestDeleteOneOfTwoFiles(t *testing.T) {
 func TestManagePartlyAndRefused(t *testing.T) {
 	s := open(t, stub.Options{}, nil, answer("POST", "reconcile", "reconcile.partial"))
 	s.click("code-reviewer")
-	s.press(t9n.T("addToAgent"))
+	s.press(t9n.T("manageAgents"))
 	s.pick("Claude Code")
 	s.press(t9n.T("applyChanges"))
 	s.shows(t9n.T("agentChangesFailed", "success", 1, "failed", 1))
@@ -517,7 +521,7 @@ func TestManagePartlyAndRefused(t *testing.T) {
 	s.wait("no spinner", func() bool { _, ok := s.button(t9n.T("applyChanges")); return ok })
 	// Closing and opening starts over.
 	s.press(t9n.T("cancel"))
-	s.press(t9n.T("addToAgent"))
+	s.press(t9n.T("manageAgents"))
 	if s.HasText("Permission denied (os error 13)") {
 		t.Errorf("the last outcome stays: %q", s.Texts())
 	}
@@ -591,14 +595,18 @@ func TestTransferRefused(t *testing.T) {
 	s.choose()
 	s.pick("Codex")
 	s.press(t9n.T("transfer"))
+	rowMsg := t9n.T("agentAddFailedReason", "reason", "server went away")
 	s.wait("the reason in the row and the toast", func() bool {
-		n := 0
+		var toastHit, rowHit bool
 		for _, text := range s.Texts() {
 			if text == "server went away" {
-				n++
+				toastHit = true
+			}
+			if text == rowMsg {
+				rowHit = true
 			}
 		}
-		return n == 2
+		return toastHit && rowHit
 	})
 	s.wait("the button back", func() bool { b, ok := s.button(t9n.T("transfer")); return ok && !b.Disabled })
 	s.net.Set(answer("GET", "scope=project", "list.project"))
@@ -623,7 +631,8 @@ func TestNoAgents(t *testing.T) {
 	s := open(t, stub.Options{}, nil, stub.SubagentsRule{Method: "GET", Path: "agents/availability", Status: 200, Body: "[]"})
 	s.Env.RetryAgents()
 	// With no agent in use there is nothing to list, and nowhere to create.
-	s.shows(t9n.T("noSubAgents"))
+	s.wait("an empty list", func() bool { return !s.HasText("code-reviewer") })
+	s.shows(t9n.T("noSubAgentsDescription"))
 	s.click(t9n.T("createSubAgent"))
 	s.shows(t9n.T("noAgentsAvailable"))
 	s.shows(t9n.T("noAgentsAvailableHelp"))
@@ -636,13 +645,13 @@ func TestNoAgents(t *testing.T) {
 func TestClosedManageWritesNothing(t *testing.T) {
 	s := open(t, stub.Options{}, nil, hold("GET", "sub-agents/native"))
 	s.click("test-writer")
-	s.press(t9n.T("addToAgent"))
+	s.press(t9n.T("manageAgents"))
 	s.pick("Codex")
 	s.pick("Claude Code")
 	s.press(t9n.T("applyChanges"))
 	s.shows(t9n.T("applying"))
 	s.press(t9n.T("menu.close"))
-	s.press(t9n.T("addToAgent"))
+	s.press(t9n.T("manageAgents"))
 	if s.HasText(t9n.T("applying")) || !s.HasText(t9n.T("applyChanges")) {
 		t.Error("the next one is still busy")
 	}
@@ -659,7 +668,7 @@ func TestClosedManageWritesNothing(t *testing.T) {
 func TestRereadStaysOnItsHost(t *testing.T) {
 	s := open(t, stub.Options{}, nil, hold("POST", "sub-agents/reconcile"))
 	s.click("test-writer")
-	s.press(t9n.T("addToAgent"))
+	s.press(t9n.T("manageAgents"))
 	s.pick("Codex")
 	s.press(t9n.T("applyChanges"))
 	s.wait("the write", func() bool { return len(s.net.Writes()) > 0 })
@@ -679,4 +688,13 @@ func TestRereadStaysOnItsHost(t *testing.T) {
 	if got := q.State().Data; len(got) != 0 {
 		t.Errorf("the new host, which has none, lists %d of the old one", len(got))
 	}
+}
+
+// A form opened before the first answer would be lost when that is a failure.
+func TestNoFormBeforeTheFirstAnswer(t *testing.T) {
+	s := open(t, stub.Options{Delay: time.Second}, nil)
+	if p, ok := s.AccessNamed(t9n.T("createSubAgent")); !ok || !p.Disabled {
+		t.Errorf("a sub-agent can be created while the list loads: button %v", ok)
+	}
+	s.wait("the button", func() bool { p, _ := s.AccessNamed(t9n.T("createSubAgent")); return p.Name != "" && !p.Disabled })
 }

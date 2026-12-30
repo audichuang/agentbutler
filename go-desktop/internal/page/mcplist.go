@@ -96,8 +96,9 @@ func McpIcon(t api.TransportDto) string {
 }
 
 // McpList makes a row for each group, or says that nothing matches. Selected
-// is followed; click gets the keys in the order shown. The caller scrolls.
-func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, selected func(key string) bool, click func(key string, ordered []string)) {
+// is followed; checks is what is checked in the multi-select mode, and click gets
+// the keys in the order shown. The caller scrolls.
+func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, selected func(key string) bool, checks *Selection, click func(key string, ordered []string)) {
 	if len(groups) == 0 {
 		kit.Text(t.T("noServersMatch"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.Padding(kit.Space6, kit.Space3), s.TextAlign(s.Center))
 		return
@@ -113,7 +114,7 @@ func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, select
 			if first.Transport.Type == "stdio" {
 				about = first.Transport.Command + " " + strings.Join(first.Transport.Args, " ")
 			}
-			Entry(first.Name, about, func() bool { return selected(g.Key) }, func() { click(g.Key, keys) }, func() {
+			Entry(first.Name, about, func() bool { return selected(g.Key) }, Choice{In: checks, Key: g.Key}, func() { click(g.Key, keys) }, func() {
 				McpTile(first.Transport, 32)
 			}, func() {
 				if slices.Contains(starred, g.Key) {

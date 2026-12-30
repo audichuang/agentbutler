@@ -298,7 +298,7 @@ func TestStates(t *testing.T) {
 	failing.has("filesystem")
 
 	loading := open(t, "/mcp", nil, stub.Options{Delay: time.Hour}, nil)
-	loading.lacks(loading.tr("noServersMatch"), loading.tr("searchServers"), loading.tr("errorBoundaryTitle"))
+	loading.lacks(loading.tr("noServersMatch"), loading.tr("selectServer"), loading.tr("errorBoundaryTitle"))
 
 	// A refresh that fails keeps the list and says so.
 	stale := open(t, "/mcp", nil, stub.Options{}, nil)
@@ -764,18 +764,19 @@ func TestHiddenAgentsAreWrittenToo(t *testing.T) {
 	b.script(nil)
 	h.click(h.tr("multiSelect"))
 	h.click("s")
-	h.has("1/1")
+	h.has("已選 1")
 	h.click(h.tr("deleteSelected"))
 	h.button(h.tr("deleteSelected"))
-	h.until("the bar to close", func() bool { return !h.HasText("1/1") })
+	h.until("the bar to close", func() bool { return !h.HasText("已選 1") })
 	wantSent(t, b.sent(), deletes...)
 }
 
 func TestManageAgents(t *testing.T) {
 	b := &backend{}
 	h := open(t, "/mcp?server="+url.QueryEscape(logic.McpMergeKey(context7)), b, stub.Options{}, nil)
-	h.click(h.tr("addToAgent"))
-	h.has(h.tr("manageAgents"), h.tr("alreadyAdded"), h.tr("unconfigured"))
+	h.click(h.tr("manageAgents"))
+	title := h.tr("manageAgentsOf", "name", "context7")
+	h.has(title, h.tr("alreadyAdded"), h.tr("unconfigured"))
 	h.click(h.tr("applyChanges"))
 	wantSent(t, b.sent())
 	h.tag("Claude Code")
@@ -784,16 +785,16 @@ func TestManageAgents(t *testing.T) {
 		return 200, `{"success_count":0,"failed_count":1,"results":[{"agent":"claude","scope":"global","project_root":null,"action":"copy","success":false,"ok":false,"already_present":false,"error":"permission denied"}]}`
 	})
 	h.click(h.tr("applyChanges"))
-	h.shows("permission denied")
+	h.shows(h.tr("agentAddFailedReason", "reason", "permission denied"))
 	h.has(h.tr("agentChangesFailed", "success", 0, "failed", 1))
-	h.described("Claude Code", h.tr("unknownError"), "permission denied")
+	h.described("Claude Code", h.tr("agentAddFailed"), "permission denied")
 	h.described("Codex", h.tr("alreadyAdded"))
 	request := `POST mcps/reconcile {"source":{"agent":"codex","scope":"global","project_root":null,"name":"context7"},"added":["claude"],"removed":null,"confirm":true}`
 	wantSent(t, b.sent(), request)
 	b.script(func(string) (int, string) { return 200, `{"success_count":1,"failed_count":0,"results":[]}` })
 	h.click(h.tr("applyChanges"))
 	h.shows(h.tr("agentChangesApplied", "count", 1))
-	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("manageAgents")) })
+	h.until("the dialog to close", func() bool { return !h.HasText(title) })
 	wantSent(t, b.sent(), request)
 }
 
@@ -805,7 +806,7 @@ func TestManageAgentsAsksBeforeLosingFields(t *testing.T) {
 	}
 	h := open(t, "/mcp", b, stub.Options{}, nil)
 	h.click("github")
-	h.click(h.tr("addToAgent"))
+	h.click(h.tr("manageAgents"))
 	h.tag("Codex")
 	h.click(h.tr("applyChanges"))
 	title := h.tr("coverageRemoveOwnTitle", "resource", "github", "agent", "Codex")
@@ -832,7 +833,7 @@ func TestBulkNamesWhatIsLost(t *testing.T) {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Claude Code")
 	h.click(h.tr("bulkAgentsApply"))
 	// Not playwright, which was not chosen, nor Codex, whose box was left alone.
@@ -914,14 +915,18 @@ func TestTransfer(t *testing.T) {
 	h.button(h.tr("transfer"))
 	h.shows("disk full")
 	// The toast and Codex's row.
-	var told int
+	rowMsg := h.tr("agentAddFailedReason", "reason", "disk full")
+	var toastHit, rowHit int
 	for _, text := range h.Texts() {
 		if text == "disk full" {
-			told++
+			toastHit++
+		}
+		if text == rowMsg {
+			rowHit++
 		}
 	}
-	if told != 2 {
-		t.Errorf("said %d times: %q", told, h.Texts())
+	if toastHit == 0 || rowHit == 0 {
+		t.Errorf("toast=%d row=%d: %q", toastHit, rowHit, h.Texts())
 	}
 	b.sent()
 	b.script(func(string) (int, string) {
@@ -932,6 +937,45 @@ func TestTransfer(t *testing.T) {
 	wantSent(t, b.sent(), `POST mcps/transfer {"source":{"agent":"claude","scope":"global","project_root":null,"name":"github"},"destinations":[{"agent":"codex","scope":"project","project_root":"/Users/demo/demo-app"}]}`)
 }
 
+// What is typed while the list loads stays, and so does the focus.
+func TestSearchStaysThroughLoading(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{Delay: time.Second}, nil)
+	h.lacks("filesystem")
+	search := h.tr("searchServers")
+	if err := h.Focus(search); err != nil {
+		t.Fatal(err)
+	}
+	h.Type("file")
+	h.Settle(t)
+	h.has("filesystem")
+	h.lacks("context7")
+	if !h.Focused(search) {
+		t.Error("the answer took the focus from the search field")
+	}
+}
+
+// In the mode a row says whether it is chosen, not whether it is on show, and
+// the bar tells of those a search hides.
+func TestChosenAndHidden(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{}, nil)
+	h.click("playwright")
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	h.click("filesystem")
+	for name, want := range map[string]bool{"github": true, "filesystem": true, "playwright": false} {
+		row, ok := h.AccessByRole(ui.RoleButton, name)
+		if !ok || row.Checked != want {
+			t.Errorf("%s: a row %v, chosen %v, want %v", name, ok, row.Checked, want)
+		}
+	}
+	if err := h.Focus(h.tr("searchServers")); err != nil {
+		t.Fatal(err)
+	}
+	h.Type("github")
+	h.Advance(time.Second)
+	h.has(h.tr("selectedCountHidden", "count", 2, "hidden", 1))
+}
+
 func TestBulk(t *testing.T) {
 	b := &backend{}
 	h := open(t, "/mcp", b, stub.Options{}, nil)
@@ -939,9 +983,9 @@ func TestBulk(t *testing.T) {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.has("2/8") // not playwright, which was on show
+	h.has("已選 2") // not playwright, which was on show
 
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.has(h.tr("bulkManageMcpAgentsHint", "count", 2), "2/2", "1/2")
 	// codex has one of the two: checking it adds the other.
 	h.tag("Codex")
@@ -951,7 +995,7 @@ func TestBulk(t *testing.T) {
 	wantSent(t, b.sent(), `POST mcps/reconcile {"source":{"agent":"claude","scope":"global","project_root":null,"name":"filesystem"},"added":["codex"],"removed":null,"confirm":true}`)
 
 	// Removing asks first, and a refusal says why.
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Claude Code")
 	b.script(func(string) (int, string) { return 409, `{"error":"read from the shared master","code":"INVALID"}` })
 	h.click(h.tr("bulkAgentsApply"))
@@ -965,7 +1009,7 @@ func TestBulk(t *testing.T) {
 	}
 
 	// So does an agent refused within an answer of 200.
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Codex")
 	b.script(func(string) (int, string) {
 		return 200, `{"success_count":0,"failed_count":1,"results":[{"agent":"codex","success":false,"error":"config is read-only"}]}`
@@ -990,7 +1034,7 @@ func TestBulk(t *testing.T) {
 		"DELETE agents/codex/mcps/github?agents=codex%2Cclaude&confirm=true&scope=global")
 	b.script(nil)
 	h.button(h.tr("deleteSelected"))
-	h.until("the bar to close", func() bool { return !h.HasText("2/8") })
+	h.until("the bar to close", func() bool { return !h.HasText("已選 2") })
 	if len(b.sent()) != 3 {
 		t.Errorf("sent %q", b.sent())
 	}
@@ -1019,7 +1063,7 @@ func TestAHostLeftBehindGetsTheRest(t *testing.T) {
 			h.button(h.tr("deleteSelected"))
 		},
 		"bulk agents": func(h harness) {
-			h.click(h.tr("manageAgents"))
+			h.click(h.tr("bulkManageMcpAgents"))
 			h.tag("Claude Code")
 			h.click(h.tr("bulkAgentsApply"))
 			h.shows(h.tr("bulkAgentsConfirmRemoveTitle"))
@@ -1073,15 +1117,15 @@ func TestClosedBulkManageIsForgotten(t *testing.T) {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Claude Code")
 	h.click(h.tr("bulkAgentsApply"))
 	h.button(h.tr("menu.close"))
-	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("bulkManageMcpAgents")) })
+	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("bulkManageMcpAgentsHint", "count", 2)) })
 	h.click("playwright")
 	h.click("github")
 	h.click("filesystem")
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.has(h.tr("bulkManageMcpAgentsHint", "count", 1))
 	h.tag("Codex") // dead while the dialog is busy
 	close(release)
@@ -1105,13 +1149,13 @@ func TestClosedManageWritesNothing(t *testing.T) {
 	held(b, release)
 	h := open(t, "/mcp", b, stub.Options{}, nil)
 	h.click("github")
-	h.click(h.tr("addToAgent"))
+	h.click(h.tr("manageAgents"))
 	h.tag("Codex")
 	h.click(h.tr("applyChanges"))
 	h.button(h.tr("menu.close"))
 	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("applyChanges")) && !h.HasText(h.tr("applying")) })
 	wantSent(t, b.sent())
-	h.click(h.tr("addToAgent"))
+	h.click(h.tr("manageAgents"))
 	h.has(h.tr("applyChanges"))
 	h.lacks(h.tr("applying"))
 	close(release)
@@ -1126,7 +1170,7 @@ func TestAnUnreadConfigIsNotNothingLost(t *testing.T) {
 	b := &backend{}
 	h := open(t, "/mcp", b, stub.Options{}, nil)
 	h.click("github")
-	h.click(h.tr("addToAgent"))
+	h.click(h.tr("manageAgents"))
 	b.mu.Lock()
 	b.read = func(r *http.Request) (int, string, bool) {
 		switch path := r.URL.Path; {
@@ -1189,7 +1233,7 @@ func (h harness) bulkAddsCodex() {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.click(h.tr("manageAgents"))
+	h.click(h.tr("bulkManageMcpAgents"))
 	h.tag("Codex")
 	h.click(h.tr("bulkAgentsApply"))
 }
@@ -1265,4 +1309,292 @@ func TestBulkDeleteRetriesTheCopyThatStayed(t *testing.T) {
 	h.button(h.tr("deleteSelected"))
 	h.pass(time.Second)
 	wantSent(t, b.sent(), "DELETE agents/gemini/mcps/work?confirm=true&scope=global")
+}
+
+// Env and header values stay hidden across text and accessibility until
+// revealed row by row, survive a refresh of the same server, hide again after
+// switching servers, and copy as JSON keeps the real values.
+func TestMaskedValuesInDetail(t *testing.T) {
+	b := &backend{}
+	envJSON := gitEnv
+	b.read = func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/agents/all/mcps") {
+			return 0, "", false
+		}
+		b.mu.Lock()
+		env := envJSON
+		b.mu.Unlock()
+		return 200, `[` +
+			`{"name":"github","enabled":true,"transport":{"type":"stdio","command":"npx","args":["-y","@modelcontextprotocol/server-github"],"env":` + env + `},"source":"global","agent":"claude"},` +
+			`{"name":"remote","enabled":true,"transport":{"type":"http","url":"https://api.example.com/mcp","headers":{"Authorization":"Bearer secret-hdr","X-Client":"aghub"}},"source":"global","agent":"claude"}` +
+			`]`, true
+	}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	noLeak := func(secret string) {
+		t.Helper()
+		if h.HasText(secret) {
+			t.Fatalf("hidden value %q leaked into Texts: %q", secret, h.Texts())
+		}
+		for _, a := range h.AccessAll() {
+			if strings.Contains(a.Name, secret) || strings.Contains(a.Description, secret) || strings.Contains(a.Value, secret) {
+				t.Fatalf("hidden value %q leaked into AccessInfo: %+v", secret, a)
+			}
+		}
+	}
+
+	// Both visible env values are hidden on arrival.
+	h.has("GITHUB_HOST", "GITHUB_PERSONAL_ACCESS_TOKEN", "••••••••")
+	noLeak("github.example.com")
+	noLeak("example-token-not-real")
+
+	// Copy as JSON still copies the real unmasked values while hidden.
+	h.click(h.tr("copyConfig"))
+	h.shows(h.tr("copyConfigSuccess"))
+	if clip := h.Clipboard(); !strings.Contains(clip, `"example-token-not-real"`) || !strings.Contains(clip, `"github.example.com"`) {
+		t.Fatalf("copyConfig did not copy real values: %q", clip)
+	}
+
+	// Button is focusable by keyboard and reveals only its own row while keeping focus.
+	showToken := h.tr("showValue", "name", "GITHUB_PERSONAL_ACCESS_TOKEN")
+	hideToken := h.tr("hideValue", "name", "GITHUB_PERSONAL_ACCESS_TOKEN")
+	if btn, ok := h.AccessByRole(ui.RoleButton, showToken); !ok || !btn.Focusable {
+		t.Fatalf("reveal button missing or not focusable: %+v", btn)
+	}
+	if err := h.Focus(showToken); err != nil {
+		t.Fatal(err)
+	}
+	h.Key(0, ui.KeySpace)
+	h.pass(100 * time.Millisecond)
+	h.has("example-token-not-real", hideToken)
+	if !h.Focused(hideToken) {
+		t.Error("reveal button lost focus after keyboard toggle")
+	}
+	noLeak("github.example.com")
+
+	// A background refresh of the same server keeps the revealed row open and
+	// leaves new or untouched rows hidden.
+	b.mu.Lock()
+	envJSON = `{"AAA_NEW":"brand-new-secret","GITHUB_HOST":"github.example.com","GITHUB_PERSONAL_ACCESS_TOKEN":"example-token-not-real","LOG_LEVEL":"info"}`
+	b.mu.Unlock()
+	h.click(h.tr("refreshServers"))
+	h.shows("AAA_NEW")
+	h.click(h.tr("showMore", "count", 2))
+	h.has("example-token-not-real")
+	noLeak("brand-new-secret")
+	noLeak("github.example.com")
+
+	// Switching to another server masks its headers too, and returning hides github again.
+	h.click("remote")
+	h.has("Authorization", "X-Client", "••••••••")
+	noLeak("Bearer secret-hdr")
+	noLeak("aghub")
+	h.click(h.tr("showValue", "name", "Authorization"))
+	h.has("Bearer secret-hdr")
+	noLeak("aghub")
+
+	h.click("github")
+	h.click(h.tr("showMore", "count", 2))
+	h.has("GITHUB_PERSONAL_ACCESS_TOKEN", showToken)
+	noLeak("example-token-not-real")
+}
+
+// What is shown of one server stays hidden in another of the same name.
+func TestSameNameIsMaskedApart(t *testing.T) {
+	b := &backend{}
+	b.read = func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/agents/all/mcps") {
+			return 0, "", false
+		}
+		server := func(command, token string) string {
+			return `{"name":"github","enabled":true,"transport":{"type":"stdio","command":"` + command + `","args":[],"env":{"TOKEN":"` + token + `"}},"source":"global","agent":"claude"}`
+		}
+		return 200, "[" + server("one", "first-token") + "," + server("two", "second-token") + "]", true
+	}
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("showValue", "name", "TOKEN"))
+	h.has("first-token")
+	h.click("two") // the line under its name in the list
+	h.has(h.tr("showValue", "name", "TOKEN"))
+	h.lacks("second-token", "first-token")
+}
+
+// A star pops as it is set, and does nothing as it is taken away.
+func TestStarPopsAsItIsSet(t *testing.T) {
+	h := open(t, "/mcp", &backend{}, stub.Options{}, nil)
+	h.click("filesystem")
+	for _, c := range []struct {
+		label string
+		pops  bool
+	}{{"starServer", true}, {"unstarServer", false}} {
+		if err := h.Click(h.tr(c.label)); err != nil {
+			t.Fatal(err)
+		}
+		h.Advance(140 * time.Millisecond) // past the button's own way back
+		if h.Animating() != c.pops {
+			t.Errorf("%s moves %v", c.label, h.Animating())
+		}
+		h.Advance(time.Second)
+	}
+}
+
+// servers answers the list with what list returns, which a test changes under
+// the lock.
+func servers(list func() string) *backend {
+	b := &backend{}
+	b.read = func(r *http.Request) (int, string, bool) {
+		if !strings.HasSuffix(r.URL.Path, "/agents/all/mcps") {
+			return 0, "", false
+		}
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		return 200, list(), true
+	}
+	return b
+}
+
+func server(name, agent, command, token string) string {
+	return `{"name":"` + name + `","enabled":true,"transport":{"type":"stdio","command":"` + command + `","args":[],"env":{"TOKEN":"` + token + `"}},"source":"global","agent":"` + agent + `"}`
+}
+
+// Without a choice the detail is of the first server: another agent's taking
+// that place is another server, though of the same name.
+func TestSameNameInTheFirstPlaceIsMasked(t *testing.T) {
+	first := server("github", "claude", "one", "first-token") + ","
+	b := servers(func() string { return "[" + first + server("github", "codex", "two", "second-token") + "]" })
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	h.click(h.tr("showValue", "name", "TOKEN"))
+	h.has("first-token")
+	b.mu.Lock()
+	first = ""
+	b.mu.Unlock()
+	h.click(h.tr("refreshServers"))
+	h.until("the second server", func() bool { return !h.HasText("one") })
+	h.has("TOKEN")
+	h.lacks("second-token")
+}
+
+// The dialog names the server it writes to, as it is when it opens.
+func TestManageNamesWhatItWrites(t *testing.T) {
+	name := "before-name"
+	b := servers(func() string { return "[" + server(name, "claude", "one", "x") + "]" })
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	b.mu.Lock()
+	name = "renamed"
+	b.mu.Unlock()
+	h.click(h.tr("refreshServers"))
+	h.shows("renamed")
+	h.click(h.tr("manageAgents"))
+	h.has(h.tr("manageAgentsOf", "name", "renamed"))
+	h.tag("Codex")
+	h.click(h.tr("applyChanges"))
+	h.until("a request", func() bool { return len(b.sent()) > 0 })
+	if got := b.sent()[0]; !strings.Contains(got, `"name":"renamed"`) {
+		t.Errorf("sent %q", got)
+	}
+}
+
+// A form opened before the first answer would be lost when that is a failure.
+func TestNoFormBeforeTheFirstAnswer(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{Delay: time.Second}, nil)
+	add := func() bool {
+		a, ok := h.AccessNamed(h.tr("addMcpServer"))
+		if !ok {
+			t.Fatalf("no button: %q", h.Texts())
+		}
+		return !a.Disabled
+	}
+	if add() {
+		t.Error("a server can be added while the list loads")
+	}
+	h.Settle(t)
+	if !add() {
+		t.Error("no server can be added after it")
+	}
+}
+
+// Two buttons say "manage agents" in the mode, and a screen reader tells them apart.
+func TestBulkManageHasANameOfItsOwn(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{}, nil)
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	n := 0
+	for _, a := range h.AccessAll() {
+		if a.Role == ui.RoleButton && a.Name == h.tr("manageAgents") {
+			n++
+		}
+	}
+	if _, ok := h.AccessByRole(ui.RoleButton, h.tr("bulkManageMcpAgents")); n != 1 || !ok {
+		t.Errorf("%d buttons are called %q, the one of the bar by its own name: %v", n, h.tr("manageAgents"), ok)
+	}
+}
+
+func TestBarLeavesTheLastServer(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{}, nil)
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	pagetest.ChecksLastRow(t, h.Tester, 160, "內部知識庫搜尋伺服器", true)
+}
+
+// What was shown is that value: another in its place, of whichever agent, is
+// hidden.
+func TestNewValueIsMasked(t *testing.T) {
+	remote := func(host, token string) string {
+		return `{"name":"github","enabled":true,"transport":{"type":"streamable_http","url":"https://` + host + `/mcp","headers":{"TOKEN":"` + token + `"}},"source":"global","agent":"claude"}`
+	}
+	codex := server("github", "codex", "one", "old-token")
+	for _, c := range []struct {
+		name string
+		// lists follow each other; the value is shown in the one before the last.
+		lists []string
+		by    string
+	}{
+		{"the server splits again", []string{server("github", "claude", "one", "old-token") + "," + codex, codex, server("github", "claude", "two", "new-token") + "," + codex}, "two"},
+		{"new address and header", []string{remote("one.example", "old-token"), remote("two.example", "new-token")}, "https://two.example/mcp"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			at := 0
+			b := servers(func() string { return "[" + c.lists[at] + "]" })
+			h := open(t, "/mcp", b, stub.Options{}, nil)
+			next := func() {
+				b.mu.Lock()
+				at++
+				b.mu.Unlock()
+				h.click(h.tr("refreshServers"))
+				h.Settle(t)
+			}
+			for range len(c.lists) - 2 {
+				next()
+			}
+			h.click(h.tr("showValue", "name", "TOKEN"))
+			h.has("old-token")
+			h.click(h.tr("refreshServers"))
+			h.Settle(t)
+			h.has("old-token")
+			next()
+			h.until("the new server", func() bool { return h.HasText(c.by) })
+			h.lacks("new-token")
+		})
+	}
+}
+
+// Once hidden, an earlier value that comes back is hidden too.
+func TestEarlierValueIsMasked(t *testing.T) {
+	command, token := "one", "old-token"
+	b := servers(func() string { return "[" + server("github", "claude", command, token) + "]" })
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	change := func(c, v string) {
+		b.mu.Lock()
+		command, token = c, v
+		b.mu.Unlock()
+		h.click(h.tr("refreshServers"))
+		h.until("the change", func() bool { return h.HasText(c) })
+	}
+	h.click(h.tr("showValue", "name", "TOKEN"))
+	h.has("old-token")
+	change("two", "new-token")
+	h.click(h.tr("showValue", "name", "TOKEN"))
+	h.has("new-token")
+	h.click(h.tr("hideValue", "name", "TOKEN"))
+	change("three", "old-token")
+	h.lacks("old-token")
 }

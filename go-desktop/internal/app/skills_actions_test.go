@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/logic"
+	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
 	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
 )
 
@@ -54,7 +55,23 @@ func (a actions) count(part string) (n int) {
 // The commit the check judged goes along: the server installs that one or none.
 func TestApplyUpdate(t *testing.T) {
 	a := openActions(t, nil, ok("GET", "skills/check-updates", "check-updates-judged"))
-	a.button(zh.T("apply"))
+	// A10: Update sits after Manage Agents and Copy, and the old source Apply button is gone.
+	if a.HasText(zh.T("apply")) {
+		t.Fatalf("old apply button still shown: %q", a.Texts())
+	}
+	manage, ok1 := a.AccessByRole(ui.RoleButton, zh.T("manageAgents"))
+	copyBtn, ok2 := a.AccessByRole(ui.RoleButton, zh.T("transfer"))
+	updBtn, ok3 := a.AccessByRole(ui.RoleButton, zh.T("update"))
+	if !ok1 || !ok2 || !ok3 || !(manage.Bounds.X < copyBtn.Bounds.X && copyBtn.Bounds.X < updBtn.Bounds.X) {
+		t.Fatalf("detail button order wrong: manage=%v copy=%v update=%v", manage.Bounds, copyBtn.Bounds, updBtn.Bounds)
+	}
+	// A4: Location row puts Trash last, after editor and folder buttons.
+	folder, okF := a.AccessByRole(ui.RoleButton, zh.T("openFolder"))
+	delLoc, okD := a.AccessByRole(ui.RoleButton, zh.T("delete"))
+	if !okF || !okD || delLoc.Bounds.X <= folder.Bounds.X {
+		t.Fatalf("location trash (%v) should be right of openFolder (%v)", delLoc.Bounds, folder.Bounds)
+	}
+	a.button(zh.T("update"))
 	a.wrote("POST /skills/apply-update ", `"name":"pdf"`, `"scope":"global"`, `"confirm":true`, `"judgedCommit":"288800e4b040c86e80082810c04ca488006c7040"`)
 	a.sees(zh.T("skillSyncedSuccessfully"))
 }
@@ -69,7 +86,7 @@ func TestCheckForUpdates(t *testing.T) {
 	a.quiet()
 	a.net.Set()
 	a.button(zh.T("checkForSkillUpdates"))
-	a.sees(zh.T("apply"))
+	a.sees(zh.T("update"))
 }
 
 func TestLocationsShowMore(t *testing.T) {
@@ -93,7 +110,7 @@ func TestLocationsShowMore(t *testing.T) {
 
 func TestApplyUpdateRefused(t *testing.T) {
 	a := openActions(t, nil, ok("POST", "skills/apply-update", "apply-update-refused"))
-	a.button(zh.T("apply"))
+	a.button(zh.T("update"))
 	a.sees("上游已經移動到另一個 commit")
 }
 
@@ -152,15 +169,18 @@ func TestBulkDelete(t *testing.T) {
 	a.press(zh.T("multiSelect"))
 	a.press("docx")
 	// pdf is on screen, but was not picked.
-	a.sees("1/10")
+	a.sees("已選 1")
+	if !a.Checked("docx") || a.Checked("pdf") {
+		t.Errorf("docx chosen %v, pdf %v", a.Checked("docx"), a.Checked("pdf"))
+	}
 	a.press("pdf")
-	a.sees("2/10")
+	a.sees("已選 2")
 	a.button(zh.T("deleteSelected"))
 	a.sees(zh.T("bulkDeleteSkillConfirm", "count", 2), "pdf, docx")
 	a.button(zh.T("deleteSelected"))
 	a.wrote("DELETE /skills/by-name", `"name":"pdf"`)
 	a.wrote("DELETE /skills/by-name", `"name":"docx"`)
-	a.until("the end of the selection", func() bool { return !a.HasText("2/10") })
+	a.until("the end of the selection", func() bool { return !a.HasText("已選 2") })
 }
 
 func TestBulkDeleteFailureKeepsTheSelection(t *testing.T) {
@@ -170,7 +190,7 @@ func TestBulkDeleteFailureKeepsTheSelection(t *testing.T) {
 	a.press("pdf")
 	a.button(zh.T("deleteSelected"))
 	a.button(zh.T("deleteSelected"))
-	a.sees("boom", "1/10", zh.T("bulkDeleteSkillConfirm", "count", 1))
+	a.sees("boom", "已選 1", zh.T("bulkDeleteSkillConfirm", "count", 1))
 }
 
 func TestBulkTags(t *testing.T) {
@@ -567,5 +587,40 @@ func TestLastCheckPath(t *testing.T) {
 		if got := logic.LastCheckPath(c.goos, env(c.env), c.home); got != want {
 			t.Errorf("%s %v: %q, want %q", c.goos, c.env, got, want)
 		}
+	}
+}
+
+func TestBarLeavesTheLastSkill(t *testing.T) {
+	a := openActions(t, nil)
+	a.quiet()
+	a.press(zh.T("multiSelect"))
+	a.press("pdf")
+	names := a.list.Names()
+	pagetest.ChecksLastRow(t, a.Tester, 400, names[len(names)-1], true)
+}
+
+// A selection is of one data root: neither the click a range starts from nor the
+// end of a removal started there reaches the next.
+func TestEachScopeHasItsOwnSelection(t *testing.T) {
+	a := openActions(t, func(m *Model) {
+		if _, err := m.env.Store.AddProject(m.env.Connection, "demo-app", "/Users/demo/demo-app"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	ordered := []string{"pdf", "docx"}
+	a.selectScope("project", "/Users/demo/demo-app")
+	a.settle()
+	a.clickSkill("pdf", ordered, 0)
+	was := a.sel
+	a.selectScope("global", "")
+	a.settle()
+	a.press(zh.T("multiSelect"))
+	a.clickSkill("docx", ordered, ui.Shift)
+	if got := a.sel.Keys(); len(got) != 1 || got[0] != "docx" {
+		t.Errorf("shift takes the click of the other scope along: %q", got)
+	}
+	was.Clear()
+	if !a.sel.Has("docx") {
+		t.Error("what ended in the other scope unchecked it")
 	}
 }

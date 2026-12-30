@@ -20,11 +20,14 @@ var (
 
 func (v *view) appearance() {
 	t := v.e.T
-	card().Children(func() {
-		setting(t.T("theme"), t.T("themeDescription"), v.theme)
-		setting(t.T("language"), t.T("languageDescription"), v.language)
+	ui.Column().Style(s.MaxWidth(720), s.Gap(kit.Space6), s.Align(s.Stretch)).Children(func() {
+		ui.Column().Style(s.Gap(kit.Space4), s.Align(s.Stretch)).Children(func() {
+			setting(t.T("theme"), t.T("themeDescription"), v.theme)
+			setting(t.T("language"), t.T("languageDescription"), v.language)
+		})
+		kit.HSeparator()
+		v.sidebar()
 	})
-	v.sidebar()
 }
 
 func (v *view) theme() {
@@ -110,7 +113,7 @@ func (v *view) sidebar() {
 		return 1
 	}
 	kit.DynamicOn(phase, func(phase int) {
-		card().Children(func() {
+		ui.Column().Style(s.Gap(kit.Space4), s.Align(s.Stretch)).Children(func() {
 			switch phase {
 			case 0:
 				spinner(128)
@@ -149,6 +152,7 @@ func (v *view) sidebarList(q *page.Query[[]logic.SidebarItem]) {
 			}
 			ui.Row().Style(
 				s.Gap(kit.Space3), s.Align(s.Center), s.Padding(kit.Space2, kit.Space3), s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary),
+				kit.MoveMotion,
 			).Children(func() {
 				checked := ui.NewSignal(item.Visible)
 				box := kit.Checkbox(checked, "", kit.CheckOptions{Secondary: true}).Label(name)

@@ -53,6 +53,7 @@ type detail struct {
 	updates     *page.Query[[]api.SkillUpdateResponse]
 	usage       *page.Query[[]api.SkillUsageResponse]
 	stars       *page.Query[[]string]
+	pop         kit.Pop // of the star
 	editors     *page.Query[[]api.ToolInfoDto]
 	prefs       *page.Query[logic.IntegrationPreferences]
 	content     *page.Query[string]
@@ -85,6 +86,7 @@ func Detail(e *page.Env, o DetailOptions) {
 	checks.Disabled = true
 	d.updates = page.Use(e, checks)
 	d.stars = page.Use(e, query.StarredSkills(e.Store))
+	d.pop = kit.NewPop()
 	d.editors = page.Use(e, query.CodeEditors(e.API))
 	d.prefs = page.Use(e, query.IntegrationPreferences(e.Store))
 
@@ -222,9 +224,35 @@ func (d *detail) card(g page.SkillGroup) {
 	})
 }
 
+// availableUpdate returns the pending update and source link when g can be
+// updated right now, matching the conditions the source section checks.
+func (d *detail) availableUpdate(g page.SkillGroup) (api.SkillUpdateResponse, string, bool) {
+	lock := ui.Untrack(d.lock)
+	i := slices.IndexFunc(lock, func(e LockEntry) bool { return e.Name == g.Name })
+	if i < 0 {
+		return api.SkillUpdateResponse{}, "", false
+	}
+	link := lock[i].Link()
+	if link == "" {
+		return api.SkillUpdateResponse{}, "", false
+	}
+	scope := sourceOf(g.Items[0])
+	checks := ui.Untrack(d.updates.State)
+	at := slices.IndexFunc(checks.Data, func(u api.SkillUpdateResponse) bool { return u.Name == g.Name && u.Scope == scope })
+	if at < 0 || checks.Data[at].Status != "updateAvailable" {
+		return api.SkillUpdateResponse{}, "", false
+	}
+	return checks.Data[at], link, true
+}
+
 func (d *detail) info(g page.SkillGroup) {
 	t := d.e.T
 	skill := g.Items[0]
+	update, link, hasUpdate := d.availableUpdate(g)
+	manageVariant := kit.Primary
+	if hasUpdate {
+		manageVariant = kit.Secondary
+	}
 	ui.Column().Style(s.Gap(kit.Space8), s.MaxWidth(800), s.Align(s.Stretch)).Children(func() {
 		page.DetailHead(func() { kit.Monogram(kit.HueSkill, g.Name, 48) }, g.Name, func() {
 			if text := deref(skill.Description); text != "" {
@@ -232,10 +260,17 @@ func (d *detail) info(g page.SkillGroup) {
 			}
 			d.usageLine(g.Name)
 			page.DetailButtons(func() {
-				kit.Button(kit.Primary, kit.ButtonMd, "Cog6Tooth", t.T("manageAgents"), func() {
+				kit.Button(manageVariant, kit.ButtonMd, "Cog6Tooth", t.T("manageAgents"), func() {
 					d.o.Dialogs.ManageAgents(func() (page.SkillGroup, bool) { return d.o.Skill(g.Name) }, d.o.ProjectPath)
 				})
 				kit.Button(kit.Secondary, kit.ButtonMd, "DocumentDuplicate", t.T("transfer"), func() { d.o.Dialogs.Transfer(g, d.o.ProjectPath) })
+				if hasUpdate {
+					label := t.T("update")
+					if d.applying == g.Name {
+						label = t.T("applying")
+					}
+					kit.Button(kit.Primary, kit.ButtonMd, "ArrowPath", label, func() { d.applyUpdate(update, link) }).Disabled(d.applying != "")
+				}
 			})
 		}, func() { d.actions(g) })
 		ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
@@ -288,18 +323,21 @@ func (d *detail) actions(g page.SkillGroup) {
 	if len([]rune(term)) < 2 {
 		search.Disabled(true)
 	}
-	star, color, label := "StarOutline", kit.Muted, t.T("starSkill")
-	if slices.Contains(ui.Untrack(d.stars.State).Data, name) {
-		star, color, label = "Star", kit.Warning, t.T("unstarSkill")
+	starred, label := slices.Contains(ui.Untrack(d.stars.State).Data, name), t.T("starSkill")
+	if starred {
+		label = t.T("unstarSkill")
 	}
-	kit.IconButton(star, 16, 32, color, label, func() { d.toggleStar(name) })
+	page.StarButton(starred, label, d.pop, func() { d.toggleStar(name, !starred) })
 	kit.IconButton("Tag", 16, 32, kit.Muted, t.T("manageTags"), func() { d.o.Dialogs.Tags([]string{name}) })
-	kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteSkill"), func() { d.o.Dialogs.Delete(g, d.o.ProjectPath) })
+	kit.IconButton("Trash", 16, 32, s.Color{}, t.T("deleteSkill"), func() { d.o.Dialogs.Delete(g, d.o.ProjectPath) }).
+		Style(s.TextColor(kit.Muted), s.Hover(s.Background(kit.DangerSoft), s.TextColor(kit.DangerSoftForeground)))
 }
 
-func (d *detail) toggleStar(name string) {
+func (d *detail) toggleStar(name string, on bool) {
 	if err := d.e.Queries.ToggleSkillStar(d.e.Store, name); err != nil {
 		d.e.Toast(kit.ToastOptions{Status: kit.StatusDanger, Title: d.e.T.T("favoriteSaveError"), Description: err.Error()})
+	} else if on {
+		d.pop.Play()
 	}
 }
 
@@ -361,11 +399,12 @@ func (d *detail) location(skill string, l logic.LocationGroup) {
 			kit.Text(strings.Join(names, ", "), kit.TextXS, kit.LineXS, kit.Muted).Style(s.MarginTop(kit.Space1))
 		})
 		ui.Row().Style(s.Gap(kit.Space1), s.NoShrink(true)).Children(func() {
-			kit.IconButton("Trash", 16, 32, kit.Muted, t.T("delete"), func() { d.o.Dialogs.DeleteLocation(skill, l, d.o.ProjectPath) })
 			// Without an installed editor React sends a request that can only fail.
 			kit.IconButton("CodeBracket", 16, 32, kit.Muted, t.T("editInEditor"), func() { d.openInEditor(l.SourcePath) }).
 				Disabled(ui.Untrack(d.editor) == "")
 			kit.IconButton("Folder", 16, 32, kit.Muted, t.T("openFolder"), func() { d.openFolder(l.SourcePath) })
+			kit.IconButton("Trash", 16, 32, s.Color{}, t.T("delete"), func() { d.o.Dialogs.DeleteLocation(skill, l, d.o.ProjectPath) }).
+				Style(s.TextColor(kit.Muted), s.Hover(s.Background(kit.DangerSoft), s.TextColor(kit.DangerSoftForeground)))
 		})
 	})
 }
@@ -417,13 +456,6 @@ func (d *detail) source(g page.SkillGroup) {
 						resolve = func() { d.o.Dialogs.BindCredential(binding) }
 					}
 					d.updateBadge(update, resolve)
-					if update.Status == "updateAvailable" {
-						label := t.T("apply")
-						if d.applying == g.Name {
-							label = t.T("applying")
-						}
-						kit.Button(kit.Secondary, kit.ButtonXS, "ArrowPath", label, func() { d.applyUpdate(update, link) }).Disabled(d.applying != "")
-					}
 				})
 			})
 			ui.Row().Style(s.Gap(kit.Space1), s.NoShrink(true)).Children(func() {

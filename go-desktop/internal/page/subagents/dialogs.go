@@ -105,7 +105,14 @@ func (v *view) manageDialog(key string) dialog {
 				applying.Set(false)
 				if err != nil {
 					v.danger(err.Error(), "")
-					st.states.Set(all(touched, agentState{refused, err.Error()}))
+					failed := make(map[string]agentState, len(touched))
+					for _, id := range add {
+						failed[id] = agentState{status: refused, action: "add", err: err.Error()}
+					}
+					for _, id := range remove {
+						failed[id] = agentState{status: refused, action: "remove", err: err.Error()}
+					}
+					st.states.Set(failed)
 					return
 				}
 				st.states.Set(results(res.Results))
@@ -134,7 +141,11 @@ func (v *view) manageDialog(key string) dialog {
 		open.Set(true)
 	}
 	build := func() {
-		kit.Modal(open, kit.ModalOptions{Title: t.T("manageAgents"), Width: dialogWidth, Close: t.T("menu.close")}, func() {
+		title := t.T("manageAgents")
+		if g, ok := v.data.Peek().group(key); ok && g.primary().Name != "" {
+			title = t.T("manageAgentsOf", "name", g.primary().Name)
+		}
+		kit.Modal(open, kit.ModalOptions{Title: title, Width: dialogWidth, Close: t.T("menu.close")}, func() {
 			st := st
 			ui.Column().Style(bodyInset, s.Align(s.Stretch), s.NoShrink(true), s.When(applying.Get, s.Opacity(.5))).Children(func() {
 				v.agentList(agentList{
@@ -255,7 +266,7 @@ func (v *view) transferDialog(key string) dialog {
 				if err != nil {
 					v.danger(err.Error(), "")
 					// React leaves the rows turning here, unlike in the manage dialog.
-					st.states.Set(all(agents, agentState{refused, err.Error()}))
+					st.states.Set(all(agents, agentState{status: refused, action: "add", err: err.Error()}))
 					return
 				}
 				st.states.Set(results(res.Results))
@@ -306,25 +317,11 @@ func (v *view) transferDialog(key string) dialog {
 			st := st
 			underLine := s.When(st.applying.Get, s.MarginTop(-kit.Space3))
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Style(underLine)
-			copyButton(t.T("transfer"), st.applying.Get, func() { transfer(st) }).
+			kit.BusyButton(kit.Primary, kit.ButtonMd, "", t.T("transfer"), st.applying.Get, func() { transfer(st) }).
 				Disabled(func() bool { return !st.ready(source.Name) }).Style(underLine)
 		})
 	}
 	return dialog{show, build}
-}
-
-// copyButton is a primary button with a turning arrow while busy.
-func copyButton(label string, busy func() bool, click func()) ui.Element {
-	b := ui.ButtonBase().Style(
-		s.Height(kit.ButtonMd), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.NoShrink(true),
-		s.Background(kit.Accent), s.Hover(s.Background(kit.AccentHover)), s.Pressed(s.Scale(.97)),
-		s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.5)),
-	).Label(label).OnClick(click)
-	b.Children(func() {
-		ui.Show(busy, func() { kit.Spin(kit.Icon("ArrowPath", 16, kit.AccentForeground), time.Second) })
-		kit.Line(label, kit.TextSm, kit.LineSm, kit.AccentForeground).Style(s.FontWeight(s.Medium))
-	})
-	return b
 }
 
 // destination chooses the project and the agents in it to copy to.

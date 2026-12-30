@@ -131,3 +131,37 @@ func TestDeepLinkOpensOverThePage(t *testing.T) {
 	}
 	press(t, tt, "取消")
 }
+
+// However a page is chosen, no frame is without the highlight in the sidebar:
+// that of the settings is at its other end.
+func TestSidebarHighlightIsNeverMissing(t *testing.T) {
+	m, tt := open(t, stub.New(stub.Options{}))
+	tt.SetDark(false)
+	wait(tt)
+	for i, to := range []string{"MCP 伺服器", "技能", "設定", "skills.sh", "設定", "技能", "MCP 伺服器"} {
+		if i%2 == 0 {
+			if err := tt.Click(to); err != nil {
+				t.Fatal(err)
+			}
+			tt.MoveTo(ui.Point{X: 700, Y: 700}) // what it is over is tinted
+		} else {
+			if err := tt.Focus(to); err != nil {
+				t.Fatal(err)
+			}
+			tt.KeyPress(0, ui.KeyEnter)
+		}
+		for frame := range 16 {
+			img, high := tt.Image(), 0
+			for y := range 800 {
+				if c := img.RGBAAt(210, y); min(c.R, c.G, c.B) == 255 {
+					high++
+				}
+			}
+			if high < 24 {
+				t.Errorf("to %s (%s), frame %d: %d pixels of highlight", to, m.env.Router.Path(), frame, high)
+			}
+			tt.Frame()
+		}
+		wait(tt)
+	}
+}

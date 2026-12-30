@@ -14,7 +14,7 @@ func (s screen) gone() {
 	s.t.Helper()
 	s.Stub.Set(stub.Options{Page: "subagents", Empty: true})
 	s.Env.Queries.SubAgentsWritten()
-	s.shows(t9n.T("noSubAgents"))
+	s.wait("the empty list", func() bool { _, ok := s.AccessByRole(ui.RoleList, t9n.T("subAgents")); return !ok })
 }
 
 func TestInstructionStaysOpen(t *testing.T) {
@@ -34,7 +34,7 @@ func TestInstructionStaysOpen(t *testing.T) {
 	s.click(t9n.T("subAgentInstruction"))
 	s.click(t9n.T("editSubAgent"))
 	s.press(t9n.T("cancel"))
-	s.shows(t9n.T("addToAgent"))
+	s.shows(t9n.T("manageAgents"))
 	if s.HasText("Write the test that fails") {
 		t.Errorf("open after editing: %q", s.Texts())
 	}
@@ -54,10 +54,10 @@ func TestGoneWhileEditing(t *testing.T) {
 func TestGoneWhileShown(t *testing.T) {
 	s := open(t, stub.Options{}, nil)
 	s.click("test-writer")
-	s.shows(t9n.T("addToAgent"))
+	s.shows(t9n.T("manageAgents"))
 	s.gone()
 	s.shows(t9n.T("noSubAgentsDescription"))
-	if s.HasText(t9n.T("addToAgent")) {
+	if s.HasText(t9n.T("manageAgents")) {
 		t.Errorf("the detail stays: %q", s.Texts())
 	}
 }
@@ -66,7 +66,7 @@ func TestGoneWhileShown(t *testing.T) {
 func TestOutcomeIconsAreNamed(t *testing.T) {
 	s := open(t, stub.Options{}, nil, answer("POST", "reconcile", "reconcile.partial"))
 	s.click("code-reviewer")
-	s.press(t9n.T("addToAgent"))
+	s.press(t9n.T("manageAgents"))
 	s.pick("Claude Code")
 	s.press(t9n.T("applyChanges"))
 	s.shows(t9n.T("agentChangesFailed", "success", 1, "failed", 1))
@@ -76,8 +76,8 @@ func TestOutcomeIconsAreNamed(t *testing.T) {
 			rows[n.Name] = n.Description
 		}
 	}
-	// reconcile.partial: Claude Code is refused, Codex done.
-	if got := rows["Claude Code"]; !strings.Contains(got, t9n.T("unknownError")) || !strings.Contains(got, "Permission denied (os error 13)") {
+	// reconcile.partial: Claude Code is refused (removed), Codex done.
+	if got := rows["Claude Code"]; !strings.Contains(got, t9n.T("agentRemoveFailed")) || !strings.Contains(got, "Permission denied (os error 13)") {
 		t.Errorf("Claude Code says %q", got)
 	}
 	if got := rows["Codex"]; !strings.Contains(got, t9n.T("done")) {
@@ -95,7 +95,7 @@ func TestCreatedAfterCancelStays(t *testing.T) {
 	s.shows(t9n.T("subAgentCreated"))
 	s.Settle(t)
 	s.shows(t9n.T("noSubAgentsDescription"))
-	if s.HasText(t9n.T("addToAgent")) {
+	if s.HasText(t9n.T("manageAgents")) {
 		t.Errorf("it opened the new one: %q", s.Texts())
 	}
 }

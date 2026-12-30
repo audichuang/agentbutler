@@ -88,7 +88,7 @@ Scenario 'a git source: update, then import' {
     Check (Holds '.agentbutler\dataviz\SKILL.md' 'First\.') 'the installed skill is the old one'
     Press $app (T 'refreshSkills')
     Press $app 'dataviz' 'ListItem'
-    Press $app (T 'apply')
+    Press $app (T 'update')
     Expect { Holds '.agentbutler\dataviz\SKILL.md' 'Second\.' } 'the update is applied'
     Press $app (T 'addSkill')
     Press $app (T 'importFromGitRepository') 'MenuItem'

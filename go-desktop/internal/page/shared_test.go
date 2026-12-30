@@ -9,6 +9,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/audichuang/agentbutler/go-desktop/internal/api"
+	"github.com/audichuang/agentbutler/go-desktop/internal/i18n"
+	"github.com/audichuang/agentbutler/go-desktop/internal/kit"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page"
 	"github.com/audichuang/agentbutler/go-desktop/internal/page/pagetest"
 	"github.com/audichuang/agentbutler/go-desktop/internal/stub"
@@ -70,7 +72,7 @@ func TestResources(t *testing.T) {
 	if len(skills.Keys()) != 2 || len(mcps.Keys()) != 1 {
 		t.Errorf("checked %q %q", skills.Keys(), mcps.Keys())
 	}
-	if !p.HasText("3/3") {
+	if !p.HasText("已選 3") {
 		t.Errorf("no floating bar: %q", p.Texts())
 	}
 	click(p.Env.T.T("deleteSelected"))
@@ -78,7 +80,7 @@ func TestResources(t *testing.T) {
 		t.Error("delete was not asked for")
 	}
 	click(p.Env.T.T("doneSelecting"))
-	if len(skills.Keys())+len(mcps.Keys()) != 0 || p.HasText("3/3") {
+	if len(skills.Keys())+len(mcps.Keys()) != 0 || p.HasText("已選 3") {
 		t.Errorf("leaving multi-select keeps %q %q", skills.Keys(), mcps.Keys())
 	}
 	click("reviewer")
@@ -142,5 +144,49 @@ func TestChosenAgentCanBeRead(t *testing.T) {
 	}
 	if light == 0 {
 		t.Error("the text of a chosen agent has the color of its fill")
+	}
+}
+
+// A server that only an agent out of use shares with the search is not listed,
+// so the bar counts it as not shown.
+func TestBarCountsWhatTheListLeavesOut(t *testing.T) {
+	query := ui.NewSignal("")
+	mcps := page.NewSelection()
+	run := api.TransportDto{Type: "stdio", Command: "npx"}
+	data := page.ResourceData{Mcps: []api.McpResponse{
+		{Name: "github", Agent: ptr("claude"), Transport: run}, {Name: "github", Agent: ptr("nobody"), Transport: run},
+	}}
+	p := pagetest.Open(t, "/", func(e *page.Env, _ *ui.Route) {
+		r := &page.Resources{
+			Env: e, Query: query, Data: func() page.ResourceData { return data }, Mcps: mcps, Skills: mcps.Beside(),
+			Shown: func() (kind, key string) { return "", "" }, OnShow: func(kind, key string) {}, OnDelete: func() {},
+		}
+		ui.Row().Style(s.Grow(1), s.Align(s.Stretch)).Children(r.Show)
+	}, stub.Options{}, nil)
+	for _, label := range []string{p.Env.T.T("multiSelect"), "github"} {
+		if err := p.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		p.Advance(time.Second)
+	}
+	query.Set("nobody")
+	p.Advance(time.Second)
+	if !p.HasText(p.Env.T.T("selectedCountHidden", "count", 1, "hidden", 1)) {
+		t.Errorf("the bar does not say that it is not shown: %q", p.Texts())
+	}
+}
+
+// English is the longest: the count and the buttons still take two lines.
+func TestBarTakesTwoLinesInEnglish(t *testing.T) {
+	many := func() int { return 12 }
+	p := pagetest.Open(t, "/", func(*page.Env, *ui.Route) {
+		ui.Column().Style(s.Width(320), s.Height(400)).Children(func() {
+			page.FloatingBar(i18n.Load("en"), many, many, func() {}, nil, func() {})
+		})
+	}, stub.Options{}, nil)
+	for _, a := range p.AccessAll() {
+		if a.Role == ui.RoleToolbar && a.Bounds.H > kit.LineSm+kit.Space1+kit.ButtonSm+2*kit.Space2 {
+			t.Errorf("the bar is %v high", a.Bounds.H)
+		}
 	}
 }

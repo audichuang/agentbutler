@@ -68,7 +68,7 @@ func (m *Model) panel() {
 		case "import-github":
 			skillimport.ImportGitPanel(m.env, skillimport.GitOptions{ProjectPath: m.scope.path, OnDone: done})
 		case "loading":
-			kit.Centered().Children(func() { kit.Spinner(32) })
+			kit.SkeletonDetail()
 		case "empty":
 			ui.Dynamic(func() {
 				m.version.Get()

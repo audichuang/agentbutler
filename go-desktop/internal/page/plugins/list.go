@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -31,12 +30,24 @@ func (v *view) listColumn() {
 				})
 			}
 		})
-		ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(v.groups) })
+		kit.DynamicOn(v.loading, func(on bool) {
+			if on {
+				kit.SkeletonRows()
+				return
+			}
+			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(v.groups) })
+		})
 		page.FloatingBar(t, func() int {
 			v.e.Version()
 			return len(v.chosen())
 		}, func() int {
-			return len(v.plugins())
+			shown, n := v.shown(v.search.Get()), 0
+			for _, p := range v.chosen() {
+				if _, ok := find(shown, p.ID); !ok {
+					n++
+				}
+			}
+			return n
 		}, nil, nil, v.askBulk)
 	})
 }
@@ -44,16 +55,12 @@ func (v *view) listColumn() {
 func (v *view) actions() {
 	t := v.e.T
 	v.checked.Button(t)
-	kit.IconButton("Plus", 16, 32, kit.Muted, t.T("installFromMarket"), func() { v.market.open.Set(true) })
-	kit.DynamicOn(func() bool { return v.list.State().Fetching }, func(busy bool) {
-		b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, t.T("refreshPlugins"), func() {
-			v.e.Queries.Refetch([]string{"plugins"})
-			v.e.Queries.Refetch([]string{"skills"})
-		})
-		if busy {
-			b.Disabled(true)
-			kit.Spin(b, time.Second)
-		}
+	kit.IconButton("Plus", 16, 32, kit.Muted, t.T("installFromMarket"), func() { v.market.open.Set(true) }).
+		// The market marks what is installed.
+		Disabled(v.loading)
+	kit.IconButtonBusy("ArrowPath", 16, 32, kit.Muted, t.T("refreshPlugins"), func() bool { return v.list.State().Fetching }, func() {
+		v.e.Queries.Refetch([]string{"plugins"})
+		v.e.Queries.Refetch([]string{"skills"})
 	})
 }
 
@@ -147,15 +154,11 @@ func groupHead(label string, count int) {
 func (v *view) row(p api.CCPluginResponse, ordered []string) {
 	t := v.e.T
 	c := ui.Current()
-	page.Entry(p.Name, deref(p.Description), func() bool {
-		if v.checked.On() {
-			v.e.Version()
-			if len(v.chosen()) > 0 {
-				return v.checked.Has(p.ID) && !p.BuiltIn
-			}
+	page.Entry(p.Name, deref(p.Description), func() bool { return v.activeID() == p.ID }, page.Choice{In: v.checked, Key: p.ID, Fixed: p.BuiltIn}, func() {
+		if !p.BuiltIn || !v.checked.On() {
+			v.click(p.ID, ordered, c.Modifiers())
 		}
-		return v.activeID() == p.ID
-	}, func() { v.click(p.ID, ordered, c.Modifiers()) }, func() {
+	}, func() {
 		kit.Monogram(kit.HuePlugin, p.Name, 32)
 	}, func() {
 		color, state := kit.Muted, t.T("disabled")

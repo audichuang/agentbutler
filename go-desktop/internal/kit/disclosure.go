@@ -23,7 +23,6 @@ type foldLook struct {
 	hover, line s.Color // unset for none
 	inset       float32 // of the line, either end
 	radius      float32 // of the first and the last title
-	icon, up    string  // the chevrons of a closed and an open one
 	lead        bool    // the chevron comes first, in a row as high as a list's
 }
 
@@ -32,14 +31,13 @@ type foldLook struct {
 func AccordionGroup(items []FoldItem) ui.Element {
 	return folds(items, foldLook{
 		hover: Default, line: Foreground.Alpha(.06), inset: Space3, radius: RadiusCard,
-		icon: "SelectChevron", up: "SelectChevronUp",
 	}).Style(s.Background(Surface), s.Radius(RadiusCard), s.Shadow(SurfaceShadow))
 }
 
 // PlainAccordion is an accordion on no surface of its own, its titles rows of
 // the list they head.
 func PlainAccordion(items []FoldItem) ui.Element {
-	return folds(items, foldLook{hover: SurfaceSecondary, icon: "ChevronRight", up: "ChevronDown", lead: true})
+	return folds(items, foldLook{hover: SurfaceSecondary, lead: true})
 }
 
 func folds(items []FoldItem, look foldLook) ui.Element {
@@ -69,7 +67,7 @@ func folds(items []FoldItem, look foldLook) ui.Element {
 				}
 				fold.Trigger.Children(func() {
 					if look.lead {
-						chevron(item.Open, look.icon, look.up, Muted)
+						Chevron(item.Open.Get, true, Space4, Muted)
 					}
 					if item.Head != nil {
 						item.Head()
@@ -77,11 +75,11 @@ func folds(items []FoldItem, look foldLook) ui.Element {
 						Line(item.Title, TextSm, LineSm, Foreground).Style(s.FontWeight(s.Medium), s.Grow(1))
 					}
 					if !look.lead {
-						chevron(item.Open, look.icon, look.up, Muted)
+						Chevron(item.Open.Get, false, Space4, Muted)
 					}
 				})
 				fold.Panel(func(panel ui.Element) {
-					panel.Style(s.Align(s.Stretch))
+					panel.Style(s.Align(s.Stretch), FoldMotion)
 					if !item.Bare {
 						panel.Style(s.Padding(0, Space4, Space4, Space4),
 							s.TextColor(Muted), s.FontSize(TextSm), s.FixedLineHeight(LineSm))
@@ -100,16 +98,6 @@ func folds(items []FoldItem, look foldLook) ui.Element {
 	return col
 }
 
-func chevron(open *ui.Signal[bool], down, up string, color s.Color) {
-	ui.DynamicOn(open.Get, func(open bool) {
-		if open {
-			Icon(up, Space4, color)
-		} else {
-			Icon(down, Space4, color)
-		}
-	})
-}
-
 // Disclosure is HeroUI's Disclosure: a title that shows and hides what body
 // makes.
 func Disclosure(title string, open *ui.Signal[bool], body func()) {
@@ -118,10 +106,10 @@ func Disclosure(title string, open *ui.Signal[bool], body func()) {
 		fold.Trigger.Style(s.Gap(Space2), s.Align(s.Center), s.Justify(s.Start), s.Cursor(s.CursorPointer)).Label(title)
 		fold.Trigger.Children(func() {
 			Line(title, TextBase, LineBase, Foreground).Style(s.Grow(1))
-			chevron(open, "SelectChevron", "SelectChevronUp", Foreground)
+			Chevron(open.Get, false, Space4, Foreground)
 		})
 		fold.Panel(func(panel ui.Element) {
-			panel.Style(s.Padding(Space2), s.Align(s.Stretch))
+			panel.Style(s.Padding(Space2), s.Align(s.Stretch), FoldMotion)
 			body()
 		})
 	})

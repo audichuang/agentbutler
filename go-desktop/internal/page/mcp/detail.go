@@ -29,7 +29,7 @@ func (v *view) agentName(agent *string) string {
 	return logic.Capitalize(*agent)
 }
 
-func (v *view) detail(key string) {
+func (v *view) detail(key string, revealed page.Reveals) {
 	t := v.e.T
 	c := ui.Current()
 	showHeaders, showEnv := ui.NewSignal(false), ui.NewSignal(false)
@@ -42,9 +42,14 @@ func (v *view) detail(key string) {
 	manage := v.newManage(group)
 	transfer := v.newTransfer(group)
 
+	pop := kit.NewPop()
+	starred := func() bool { return slices.Contains(ui.Untrack(v.stars.State).Data, key) }
 	star := func() {
+		on := !starred()
 		if err := v.e.Queries.ToggleMCPStar(v.e.Store, key); err != nil {
 			v.toast(kit.StatusDanger, t.T("favoriteSaveError"), "")
+		} else if on {
+			pop.Play()
 		}
 		v.e.Changed()
 	}
@@ -99,7 +104,7 @@ func (v *view) detail(key string) {
 							if copied.Peek() > 0 {
 								icon, label = "CheckCircle", t.T("copied")
 							}
-							kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addToAgent"), manage.show)
+							kit.Button(kit.Primary, kit.ButtonMd, "Cog6Tooth", t.T("manageAgents"), manage.show)
 							kit.Button(kit.Secondary, kit.ButtonMd, "DocumentDuplicate", t.T("transfer"), transfer.show)
 							b := kit.Button(kit.Secondary, kit.ButtonMd, icon, label, copyConfig)
 							if copied.Peek() > 0 {
@@ -107,17 +112,18 @@ func (v *view) detail(key string) {
 							}
 						})
 					}, func() {
-						icon, label, color := "StarOutline", t.T("starServer"), kit.Muted
-						if slices.Contains(ui.Untrack(v.stars.State).Data, key) {
-							icon, label, color = "Star", t.T("unstarServer"), kit.Warning
+						label := t.T("starServer")
+						if starred() {
+							label = t.T("unstarServer")
 						}
-						kit.IconButton(icon, 16, 32, color, label, star)
+						page.StarButton(starred(), label, pop, star)
 						kit.IconButton("Pencil", 16, 32, kit.Muted, t.T("editTooltip"), func() { v.panel.Set(panel{kind: "edit", key: key}) })
-						kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteTooltip"), deleting)
+						kit.IconButton("Trash", 16, 32, s.Color{}, t.T("deleteTooltip"), deleting).
+							Style(s.TextColor(kit.Muted), s.Hover(s.Background(kit.DangerSoft), s.TextColor(kit.DangerSoftForeground)))
 					})
 					ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
 						v.agentChips(g)
-						v.transport(g, showHeaders, showEnv)
+						v.transport(g, showHeaders, showEnv, revealed)
 					})
 				})
 			})
@@ -230,7 +236,7 @@ func moreButton(icon, label string, click func()) {
 	})
 }
 
-func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool]) {
+func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool], revealed page.Reveals) {
 	t := v.e.T
 	first := g.Items[0]
 	tr := first.Transport
@@ -258,9 +264,9 @@ func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool])
 			})
 		}
 	})
-	values, show, title := tr.Env, showEnv, "envCount"
+	values, show, title, kind := tr.Env, showEnv, "envCount", "env"
 	if tr.Type != "stdio" {
-		values, show, title = tr.Headers, showHeaders, "headersCount"
+		values, show, title, kind = tr.Headers, showHeaders, "headersCount", "headers"
 	}
 	if values == nil || len(*values) == 0 {
 		return
@@ -276,13 +282,7 @@ func (v *view) transport(g page.McpGroup, showHeaders, showEnv *ui.Signal[bool])
 		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 				for _, k := range shown {
-					ui.Column().Style(
-						s.PaddingX(kit.Space3), s.PaddingY(kit.Space2), s.Gap(kit.Space1), s.Align(s.Stretch), s.Radius(kit.RadiusField),
-						s.Background(kit.SurfaceSecondary),
-					).Children(func() {
-						kit.Text(k, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
-						kit.Text((*values)[k], kit.TextXS, kit.LineSm, kit.Foreground).Style(s.Font("monospace")).Selectable()
-					})
+					page.MaskedRow(t, revealed, kind+"\x00"+k, k, (*values)[k], s.Radius(kit.RadiusField), s.Background(kit.SurfaceSecondary))
 				}
 			})
 			if len(keys) > 2 {

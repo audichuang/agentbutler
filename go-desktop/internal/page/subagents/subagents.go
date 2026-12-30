@@ -143,16 +143,14 @@ func (v *view) listQuery() query.Options[[]api.SubAgentResponse] {
 func View(e *page.Env, _ *ui.Route) {
 	v := newView(e, "global", "")
 	ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-		kit.DynamicOn(func() stage { return v.data.Get().stage }, func(st stage) {
-			switch st {
-			case loading:
-				skeleton()
-			case failed:
+		// The search field stays through loading, so that typing keeps its focus.
+		kit.DynamicOn(func() bool { return v.data.Get().stage == failed }, func(failed bool) {
+			if failed {
 				v.failure()
-			default:
-				v.listColumn()
-				v.panelColumn()
+				return
 			}
+			v.listColumn()
+			v.panelColumn()
 		})
 	})
 }
@@ -204,13 +202,6 @@ func (v *view) signature() string {
 	return string(b)
 }
 
-// skeleton is SkillsPageSkeleton of App.tsx.
-func skeleton() {
-	ui.Column().Style(
-		s.Width(320), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
-	).Children(func() { kit.Spinner(24) })
-}
-
 // failure is the app's error boundary, with a retry that asks again.
 func (v *view) failure() {
 	t := v.e.T
@@ -258,7 +249,10 @@ func (v *view) listColumn() {
 		s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
 	).Children(func() {
 		page.SearchHeader(v.search, t.T("searchSubAgents"), func() {
-			kit.IconButton("Plus", 16, 32, kit.Muted, t.T("createSubAgent"), v.create)
+			kit.IconButton("Plus", 16, 32, kit.Muted, t.T("createSubAgent"), v.create).
+				// While the first answer is awaited a failure would take the form,
+				// and what was typed, away.
+				Disabled(func() bool { return v.data.Get().stage == loading })
 		})
 		// The last answer stays on screen when reading it again fails.
 		kit.DynamicOn(func() string {
@@ -278,15 +272,24 @@ func (v *view) listColumn() {
 			})
 		})
 		kit.DynamicOn(func() string {
+			d := v.data.Get()
+			if d.stage == loading {
+				return ""
+			}
 			shown, all := v.filtered()
 			var b strings.Builder
 			fmt.Fprintf(&b, "%d %d", all, len(shown))
-			d := v.data.Get()
 			for _, g := range shown {
 				fmt.Fprintf(&b, "\x00%s\x00%v\x00%v", g.key, g.agentIDs(), len(d.agents.UsableInfo()))
 			}
 			return b.String()
-		}, func(string) { v.rows() })
+		}, func(rows string) {
+			if rows == "" {
+				kit.SkeletonRows()
+				return
+			}
+			v.rows()
+		})
 	})
 }
 
@@ -305,16 +308,15 @@ func (v *view) rows() {
 			shown = append(shown, g)
 		}
 	}
+	if all == 0 {
+		return // The right side says so, with what to do about it.
+	}
 	if len(shown) == 0 {
-		text := t.T("noSubAgents")
-		if all > 0 {
-			text = t.T("noResourcesMatch")
-		}
 		ui.Column().Style(
 			s.Grow(1), s.Padding(kit.Space6), s.Gap(kit.Space3), s.Align(s.Center), s.Justify(s.Center),
 		).Children(func() {
 			kit.Icon("CpuChip", 32, kit.Muted)
-			kit.Text(text, kit.TextSm, kit.LineSm, kit.Muted).Style(s.TextAlign(s.Center))
+			kit.Text(t.T("noResourcesMatch"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.TextAlign(s.Center))
 		})
 		return
 	}
@@ -348,9 +350,9 @@ func (v *view) rows() {
 			ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Height(kit.Row-2*kit.Space1), s.Margin(0, -kit.Space1), s.Gap(kit.Space3), s.Align(s.Center)).Children(func() {
 				kit.Monogram(kit.HueSubAgent, name, 32)
 				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-					kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
+					kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium)).TooltipTruncated()
 					if d := g.primary().Description; d != nil && *d != "" {
-						kit.Line(strings.Join(strings.Fields(*d), " "), kit.TextXS, kit.LineXS, kit.Muted)
+						kit.Line(strings.Join(strings.Fields(*d), " "), kit.TextXS, kit.LineXS, kit.Muted).TooltipTruncated()
 					}
 				})
 				page.AgentIcons(d.agents, g.agentIDs())
@@ -373,7 +375,13 @@ func (v *view) panelColumn() {
 			case editPanel:
 				v.editForm(p.key)
 			default:
-				v.nothingChosen()
+				kit.DynamicOn(func() bool { return v.data.Get().stage == loading }, func(on bool) {
+					if on {
+						kit.SkeletonDetail()
+						return
+					}
+					v.nothingChosen()
+				})
 			}
 		})
 	})

@@ -33,7 +33,9 @@ var scenarios = []scenario{
 
 const store = "Library/Application Support/com.audichuang.agentbutler/store.json"
 
-var pages = []string{"Skills", "MCP Servers", "Coverage", "skills.sh", "Sub-agents", "Claude Code Plugins", "Settings"}
+const pluginsPage = "Plugins"
+
+var pages = []string{"Skills", "MCP Servers", "skills.sh", "Sub-agents", pluginsPage, "Settings"}
 
 // The first menu is titled by the bundle's name.
 const appMenu = process
@@ -41,7 +43,7 @@ const appMenu = process
 // Opened by LaunchServices the app has launchd's PATH; the fake claude is found
 // only if the login shell's is read.
 func minimalPath(t *T) {
-	t.page("Claude Code Plugins")
+	t.page(pluginsPage)
 	t.wait("sample")
 	t.shot("plugins-from-login-path")
 	if log := t.read("../app.log"); strings.Contains(log, "PATH of the login shell not read") {
@@ -268,6 +270,7 @@ func voiceOverNames(t *T) {
 		check("Settings " + tab)
 	}
 	t.page("MCP Servers")
+	t.wait("stdio-server") // nothing can be added before the list is read
 	t.press("MenuButton", "Add MCP server")
 	check("MCP add menu")
 	t.press("MenuItem", "Manual Creation")

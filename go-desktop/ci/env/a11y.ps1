@@ -176,10 +176,10 @@ $dialogs = @(
     @{ id = 'mcp-add-menu'; nav = 'mcpServers'; open = 'addMcpServer' }
     @{ id = 'mcp-delete'; nav = 'mcpServers'; open = 'deleteTooltip' }
     @{ id = 'mcp-copy'; nav = 'mcpServers'; open = 'transfer' }
-    @{ id = 'mcp-agents'; nav = 'mcpServers'; open = 'addToAgent' }
+    @{ id = 'mcp-agents'; nav = 'mcpServers'; open = 'manageAgents' }
     @{ id = 'subagent-delete'; nav = 'subAgents'; select = 'code-reviewer'; open = 'deleteSubAgent' }
     @{ id = 'subagent-copy'; nav = 'subAgents'; select = 'code-reviewer'; open = 'transfer' }
-    @{ id = 'subagent-agents'; nav = 'subAgents'; select = 'code-reviewer'; open = 'addToAgent' }
+    @{ id = 'subagent-agents'; nav = 'subAgents'; select = 'code-reviewer'; open = 'manageAgents' }
     @{ id = 'log-rotation'; nav = 'settings'; tab = 'logs'; open = 'logRotationSettings' }
     @{ id = 'clear-logs'; nav = 'settings'; tab = 'logs'; open = 'clearLogs'; alert = $true }
     @{ id = 'add-credential'; nav = 'settings'; tab = 'integrations'; open = 'createCredential' }

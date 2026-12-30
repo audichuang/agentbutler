@@ -178,7 +178,7 @@ func (d *Dialogs) Transfer(g page.SkillGroup, projectPath string) {
 		}, func() {
 			underLine := s.When(applying.Get, s.MarginTop(-kit.Space3))
 			kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("cancel"), func() { open.Set(false) }).Style(underLine)
-			copyButton(t.T("transfer"), applying.Get, transfer).Disabled(func() bool { return !ready() }).Style(underLine)
+			kit.BusyButton(kit.Primary, kit.ButtonMd, "", t.T("transfer"), applying.Get, transfer).Disabled(func() bool { return !ready() }).Style(underLine)
 		})
 	})
 }
@@ -224,18 +224,4 @@ func (d *Dialogs) copyTo(heading, at string, list *page.Query[[]api.SkillRespons
 			})
 		})
 	})
-}
-
-// copyButton is a primary button with a turning arrow while busy.
-func copyButton(label string, busy func() bool, click func()) ui.Element {
-	b := ui.ButtonBase().Style(
-		s.Height(kit.ButtonMd), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.NoShrink(true),
-		s.Background(kit.Accent), s.Hover(s.Background(kit.AccentHover)), s.Pressed(s.Scale(.97)),
-		s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.5)),
-	).Label(label).OnClick(click)
-	b.Children(func() {
-		ui.Show(busy, func() { kit.Spin(kit.Icon("ArrowPath", 16, kit.AccentForeground), time.Second) })
-		kit.Line(label, kit.TextSm, kit.LineSm, kit.AccentForeground).Style(s.FontWeight(s.Medium))
-	})
-	return b
 }

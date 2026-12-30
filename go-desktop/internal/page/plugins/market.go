@@ -5,6 +5,7 @@ package plugins
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -112,17 +113,15 @@ func (v *view) marketDialog() {
 			m.reset()
 		}
 	})
-	// sm:max-w-5xl, max-h-[80vh]
+	// sm:max-w-5xl, h-[80vh]
 	kit.SheetModal(m.open, t.T("pluginMarket"), t.T("menu.close"), 1024, 80, func() {
 		all := page.Use(v.e, query.PluginMarket(v.api))
-		// Modal.Body reaches 3px past the dialog's padding.
 		ui.Column().Style(
-			s.Padding(kit.Space3, kit.Space3, kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Stretch),
-			s.MinHeight(s.Px(0)), s.Shrink(1),
+			s.PaddingTop(kit.Space3), s.Gap(kit.Space3), s.Align(s.Stretch),
+			s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)),
 		).Children(func() {
 			kit.FullTabs(m.tab, t.T("pluginMarketTabs"), t.T("pluginMarketTabPlugins"), t.T("pluginMarketTabMarketplaces"))
-			// Tabs.Panel
-			ui.Column().Style(s.Padding(kit.Space2), s.Align(s.Stretch), s.MinHeight(s.Px(0)), s.Shrink(1)).Children(func() {
+			ui.Column().Style(s.Align(s.Stretch), s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0))).Children(func() {
 				kit.DynamicOn(m.tab.Get, func(tab int) {
 					if tab == 1 {
 						v.sourcesTab()
@@ -136,14 +135,62 @@ func (v *view) marketDialog() {
 	})
 }
 
+type marketSets struct {
+	filtered    []api.CCPluginMarketResponse
+	installable []string
+	selected    []string
+	more        bool
+}
+
+// marketInstallSets computes the filtered list and the exact ID sets that
+// "install all" and "install selected" send.
+func (v *view) marketInstallSets(st query.State[[]api.CCPluginMarketResponse]) marketSets {
+	if !st.HasData {
+		return marketSets{}
+	}
+	m := &v.market
+	l := v.listing(st.Data)
+	// Exclude already-installing IDs as install() does, so button counts match
+	// the exact sets sent on click.
+	installable := slices.DeleteFunc(logic.InstallablePlugins(l.filtered, l.installed, m.state), func(id string) bool {
+		return m.state(id) != ""
+	})
+	var selected []string
+	for _, id := range installable {
+		if m.tick(id).Get() {
+			selected = append(selected, id)
+		}
+	}
+	return marketSets{filtered: l.filtered, installable: installable, selected: selected, more: l.more}
+}
+
 func (v *view) marketFooter(all *page.Query[[]api.CCPluginMarketResponse]) {
-	t := v.e.T
+	m, t := &v.market, v.e.T
+	type footerKey struct {
+		tab int
+		// The ids the buttons install, so that they are made anew with the list.
+		installable, selected string
+		more                  bool
+	}
+	const sep = "\x00"
+	// The market may hold others by now than were listed as the button was made.
+	install := func(listed []string) {
+		sets := ui.Untrack(func() marketSets { return v.marketInstallSets(all.State()) })
+		ids := slices.DeleteFunc(slices.Clone(listed), func(id string) bool { return !slices.Contains(sets.installable, id) })
+		for _, id := range ids {
+			m.tick(id).Set(false)
+		}
+		v.install(sets.filtered, ids)
+	}
 	ui.Row().Style(
-		s.Padding(kit.Space2, kit.Space4), s.Gap(kit.Space3), s.Align(s.Center), s.NoShrink(true),
+		s.PaddingTop(kit.Space3), s.MinHeight(kit.Space3+kit.ButtonMd), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true),
 		s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Separator),
 	).Children(func() {
-		ui.Row().Style(s.Grow(1), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Grow(1), s.MinWidth(s.Px(0)), s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 			ui.Dynamic(func() {
+				if m.tab.Get() != 0 {
+					return
+				}
 				st := all.State()
 				// Nothing read yet is not "0 available".
 				if !st.HasData {
@@ -160,7 +207,28 @@ func (v *view) marketFooter(all *page.Query[[]api.CCPluginMarketResponse]) {
 					kit.TextXS, kit.LineXS, kit.Muted)
 			})
 		})
-		kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("menu.close"), func() { v.market.open.Set(false) })
+		kit.Button(kit.Secondary, kit.ButtonMd, "", t.T("menu.close"), func() { v.market.open.Set(false) })
+		kit.DynamicOn(func() footerKey {
+			v.e.Version()
+			tab := m.tab.Get()
+			if tab != 0 {
+				return footerKey{tab: tab}
+			}
+			sets := v.marketInstallSets(all.State())
+			return footerKey{tab: 0, installable: strings.Join(sets.installable, sep), selected: strings.Join(sets.selected, sep), more: sets.more}
+		}, func(k footerKey) {
+			if k.tab != 0 {
+				return
+			}
+			button := func(variant kit.Variant, label, joined string) {
+				ids := strings.FieldsFunc(joined, func(r rune) bool { return r == 0 })                                                // none for ""
+				kit.Button(variant, kit.ButtonMd, "", t.T(label, "count", len(ids)), func() { install(ids) }).Disabled(len(ids) == 0) //keys: pluginInstallAllCount pluginInstallSelectedCount
+			}
+			if !k.more { // else it is not all
+				button(kit.Secondary, "pluginInstallAllCount", k.installable)
+			}
+			button(kit.Primary, "pluginInstallSelectedCount", k.selected)
+		})
 	})
 }
 
@@ -178,7 +246,7 @@ func (v *view) categoryLabel(category string) string {
 
 func (v *view) pluginsTab(all *page.Query[[]api.CCPluginMarketResponse]) {
 	m, t := &v.market, v.e.T
-	ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch), s.MinHeight(s.Px(0)), s.Shrink(1)).Children(func() {
+	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
 		ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			kit.SearchFieldSecondary(m.search, t.T("searchPlugins"))
 			if v.codex() {
@@ -200,26 +268,48 @@ func (v *view) pluginsTab(all *page.Query[[]api.CCPluginMarketResponse]) {
 			})
 		})
 		// The scroll view stays while what it holds is made anew, or every answer
-		// would scroll back to the top.
-		ui.ScrollView().Style(s.Shrink(1), s.MinHeight(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-			ui.Column().Style(s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
-				ui.Dynamic(func() { v.table(all) })
+		// would scroll back to the top. Keyed without what a row follows by
+		// itself (on or off, installing), so that it stays and finishes moving.
+		ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch)).Children(func() {
+			kit.DynamicOn(func() string { return v.tableKey(all) }, func(string) {
+				v.table(all)
 			})
 		})
-		ui.Dynamic(func() {
-			if st := all.State(); st.HasData {
-				v.installBar(v.listing(st.Data))
-			}
-		})
 	})
+}
+
+func (v *view) tableKey(all *page.Query[[]api.CCPluginMarketResponse]) string {
+	v.e.Version()
+	st := all.State()
+	var b strings.Builder
+	errText := ""
+	if st.Err != nil {
+		errText = st.Err.Error()
+	}
+	fmt.Fprintf(&b, "%t|%s|", st.HasData, errText)
+	if !st.HasData {
+		return b.String()
+	}
+	m := &v.market
+	l := v.listing(st.Data)
+	plugins, scope := v.plugins(), v.installScope()
+	fmt.Fprintf(&b, "%t|%s|%s|", l.more, scope, m.search.Get())
+	for _, entry := range l.filtered {
+		if p, ok := find(plugins, entry.ID); ok {
+			fmt.Fprintf(&b, "I:%s:%s:%s:%d:%t:%t:%s|", entry.ID, entry.Name, entry.Description, entry.Installs, p.BuiltIn, p.SourceInfo.CanReinstall, displayScope(p))
+		} else {
+			fmt.Fprintf(&b, "A:%s:%s:%s:%d|", entry.ID, entry.Name, entry.Description, entry.Installs)
+		}
+	}
+	return b.String()
 }
 
 func (v *view) table(all *page.Query[[]api.CCPluginMarketResponse]) {
 	m, t := &v.market, v.e.T
 	middle := func(body func()) {
-		ui.Column().Style(s.Padding(kit.Space12, 0), s.Gap(kit.Space3), s.Align(s.Center), s.Justify(s.Center)).Children(body)
+		ui.Column().Style(s.MinHeight(s.Fill), s.Padding(kit.Space12, 0), s.Gap(kit.Space3), s.Align(s.Center), s.Justify(s.Center)).Children(body)
 	}
-	st := all.State()
+	st := ui.Untrack(all.State)
 	if !st.HasData {
 		if st.Err == nil {
 			middle(func() { kit.Spinner(32) })
@@ -232,88 +322,55 @@ func (v *view) table(all *page.Query[[]api.CCPluginMarketResponse]) {
 		})
 		return
 	}
-	// A refresh that failed keeps what was read, and says why.
-	if st.Err != nil {
-		v.failure(st.Err, all.Refetch)
-	}
-	l := v.listing(st.Data)
-	if len(l.filtered) == 0 {
+	l := ui.Untrack(func() listing { return v.listing(st.Data) })
+	if len(l.filtered) == 0 && st.Err == nil {
 		middle(func() { kit.Text(t.T("noPluginsFound"), kit.TextSm, kit.LineSm, kit.Muted) })
 		return
 	}
-	groups := logic.GroupMarketPlugins(l.filtered)
-	// Read here: an accordion's body runs where nothing is followed.
-	plugins, scope := v.plugins(), v.installScope()
-	search := m.search.Peek()
-	expanded := logic.ExpandedMarketGroups(groups, search, m.manual, l.installed)
-	folds := make([]kit.FoldItem, len(groups))
-	for i, g := range groups {
-		folds[i] = kit.FoldItem{
-			Title: g.Label, Bare: true,
-			Open: openSignal(slices.Contains(expanded, g.Key), func(open bool) bool {
-				if search != "" {
-					return true
-				}
-				if open != slices.Contains(expanded, g.Key) {
-					m.manual = logic.ToggleSelection(expanded, g.Key)
-				}
-				return open
-			}),
-			Head: func() { groupHead(g.Label, len(g.Items)) },
-			Body: func() {
-				ui.Column().Style(s.Align(s.Stretch)).Children(func() {
-					for _, entry := range g.Items {
-						if installed, ok := find(plugins, entry.ID); ok {
-							v.installedRow(entry, installed, scope)
-						} else {
-							v.availableRow(entry)
-						}
+	ui.Column().Style(s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+		// A refresh that failed keeps what was read, and says why.
+		if st.Err != nil {
+			v.failure(st.Err, all.Refetch)
+		}
+		if len(l.filtered) == 0 {
+			middle(func() { kit.Text(t.T("noPluginsFound"), kit.TextSm, kit.LineSm, kit.Muted) })
+			return
+		}
+		groups := logic.GroupMarketPlugins(l.filtered)
+		// Read here: an accordion's body runs where nothing is followed.
+		plugins, scope := ui.Untrack(v.plugins), ui.Untrack(v.installScope)
+		search := m.search.Peek()
+		expanded := logic.ExpandedMarketGroups(groups, search, m.manual, l.installed)
+		folds := make([]kit.FoldItem, len(groups))
+		for i, g := range groups {
+			folds[i] = kit.FoldItem{
+				Title: g.Label, Bare: true,
+				Open: openSignal(slices.Contains(expanded, g.Key), func(open bool) bool {
+					if search != "" {
+						return true
 					}
-				})
-			},
-		}
-	}
-	kit.PlainAccordion(folds).Style(s.Padding(kit.Space1))
-	if l.more {
-		kit.Text(t.T("pluginMarketMore", "count", len(l.filtered)), kit.TextXS, kit.LineXS, kit.Muted).Style(s.Padding(kit.Space3), s.TextAlign(s.Center))
-	}
-}
-
-func (v *view) installBar(l listing) {
-	m, t := &v.market, v.e.T
-	installable := logic.InstallablePlugins(l.filtered, l.installed, m.state)
-	if len(installable) == 0 {
-		return
-	}
-	selected := func() []string {
-		var ids []string
-		for _, id := range installable {
-			if m.tick(id).Get() {
-				ids = append(ids, id)
+					if open != slices.Contains(expanded, g.Key) {
+						m.manual = logic.ToggleSelection(expanded, g.Key)
+					}
+					return open
+				}),
+				Head: func() { groupHead(g.Label, len(g.Items)) },
+				Body: func() {
+					ui.Column().Style(s.Align(s.Stretch)).Children(func() {
+						for _, entry := range g.Items {
+							if installed, ok := find(plugins, entry.ID); ok {
+								v.installedRow(entry, installed, scope)
+							} else {
+								v.availableRow(entry)
+							}
+						}
+					})
+				},
 			}
 		}
-		return ids
-	}
-	install := func(ids []string) {
-		for _, id := range ids {
-			m.tick(id).Set(false)
-		}
-		v.install(l.filtered, ids)
-	}
-	ui.Row().Style(
-		s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true),
-		s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Separator),
-	).Children(func() {
-		ui.Text(func() string {
-			if n := len(selected()); n > 0 {
-				return t.T("pluginSelectedCount", "count", n)
-			}
-			return t.T("pluginInstallableCount", "count", len(installable))
-		}).Style(s.Grow(1), s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineXS), s.TextColor(kit.Muted))
-		kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("pluginInstallSelected"), func() { install(selected()) }).
-			Disabled(func() bool { return len(selected()) == 0 })
-		if !l.more { // else it is not all
-			kit.Button(kit.Primary, kit.ButtonSm, "", t.T("pluginInstallAll"), func() { install(installable) })
+		kit.PlainAccordion(folds)
+		if l.more {
+			kit.Text(t.T("pluginMarketMore", "count", len(l.filtered)), kit.TextXS, kit.LineXS, kit.Muted).Style(s.Padding(kit.Space3), s.TextAlign(s.Center))
 		}
 	})
 }
@@ -371,7 +428,7 @@ func (v *view) install(listed []api.CCPluginMarketResponse, ids []string) {
 // rowFrame is a row of the market: a 16px column, the plugin, its installs and
 // its actions.
 func (v *view) rowFrame(entry api.CCPluginMarketResponse, lead, badge, actions func()) {
-	ui.Row().Style(s.Padding(kit.Space2, kit.Space4), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
+	ui.Row().Style(s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		ui.Box().Style(s.Width(kit.Space4), s.NoShrink(true)).Children(lead)
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
@@ -400,42 +457,47 @@ func (v *view) installedRow(entry api.CCPluginMarketResponse, p api.CCPluginResp
 	}
 	v.rowFrame(entry, func() {}, func() {
 		kit.TextChip(kit.Default, t.T("pluginStateInstalled"))
+		// The list may have it before the install has turned its time.
+		ui.Show(func() bool { v.e.Version(); return v.market.state(entry.ID) == "installed" }, func() {
+			kit.Icon("CheckCircle", 16, kit.Success).Role(ui.RoleImage).Label(t.T("installed") + " " + entry.Name).Style(kit.CheckMotion)
+		})
 	}, func() {
 		if p.SourceInfo.CanReinstall {
-			b := kit.IconButton("ArrowPath", 16, 32, kit.DefaultForeground, t.T("updatePlugin"), func() { v.update(p, scope) }).
+			kit.IconButtonBusy("ArrowPath", 16, 32, kit.Muted, t.T("updatePlugin"), v.writing("update "+p.ID), func() { v.update(p, scope) }).
 				Label(t.T("updatePlugin") + " " + entry.Name)
-			if v.busy["update "+p.ID] {
-				b.Disabled(true)
-				kit.Spin(b, time.Second)
-			}
 		}
+		v.enableSwitch(p.ID, entry.Name)
 		if !p.BuiltIn {
-			trash := kit.IconButton("Trash", 16, 32, kit.Danger, t.T("uninstallPlugin"), func() { v.askUninstall(p, scope, entry.Name) }).
+			trash := trashButton(32, t.T("uninstallPlugin"), func() { v.askUninstall(p, scope, entry.Name) }).
 				Label(t.T("uninstallPlugin") + " " + entry.Name)
-			trash.Disabled(v.busy["uninstall "+p.ID])
+			trash.Disabled(func() bool { v.e.Version(); return v.busy["uninstall "+p.ID] })
+		} else {
+			// Keep the trash slot so switches align across built-in and removable rows.
+			ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.NoShrink(true))
 		}
-		v.enableSwitch(p, entry.Name)
 	})
 }
 
 func (v *view) availableRow(entry api.CCPluginMarketResponse) {
 	m, t := &v.market, v.e.T
-	state := m.state(entry.ID)
+	state := func() string { v.e.Version(); return m.state(entry.ID) }
 	v.rowFrame(entry, func() {
 		box := kit.Checkbox(m.tick(entry.ID), "", kit.CheckOptions{}).Label(t.T("select") + " " + entry.Name)
-		box.Disabled(state == "installed")
+		box.Disabled(func() bool { return state() == "installed" })
 	}, func() {}, func() {
-		if state == "installed" {
-			kit.Icon("CheckCircle", 20, kit.Success).Role(ui.RoleImage).Label(t.T("installed") + " " + entry.Name)
-			return
-		}
-		installing := state == "installing"
-		icon := "ArrowDownTray"
-		if installing {
-			icon = "Spinner"
-		}
-		kit.BusyButton(kit.Secondary, kit.ButtonSm, icon, t.T("install"), func() bool { return installing }, func() {
-			v.install([]api.CCPluginMarketResponse{entry}, []string{entry.ID})
-		}).Label(t.T("install") + " " + entry.Name).Style(s.Grow(1)).Disabled(installing)
+		kit.DynamicOn(state, func(state string) {
+			if state == "installed" {
+				kit.Icon("CheckCircle", 20, kit.Success).Role(ui.RoleImage).Label(t.T("installed") + " " + entry.Name).Style(kit.CheckMotion)
+				return
+			}
+			installing := state == "installing"
+			icon := "ArrowDownTray"
+			if installing {
+				icon = "Spinner"
+			}
+			kit.BusyButton(kit.Secondary, kit.ButtonSm, icon, t.T("install"), func() bool { return installing }, func() {
+				v.install([]api.CCPluginMarketResponse{entry}, []string{entry.ID})
+			}).Label(t.T("install") + " " + entry.Name).Style(s.Grow(1)).Disabled(installing)
+		})
 	})
 }

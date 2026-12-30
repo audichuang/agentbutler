@@ -165,3 +165,19 @@ func TestIncreaseContrastKeepsTheWindow(t *testing.T) {
 		t.Error("Increase Contrast moved or changed something")
 	}
 }
+
+// What the scenarios press by name is there under that name.
+func TestScenariosPressWhatIsThere(t *testing.T) {
+	has := func(tt *ui.Tester, where string, names ...string) {
+		for _, name := range names {
+			if a, ok := tt.AccessNamed(name); !ok || a.Disabled {
+				t.Errorf("%s: no %q to press", where, name)
+			}
+		}
+	}
+	tt := headless(t, "/skills?skill=my-notes", 1200, 800)
+	has(tt, "sidebar", append(pages, pluginsPage)...)
+	has(tt, "skill", "Delete Skill", "Tags", "Manage Agents", "Copy")
+	has(headless(t, "/mcp", 1200, 800), "servers", "Add MCP server")
+	has(headless(t, "/settings", 1200, 800), "settings", "Agent", "Integrations", "Logs", "About")
+}

@@ -1,8 +1,6 @@
 package kit
 
 import (
-	"time"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -48,6 +46,17 @@ func checkLook(b ui.Element, label string, o CheckOptions, state func() ui.Check
 	})
 }
 
+// CheckMark is a check box to look at, for a row that takes the press itself and
+// tells its state.
+func CheckMark(on func() bool) ui.Element {
+	return checkMark(RadiusCheck, CheckOptions{Secondary: true}, func() ui.CheckState {
+		if on() {
+			return ui.CheckOn
+		}
+		return ui.CheckOff
+	})
+}
+
 // checkMark is the 16 DIP square of a check box, or the circle.
 func checkMark(radius float32, o CheckOptions, state func() ui.CheckState) ui.Element {
 	box := ui.Box().Style(
@@ -67,9 +76,9 @@ func checkMark(radius float32, o CheckOptions, state func() ui.CheckState) ui.El
 		ui.DynamicOn(state, func(st ui.CheckState) {
 			switch st {
 			case ui.CheckOn:
-				Icon("Check", 10, AccentForeground)
+				Icon("Check", 10, AccentForeground).Style(CheckMotion)
 			case ui.CheckMixed:
-				Icon("Dash", 12, AccentForeground)
+				Icon("Dash", 12, AccentForeground).Style(CheckMotion)
 			}
 		})
 	})
@@ -131,11 +140,10 @@ func Switch(on *ui.Signal[bool], label string) ui.Element {
 	enterDoesNothing(b)
 	ringAtStart(b, 34, 20, RadiusField)
 	b.Children(func() {
-		slide := ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: 250 * time.Millisecond}, Colors: true, Pose: true})
 		track := ui.Row().Style(
 			s.Width(34), s.Height(20), s.Radius(RadiusField), s.Align(s.Center), s.PaddingLeft(TrackInset),
 			s.NoShrink(true), s.Background(Scrollbar), s.GroupHover(s.Background(Scrollbar.Alpha(.8))),
-			s.When(on.Get, s.Background(Accent), s.GroupHover(s.Background(AccentHover))), slide,
+			s.When(on.Get, s.Background(Accent), s.GroupHover(s.Background(AccentHover))), switchMotion,
 		)
 		b.Group()
 		track.Children(func() {
@@ -149,7 +157,7 @@ func Switch(on *ui.Signal[bool], label string) ui.Element {
 						return 14 // 34 less the thumb and both ends
 					}
 					return 0
-				}), slide,
+				}), switchMotion,
 			)
 		})
 		if label != "" {
@@ -176,6 +184,7 @@ func ToggleGroup(selected *ui.Signal[int], label string, items []ToggleItem) ui.
 		s.AlignSelf(s.Start), s.NoShrink(true), s.Padding(TrackInset), s.Radius(RadiusField), s.Background(Default),
 	).Role(ui.RoleRadioGroup).Label(label)
 	g.Children(func() {
+		slide := new(Slide)
 		els := make([]ui.Element, len(items))
 		for i, item := range items {
 			on := func() bool { return selected.Get() == i }
@@ -187,10 +196,10 @@ func ToggleGroup(selected *ui.Signal[int], label string, items []ToggleItem) ui.
 			}
 			el := ui.ButtonBase().Style(
 				s.Height(ButtonSm), s.PaddingX(Space3), s.Gap(Space2), s.Radius(RadiusSm), s.Cursor(s.CursorPointer), faded,
-				s.When(on, s.Background(Segment), s.Shadow(ShadowSm)),
 			).Role(ui.RoleRadio).Label(item.Label).Checked(on).FocusRingOffset(-2)
 			el.OnClick(func() { selected.Set(i) })
 			el.Children(func() {
+				slide.Raise(el, on, raisedTab)
 				if item.Icon != "" {
 					Icon(item.Icon, Space4, Muted).Style(s.TextColor(fg))
 				}

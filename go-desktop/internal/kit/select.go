@@ -142,13 +142,7 @@ func selectTrigger(trigger ui.Element, selected *ui.Signal[string], open func() 
 				}),
 			)
 		}
-		ui.DynamicOn(open, func(open bool) {
-			icon := "SelectChevron"
-			if open {
-				icon = "SelectChevronUp"
-			}
-			Icon(icon, Space4, Muted)
-		})
+		Chevron(open, false, Space4, Muted)
 	})
 }
 
@@ -308,7 +302,7 @@ func searchSelect(selected *ui.Signal[string], o SelectOptions) ui.Element {
 func popoverLook(panel ui.Element) {
 	panel.Style(
 		s.Background(Overlay), s.Radius(RadiusPopover), s.Padding(Space1), s.Gap(Space1), s.BorderWidth(0),
-		s.Shadow(OverlayShadow), s.Align(s.Stretch),
+		s.Shadow(OverlayShadow), s.Align(s.Stretch), popoverMotion,
 	)
 }
 
@@ -317,7 +311,7 @@ func optionLook(el ui.Element) {
 	el.Style(
 		s.MinHeight(Control), s.PaddingX(Space3), s.PaddingY(Space1), s.Gap(Space2), s.Radius(RadiusSm),
 		s.Align(s.Center), s.Justify(s.Start), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(Default)), s.Pressed(s.Scale(.98)), s.NoShrink(true),
+		s.Hover(s.Background(Default)), s.NoShrink(true),
 	)
 }
 
@@ -476,6 +470,7 @@ func TagGroup(label string, options []Option, selected *ui.Signal[[]string], mul
 			}
 			el.Style(
 				s.PaddingX(Space2), s.PaddingY(Space1), s.Gap(Space1), s.Radius(RadiusField), s.Cursor(s.CursorPointer),
+				s.MaxWidth(s.Percent(100)), s.MinWidth(s.Px(0)),
 				s.Background(bg), s.Hover(s.Background(hover)),
 				s.When(on, s.Background(Accent), s.Hover(s.Background(AccentHover))),
 			)
@@ -487,12 +482,15 @@ func TagGroup(label string, options []Option, selected *ui.Signal[[]string], mul
 				o.Content()
 				return
 			}
-			Line(o.Label, TextXS, LineXS, DefaultForeground).Style(s.FontWeight(s.Medium), s.TextColor(func() s.Color {
-				if on() {
-					return AccentForeground
-				}
-				return DefaultForeground
-			}))
+			Line(o.Label, TextXS, LineXS, DefaultForeground).Style(
+				s.FontWeight(s.Medium), s.Shrink(1), s.MinWidth(s.Px(0)),
+				s.TextColor(func() s.Color {
+					if on() {
+						return AccentForeground
+					}
+					return DefaultForeground
+				}),
+			).Tooltip(o.Label)
 		})
 	})
 	return g

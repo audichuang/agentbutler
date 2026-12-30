@@ -92,7 +92,7 @@ func (p *Project) Show(key string, moved func(key string)) {
 				p.empty()
 				return
 			}
-			v.detail(key)
+			v.detail(key, page.Reveals{})
 		})
 	})
 }

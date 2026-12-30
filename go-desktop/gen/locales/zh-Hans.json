@@ -55,6 +55,9 @@
 	"hintOneAgent": "有 {{count}} 个技能只有 {{agent}} 能用。",
 	"hintOneAgentOpen": "分给其他代理",
 	"hintDismiss": "不再显示这个提示",
+	"selectedCount": "已选 {{count}}",
+	"selectedCountHidden": "已选 {{count}}，含 {{hidden}} 项未显示",
+	"noSkillsInstalled": "暂无技能",
 	"hintsHeading": "显示提示",
 	"hintsDescription": "在技能列表上方提醒你有更新、链接坏了，或接下来可以做什么。重新打开后，关掉过的提示会再出现。",
 	"functions": {
@@ -242,5 +245,20 @@
 	"codexPluginUpdateRestartHint": "重启 Codex 以加载新版本。",
 	"codexNotInstalled": "找不到 Codex CLI。安装后再点重试。",
 	"codexPluginsTooOld": "那台电脑上的 agentbutler 太旧，还不能管理 Codex 插件。请先更新它。",
-	"pluginMarketMore": "只列出前 {{count}} 个。输入名称可以找到其他插件。"
+	"pluginMarketMore": "只列出前 {{count}} 个。输入名称可以找到其他插件。",
+	"pluginInstallSelectedCount": "安装所选（{{count}}）",
+	"pluginInstallAllCount": "全部安装（{{count}}）",
+	"confirmUninstallInScope": "确定要卸载「{{name}}」（{{scope}}）吗？此操作无法恢复。",
+	"installAllSkillsFromSource": "安装此来源的所有技能",
+	"skillsshLockErrorTitle": "无法读取安装记录",
+	"skillsshLockErrorBody": "部分已安装标记可能无法显示，仍可搜索与安装技能。",
+	"scopeSwitchLocal": "本地",
+	"manageAgentsOf": "管理「{{name}}」的代理",
+	"agentAddFailed": "添加失败",
+	"agentAddFailedReason": "添加失败：{{reason}}",
+	"agentRemoveFailed": "移除失败",
+	"agentRemoveFailedReason": "移除失败：{{reason}}",
+	"update": "更新",
+	"showValue": "显示 {{name}}",
+	"hideValue": "隐藏 {{name}}"
 }

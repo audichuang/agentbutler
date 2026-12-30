@@ -122,9 +122,16 @@ func Button(v Variant, height float32, icon, label string, click func()) ui.Elem
 	if click != nil {
 		b.OnClick(click)
 	}
+	if v == Primary {
+		b.Style(primaryOff)
+	}
 	b.Children(func() { buttonContent(v, height, icon, label) })
 	return b
 }
+
+// primaryOff is a primary button that cannot be pressed: grey, as half an
+// orange reads as a lighter one that can. buttonContent greys what it holds.
+var primaryOff = s.Disabled(s.Background(Default), s.Opacity(1))
 
 // PendingButton is a Button that shows a spinner in place of its content and
 // takes no presses while pending is true. Like React Aria's it keeps the
@@ -132,6 +139,9 @@ func Button(v Variant, height float32, icon, label string, click func()) ui.Elem
 func PendingButton(v Variant, height float32, icon, label string, pending func() bool, click func()) ui.Element {
 	b := buttonShell(v, height).Label(label)
 	b.AccessDisabled(pending).Style(s.When(pending, s.Opacity(.5)))
+	if v == Primary {
+		b.Style(s.When(func() bool { return !pending() }, primaryOff))
+	}
 	b.OnClick(func() {
 		if !pending() && click != nil {
 			click()
@@ -150,7 +160,7 @@ func PendingButton(v Variant, height float32, icon, label string, pending func()
 // label.
 func IconOnly(v Variant, height float32, icon, label string, click func()) ui.Element {
 	_, _, fg := v.colors()
-	b := buttonShell(v, height).Label(label).Style(s.Width(height), s.PaddingX(0))
+	b := buttonShellPressed(v, height, .95).Label(label).Style(s.Width(height), s.PaddingX(0))
 	if click != nil {
 		b.OnClick(click)
 	}
@@ -158,20 +168,17 @@ func IconOnly(v Variant, height float32, icon, label string, click func()) ui.El
 	return b
 }
 
-func buttonShell(v Variant, height float32) ui.Element {
+func buttonShell(v Variant, height float32) ui.Element { return buttonShellPressed(v, height, .97) }
+
+func buttonShellPressed(v Variant, height, scale float32) ui.Element {
 	bg, hover, _ := v.colors()
-	pad, press := float32(Space3), float32(.97)
-	switch height {
-	case ButtonXS:
+	pad := float32(Space3)
+	if height == ButtonXS {
 		pad = Space2
-	case ButtonSm:
-		press = .98
-	case ButtonLg:
-		press = .96
 	}
 	b := ui.ButtonBase().Style(
 		s.Height(height), s.PaddingX(pad), s.Gap(Space2), s.Radius(RadiusField), s.NoShrink(true),
-		s.Background(bg), s.Hover(s.Background(hover)), s.Pressed(s.Background(hover), s.Scale(press)),
+		s.Background(bg), s.Hover(s.Background(hover)), pressed(scale, s.Background(hover)),
 		s.Cursor(s.CursorPointer), faded,
 	)
 	if height == ButtonXS {
@@ -190,17 +197,21 @@ func buttonContent(v Variant, height float32, icon, label string) {
 	case ButtonXS:
 		size, line, mark = TextXS, LineXS, 14
 	}
-	if icon != "" {
-		Icon(icon, mark, fg)
+	var off s.Attr
+	if v == Primary {
+		off = s.Disabled(s.TextColor(Muted))
 	}
-	Line(label, size, line, fg).Style(s.FontWeight(s.Medium))
+	if icon != "" {
+		Icon(icon, mark, fg).Style(off)
+	}
+	Line(label, size, line, fg).Style(s.FontWeight(s.Medium), off)
 }
 
 // CloseButton is the 24px X of what closes.
 func CloseButton(label string, click func()) ui.Element {
 	b := ui.ButtonBase().Style(
 		s.Width(Space6), s.Height(Space6), s.Radius(RadiusSm), s.NoShrink(true),
-		s.Hover(s.Background(Default)), s.Pressed(s.Scale(.93)), s.Cursor(s.CursorPointer),
+		s.Hover(s.Background(Default)), pressed(.95), s.Cursor(s.CursorPointer),
 	).Label(label)
 	if click != nil {
 		b.OnClick(click)
@@ -211,15 +222,40 @@ func CloseButton(label string, click func()) ui.Element {
 
 // IconButton is a ghost button holding one icon, named and tipped by label.
 func IconButton(icon string, mark, box float32, color s.Color, label string, click func()) ui.Element {
-	b := ui.ButtonBase().Style(
-		s.Width(box), s.Height(box), s.Radius(RadiusSm), s.NoShrink(true),
-		s.Hover(s.Background(Default)), s.Cursor(s.CursorPointer), s.Disabled(s.Opacity(.5)),
-	).Label(label).Tooltip(label).TooltipPlacement(ui.Placement{Side: ui.SideTop, Offset: 3})
+	b := iconShell(box, label)
 	if click != nil {
 		b.OnClick(click)
 	}
 	b.Children(func() { Icon(icon, mark, color) })
 	return b
+}
+
+// IconButtonBusy is IconButton whose icon turns while busy, when it takes no
+// presses. The button stays, and with it focus and tooltip.
+func IconButtonBusy(icon string, mark, box float32, color s.Color, label string, busy func() bool, click func()) ui.Element {
+	b := iconShell(box, label).AccessDisabled(busy).OnClick(func() {
+		if !busy() {
+			click()
+		}
+	})
+	b.Children(func() { busyIcon(icon, mark, color, busy) })
+	return b
+}
+
+// IconToggle is IconButton whose icon and label follow what it switches.
+func IconToggle(icon func() string, mark, box float32, color s.Color, label func() string, click func()) ui.Element {
+	b := iconShell(box, label).OnClick(click)
+	b.Children(func() {
+		ui.Icon(func() *ui.SVG { return SVG(icon()) }).Style(s.Width(mark), s.Height(mark), s.TextColor(color), s.NoShrink(true))
+	})
+	return b
+}
+
+func iconShell[L ui.StringValue](box float32, label L) ui.Element {
+	return ui.ButtonBase().Style(
+		s.Width(box), s.Height(box), s.Radius(RadiusSm), s.NoShrink(true),
+		s.Hover(s.Background(Default)), pressed(.95), s.Cursor(s.CursorPointer), faded,
+	).Label(label).Tooltip(label).TooltipPlacement(ui.Placement{Side: ui.SideTop, Offset: 3})
 }
 
 // Chip is HeroUI's small chip; background and foreground say the variant.
@@ -294,18 +330,10 @@ func Accordion(title, subtitle string, open *ui.Signal[bool], body func()) {
 					Line(subtitle, TextXS, LineXS, Muted)
 				}
 			})
-			ui.DynamicOn(open.Get, func(open bool) {
-				if open {
-					Icon("ChevronUp", 16, Muted)
-				} else {
-					Icon("ChevronDown", 16, Muted)
-				}
-			})
+			Chevron(open.Get, false, 16, Muted)
 		})
-		ui.DynamicOn(open.Get, func(open bool) {
-			if open {
-				ui.Column().Style(s.Padding(0, Space4, Space4, Space4), s.Align(s.Stretch)).Children(body)
-			}
+		ui.Show(open.Get, func() {
+			ui.Column().Style(s.Padding(0, Space4, Space4, Space4), s.Align(s.Stretch), s.NoShrink(true), FoldMotion).Children(body)
 		})
 	})
 }

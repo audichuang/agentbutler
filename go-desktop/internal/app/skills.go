@@ -52,8 +52,10 @@ func (m *Model) skillsPage(r *ui.Route) {
 
 	scope := func() scopeKey { return scopeOf(r.Query("scope"), m.env.Projects()) }
 	kit.DynamicOn(scope, func(k scopeKey) {
-		// A checked name does not carry over to another data root.
+		// A checked name does not carry over to another data root, nor does the
+		// click a range starts from, nor what an action there does as it ends.
 		m.sel = page.NewSelection()
+		m.list.Checks = m.sel
 		m.allHints = ui.NewSignal(false)
 		m.bind(k)
 		// Only an update check, not a reload of the list, offers the hint.

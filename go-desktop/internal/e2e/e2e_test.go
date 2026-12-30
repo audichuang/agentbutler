@@ -568,12 +568,12 @@ func TestImportFromGitAndUpdate(t *testing.T) {
 	source.publish("from-git", "second version")
 	w.go_("/skills?skill=from-git")
 	w.click(tr.T("refreshSkills"))
-	w.sees(tr.T("apply"))
+	w.sees(tr.T("update"))
 	if got := statuses()["from-git"]; got != "updateAvailable" {
 		t.Errorf("after the source moved the CLI says %q", got)
 	}
 	w.Advance(time.Minute) // past the toast of the check
-	w.button(tr.T("apply"))
+	w.button(tr.T("update"))
 	w.until("the new version", func() bool {
 		// The update swaps the folder, so the file is gone for a moment.
 		b, _ := os.ReadFile(master)

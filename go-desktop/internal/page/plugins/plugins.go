@@ -89,24 +89,9 @@ func show(e *page.Env, client *api.Client) {
 	v.market.init()
 	v.list = page.Use(e, query.Plugins(client))
 	ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-		type phase int
-		const loading, failed, ready phase = 0, 1, 2
-		kit.DynamicOn(func() phase {
-			switch st := v.list.State(); {
-			case st.HasData:
-				return ready
-			case st.Err != nil:
-				return failed
-			}
-			return loading
-		}, func(p phase) {
-			switch p {
-			case loading:
-				// SkillsPageSkeleton: a spinner where the list will be.
-				ui.Column().Style(
-					s.Width(320), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-					s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
-				).Children(func() { kit.Spinner(24) })
+		// The search field stays through loading, so that typing keeps its focus.
+		kit.DynamicOn(func() bool { st := v.list.State(); return !st.HasData && st.Err != nil }, func(failed bool) {
+			switch {
 			case failed:
 				// The list fails without the claude CLI, and only this route says so.
 				cli := page.Use(e, query.PluginCliStatus(client))
@@ -132,9 +117,15 @@ func show(e *page.Env, client *api.Client) {
 						}
 					})
 				})
-			case ready:
+			default:
 				v.listColumn()
-				v.detailPane()
+				kit.DynamicOn(v.loading, func(on bool) {
+					if on {
+						kit.SkeletonDetail()
+						return
+					}
+					v.detailPane()
+				})
 				v.marketDialog()
 				// After the market: the last opened is on top.
 				v.confirmDialog()
@@ -142,6 +133,14 @@ func show(e *page.Env, client *api.Client) {
 		})
 	})
 }
+
+// writing reports that the write key names is in flight, and is followed.
+func (v *view) writing(key string) func() bool {
+	return func() bool { v.e.Version(); return v.busy[key] }
+}
+
+// loading reports that there is no answer yet.
+func (v *view) loading() bool { return !v.list.State().HasData }
 
 // failure is the card of something that could not be read, with its reason.
 func (v *view) failure(err error, retry func()) {
@@ -229,6 +228,18 @@ func (v *view) scopeFor(p api.CCPluginResponse) string {
 	return displayScope(p)
 }
 
+func (v *view) scopeLabel(scope string) string {
+	switch scope {
+	case "global":
+		return v.e.T.T("scopeSwitchGlobal")
+	case "project":
+		return v.e.T.T("scopeSwitchProject")
+	case "local":
+		return v.e.T.T("scopeSwitchLocal")
+	}
+	return scope
+}
+
 // installScope is where the market installs: the scope shown in the detail.
 func (v *view) installScope() string {
 	if p, ok := find(v.plugins(), v.activeID()); ok {
@@ -259,7 +270,8 @@ func (v *view) confirmDialog() {
 			return
 		}
 		kit.AlertDialog(v.askOpen, kit.AlertOptions{
-			Title: q.c.title, Body: q.body, Width: 420, Circle: q.c.status,
+			Title: q.c.title, Body: q.body, Width: 420,
+			Danger: q.c.status == kit.StatusDanger, Circle: q.c.status,
 			Cancel: v.e.T.T("cancel"), Confirm: q.c.confirm,
 			OnConfirm: q.c.run, Pending: q.c.pending, Disabled: q.c.disabled,
 		})
