@@ -236,7 +236,13 @@ func AgentSelector(t i18n.Table, agents []api.AgentInfo, selected *ui.Signal[[]s
 						}),
 					).Tooltip(a.DisplayName)
 					ui.Box().Style(s.Width(kit.Space3), s.Height(kit.Space3), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-						ui.Show(on, func() { kit.Icon("Check", kit.Space3, kit.AccentForeground) })
+						ui.DynamicOn(on, func(chosen bool) {
+							if chosen {
+								kit.Icon("Check", kit.Space3, kit.AccentForeground)
+								return
+							}
+							kit.Icon("Plus", kit.Space3, kit.Muted)
+						})
 					})
 				}
 			}

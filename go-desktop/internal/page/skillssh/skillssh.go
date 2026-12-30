@@ -113,9 +113,15 @@ func (l *installed) notice() {
 				ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Start), s.Shrink(1), s.MinWidth(s.Px(0))).Children(func() {
 					kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("retry"), l.retry)
 					fold := ui.CollapsibleBase(open)
-					fold.Trigger.Style(s.Cursor(s.CursorPointer)).Label(t.T("errorBoundaryDetailsToggle"))
+					fold.Trigger.Style(s.Gap(kit.Space1), s.Align(s.Center), s.Cursor(s.CursorPointer)).Label(t.T("errorBoundaryDetailsToggle"))
 					fold.Trigger.Children(func() {
 						kit.Line(t.T("errorBoundaryDetailsToggle"), kit.TextXS, kit.LineXS, kit.Muted)
+						ui.Icon(func() *ui.SVG {
+							if open.Get() {
+								return kit.SVG("ChevronUp")
+							}
+							return kit.SVG("ChevronDown")
+						}).Style(s.Width(kit.Space3), s.Height(kit.Space3), s.TextColor(kit.Muted), s.NoShrink(true))
 					})
 					fold.Panel(func(panel ui.Element) {
 						panel.Style(s.PaddingTop(kit.Space1))

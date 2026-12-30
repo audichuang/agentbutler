@@ -30,7 +30,13 @@ func CardTagGroup(label string, options []Option, selected *ui.Signal[[]string],
 			).Tooltip(o.Label)
 			if mark {
 				ui.Box().Style(s.Width(Space3), s.Height(Space3), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-					ui.Show(on, func() { Icon("Check", Space3, AccentForeground) })
+					ui.DynamicOn(on, func(chosen bool) {
+						if chosen {
+							Icon("Check", Space3, AccentForeground)
+							return
+						}
+						Icon("Plus", Space3, Muted)
+					})
 				})
 			}
 		})
