@@ -47,13 +47,15 @@ func (m *Model) skillsPage(r *ui.Route) {
 	m.source = ui.NewSignal(ui.Untrack(func() string { return r.Query("source") }))
 	ui.Watch(func() string { return r.Query("source") }, func(name, _ string) { m.source.Set(name) })
 	m.tagFilter = ui.NewSignalFunc[[]string](nil, slices.Equal[[]string])
+	// Made before the list, whose rows keep the one they are made with.
+	m.sel = page.NewSelection()
 	m.list = m.skillListView()
 	ui.OnCleanup(func() { m.q, m.list, m.wantUpdates = nil, nil, false })
 
 	scope := func() scopeKey { return scopeOf(r.Query("scope"), m.env.Projects()) }
 	kit.DynamicOn(scope, func(k scopeKey) {
 		// A checked name does not carry over to another data root.
-		m.sel = page.NewSelection()
+		m.sel.Clear()
 		m.allHints = ui.NewSignal(false)
 		m.bind(k)
 		// Only an update check, not a reload of the list, offers the hint.

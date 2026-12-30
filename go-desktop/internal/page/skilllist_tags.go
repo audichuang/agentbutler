@@ -33,10 +33,7 @@ func (l *TaggedSkillList) Virtual(label string) ui.Element {
 	})
 	list.Label(label).Style(s.Grow(1), s.Basis(s.Px(0)))
 	// An element of a list shows only while the list has no rows.
-	list.Children(func() {
-		kit.Text(l.T.T("noSkillsMatch"), kit.TextSm, kit.LineSm, kit.Muted).
-			Style(s.Padding(kit.Space6, kit.Space3), s.TextAlign(s.Center), s.Width(s.Fill))
-	})
+	list.Children(l.noRows)
 	return list.Element
 }
 
@@ -51,7 +48,7 @@ func (l *TaggedSkillList) taggedItem(r listRow) {
 			}
 			l.Click(r.name, siblings)
 		}
-		entry(r.name, func() { l.below(r) }, func() bool { return l.Selected(r.name) }, click, func() {
+		entry(r.name, func() { l.below(r) }, func() bool { return l.Selected(r.name) }, Choice{In: l.Checks, Key: r.name}, click, func() {
 			kit.Monogram(kit.HueSkill, r.name, 32)
 		}, func() {
 			if r.starred {

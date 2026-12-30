@@ -514,7 +514,7 @@ func twoPlugins(f fixture) {
 	f.click(f.tr("multiSelect"))
 	f.click("frontend-design")
 	f.click("context7")
-	f.see("2/4")
+	f.see("已選 2")
 	f.click(f.tr("deleteSelected"))
 	f.see(f.tr("bulkUninstallPluginsConfirm", "count", 2))
 	f.see("frontend-design, context7")
@@ -525,13 +525,13 @@ func TestMultiSelectDone(t *testing.T) {
 	f.click(f.tr("multiSelect"))
 	f.click("context7")
 	// frontend-design is on show, but was not picked.
-	f.see("1/4")
+	f.see("已選 1")
 	f.click(f.tr("doneSelecting"))
-	f.until("the bar gone", func() bool { return !f.says("1/4") })
+	f.until("the bar gone", func() bool { return !f.says("已選 1") })
 	// Nothing stays checked for the next time.
 	f.click(f.tr("multiSelect"))
 	f.Advance(time.Second)
-	if f.says("/4") {
+	if f.says("已選") {
 		t.Fatalf("still checked: %q", f.Texts())
 	}
 	if w := f.writes(); len(w) != 0 {

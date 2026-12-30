@@ -14,7 +14,7 @@ func (s screen) gone() {
 	s.t.Helper()
 	s.Stub.Set(stub.Options{Page: "subagents", Empty: true})
 	s.Env.Queries.SubAgentsWritten()
-	s.shows(t9n.T("noSubAgents"))
+	s.wait("the empty list", func() bool { _, ok := s.AccessByRole(ui.RoleList, t9n.T("subAgents")); return !ok })
 }
 
 func TestInstructionStaysOpen(t *testing.T) {

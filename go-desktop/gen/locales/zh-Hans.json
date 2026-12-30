@@ -55,6 +55,9 @@
 	"hintOneAgent": "有 {{count}} 个技能只有 {{agent}} 能用。",
 	"hintOneAgentOpen": "分给其他代理",
 	"hintDismiss": "不再显示这个提示",
+	"selectedCount": "已选 {{count}}",
+	"selectedCountHidden": "已选 {{count}}，含 {{hidden}} 项未显示",
+	"noSkillsInstalled": "暂无技能",
 	"hintsHeading": "显示提示",
 	"hintsDescription": "在技能列表上方提醒你有更新、链接坏了，或接下来可以做什么。重新打开后，关掉过的提示会再出现。",
 	"functions": {

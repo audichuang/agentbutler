@@ -24,7 +24,7 @@ func checkTwo(h harness) {
 	h.button(h.tr("multiSelect"))
 	h.click("postgres")
 	h.click("deploy")
-	h.shows("2/4")
+	h.shows("已選 2")
 	h.button(h.tr("deleteSelected"))
 }
 
@@ -46,7 +46,7 @@ func TestBulkDelete(t *testing.T) {
 	h.shows(h.tr("bulkDeleteMixedConfirm", "count", 2), h.tr("bulkDeleteUnmanagedTitle"), "Codex")
 	h.button(h.tr("deleteSelected"))
 	h.wrote(append(serverDeletes, skillDelete(`["claude"]`))...)
-	h.hides(h.tr("bulkDeleteConfirmTitle"), "2/4")
+	h.hides(h.tr("bulkDeleteConfirmTitle"), "已選 2")
 
 	h = open(t, "", stub.Options{})
 	checkTwo(h)
@@ -81,7 +81,7 @@ func TestChoosingASkillForgetsTheServers(t *testing.T) {
 	h.HoldModifiers(ui.Super)
 	h.click("deploy")
 	h.HoldModifiers(0)
-	h.hides("2/4", "3/4")
+	h.hides("已選 2", "已選 3")
 }
 
 // Unchecking the last one ends the mode.
@@ -89,9 +89,9 @@ func TestUncheckingTheLastEndsMultiSelect(t *testing.T) {
 	h := open(t, "", stub.Options{})
 	h.button(h.tr("multiSelect"))
 	h.click("deploy")
-	h.shows("1/4", h.tr("doneSelecting"))
+	h.shows("已選 1", h.tr("doneSelecting"))
 	h.click("deploy")
-	h.hides("1/4", "0/4", h.tr("doneSelecting"))
+	h.hides("已選 1", "已選 0", h.tr("doneSelecting"))
 }
 
 func TestBulkDeletePartly(t *testing.T) {
@@ -99,7 +99,7 @@ func TestBulkDeletePartly(t *testing.T) {
 	checkTwo(h)
 	h.button(h.tr("deleteSelected"))
 	h.shows(h.tr("bulkDeleteFailedItems", "count", 1, "items", "postgres (codex): read only"),
-		h.tr("bulkDeleteConfirmTitle"), "2/4")
+		h.tr("bulkDeleteConfirmTitle"), "已選 2")
 }
 
 func TestBulkDeleteWithoutHolders(t *testing.T) {
@@ -121,11 +121,11 @@ func TestMultiSelectOff(t *testing.T) {
 	h.button(h.tr("multiSelect"))
 	h.click("deploy")
 	// postgres is on show, but was not picked.
-	h.shows("1/4", "npx -y @modelcontextprotocol/server-postgres")
+	h.shows("已選 1", "npx -y @modelcontextprotocol/server-postgres")
 	h.button(h.tr("doneSelecting"))
-	h.hides("1/4")
+	h.hides("已選 1")
 	h.button(h.tr("multiSelect"))
-	h.hides("1/4")
+	h.hides("已選 1")
 }
 
 func repaired() stub.SubagentsRule {

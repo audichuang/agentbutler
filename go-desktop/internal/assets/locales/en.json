@@ -1104,6 +1104,9 @@
 	"hintOneAgent": "{{count}} skills work only in {{agent}}.",
 	"hintOneAgentOpen": "Share them",
 	"hintDismiss": "Don't show this again",
+	"selectedCount": "{{count}} selected",
+	"selectedCountHidden": "{{count}} selected, {{hidden}} not shown",
+	"noSkillsInstalled": "No skills yet",
 	"hintsHeading": "Show hints",
 	"hintsDescription": "Tells you above the skill list about updates, broken links and what to do next. Turning it on brings back the hints you closed.",
 	"functions": {

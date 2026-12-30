@@ -128,6 +128,8 @@ type SkillListData struct {
 	Starred []string
 	Query   string
 	Agent   string // the agent filter; "" shows all
+	// Filtered says that Groups leaves out some already.
+	Filtered bool
 	// SelectedSource is the source shown beside the list; "" for none.
 	SelectedSource string
 }
@@ -139,6 +141,8 @@ type SkillList struct {
 	Data func() SkillListData
 	// Selected reports, and follows, that a skill shows as chosen.
 	Selected func(name string) bool
+	// Checks is what is checked in the multi-select mode.
+	Checks *Selection
 	// Click chooses a skill among ordered, the ones of its source.
 	Click func(name string, ordered []string)
 	// Changed is called when a header folds; it must make Data be read again.
@@ -234,6 +238,17 @@ func (l *SkillList) Names() []string {
 	return names
 }
 
+// Hidden counts the skills of names that the search or a filter leaves out.
+func (l *SkillList) Hidden(names []string) int {
+	d, n := l.Data(), len(names)
+	for _, g := range d.Groups {
+		if slices.Contains(names, g.Name) && g.HeldBy(d.Agent) && MatchesSkill(g, d.Query) {
+			n--
+		}
+	}
+	return n
+}
+
 // Virtual makes the list with a scroll of its own, making only the rows in
 // view, under label.
 func (l *SkillList) Virtual(label string) ui.Element {
@@ -243,11 +258,21 @@ func (l *SkillList) Virtual(label string) ui.Element {
 	})
 	list.Label(label).Style(s.Grow(1), s.Basis(s.Px(0)))
 	// An element of a list shows only while the list has no rows.
-	list.Children(func() {
-		kit.Text(l.T.T("noSkillsMatch"), kit.TextSm, kit.LineSm, kit.Muted).
-			Style(s.Padding(kit.Space6, kit.Space3), s.TextAlign(s.Center), s.Width(s.Fill))
-	})
+	list.Children(l.noRows)
 	return list.Element
+}
+
+// noRows says whether there is nothing at all, or nothing that matches.
+func (l *SkillList) noRows() {
+	ui.Text(func() string {
+		if d := l.Data(); len(d.Groups) == 0 && !d.Filtered && d.Agent == "" && strings.TrimSpace(d.Query) == "" {
+			return l.T.T("noSkillsInstalled")
+		}
+		return l.T.T("noSkillsMatch")
+	}).Style(
+		s.FontSize(kit.TextSm), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Muted),
+		s.Padding(kit.Space6, kit.Space3), s.TextAlign(s.Center), s.Width(s.Fill),
+	)
 }
 
 // inertRule keeps the gap under a group out of the keyboard's and a screen
@@ -349,7 +374,7 @@ func (l *SkillList) item(r listRow) {
 			}
 			l.Click(r.name, siblings)
 		}
-		item := Entry(r.name, r.about, func() bool { return l.Selected(r.name) }, click, func() {
+		item := Entry(r.name, r.about, func() bool { return l.Selected(r.name) }, Choice{In: l.Checks, Key: r.name}, click, func() {
 			kit.Monogram(kit.HueSkill, r.name, 32)
 		}, func() {
 			if r.starred {

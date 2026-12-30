@@ -235,14 +235,17 @@ func TestSearchThroughInputMethod(t *testing.T) {
 	}
 }
 
-const noneInstalled, noMatch = "尚未安裝任何技能。", "沒有符合的技能"
+const noneInstalled, noMatch, noSkills = "尚未安裝任何技能。", "沒有符合的技能", "尚無技能"
 
 func TestEmptyList(t *testing.T) {
 	_, tt := open(t, stub.New(stub.Options{Empty: true}))
-	for _, want := range []string{noMatch, noneInstalled, "探索技能"} {
+	for _, want := range []string{noSkills, noneInstalled, "探索技能"} {
 		if !tt.HasText(want) {
 			t.Errorf("missing %q", want)
 		}
+	}
+	if tt.HasText(noMatch) {
+		t.Error("nothing was searched for, and nothing matches")
 	}
 }
 

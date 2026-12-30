@@ -66,10 +66,15 @@ func (m *Model) checked() []group {
 }
 
 func (m *Model) floatingBar() {
-	count := func() int { return len(m.sel.Keys()) }
-	total := func() int { m.version.Get(); return len(m.groups) }
-	page.FloatingBar(m.t, count, total, nil,
-		func() { m.dialogs.Tags(m.sel.Keys()) },
+	names := func() (names []string) {
+		m.version.Get()
+		for _, g := range m.checked() {
+			names = append(names, g.Name)
+		}
+		return names
+	}
+	page.FloatingBar(m.t, func() int { return len(names()) }, func() int { return m.list.Hidden(names()) }, nil,
+		func() { m.dialogs.Tags(names()) },
 		func() {
 			m.dialogs.BulkDelete(m.checked, m.scope.path, m.sel.Clear)
 		})

@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -51,15 +50,13 @@ func View(e *page.Env, r *ui.Route) {
 	}
 	ui.OnCleanup(func() { v.left = true })
 	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-		kit.DynamicOn(v.stage, func(stage string) {
-			switch stage {
-			case "loading":
-				loading()
-			case "error":
+		// The search field stays through loading, so that typing keeps its focus.
+		kit.DynamicOn(func() bool { return v.stage() == "error" }, func(failed bool) {
+			if failed {
 				v.failed()
-			default:
-				v.body()
+				return
 			}
+			v.body()
 		})
 	})
 }
@@ -73,16 +70,6 @@ func (v *view) stage() string {
 		return "error"
 	}
 	return "loading"
-}
-
-// loading is App.tsx's SkillsPageSkeleton.
-func loading() {
-	ui.Row().Style(s.Grow(1), s.Align(s.Stretch)).Children(func() {
-		ui.Column().Style(
-			s.Width(320), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
-			s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
-		).Children(func() { kit.Spinner(24) })
-	})
 }
 
 // failed is the error boundary's card, which says why under its details.
@@ -148,18 +135,6 @@ func (v *view) capable() []api.AgentInfo {
 	return out
 }
 
-// marked are the rows that look selected.
-func (v *view) marked() []string {
-	// Outside multi-select it is the server the right side shows and acts on.
-	if v.sel.On() {
-		return v.sel.Keys()
-	}
-	if key := v.active(); key != "" {
-		return []string{key}
-	}
-	return nil
-}
-
 func (v *view) show(key string) {
 	// A write that ends later must not take the user from another page.
 	if v.left {
@@ -213,6 +188,7 @@ func (v *view) toast(status kit.Status, title, description string) {
 
 func (v *view) body() {
 	bulk := v.newBulk()
+	loading := func() bool { return v.stage() == "loading" }
 	ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Clip)).Children(func() {
 		ui.Column().Style(
 			s.Width(320), s.NoShrink(true), s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.BorderWidth(0, 1, 0, 0), s.BorderColor(kit.Border),
@@ -220,9 +196,14 @@ func (v *view) body() {
 			page.SearchHeader(v.search, v.e.T.T("searchServers"), v.actions)
 			v.staleNotice()
 			v.unreadNotice()
-			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(v.list) })
-			count := func() int { return len(v.sel.Keys()) }
-			page.FloatingBar(v.e.T, count, func() int { return len(v.groups()) }, bulk.manage, nil, bulk.remove)
+			kit.DynamicOn(loading, func(on bool) {
+				if on {
+					kit.SkeletonRows()
+					return
+				}
+				ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(v.list) })
+			})
+			page.FloatingBar(v.e.T, func() int { return len(v.selected()) }, v.hidden, bulk.manage, nil, bulk.remove)
 		})
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 			kit.DynamicOn(v.panel.Get, func(p panel) {
@@ -234,7 +215,13 @@ func (v *view) body() {
 				case "edit":
 					v.editPanel(p.key)
 				default:
-					v.detailPane()
+					kit.DynamicOn(loading, func(on bool) {
+						if on {
+							kit.SkeletonDetail()
+							return
+						}
+						v.detailPane()
+					})
 				}
 			})
 		})
@@ -300,17 +287,12 @@ func (v *view) actions() {
 	t := v.e.T
 	v.sel.Button(t)
 	add := kit.IconButton("Plus", 16, 32, kit.Muted, t.T("addMcpServer"), nil)
-	add.Disabled(func() bool { return len(v.capable()) == 0 })
+	add.Disabled(func() bool { v.e.Agents(); return len(v.capable()) == 0 })
 	kit.Dropdown(add, []kit.MenuItem{
 		{Label: t.T("manualCreation"), OnClick: func() { v.open("create") }},
 		{Label: t.T("importFromJson"), OnClick: func() { v.open("import") }},
 	})
-	kit.DynamicOn(func() bool { return v.mcps.State().Fetching }, func(busy bool) {
-		b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, t.T("refreshServers"), v.refresh)
-		if busy {
-			kit.Spin(b, time.Second)
-		}
-	})
+	kit.IconButtonBusy("ArrowPath", 16, 32, kit.Muted, t.T("refreshServers"), func() bool { return v.mcps.State().Fetching }, v.refresh)
 }
 
 // shown are the groups the list shows, in Fuse's order with the starred first.

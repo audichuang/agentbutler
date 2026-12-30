@@ -152,15 +152,18 @@ func TestBulkDelete(t *testing.T) {
 	a.press(zh.T("multiSelect"))
 	a.press("docx")
 	// pdf is on screen, but was not picked.
-	a.sees("1/10")
+	a.sees("已選 1")
+	if !a.Checked("docx") || a.Checked("pdf") {
+		t.Errorf("docx chosen %v, pdf %v", a.Checked("docx"), a.Checked("pdf"))
+	}
 	a.press("pdf")
-	a.sees("2/10")
+	a.sees("已選 2")
 	a.button(zh.T("deleteSelected"))
 	a.sees(zh.T("bulkDeleteSkillConfirm", "count", 2), "pdf, docx")
 	a.button(zh.T("deleteSelected"))
 	a.wrote("DELETE /skills/by-name", `"name":"pdf"`)
 	a.wrote("DELETE /skills/by-name", `"name":"docx"`)
-	a.until("the end of the selection", func() bool { return !a.HasText("2/10") })
+	a.until("the end of the selection", func() bool { return !a.HasText("已選 2") })
 }
 
 func TestBulkDeleteFailureKeepsTheSelection(t *testing.T) {
@@ -170,7 +173,7 @@ func TestBulkDeleteFailureKeepsTheSelection(t *testing.T) {
 	a.press("pdf")
 	a.button(zh.T("deleteSelected"))
 	a.button(zh.T("deleteSelected"))
-	a.sees("boom", "1/10", zh.T("bulkDeleteSkillConfirm", "count", 1))
+	a.sees("boom", "已選 1", zh.T("bulkDeleteSkillConfirm", "count", 1))
 }
 
 func TestBulkTags(t *testing.T) {

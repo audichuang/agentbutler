@@ -298,7 +298,7 @@ func TestStates(t *testing.T) {
 	failing.has("filesystem")
 
 	loading := open(t, "/mcp", nil, stub.Options{Delay: time.Hour}, nil)
-	loading.lacks(loading.tr("noServersMatch"), loading.tr("searchServers"), loading.tr("errorBoundaryTitle"))
+	loading.lacks(loading.tr("noServersMatch"), loading.tr("selectServer"), loading.tr("errorBoundaryTitle"))
 
 	// A refresh that fails keeps the list and says so.
 	stale := open(t, "/mcp", nil, stub.Options{}, nil)
@@ -764,10 +764,10 @@ func TestHiddenAgentsAreWrittenToo(t *testing.T) {
 	b.script(nil)
 	h.click(h.tr("multiSelect"))
 	h.click("s")
-	h.has("1/1")
+	h.has("已選 1")
 	h.click(h.tr("deleteSelected"))
 	h.button(h.tr("deleteSelected"))
-	h.until("the bar to close", func() bool { return !h.HasText("1/1") })
+	h.until("the bar to close", func() bool { return !h.HasText("已選 1") })
 	wantSent(t, b.sent(), deletes...)
 }
 
@@ -932,6 +932,45 @@ func TestTransfer(t *testing.T) {
 	wantSent(t, b.sent(), `POST mcps/transfer {"source":{"agent":"claude","scope":"global","project_root":null,"name":"github"},"destinations":[{"agent":"codex","scope":"project","project_root":"/Users/demo/demo-app"}]}`)
 }
 
+// What is typed while the list loads stays, and so does the focus.
+func TestSearchStaysThroughLoading(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{Delay: time.Second}, nil)
+	h.lacks("filesystem")
+	search := h.tr("searchServers")
+	if err := h.Focus(search); err != nil {
+		t.Fatal(err)
+	}
+	h.Type("file")
+	h.Settle(t)
+	h.has("filesystem")
+	h.lacks("context7")
+	if !h.Focused(search) {
+		t.Error("the answer took the focus from the search field")
+	}
+}
+
+// In the mode a row says whether it is chosen, not whether it is on show, and
+// the bar tells of those a search hides.
+func TestChosenAndHidden(t *testing.T) {
+	h := open(t, "/mcp", nil, stub.Options{}, nil)
+	h.click("playwright")
+	h.click(h.tr("multiSelect"))
+	h.click("github")
+	h.click("filesystem")
+	for name, want := range map[string]bool{"github": true, "filesystem": true, "playwright": false} {
+		row, ok := h.AccessByRole(ui.RoleButton, name)
+		if !ok || row.Checked != want {
+			t.Errorf("%s: a row %v, chosen %v, want %v", name, ok, row.Checked, want)
+		}
+	}
+	if err := h.Focus(h.tr("searchServers")); err != nil {
+		t.Fatal(err)
+	}
+	h.Type("github")
+	h.Advance(time.Second)
+	h.has(h.tr("selectedCountHidden", "count", 2, "hidden", 1))
+}
+
 func TestBulk(t *testing.T) {
 	b := &backend{}
 	h := open(t, "/mcp", b, stub.Options{}, nil)
@@ -939,7 +978,7 @@ func TestBulk(t *testing.T) {
 	h.click(h.tr("multiSelect"))
 	h.click("github")
 	h.click("filesystem")
-	h.has("2/8") // not playwright, which was on show
+	h.has("已選 2") // not playwright, which was on show
 
 	h.click(h.tr("manageAgents"))
 	h.has(h.tr("bulkManageMcpAgentsHint", "count", 2), "2/2", "1/2")
@@ -990,7 +1029,7 @@ func TestBulk(t *testing.T) {
 		"DELETE agents/codex/mcps/github?agents=codex%2Cclaude&confirm=true&scope=global")
 	b.script(nil)
 	h.button(h.tr("deleteSelected"))
-	h.until("the bar to close", func() bool { return !h.HasText("2/8") })
+	h.until("the bar to close", func() bool { return !h.HasText("已選 2") })
 	if len(b.sent()) != 3 {
 		t.Errorf("sent %q", b.sent())
 	}

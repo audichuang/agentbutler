@@ -46,12 +46,17 @@ func SectionHeader(h kit.Hue, icon, title string, count int) {
 
 // ListItem is a row of a list, filled while selected, which it follows.
 func ListItem(label string, selected func() bool, click func(), body func()) ui.Element {
+	return listItem(label, selected, selected, click, body)
+}
+
+// listItem is ListItem telling a screen reader checked in place of selected.
+func listItem(label string, selected, checked func() bool, click func(), body func()) ui.Element {
 	item := ui.ButtonBase().Style(
 		s.Height(kit.Control), s.PaddingX(kit.Space3), s.Gap(kit.Space2), s.Radius(kit.RadiusField), s.Align(s.Center), s.Justify(s.Start),
 		s.Hover(s.Background(kit.SurfaceSecondary)), s.Cursor(s.CursorPointer), s.NoShrink(true), s.TextColor(kit.Foreground),
-		s.Checked(s.Background(kit.Default), s.TextColor(kit.Foreground)),
+		s.When(selected, s.Background(kit.Default), s.Hover(s.Background(kit.Default))),
 	)
-	item.Label(label).Selected(selected).OnClick(click).Children(body)
+	item.Label(label).Checked(checked).OnClick(click).Children(body)
 	return item
 }
 
@@ -67,28 +72,58 @@ var Marks = map[string]Mark{
 	"skillsSh": {"SquaresPlus", kit.HueMarket}, "subAgents": {"CpuChip", kit.HueSubAgent}, "plugins": {"PuzzlePiece", kit.HuePlugin},
 }
 
+// Choice is what a row is in the multi-select mode of its list. The zero Choice
+// is a row the mode passes over.
+type Choice struct {
+	In  *Selection
+	Key string
+	// Fixed is a row that cannot be chosen, its box off.
+	Fixed bool
+}
+
+func (c Choice) on() bool { return c.In != nil && c.In.On() }
+
+func (c Choice) checked() bool { return !c.Fixed && c.In.Has(c.Key) }
+
 // Entry is a ListItem of two lines, a name over what it is about, between what
-// leads it and what ends it.
-func Entry(name, about string, selected func() bool, click, lead, trail func()) ui.Element {
-	return entry(name, func() { aboutLine(about) }, selected, click, lead, trail)
+// leads it and what ends it. selected means that the page shows it beside the
+// list; in the multi-select mode a check box in the place of lead says whether
+// it is chosen, and so does the row to a screen reader.
+func Entry(name, about string, selected func() bool, choice Choice, click, lead, trail func()) ui.Element {
+	return entry(name, func() { aboutLine(about) }, selected, choice, click, lead, trail)
 }
 
 // aboutLine is one line, however the description is laid out.
 func aboutLine(about string) {
 	if about = strings.Join(strings.Fields(about), " "); about != "" {
-		kit.Line(about, kit.TextXS, kit.LineXS, kit.Muted)
+		kit.Line(about, kit.TextXS, kit.LineXS, kit.Muted).TooltipTruncated()
 	}
 }
 
-func entry(name string, below func(), selected func() bool, click, lead, trail func()) ui.Element {
-	return ListItem(name, selected, click, func() {
-		lead()
+func entry(name string, below func(), selected func() bool, choice Choice, click, lead, trail func()) ui.Element {
+	checked := func() bool {
+		if choice.on() {
+			return choice.checked()
+		}
+		return selected()
+	}
+	return listItem(name, selected, checked, click, func() {
+		kit.DynamicOn(choice.on, func(on bool) {
+			if !on {
+				lead()
+				return
+			}
+			ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+				kit.CheckMark(choice.checked).Disabled(choice.Fixed)
+			})
+		})
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Align(s.Stretch)).Children(func() {
-			kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium))
+			kit.Line(name, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium)).TooltipTruncated()
 			below()
 		})
 		trail()
-	}).Style(s.Height(kit.Row), s.PaddingX(kit.Space2), s.Gap(kit.Space3))
+	}).Style(s.Height(kit.Row), s.PaddingX(kit.Space2), s.Gap(kit.Space3)).
+		AccessDisabled(func() bool { return choice.Fixed && choice.on() })
 }
 
 // DetailHead is the name of what a page shows beside its tile, what is said
@@ -414,10 +449,16 @@ func (l *Selection) Button(t i18n.Table) {
 }
 
 // FloatingBar offers the actions on a selection over the bottom of its parent,
-// while count returns more than 0. A nil action has no button.
-func FloatingBar(t i18n.Table, count, total func() int, manageAgents, manageTags, remove func()) {
+// while count returns more than 0: how many the actions act on. hidden is how
+// many of them the search leaves out of the list. A nil action has no button.
+func FloatingBar(t i18n.Table, count, hidden func() int, manageAgents, manageTags, remove func()) {
 	ui.Show(func() bool { return count() > 0 }, func() {
-		kit.FloatingBar(func() string { return fmt.Sprintf("%d/%d", count(), total()) }, func() {
+		kit.FloatingBar(func() string {
+			if n := hidden(); n > 0 {
+				return t.T("selectedCountHidden", "count", count(), "hidden", n)
+			}
+			return t.T("selectedCount", "count", count())
+		}, func() {
 			button := func(v kit.Variant, icon, label string, click func()) {
 				if click != nil {
 					kit.Button(v, kit.ButtonSm, icon, label, click)

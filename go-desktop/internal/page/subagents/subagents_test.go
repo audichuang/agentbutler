@@ -235,7 +235,10 @@ func TestListAndDetail(t *testing.T) {
 
 func TestEmptyAndLoading(t *testing.T) {
 	s := open(t, stub.Options{Empty: true}, nil)
-	s.shows(t9n.T("noSubAgents"))
+	s.shows(t9n.T("noSubAgentsDescription"))
+	if s.HasText(t9n.T("noSubAgents")) {
+		t.Error("both sides say that there are none")
+	}
 	s = open(t, stub.Options{Delay: time.Hour}, nil)
 	for _, text := range []string{t9n.T("noSubAgents"), t9n.T("noSubAgentsDescription")} {
 		if s.HasText(text) {
@@ -623,7 +626,7 @@ func TestNoAgents(t *testing.T) {
 	s := open(t, stub.Options{}, nil, stub.SubagentsRule{Method: "GET", Path: "agents/availability", Status: 200, Body: "[]"})
 	s.Env.RetryAgents()
 	// With no agent in use there is nothing to list, and nowhere to create.
-	s.shows(t9n.T("noSubAgents"))
+	s.shows(t9n.T("noSubAgentsDescription"))
 	s.click(t9n.T("createSubAgent"))
 	s.shows(t9n.T("noAgentsAvailable"))
 	s.shows(t9n.T("noAgentsAvailableHelp"))

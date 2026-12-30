@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -139,20 +138,10 @@ func (m *Model) searchHeader() {
 			{Label: m.t.T("importFromFile"), OnClick: func() { m.openPanel("import") }},
 			{Label: m.t.T("importRemoteSource"), OnClick: func() { m.openPanel("import-github") }},
 		})
-		ui.Dynamic(func() {
-			m.version.Get()
-			busy := m.loadingSkills || m.checking || m.refreshing
-			b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, m.t.T("refreshSkills"), m.refreshSkills)
-			kit.TwoLineTip(b, m.t.T("refreshSkills"), m.lastChecked())
-			switch {
-			case busy:
-				// The React icon's animate-spin. The button is round, so
-				// turning all of it looks the same.
-				kit.Spin(b.Disabled(true), time.Second)
-			case !m.scope.ready():
-				b.Disabled(true)
-			}
-		})
+		busy := func() bool { m.version.Get(); return m.loadingSkills || m.checking || m.refreshing }
+		b := kit.IconButtonBusy("ArrowPath", 16, 32, kit.Muted, m.t.T("refreshSkills"), busy, m.refreshSkills)
+		b.Disabled(func() bool { m.version.Get(); return !m.scope.ready() })
+		kit.TwoLineTip(b, m.t.T("refreshSkills"), func() string { m.version.Get(); return m.lastChecked() })
 	})
 }
 
@@ -229,16 +218,15 @@ func (m *Model) skillListView() *page.TaggedSkillList {
 			return page.SkillListData{
 				Groups: groups, Sources: sources, Updates: m.updates, Starred: starred,
 				Query: m.query.Get(), Agent: m.agent.Get(), SelectedSource: m.selectedSource(),
+				Filtered: len(m.tagFilter.Get()) > 0,
 			}
 		},
 		Selected: func(name string) bool {
 			m.version.Get()
-			if m.sel.On() {
-				return m.sel.Has(name)
-			}
 			g, ok := m.active()
 			return ok && g.Name == name
 		},
+		Checks:         m.sel,
 		Click:          func(name string, ordered []string) { m.clickSkill(name, ordered, c.Modifiers()) },
 		Changed:        m.changed,
 		OnViewSource:   m.showSource,
@@ -255,7 +243,7 @@ func (m *Model) skillList() {
 	// Until both arrive the list has nothing to say about what is installed.
 	kit.DynamicOn(func() bool { m.version.Get(); return m.loadingLock || m.skills == nil }, func(loading bool) {
 		if loading {
-			ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() { kit.Spinner(32) })
+			kit.SkeletonRows()
 			return
 		}
 		m.list.Virtual(m.t.T("skills")).OnKey(func(e ui.KeyEvent) bool {

@@ -5,7 +5,6 @@ package page
 import (
 	"slices"
 	"strings"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -80,9 +79,10 @@ func visibleSubAgents(all []api.SubAgentResponse, usable func(string) bool) []su
 	})
 }
 
-// selected is whether the page shows the resource, or the list has it checked.
+// selected is whether the page shows the resource, or a click with a modifier
+// checked it before the mode is on, which the check boxes of the mode then say.
 func (r *Resources) selected(l *Selection, kind, key string) bool {
-	return l.Has(key) || !l.On() && r.shown(kind) == key
+	return r.shown(kind) == key || !l.On() && l.Has(key)
 }
 
 // shown is the key of what the page shows when it is of kind.
@@ -122,6 +122,7 @@ func (r *Resources) Show() {
 			}
 		},
 		Selected: func(name string) bool { return r.selected(r.Skills, "skill", name) },
+		Checks:   r.Skills,
 		Click: func(name string, ordered []string) {
 			r.click(r.Skills, "skill", name, ordered, c.Modifiers(), true)
 		},
@@ -137,24 +138,37 @@ func (r *Resources) Show() {
 		// Outside the scroll view, which is as high as what it holds.
 		kit.DynamicOn(func() bool { return r.Data().Loading }, func(loading bool) {
 			if loading {
-				ui.Column().Style(s.Grow(1), s.Align(s.Center), s.Justify(s.Center)).Children(func() { kit.Spinner(32) })
+				kit.SkeletonRows()
 				return
 			}
 			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() { ui.Dynamic(r.body) })
 		})
-		count := func() int {
+		// As OnDelete finds them: those of agents out of use go too.
+		every := func(string) bool { return true }
+		checked := func() (mcps []McpGroup, skills []string) {
 			// A modifier may check several outside the mode.
 			if !r.Mcps.On() {
-				return 0
+				return nil, nil
 			}
-			return len(r.Mcps.Keys()) + len(r.Skills.Keys())
+			d := r.Data()
+			mcps = slices.DeleteFunc(GroupMcps(d.Mcps, every), func(g McpGroup) bool { return !r.Mcps.Has(g.Key) })
+			for _, g := range GroupSkills(d.Skills, every) {
+				if r.Skills.Has(g.Name) {
+					skills = append(skills, g.Name)
+				}
+			}
+			return mcps, skills
 		}
-		total := func() int {
-			_, _, mcps, skills, _ := r.parts()
+		count := func() int {
+			mcps, skills := checked()
 			return len(mcps) + len(skills)
 		}
+		hidden := func() int {
+			mcps, skills := checked()
+			return len(mcps) - len(RankMcps(mcps, r.Query.Get())) + r.skills.Hidden(skills)
+		}
 		if r.OnDelete != nil {
-			FloatingBar(t, count, total, nil, nil, r.OnDelete)
+			FloatingBar(t, count, hidden, nil, nil, r.OnDelete)
 		}
 	})
 }
@@ -180,12 +194,7 @@ func (r *Resources) actions() {
 		)
 	}
 	kit.Dropdown(TourAnchor(r.Env, "project-add-resource", kit.IconButton("Plus", 16, 32, kit.Muted, t.T("add"), nil)), items)
-	kit.DynamicOn(func() bool { return r.Data().Refreshing }, func(busy bool) {
-		b := kit.IconButton("ArrowPath", 16, 32, kit.Muted, t.T("refreshResources"), r.OnRefresh)
-		if busy {
-			kit.Spin(b, time.Second)
-		}
-	})
+	kit.IconButtonBusy("ArrowPath", 16, 32, kit.Muted, t.T("refreshResources"), func() bool { return r.Data().Refreshing }, r.OnRefresh)
 }
 
 func (r *Resources) body() {
@@ -195,7 +204,7 @@ func (r *Resources) body() {
 	if len(mcps) > 0 {
 		SectionHeader(kit.HueMCP, "Server", t.T("mcpServers"), len(mcps))
 		c := ui.Current()
-		McpList(t, a, ShownMcps(mcps, query, d.StarredMcps), d.StarredMcps, func(key string) bool { return r.selected(r.Mcps, "mcp", key) }, func(key string, ordered []string) {
+		McpList(t, a, ShownMcps(mcps, query, d.StarredMcps), d.StarredMcps, func(key string) bool { return r.selected(r.Mcps, "mcp", key) }, r.Mcps, func(key string, ordered []string) {
 			r.click(r.Mcps, "mcp", key, ordered, c.Modifiers(), false)
 		})
 	}
@@ -211,7 +220,7 @@ func (r *Resources) body() {
 				if !strings.Contains(strings.ToLower(name), strings.ToLower(query)) {
 					continue
 				}
-				Entry(name, text(g.items[0].Description), func() bool { return r.shown("sub-agent") == g.key }, func() {
+				Entry(name, text(g.items[0].Description), func() bool { return r.shown("sub-agent") == g.key }, Choice{}, func() {
 					r.Mcps.Clear()
 					r.OnShow("sub-agent", g.key)
 				}, func() {

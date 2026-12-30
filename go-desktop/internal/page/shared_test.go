@@ -70,7 +70,7 @@ func TestResources(t *testing.T) {
 	if len(skills.Keys()) != 2 || len(mcps.Keys()) != 1 {
 		t.Errorf("checked %q %q", skills.Keys(), mcps.Keys())
 	}
-	if !p.HasText("3/3") {
+	if !p.HasText("已選 3") {
 		t.Errorf("no floating bar: %q", p.Texts())
 	}
 	click(p.Env.T.T("deleteSelected"))
@@ -78,7 +78,7 @@ func TestResources(t *testing.T) {
 		t.Error("delete was not asked for")
 	}
 	click(p.Env.T.T("doneSelecting"))
-	if len(skills.Keys())+len(mcps.Keys()) != 0 || p.HasText("3/3") {
+	if len(skills.Keys())+len(mcps.Keys()) != 0 || p.HasText("已選 3") {
 		t.Errorf("leaving multi-select keeps %q %q", skills.Keys(), mcps.Keys())
 	}
 	click("reviewer")

@@ -1104,6 +1104,9 @@
 	"hintOneAgent": "有 {{count}} 個技能只有 {{agent}} 能用。",
 	"hintOneAgentOpen": "給其他代理用",
 	"hintDismiss": "不再顯示這個提示",
+	"selectedCount": "已選 {{count}}",
+	"selectedCountHidden": "已選 {{count}}，含 {{hidden}} 項未顯示",
+	"noSkillsInstalled": "尚無技能",
 	"hintsHeading": "顯示提示",
 	"hintsDescription": "在技能清單上方提醒你有更新、連結壞了，或接下來可以做什麼。重新打開後，關掉過的提示會再出現。",
 	"functions": {
