@@ -430,6 +430,7 @@ MyGo 的坑（改元件前看）：
 深層連結的系統派送沒測：測試用的 bundle 不宣告 `aghub`。
 
 記憶體（`footprint`，兩次）：歡迎影片播放中 136–137 MB，關閉後 71–73 MB；換頁 1 輪 97–100 MB，5–20 輪 80–82 MB。
+macOS 跳出「Developer Tools Access」授權視窗時，`memory` 會一直等：不要代按，用 `-skip memory` 跑其餘情境，並回報沒測到。
 
 **`kill -9` 寫入中（已修 `../go`）**：原本直接複製進 `~/.aghub/<名稱>`，中斷後留下沒有 `SKILL.md` 的半份 Master，之後
 每次匯入都回 `does not parse`。現在先複製到 store 裡的 `.aghub-stage-*` 再 rename；中斷只留下不列出的暫存資料夾（不自動清）。
