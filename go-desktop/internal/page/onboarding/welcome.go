@@ -37,7 +37,15 @@ func (c *controller) welcomeDialog() {
 					kit.DynamicOn(c.step.Get, func(current int) {
 						ui.Column().Style(
 							s.MinHeight(320), s.Grow(1), s.Align(s.Center), s.Justify(s.Center), s.Radius(kit.RadiusCard), s.Background(kit.SurfaceSecondary.Alpha(.6)),
-						).Children(func() { page.Links(wizard[current].mark, page.KnownAgents, new(time.Time)) })
+						).Children(func() {
+							if current == 2 {
+								page.LinksBetween(wizard[current].mark,
+									[]page.Mark{page.Marks["skills"], page.Marks["mcp"], page.Marks["subAgents"]},
+									[]string{"claude", "codex"}, new(time.Time))
+								return
+							}
+							page.Links(wizard[current].mark, page.KnownAgents, new(time.Time))
+						})
 					})
 				})
 			})

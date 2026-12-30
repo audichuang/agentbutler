@@ -76,7 +76,10 @@ type review struct {
 	consent, toProject *ui.Signal[bool]
 	project            *ui.Signal[string]
 	results            *ui.Signal[[]logic.InstallResult]
-	via                api.ZIPNote // the web's ZIP stood in for git
+	scope, root        string
+	client             *api.Client             // host of the first send, kept for resend and retry
+	sent               api.InstallSkillRequest // what was asked for first, for retry
+	via                api.ZIPNote             // the web's ZIP stood in for git
 }
 
 type dialog struct {
@@ -182,6 +185,24 @@ func (d *dialog) ready(x *review) bool {
 	return found || !x.toProject.Get()
 }
 
+func (x *review) put(rows []logic.InstallResult) {
+	x.results.Set(logic.PutInstallResults(x.results.Peek(), rows))
+}
+
+func (d *dialog) toastIfClosed(x *review, settled []logic.InstallResult) {
+	if !d.gone && d.open.Peek() && d.current.Peek() == x {
+		return
+	}
+	// Nobody is looking at the results, so failures are told.
+	var failed []string
+	for _, r := range settled {
+		if r.Status == "error" {
+			failed = append(failed, r.DisplayName+": "+d.e.InstallWhy(r, x.intent.Source))
+		}
+	}
+	d.e.ToastFailures(failed)
+}
+
 func (d *dialog) install() {
 	e, x := d.e, d.current.Peek()
 	if !d.ready(x) {
@@ -192,78 +213,87 @@ func (d *dialog) install() {
 	if x.toProject.Peek() {
 		root, _ = d.projectPath(x)
 	}
+	x.scope, x.root, x.client = scope, root, e.API
 	pending := logic.PendingInstalls(chosen, e.Agents().Info)
-	x.results.Set(pending)
-	failed := e.T.T("skillInstallFailed")
-	client, intent := e.API, x.intent
-
-	// finish shows the outcomes and reads again what may have changed: a
-	// request that failed may still have written.
-	finish := func(settled []logic.InstallResult) {
-		e.Post(func() {
-			if intent.Kind == "mcp-config-install" {
-				e.Queries.McpsWritten()
-			} else {
-				e.Queries.EverySkillStale()
-			}
-			x.results.Set(settled)
-			if !d.gone && d.open.Peek() && d.current.Peek() == x {
-				return
-			}
-			// Nobody is looking at the results, so failures are told.
-			var failed []string
-			for _, r := range settled {
-				if r.Status == "error" {
-					failed = append(failed, r.DisplayName+": "+r.Error)
-				}
-			}
-			e.ToastFailures(failed)
-		})
+	if isMcp(x) {
+		d.sendMcp(x, pending)
+		return
 	}
+	all := false
+	body := api.InstallSkillRequest{Source: logic.RepoSource(x.intent.Source), Agents: chosen, Skills: []string{x.intent.Name}, Scope: scope, InstallAll: &all}
+	if root != "" {
+		body.ProjectPath = &root
+	}
+	x.sent = body
+	d.sendSkill(x, body, pending, nil)
+}
+
+// retry installs to one agent again, asking anew about what was refused.
+func (d *dialog) retry(x *review, r logic.InstallResult) {
+	if logic.PendingInstallCount(x.results.Peek()) > 0 {
+		return
+	}
+	r.Status, r.Error, r.Code = "pending", "", ""
+	if isMcp(x) {
+		d.sendMcp(x, []logic.InstallResult{r})
+		return
+	}
+	body := x.sent
+	body.Agents = []string{r.AgentID}
+	d.sendSkill(x, body, []logic.InstallResult{r}, nil)
+}
+
+func (d *dialog) sendSkill(x *review, body api.InstallSkillRequest, pending []logic.InstallResult, before []api.GitInstallResultEntry) {
+	e, client := d.e, x.client
+	x.put(pending)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 		defer cancel()
-		if intent.Kind != "mcp-config-install" {
-			all := false
-			body := api.InstallSkillRequest{Source: logic.RepoSource(intent.Source), Agents: chosen, Skills: []string{intent.Name}, Scope: scope, InstallAll: &all}
-			if root != "" {
-				body.ProjectPath = &root
-			}
-			var send func(context.Context)
-			send = func(ctx context.Context) {
-				var response api.InstallSkillResponse
-				forward, err := logic.ForwardForSource(client, body.Source)
-				if err == nil {
-					response, err = client.InstallSkill(x.via.Context(ctx), body, forward)
-				}
-				e.Post(func() {
-					e.WordRefusals(response.Agents)
-					if !body.AcceptFindings {
-						e.AskRows(response.Agents, func(_ []string, judged map[string]string) {
-							body.AcceptFindings, body.Judged = true, judged
-							x.results.Set(pending)
-							go send(context.Background())
-						})
-					}
-					go finish(logic.SettleInstalls(pending, response, err, failed))
+		var response api.InstallSkillResponse
+		forward, err := logic.ForwardForSource(client, body.Source)
+		if err == nil {
+			response, err = client.InstallSkill(x.via.Context(ctx), body, forward)
+		}
+		e.Post(func() {
+			// A request that failed may still have written something.
+			e.Queries.EverySkillStale()
+			rows, settled := page.SettleSkillInstall(e, pending, before, response, body.Skills, err)
+			x.put(settled)
+			if !body.AcceptFindings {
+				e.AskRows(rows, func(labels []string, judged map[string]string) {
+					body.Skills, body.AcceptFindings, body.Judged = labels, true, judged
+					d.sendSkill(x, body, pending, rows)
 				})
 			}
-			send(ctx)
-			return
-		}
+			d.toastIfClosed(x, settled)
+		})
+	}()
+}
+
+func (d *dialog) sendMcp(x *review, pending []logic.InstallResult) {
+	e, client, intent, scope, root := d.e, x.client, x.intent, x.scope, x.root
+	x.put(pending)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
 		// One request per agent, so each says how it went.
 		settled := slices.Clone(pending)
 		var wait sync.WaitGroup
 		for i := range settled {
 			wait.Go(func() {
-				settled[i].Status = "success"
+				settled[i].Status, settled[i].Error, settled[i].Code = "success", "", ""
 				if _, err := client.CreateLinkedMcp(ctx, settled[i].AgentID, scope, intent.Request(), root); err != nil {
-					settled[i].Status, settled[i].Error = "error", err.Error()
+					settled[i].Status = "error"
+					settled[i].Code, settled[i].Error = logic.InstallErrorOf(err)
 				}
 			})
 		}
 		wait.Wait()
-		finish(settled)
+		e.Post(func() {
+			e.Queries.McpsWritten()
+			x.put(settled)
+			d.toastIfClosed(x, settled)
+		})
 	}()
 }
 
@@ -488,47 +518,9 @@ func (d *dialog) picker(x *review) {
 }
 
 func (d *dialog) outcomes(x *review) {
-	t := d.e.T
-	ui.Column().Style(s.Gap(kit.Space3), s.Align(s.Stretch)).Children(func() {
-		ui.Dynamic(func() {
-			for _, r := range x.results.Get() {
-				var status string
-				switch r.Status {
-				case "pending":
-					status = t.T("installing")
-				case "success":
-					status = page.ViaZIP(t, t.T("installSuccess"), &x.via)
-				}
-				result(r.DisplayName, r.Status, status, r.Error)
-			}
-		})
-	})
-}
-
-// result is components/result-status-item.tsx inside a dialog, where the name
-// inherits the muted text.
-func result(name, status, statusText, reason string) {
-	ui.Row().Role(ui.RoleGroup).Label(name).Value(status).Style(
-		s.Padding(kit.Space3), s.Gap(kit.Space2), s.Align(s.Start), s.Radius(kit.RadiusSm), s.Background(kit.SurfaceSecondary), s.NoShrink(true),
-	).Children(func() {
-		icon := func(name string, color s.Color) ui.Element {
-			return kit.Icon(name, 16, color).Style(s.AlignSelf(s.Start), s.MarginTop(kit.Nudge))
-		}
-		switch status {
-		case "pending":
-			kit.Spin(icon("ArrowPath", kit.Muted), time.Second)
-		case "success":
-			icon("CheckCircle", kit.Success)
-		case "error":
-			icon("XCircle", kit.Danger)
-		}
-		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Children(func() {
-			kit.Text(name, kit.TextSm, kit.LineSm, kit.Muted).Style(s.FontWeight(s.Medium))
-			if reason != "" {
-				kit.Text(reason, kit.TextXS, kit.LineXS, kit.Muted).Role(ui.RoleAlert).Label(reason)
-				return
-			}
-			kit.Text(statusText, kit.TextXS, kit.LineXS, kit.Muted)
-		})
-	})
+	source := ""
+	if !isMcp(x) {
+		source = x.intent.Source
+	}
+	page.InstallResults(d.e, x.results, &x.via, source, func(r logic.InstallResult) { d.retry(x, r) })
 }

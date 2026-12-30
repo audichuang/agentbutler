@@ -118,7 +118,7 @@ func (r *Resources) Show() {
 			d, a := r.Data(), r.Env.Agents()
 			return SkillListData{
 				Groups: GroupSkills(d.Skills, a.Usable), Sources: d.Sources, Updates: d.Updates,
-				Starred: d.StarredSkills, Query: r.Query.Get(),
+				Starred: d.StarredSkills, Query: r.Query.Get(), Agents: a,
 			}
 		},
 		Selected: func(name string) bool { return r.selected(r.Skills, "skill", name) },
@@ -209,7 +209,7 @@ func (r *Resources) body() {
 	if len(mcps) > 0 {
 		SectionHeader(kit.HueMCP, "Server", t.T("mcpServers"), len(mcps))
 		c := ui.Current()
-		McpList(t, a, ShownMcps(mcps, query, d.StarredMcps), d.StarredMcps, func(key string) bool { return r.selected(r.Mcps, "mcp", key) }, r.Mcps, func(key string, ordered []string) {
+		McpList(t, a, ShownMcps(mcps, query, d.StarredMcps), d.StarredMcps, "", func(key string) bool { return r.selected(r.Mcps, "mcp", key) }, r.Mcps, func(key string, ordered []string) {
 			r.click(r.Mcps, "mcp", key, ordered, c.Modifiers(), false)
 		})
 	}

@@ -272,11 +272,25 @@ func TestListSearchAndDetail(t *testing.T) {
 
 func TestStates(t *testing.T) {
 	empty := open(t, "/mcp", nil, stub.Options{Empty: true}, nil)
-	empty.has(empty.tr("noServersMatch"), empty.tr("selectServer"), empty.tr("addMcpServer"))
+	empty.has(empty.tr("noServersInstalled"), empty.tr("mcpEmptyTitle"), empty.tr("mcpEmptyDescription"), empty.tr("addMcpServer"))
+	empty.lacks(empty.tr("noServersMatch"), empty.tr("selectServer"))
+	// A search without matches still says noServersMatch.
+	empty.into(empty.tr("searchServers"), "zzzz")
+	empty.has(empty.tr("noServersMatch"))
+
+	// Servers exist, but none is selected: keep selectServer / orCreateNew, not the empty-page copy.
+	unselected := open(t, "/mcp?server=missing", nil, stub.Options{}, nil)
+	unselected.has(unselected.tr("selectServer"), unselected.tr("orCreateNew"), unselected.tr("addMcpServer"))
+	unselected.lacks(unselected.tr("mcpEmptyTitle"))
+
+	// No capable agent: still says noTargetAgents.
+	noAgents := open(t, "/mcp", nil, stub.Options{Empty: true, Undetected: true}, nil)
+	noAgents.has(noAgents.tr("noTargetAgents"))
+	noAgents.lacks(noAgents.tr("mcpEmptyTitle"))
 
 	failing := open(t, "/mcp", nil, stub.Options{Fail: true}, nil)
 	failing.has(failing.tr("errorBoundaryTitle"))
-	failing.lacks(failing.tr("noServersMatch"))
+	failing.lacks(failing.tr("noServersMatch"), failing.tr("noServersInstalled"))
 	// The details start where a 448 column centered in the card does.
 	var center, details float32
 	for _, a := range failing.AccessAll() {
@@ -298,7 +312,7 @@ func TestStates(t *testing.T) {
 	failing.has("filesystem")
 
 	loading := open(t, "/mcp", nil, stub.Options{Delay: time.Hour}, nil)
-	loading.lacks(loading.tr("noServersMatch"), loading.tr("selectServer"), loading.tr("errorBoundaryTitle"))
+	loading.lacks(loading.tr("noServersMatch"), loading.tr("noServersInstalled"), loading.tr("selectServer"), loading.tr("mcpEmptyTitle"), loading.tr("errorBoundaryTitle"))
 
 	// A refresh that fails keeps the list and says so.
 	stale := open(t, "/mcp", nil, stub.Options{}, nil)
@@ -306,6 +320,39 @@ func TestStates(t *testing.T) {
 	stale.click(stale.tr("refreshServers"))
 	stale.Settle(t)
 	stale.has("filesystem", "status code 500", stale.tr("retry"))
+}
+
+// Empty-page copy ("尚無伺服器" / "還沒有 MCP 伺服器") appears only when no
+// agent (not even a disabled/unavailable one) has a server and no config failed
+// to read.
+func TestEmptyStateOnlyWhenTrulyEmpty(t *testing.T) {
+	t.Run("disabled agent has server", func(t *testing.T) {
+		b := &backend{read: func(r *http.Request) (int, string, bool) {
+			if strings.HasSuffix(r.URL.Path, "/agents/all/mcps") {
+				return 200, `[{"name":"cursor-only","enabled":true,"transport":{"type":"stdio","command":"npx","timeout":null},"timeout":null,"source":"global","agent":"cursor"}]`, true
+			}
+			return 0, "", false
+		}}
+		h := open(t, "/mcp?server=missing", b, stub.Options{}, nil)
+		h.has(h.tr("noServersMatch"), h.tr("selectServer"), h.tr("orCreateNew"))
+		h.lacks(h.tr("noServersInstalled"), h.tr("mcpEmptyTitle"))
+	})
+
+	t.Run("unread config with empty server list", func(t *testing.T) {
+		b := &backend{read: func(r *http.Request) (int, string, bool) {
+			switch {
+			case strings.HasSuffix(r.URL.Path, "/agents/all/mcps"):
+				return 200, `[]`, true
+			case strings.HasSuffix(r.URL.Path, "/mcps/unread"):
+				return 200, `[{"agent":"codex","path":"/Users/demo/.codex/config.toml","error":"TOML parse error"}]`, true
+			}
+			return 0, "", false
+		}}
+		h := open(t, "/mcp", b, stub.Options{}, nil)
+		h.until("unread notice", func() bool { return h.HasText(h.tr("unreadMcpTitle", "agent", "Codex")) })
+		h.has(h.tr("noServersMatch"), h.tr("selectServer"), h.tr("orCreateNew"))
+		h.lacks(h.tr("noServersInstalled"), h.tr("mcpEmptyTitle"))
+	})
 }
 
 // Servers of a config that cannot be read are missing from the list, which has

@@ -594,17 +594,20 @@ func (c *Client) UninstallPlugin(ctx context.Context, body CCPluginUninstallRequ
 	return post[CCPluginUninstallResponse](ctx, c, c.plugins("/uninstall"), body, 60*time.Second)
 }
 
-// ReinstallPlugin uninstalls and installs. A failure may leave it uninstalled.
-func (c *Client) ReinstallPlugin(ctx context.Context, id, scope string, keepData bool) (CCPluginInstallResponse, error) {
+// ReinstallPlugin uninstalls and installs. removed is true when uninstall
+// succeeded and the later install failed, leaving the plugin uninstalled.
+func (c *Client) ReinstallPlugin(ctx context.Context, id, scope string, keepData bool) (CCPluginInstallResponse, bool, error) {
 	if _, err := c.UninstallPlugin(ctx, CCPluginUninstallRequest{PluginID: id, Scope: scope, KeepData: keepData}); err != nil {
-		return CCPluginInstallResponse{}, err
+		return CCPluginInstallResponse{}, false, err
 	}
-	return c.InstallPlugin(ctx, CCPluginInstallRequest{PluginID: id, Scope: scope})
+	res, err := c.InstallPlugin(ctx, CCPluginInstallRequest{PluginID: id, Scope: scope})
+	return res, err != nil, err
 }
 
 // UninstallPlugins removes every plugin from each of its scopes, all at once.
-// One failure stops none of the others; the error names each.
-func (c *Client) UninstallPlugins(ctx context.Context, plugins []CCPluginResponse) error {
+// One failure stops none of the others; removed names the plugins whose every
+// scope was removed, and the error names each failure.
+func (c *Client) UninstallPlugins(ctx context.Context, plugins []CCPluginResponse) ([]string, error) {
 	var requests []CCPluginUninstallRequest
 	for _, p := range plugins {
 		for _, s := range p.Scopes {
@@ -619,16 +622,24 @@ func (c *Client) UninstallPlugins(ctx context.Context, plugins []CCPluginRespons
 		wait.Go(func() { _, errs[i] = c.UninstallPlugin(ctx, r) })
 	}
 	wait.Wait()
+	failed := map[string]bool{}
 	var failures []string
 	for i, err := range errs {
 		if err != nil {
+			failed[requests[i].PluginID] = true
 			failures = append(failures, fmt.Sprintf("%s (%s): %s", requests[i].PluginID, requests[i].Scope, err))
 		}
 	}
-	if len(failures) > 0 {
-		return errors.New(strings.Join(failures, "; "))
+	var removed []string
+	for _, p := range plugins {
+		if len(p.Scopes) > 0 && !failed[p.ID] && !slices.Contains(removed, p.ID) {
+			removed = append(removed, p.ID)
+		}
 	}
-	return nil
+	if len(failures) > 0 {
+		return removed, errors.New(strings.Join(failures, "; "))
+	}
+	return removed, nil
 }
 
 func (c *Client) UpdatePlugin(ctx context.Context, body CCPluginUpdateRequest) (CCPluginUpdateResponse, error) {

@@ -132,6 +132,8 @@ type SkillListData struct {
 	Filtered bool
 	// SelectedSource is the source shown beside the list; "" for none.
 	SelectedSource string
+	// Agents supplies display names and roster order for the count tooltip.
+	Agents Agents
 }
 
 // SkillList is skills grouped by source, under headers that fold.
@@ -167,13 +169,14 @@ const (
 // listRow is one row of the list. It is comparable, so a row is made anew only
 // when what it shows changes.
 type listRow struct {
-	kind  rowKind
-	group string // the source; "" for the unrecorded ones
-	name  string // the skill; a header's first
-	about string // its description
-	count int    // skills of a group, or agents of a skill
-	open  bool
-	last  bool
+	kind   rowKind
+	group  string // the source; "" for the unrecorded ones
+	name   string // the skill; a header's first
+	about  string // its description
+	count  int    // skills of a group, or agents of a skill
+	agents string // agent names of a skill, one per line
+	open   bool
+	last   bool
 	// selected marks the header of the source shown beside the list.
 	selected bool
 	update   string // the skill's update status worth a badge
@@ -216,6 +219,7 @@ func (l *SkillList) rows() []listRow {
 			r := listRow{kind: skillRow, group: g.Source, name: sk.Name, about: sk.Description(), last: i == len(g.Skills)-1, starred: slices.Contains(d.Starred, sk.Name)}
 			if d.Agent == "" {
 				r.count = len(sk.Items)
+				r.agents = skillAgentNames(sk.Items, d.Agents)
 			}
 			if u := updates[sk.Name]; shared.Kind == "none" && u.Status != "upToDate" {
 				r.update, r.reason, r.edited = u.Status, u.Reason, u.Edited
@@ -384,10 +388,7 @@ func (l *SkillList) item(r listRow) {
 				EditedMark(l.T)
 			}
 			StatusBadge(l.T, r.update, r.reason)
-			if r.count > 0 {
-				kit.Line(fmt.Sprint(r.count), kit.TextXS, kit.LineXS, kit.Muted).
-					Tooltip(l.T.T("skillInstalledAgentCount", "count", r.count))
-			}
+			l.agentCount(r)
 		})
 		// The row goes by its name alone, so the mark is told besides.
 		if r.edited {
@@ -400,6 +401,41 @@ func (l *SkillList) item(r listRow) {
 // user's edits (native app only).
 func EditedMark(t i18n.Table) {
 	kit.Icon("PencilSquare", 16, kit.Muted).Label(t.T("guardEditedMark")).Tooltip(t.T("guardEditedTooltip"))
+}
+
+// skillAgentNames lists the agent display names of items in the roster's order,
+// one per line, matching what the count counts.
+func skillAgentNames(items []api.SkillResponse, a Agents) string {
+	var ids []string
+	for _, it := range items {
+		if id := text(it.Agent); id != "" {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return ""
+	}
+	roster := make([]string, len(a.Info))
+	for i, x := range a.Info {
+		roster[i] = x.ID
+	}
+	ids = logic.SortAgents(ids, roster)
+	names := make([]string, len(ids))
+	for i, id := range ids {
+		names[i] = a.Name(id)
+	}
+	return strings.Join(names, "\n")
+}
+
+func (l *SkillList) agentCount(r listRow) {
+	if r.count <= 0 {
+		return
+	}
+	tip := l.T.T("skillInstalledAgentCount", "count", r.count)
+	if r.agents != "" {
+		tip += "\n" + r.agents
+	}
+	kit.Line(fmt.Sprint(r.count), kit.TextXS, kit.LineXS, kit.Muted).Tooltip(tip)
 }
 
 // StatusBadge is SkillStatusBadge: only what the user can act on shows.

@@ -60,10 +60,7 @@ func (l *TaggedSkillList) taggedItem(r listRow) {
 			} else {
 				StatusBadge(l.T, r.update, r.reason)
 			}
-			if r.count > 0 {
-				kit.Line(fmt.Sprint(r.count), kit.TextXS, kit.LineXS, kit.Muted).
-					Tooltip(l.T.T("skillInstalledAgentCount", "count", r.count))
-			}
+			l.agentCount(r)
 		})
 	})
 }

@@ -118,3 +118,12 @@ func TestProjectSources(t *testing.T) {
 		}
 	}
 }
+
+func TestOneAgentAvailability(t *testing.T) {
+	w := httptest.NewRecorder()
+	New(Options{OneAgent: true}).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/agents/availability", nil))
+	body := w.Body.String()
+	if w.Code != http.StatusOK || !strings.Contains(body, `"id":"claude"`) || strings.Contains(body, `"id":"codex"`) {
+		t.Errorf("OneAgent availability = %d %s", w.Code, body)
+	}
+}

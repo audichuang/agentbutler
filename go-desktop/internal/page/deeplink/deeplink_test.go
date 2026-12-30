@@ -1,6 +1,7 @@
 package deeplink
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -31,6 +32,9 @@ type writes struct {
 	fails map[string]string
 	// refused answers an install that does not accept the warning signs.
 	refused string
+	// answer, when set, handles a non-GET request before the default rules.
+	answer func(line string) (status int, body string, ok bool)
+	hold   chan struct{}
 }
 
 func (b *writes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -48,8 +52,23 @@ func (b *writes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			failure = reason
 		}
 	}
-	refused := b.refused
+	refused, answer, hold := b.refused, b.answer, b.hold
 	b.mu.Unlock()
+	if hold != nil {
+		select {
+		case <-hold:
+		case <-r.Context().Done():
+			return
+		}
+	}
+	if answer != nil {
+		if status, resp, ok := answer(line); ok {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			io.WriteString(w, resp)
+			return
+		}
+	}
 	if refused != "" && !strings.Contains(line, `"accept_findings":true`) {
 		w.Header().Set("Content-Type", "application/json")
 		io.WriteString(w, refused)
@@ -88,7 +107,10 @@ func open(t *testing.T, links ...string) *harness {
 	}
 	h := &harness{b: &writes{inner: stub.New(stub.Options{})}}
 	server := httptest.NewServer(h.b)
-	t.Cleanup(server.Close)
+	t.Cleanup(func() {
+		server.CloseClientConnections()
+		server.Close()
+	})
 	view := func(e *page.Env, _ *ui.Route) {
 		e.API = api.New(server.URL + "/api/v1")
 		Mount(e)
@@ -185,7 +207,16 @@ func TestPartialFailureAndTheNextLink(t *testing.T) {
 	h.click(t, "Codex")
 	h.click(t, "我了解此匯入會持久保存一個可執行命令，供代理稍後執行。")
 	h.click(t, "安裝")
-	h.see(t, "安裝成功", "disk full")
+	plain := h.Env.T.T("installErrorDiskFull")
+	h.see(t, "安裝成功", plain, h.Env.T.T("errorBoundaryDetailsToggle"))
+	if h.HasText("disk full") {
+		t.Error("raw error shown before opening technical details")
+	}
+	if _, ok := h.AccessByRole(ui.RoleAlert, plain); !ok {
+		t.Errorf("failed row missing RoleAlert %q", plain)
+	}
+	h.click(t, h.Env.T.T("errorBoundaryDetailsToggle"))
+	h.see(t, "disk full")
 	if h.HasText("安裝中...") {
 		t.Error("still installing")
 	}
@@ -233,5 +264,268 @@ func TestSkillImportWithWarningSigns(t *testing.T) {
 	}
 	if sent := h.b.lines(); len(sent) != 2 || !strings.Contains(sent[1], `"accept_findings":true`) || !strings.Contains(sent[1], `"judged":{"pdf":"h1"}`) || h.HasText("沒有安裝：發現可疑跡象") {
 		t.Errorf("sent %q, shown %q", sent, h.Texts())
+	}
+}
+
+func (h *harness) until(t *testing.T, ok func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
+		h.Advance(50 * time.Millisecond)
+		if ok() {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("never happened: %q", h.Texts())
+}
+
+// Retrying one failed MCP agent resends only that agent, keeps the other rows,
+// and disables retry buttons while any row is pending.
+func TestRetryOneAgentMcp(t *testing.T) {
+	h := open(t, stdioLink)
+	h.b.fails = map[string]string{"agents/codex/mcps": "disk full", "agents/gemini/mcps": "disk full"}
+	h.click(t, "Claude Code")
+	h.click(t, "Codex")
+	h.click(t, "Gemini CLI")
+	h.click(t, "我了解此匯入會持久保存一個可執行命令，供代理稍後執行。")
+	h.click(t, "安裝")
+	h.see(t, "安裝成功", h.Env.T.T("installErrorDiskFull"))
+
+	hold := make(chan struct{})
+	h.b.mu.Lock()
+	h.b.fails = nil
+	h.b.hold = hold
+	h.b.mu.Unlock()
+
+	h.click(t, "重試 Codex")
+	h.until(t, func() bool { return h.HasText("安裝中...") })
+	// Claude's row stayed installed, and the other failed row's retry is disabled while pending.
+	h.see(t, "安裝成功")
+	retryGemini, ok := h.AccessByRole(ui.RoleButton, "重試 Gemini CLI")
+	if !ok || !retryGemini.Disabled {
+		t.Errorf("other retry button while pending: ok=%v disabled=%v", ok, retryGemini.Disabled)
+	}
+	close(hold)
+	h.until(t, func() bool { return !h.HasText("安裝中...") })
+	sent := h.b.lines()
+	if len(sent) != 4 || !strings.HasPrefix(sent[3], "POST agents/codex/mcps ") {
+		t.Errorf("retry sent %q", sent)
+	}
+}
+
+// Retrying one failed skill agent resends only that agent, keeps the other
+// rows, and never reuses an earlier consent to warning-sign findings.
+func TestRetryOneAgentSkillAndFreshConsent(t *testing.T) {
+	refusedBoth := `{"success":false,"agents":[{"name":"pdf","agent":"claude","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pdf","judged":{"pdf":"h1"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]},{"name":"pdf","agent":"codex","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pdf","judged":{"pdf":"h1"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]}]}`
+	refusedCodex := `{"success":false,"agents":[{"name":"pdf","agent":"codex","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pdf","judged":{"pdf":"h2"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]}]}`
+	h := open(t, skillLink)
+	step := 0
+	h.b.mu.Lock()
+	h.b.answer = func(line string) (int, string, bool) {
+		if !strings.HasPrefix(line, "POST skills/install ") {
+			return 0, "", false
+		}
+		step++
+		switch step {
+		case 1:
+			return 200, refusedBoth, true
+		case 2:
+			// First consent: claude succeeds, codex fails with an auth error.
+			return 200, `{"success":false,"agents":[{"name":"pdf","agent":"claude","success":true,"error":null},{"name":"pdf","agent":"codex","success":false,"error":"Failed to access repository: authentication required","code":"CLONE_FAILED"}]}`, true
+		case 3:
+			// Retry codex: refused again; must NOT have reused accept_findings.
+			return 200, refusedCodex, true
+		default:
+			return 200, `{"success":true,"agents":[{"name":"pdf","agent":"codex","success":true,"error":null}]}`, true
+		}
+	}
+	h.b.mu.Unlock()
+
+	h.click(t, "Claude Code")
+	h.click(t, "Codex")
+	h.click(t, "安裝")
+	h.until(t, func() bool { return h.HasText("仍要安裝") })
+	h.click(t, "仍要安裝")
+	authPlain := h.Env.T.T("installErrorAuthGitHub")
+	h.until(t, func() bool { return h.HasText(authPlain) })
+	h.see(t, "安裝成功", authPlain)
+
+	h.click(t, "重試 Codex")
+	h.until(t, func() bool { return h.HasText("仍要安裝") })
+	sent := h.b.lines()
+	if len(sent) != 3 || !strings.Contains(sent[2], `"agents":["codex"]`) || strings.Contains(sent[2], `"accept_findings":true`) || strings.Contains(sent[2], `"judged"`) {
+		t.Fatalf("retry reused consent or sent wrong agents: %q", sent)
+	}
+	h.click(t, "仍要安裝")
+	h.until(t, func() bool { return !h.HasText("沒有安裝：發現可疑跡象") && !h.HasText("重試 Codex") })
+	sent = h.b.lines()
+	if len(sent) != 4 || !strings.Contains(sent[3], `"agents":["codex"]`) || !strings.Contains(sent[3], `"accept_findings":true`) || !strings.Contains(sent[3], `"judged":{"pdf":"h2"}`) {
+		t.Errorf("after fresh consent sent: %q", sent)
+	}
+}
+
+// Closing the dialog while pending toasts what the dialog would say and never leaks
+// results into the next link.
+func TestClosedWhilePendingToastsWhy(t *testing.T) {
+	h := open(t, stdioLink, skillLink)
+	hold := make(chan struct{})
+	h.b.mu.Lock()
+	h.b.fails = map[string]string{"agents/codex/mcps": "disk full"}
+	h.b.hold = hold
+	h.b.mu.Unlock()
+
+	h.click(t, "Codex")
+	h.click(t, "我了解此匯入會持久保存一個可執行命令，供代理稍後執行。")
+	h.click(t, "安裝")
+	h.until(t, func() bool { return h.HasText("安裝中...") })
+	h.click(t, "完成")
+	h.until(t, func() bool { return h.HasText("PDF Processing") })
+	close(hold)
+	h.until(t, func() bool { return h.HasText("Codex: " + h.Env.T.T("installErrorDiskFull")) })
+	// The next link stays in picker phase with no leaked result rows.
+	if h.HasText("安裝成功") || h.HasText(h.Env.T.T("retry")) {
+		t.Errorf("earlier opening leaked into the next link: %q", h.Texts())
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// Request timeouts say requestTimedOut in the open dialog and in the toast of a
+// closed dialog.
+func TestInstallTimeoutSaysRequestTimedOut(t *testing.T) {
+	t.Run("open dialog", func(t *testing.T) {
+		h := open(t, skillLink)
+		base := h.Env.API.HTTP.Transport
+		if base == nil {
+			base = http.DefaultTransport
+		}
+		h.Env.API.HTTP = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/skills/install") {
+				return nil, &api.TimeoutError{Method: r.Method, URL: r.URL.String(), Err: context.DeadlineExceeded}
+			}
+			return base.RoundTrip(r)
+		})}
+		h.click(t, "Claude Code")
+		h.click(t, "安裝")
+		want := h.Env.T.T("requestTimedOut")
+		h.until(t, func() bool { return h.HasText(want) })
+		if h.HasText(h.Env.T.T("installErrorNetworkGitHub")) {
+			t.Fatalf("timeout misclassified as GitHub network error: %q", h.Texts())
+		}
+	})
+	t.Run("closed dialog toast", func(t *testing.T) {
+		h := open(t, skillLink)
+		hold := make(chan struct{})
+		base := h.Env.API.HTTP.Transport
+		if base == nil {
+			base = http.DefaultTransport
+		}
+		h.Env.API.HTTP = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/skills/install") {
+				<-hold
+				return nil, &api.TimeoutError{Method: r.Method, URL: r.URL.String(), Err: context.DeadlineExceeded}
+			}
+			return base.RoundTrip(r)
+		})}
+		h.click(t, "Claude Code")
+		h.click(t, "安裝")
+		h.until(t, func() bool { return h.HasText("安裝中...") })
+		h.click(t, "完成")
+		close(hold)
+		want := "Claude Code: " + h.Env.T.T("requestTimedOut")
+		h.until(t, func() bool { return h.HasText(want) })
+	})
+}
+
+// Switching to another host after starting an install keeps the warning-signs
+// resend and per-agent retry on the original host.
+func TestHostSwitchKeepsOriginalClient(t *testing.T) {
+	refused := `{"success":false,"agents":[{"name":"pdf","agent":"claude","success":false,"error":"run --accept-findings","code":"SKILL_AUDIT_BLOCKED","skill":"pdf","judged":{"pdf":"h1"},"findings":[{"rule":"download-exec","severity":"block","file":"install.sh","line":2,"excerpt":"x"}]}]}`
+	t.Run("warning resend after close and host switch", func(t *testing.T) {
+		h := open(t, skillLink)
+		hold := make(chan struct{})
+		h.b.mu.Lock()
+		h.b.refused = refused
+		h.b.hold = hold
+		h.b.mu.Unlock()
+
+		second := &writes{inner: stub.New(stub.Options{})}
+		s2 := httptest.NewServer(second)
+		t.Cleanup(s2.Close)
+		client2 := api.New(s2.URL + "/api/v1")
+
+		h.click(t, "Claude Code")
+		h.click(t, "安裝")
+		h.until(t, func() bool { return h.HasText("安裝中...") })
+		h.click(t, "完成")
+
+		h.Env.Switch("other")
+		h.Env.Serve(client2)
+		h.b.mu.Lock()
+		h.b.hold = nil
+		h.b.mu.Unlock()
+		close(hold)
+
+		h.until(t, func() bool { return h.HasText("仍要安裝") })
+		h.click(t, "仍要安裝")
+		h.until(t, func() bool { return len(h.b.lines())+len(second.lines()) >= 2 })
+		h.Advance(300 * time.Millisecond)
+		if got := second.lines(); len(got) != 0 {
+			t.Errorf("resend hit the new host: %q", got)
+		}
+		if got := h.b.lines(); len(got) != 2 || !strings.Contains(got[1], `"accept_findings":true`) {
+			t.Errorf("original host sent %q", got)
+		}
+	})
+	t.Run("retry after host switch", func(t *testing.T) {
+		h := open(t, stdioLink)
+		h.b.fails = map[string]string{"agents/codex/mcps": "disk full"}
+		second := &writes{inner: stub.New(stub.Options{})}
+		s2 := httptest.NewServer(second)
+		t.Cleanup(s2.Close)
+		client2 := api.New(s2.URL + "/api/v1")
+
+		h.click(t, "Codex")
+		h.click(t, "我了解此匯入會持久保存一個可執行命令，供代理稍後執行。")
+		h.click(t, "安裝")
+		h.until(t, func() bool { return h.HasText("重試 Codex") })
+
+		h.b.mu.Lock()
+		h.b.fails = nil
+		h.b.mu.Unlock()
+		h.Env.Serve(client2)
+
+		h.click(t, "重試 Codex")
+		h.until(t, func() bool { return len(h.b.lines())+len(second.lines()) >= 2 })
+		h.Advance(300 * time.Millisecond)
+		if got := second.lines(); len(got) != 0 {
+			t.Errorf("retry hit the new host: %q", got)
+		}
+		if got := h.b.lines(); len(got) != 2 {
+			t.Errorf("original host sent %q", got)
+		}
+	})
+}
+
+// The hold handler exits when the request context is cancelled so a failing
+// test does not hang waiting for hold.
+func TestWritesHoldEndsOnContextCancel(t *testing.T) {
+	b := &writes{inner: stub.New(stub.Options{}), hold: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/skills/install", strings.NewReader("{}"))
+	req = req.WithContext(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		b.ServeHTTP(httptest.NewRecorder(), req)
+	}()
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		close(b.hold)
+		t.Fatal("writes.ServeHTTP did not return when request context was cancelled")
 	}
 }

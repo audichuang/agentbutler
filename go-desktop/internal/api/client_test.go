@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -130,12 +131,21 @@ func TestBulkUninstallNamesEveryFailure(t *testing.T) {
 		}
 		return out
 	}
-	plugins := []CCPluginResponse{{ID: "a", Scopes: scopes("user", "local", "local")}, {ID: "b", Scopes: scopes("user")}}
-	if err := c.UninstallPlugins(t.Context(), plugins); err == nil || err.Error() != "a (local): no; b (user): no" {
+	plugins := []CCPluginResponse{
+		{ID: "a", Scopes: scopes("user", "local", "local")},
+		{ID: "b", Scopes: scopes("user")},
+		{ID: "c", Scopes: scopes("user", "project")},
+	}
+	removed, err := c.UninstallPlugins(t.Context(), plugins)
+	if err == nil || err.Error() != "a (local): no; b (user): no" {
 		t.Error(err)
 	}
-	if err := c.UninstallPlugins(t.Context(), []CCPluginResponse{{ID: "a", Scopes: scopes("user")}}); err != nil {
-		t.Error(err)
+	if !slices.Equal(removed, []string{"c"}) {
+		t.Errorf("removed = %q, want [c]", removed)
+	}
+	removed, err = c.UninstallPlugins(t.Context(), []CCPluginResponse{{ID: "a", Scopes: scopes("user")}})
+	if err != nil || !slices.Equal(removed, []string{"a"}) {
+		t.Error(removed, err)
 	}
 }
 
@@ -145,8 +155,23 @@ func TestReinstallDoesNotInstallAfterAFailedUninstall(t *testing.T) {
 		paths = append(paths, r.URL.Path)
 		w.WriteHeader(422)
 	})
-	if _, err := c.ReinstallPlugin(t.Context(), "a", "user", true); err == nil || len(paths) != 1 {
-		t.Error(err, paths)
+	if _, removed, err := c.ReinstallPlugin(t.Context(), "a", "user", true); err == nil || removed || len(paths) != 1 {
+		t.Error(removed, err, paths)
+	}
+}
+
+func TestReinstallReportsRemovedWhenInstallFails(t *testing.T) {
+	c := serve(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if strings.HasSuffix(r.URL.Path, "/install") {
+			w.WriteHeader(422)
+			io.WriteString(w, `{"error":"boom"}`)
+			return
+		}
+		io.WriteString(w, "{}")
+	})
+	if _, removed, err := c.ReinstallPlugin(t.Context(), "a", "user", true); err == nil || !removed {
+		t.Errorf("removed = %v, err = %v, want true and non-nil", removed, err)
 	}
 }
 

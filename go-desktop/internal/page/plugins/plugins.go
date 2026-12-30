@@ -64,29 +64,30 @@ const tabsHeight = kit.Space3 + kit.ButtonSm + 2*kit.TrackInset
 
 // View makes the page.
 func View(e *page.Env, _ *ui.Route) {
+	var queues [2]installQueue
 	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch), s.Position(s.Relative)).Children(func() {
 		// Over the page and not remade with it, so that the focus stays in them.
 		ui.Column().Style(
 			s.Position(s.Absolute), s.Top(0), s.Left(0), s.Width(320), s.Padding(kit.Space3, kit.Space4, 0, kit.Space3), s.ZIndex(1), s.Align(s.Stretch),
 		).Children(func() { kit.FullTabs(e.PluginsOf, e.T.T("claudeCodePlugins"), "Claude Code", "Codex") })
 		kit.DynamicOn(e.PluginsOf.Get, func(tab int) {
-			client := e.API
+			client, queue := e.API, &queues[0]
 			if tab == 1 {
-				client = client.Codex()
+				client, queue = client.Codex(), &queues[1]
 			}
-			show(e, client)
+			show(e, client, queue)
 		})
 	})
 }
 
 // show makes the page of the plugins client reads.
-func show(e *page.Env, client *api.Client) {
+func show(e *page.Env, client *api.Client, queue *installQueue) {
 	v := &view{
 		e: e, api: client, window: ui.Current(), search: ui.NewSignal(""), current: ui.NewSignal(""), checked: page.NewSelection(),
 		collapsed: map[string]bool{}, busy: map[string]bool{}, expanded: map[string]bool{},
 		asking: ui.NewSignal[*confirmation](nil), askOpen: ui.NewSignal(false),
 	}
-	v.market.init()
+	v.market.init(queue)
 	v.list = page.Use(e, query.Plugins(client))
 	ui.Row().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 		// The search field stays through loading, so that typing keeps its focus.
@@ -294,11 +295,16 @@ func (v *view) askBulk() {
 		disabled: func() bool { v.e.Version(); return len(v.chosen()) == 0 },
 		run: func() {
 			chosen := v.chosen()
+			var removed []string
 			v.run(key, func(ctx context.Context) error {
-				err := v.api.UninstallPlugins(ctx, chosen)
+				var err error
+				removed, err = v.api.UninstallPlugins(ctx, chosen)
 				v.e.Queries.PluginsRemoved()
 				return err
 			}, func(err error) {
+				for _, id := range removed {
+					v.market.uninstalled(id)
+				}
 				if err != nil {
 					v.danger(t.T("bulkUninstallPluginsFailed", "error", err.Error()), "")
 					return

@@ -95,12 +95,16 @@ func McpIcon(t api.TransportDto) string {
 	return "GlobeAlt"
 }
 
-// McpList makes a row for each group, or says that nothing matches. Selected
-// is followed; checks is what is checked in the multi-select mode, and click gets
-// the keys in the order shown. The caller scrolls.
-func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, selected func(key string) bool, checks *Selection, click func(key string, ordered []string)) {
+// McpList makes a row for each group, or shows empty (defaulting to
+// noServersMatch) when there are none. Selected is followed; checks is what is
+// checked in the multi-select mode, and click gets the keys in the order shown.
+// The caller scrolls.
+func McpList(t i18n.Table, a Agents, groups []McpGroup, starred []string, empty string, selected func(key string) bool, checks *Selection, click func(key string, ordered []string)) {
 	if len(groups) == 0 {
-		kit.Text(t.T("noServersMatch"), kit.TextSm, kit.LineSm, kit.Muted).Style(s.Padding(kit.Space6, kit.Space3), s.TextAlign(s.Center))
+		if empty == "" {
+			empty = t.T("noServersMatch")
+		}
+		kit.Text(empty, kit.TextSm, kit.LineSm, kit.Muted).Style(s.Padding(kit.Space6, kit.Space3), s.TextAlign(s.Center))
 		return
 	}
 	keys := make([]string, len(groups))
