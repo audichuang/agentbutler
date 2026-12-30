@@ -364,9 +364,9 @@ func TestRetryOneAgentSkillAndFreshConsent(t *testing.T) {
 	}
 }
 
-// Closing the dialog while pending toasts the raw error text and never leaks
+// Closing the dialog while pending toasts what the dialog would say and never leaks
 // results into the next link.
-func TestClosedWhilePendingToastsRawError(t *testing.T) {
+func TestClosedWhilePendingToastsWhy(t *testing.T) {
 	h := open(t, stdioLink, skillLink)
 	hold := make(chan struct{})
 	h.b.mu.Lock()
@@ -381,9 +381,9 @@ func TestClosedWhilePendingToastsRawError(t *testing.T) {
 	h.click(t, "完成")
 	h.until(t, func() bool { return h.HasText("PDF Processing") })
 	close(hold)
-	h.until(t, func() bool { return h.HasText("Codex: disk full") })
+	h.until(t, func() bool { return h.HasText("Codex: " + h.Env.T.T("installErrorDiskFull")) })
 	// The next link stays in picker phase with no leaked result rows.
-	if h.HasText("安裝成功") || h.HasText(h.Env.T.T("installErrorDiskFull")) {
+	if h.HasText("安裝成功") || h.HasText(h.Env.T.T("retry")) {
 		t.Errorf("earlier opening leaked into the next link: %q", h.Texts())
 	}
 }

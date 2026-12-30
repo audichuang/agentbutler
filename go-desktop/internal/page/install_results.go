@@ -53,6 +53,12 @@ func installFailure(e *Env, code, raw, source string) (shown, details string) {
 	return raw, ""
 }
 
+// InstallWhy is what InstallResults says of a failed row, for a toast.
+func (e *Env) InstallWhy(r logic.InstallResult, source string) string {
+	shown, _ := installFailure(e, r.Code, r.Error, source)
+	return shown
+}
+
 // SettleSkillInstall merges response with before, words refusal rows (so raw
 // CLI-flag refusal texts never leak) while keeping raw texts on other rows for
 // InstallResults's details fold and unseen toasts, and settles pending.

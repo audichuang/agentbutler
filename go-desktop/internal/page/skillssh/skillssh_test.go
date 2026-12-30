@@ -511,7 +511,7 @@ func TestClosedWhilePending(t *testing.T) {
 	show(t, p, "xlsx")
 	close(hold)
 	// Nobody sees the results, so the failure is told; the next dialog is new.
-	until(t, p, has(p, "Codex: failed to clone"))
+	until(t, p, has(p, "Codex: "+p.Env.T.T("installErrorNetworkGitHub")))
 	hides(t, p, "安裝成功")
 	shows(t, p, "選擇要安裝此技能的代理：")
 }

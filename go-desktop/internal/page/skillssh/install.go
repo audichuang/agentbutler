@@ -132,7 +132,7 @@ func (in *installer) send(x *install, body api.InstallSkillRequest, pending []lo
 			var failed []string
 			for _, r := range settled {
 				if r.Status == "error" {
-					failed = append(failed, r.DisplayName+": "+e.Why(r.Code, r.Error))
+					failed = append(failed, r.DisplayName+": "+e.InstallWhy(r, x.skill.Source))
 				}
 			}
 			e.ToastFailures(failed)

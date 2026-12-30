@@ -116,3 +116,19 @@ func TestInstallErrorKey(t *testing.T) {
 		})
 	}
 }
+
+// A source no route got through to answers only "Failed to access repository".
+// The routes say why, and no words of theirs, as a proxy's 403, are taken for
+// the source's.
+func TestUnreachedSourceSaysWhy(t *testing.T) {
+	err := &api.HTTPError{Status: 400, Body: &api.ErrorBody{Code: "CLONE_FAILED", Error: "Failed to access repository"}, Blocked: []api.Blocked{{
+		Source: "https://github.com/o/r", Routes: []api.BlockedRoute{{Route: "git-https", Reason: "The requested URL returned error: 403"}},
+	}}}
+	r := SettleInstalls([]InstallResult{{AgentID: "claude"}}, api.InstallSkillResponse{}, err, "failed")[0]
+	if want := "Failed to access repository\ngit-https: The requested URL returned error: 403"; r.Error != want {
+		t.Errorf("raw text %q, want %q", r.Error, want)
+	}
+	if got := InstallErrorKey(r.Code, r.Error, "o/r"); got != "installErrorNetworkGitHub" {
+		t.Errorf("worded as %q", got)
+	}
+}

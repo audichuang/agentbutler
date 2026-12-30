@@ -150,11 +150,23 @@ func PendingInstallCount(results []InstallResult) int {
 	return n
 }
 
+// CodeUnreached stands for a source no route got through to (api.Blocked).
+const CodeUnreached = "SOURCE_UNREACHED"
+
 // InstallErrorOf returns the server error code (or api.CodeTimeout) and the raw
 // error text of err before Client.Worded rewords it.
 func InstallErrorOf(err error) (code, raw string) {
 	if body := api.ErrorBodyOf(err); body != nil && body.Error != "" {
-		return body.Code, body.Error
+		var failed *api.HTTPError
+		if !errors.As(err, &failed) || len(failed.Blocked) == 0 {
+			return body.Code, body.Error
+		}
+		// The server's words leave out why; the routes tried say it.
+		raw = body.Error
+		for _, r := range failed.Blocked[0].Routes {
+			raw += "\n" + r.Route + ": " + r.Reason
+		}
+		return CodeUnreached, raw
 	}
 	var late *api.TimeoutError
 	if errors.As(err, &late) {

@@ -71,7 +71,7 @@ func InstallErrorKey(code, raw, source string) string {
 		return "requestTimedOut"
 	case "SKILL_MUTATION_LOCK_BUSY":
 		return "mutationBusy"
-	case "SKILLS_INSTALL_TIMEOUT":
+	case "SKILLS_INSTALL_TIMEOUT", CodeUnreached:
 		return pick("installErrorNetworkGitHub", "installErrorNetwork")
 	case "CLONE_FAILED":
 		// go/internal/api/skills_git.go: repoFailure emits this exact suffix for auth failures.

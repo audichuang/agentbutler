@@ -197,7 +197,7 @@ func (d *dialog) toastIfClosed(x *review, settled []logic.InstallResult) {
 	var failed []string
 	for _, r := range settled {
 		if r.Status == "error" {
-			failed = append(failed, r.DisplayName+": "+d.e.Why(r.Code, r.Error))
+			failed = append(failed, r.DisplayName+": "+d.e.InstallWhy(r, x.intent.Source))
 		}
 	}
 	d.e.ToastFailures(failed)
