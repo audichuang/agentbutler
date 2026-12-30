@@ -142,13 +142,7 @@ func selectTrigger(trigger ui.Element, selected *ui.Signal[string], open func() 
 				}),
 			)
 		}
-		ui.DynamicOn(open, func(open bool) {
-			icon := "SelectChevron"
-			if open {
-				icon = "SelectChevronUp"
-			}
-			Icon(icon, Space4, Muted)
-		})
+		Chevron(open, false, Space4, Muted)
 	})
 }
 
@@ -308,7 +302,7 @@ func searchSelect(selected *ui.Signal[string], o SelectOptions) ui.Element {
 func popoverLook(panel ui.Element) {
 	panel.Style(
 		s.Background(Overlay), s.Radius(RadiusPopover), s.Padding(Space1), s.Gap(Space1), s.BorderWidth(0),
-		s.Shadow(OverlayShadow), s.Align(s.Stretch),
+		s.Shadow(OverlayShadow), s.Align(s.Stretch), popoverMotion,
 	)
 }
 
@@ -317,7 +311,7 @@ func optionLook(el ui.Element) {
 	el.Style(
 		s.MinHeight(Control), s.PaddingX(Space3), s.PaddingY(Space1), s.Gap(Space2), s.Radius(RadiusSm),
 		s.Align(s.Center), s.Justify(s.Start), s.Background(s.Transparent), s.Cursor(s.CursorPointer),
-		s.Hover(s.Background(Default)), s.Pressed(s.Scale(.98)), s.NoShrink(true),
+		s.Hover(s.Background(Default)), s.NoShrink(true),
 	)
 }
 

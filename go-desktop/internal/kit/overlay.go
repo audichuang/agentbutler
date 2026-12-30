@@ -3,7 +3,6 @@ package kit
 import (
 	"fmt"
 	"slices"
-	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -134,12 +133,8 @@ func menuRow(menu *ui.MenuParts, item MenuItem) {
 // DialogWidth is HeroUI's default (sm:max-w-md).
 const DialogWidth = 448
 
-// Appearing and going, as HeroUI's dialogs: from 105%, to 95%.
-var dialogMotion = s.Of(
-	ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 250 * time.Millisecond}, ExitDuration: 100 * time.Millisecond}),
-	s.Enter(s.Opacity(0), s.Scale(1.05)),
-	s.Exit(s.Opacity(0), s.Scale(.95)),
-)
+// sheetWidth is where a dialog is about as wide as the smallest window.
+const sheetWidth = 1000
 
 // dialogPanel styles the box of a dialog. Focusable and no stop of Tab, it is
 // the first thing inside to take the focus as the dialog opens, as with React
@@ -148,9 +143,13 @@ func dialogPanel(panel ui.Element, width float32, title string) {
 	if width == 0 {
 		width = DialogWidth
 	}
+	motion := dialogMotion
+	if width >= sheetWidth {
+		motion = sheetMotion
+	}
 	panel.Label(title).TabStop(false).FocusRing(false).Style(
 		s.Width(width), s.MaxHeight(s.Percent(86)), s.Padding(Space6), s.Radius(RadiusCard), s.Background(Overlay),
-		s.Shadow(OverlayShadow), s.Align(s.Stretch), s.Gap(0), s.BorderWidth(0), dialogMotion,
+		s.Shadow(OverlayShadow), s.Align(s.Stretch), s.Gap(0), s.BorderWidth(0), motion,
 	)
 }
 
@@ -186,6 +185,9 @@ type ModalOptions struct {
 	Width float32
 	// Close names the X in the corner; "" leaves it out.
 	Close string
+	// Still has it come and go at once, as what a shortcut opens many times a
+	// day.
+	Still bool
 }
 
 // Modal is HeroUI's Modal, shown while open is true. Escape, the X and a
@@ -196,6 +198,9 @@ func Modal(open *ui.Signal[bool], o ModalOptions, body, footer func()) {
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(Backdrop))
 		dialogPanel(panel, o.Width, o.Title)
+		if o.Still {
+			panel.Style(ui.Animate(nil))
+		}
 		panel.Children(func() {
 			if o.Close != "" {
 				closeAt(o.Close, func() { open.Set(false) })
@@ -246,7 +251,7 @@ func AlertDialog(open *ui.Signal[bool], o AlertOptions) {
 		ui.Overlay(func() {
 			back := ui.Column().Style(
 				s.Position(s.Absolute), s.Insets(0), s.Align(s.Center), s.Justify(s.Center), s.Background(Backdrop),
-				ui.Animate(&ui.Transition{Opacity: true, Animation: ui.Animation{Duration: 150 * time.Millisecond}}),
+				ui.Animate(&ui.Transition{Opacity: true, Animation: lasting(dialogTime), ExitDuration: leaveTime}),
 				s.Enter(s.Opacity(0)), s.Exit(s.Opacity(0)),
 			).Modal()
 			back.Children(func() {
@@ -410,8 +415,8 @@ func Toasts(close string) {
 			s.Padding(Space3, Space4), s.Radius(RadiusCard), s.Background(Overlay), s.BorderWidth(0), s.Shadow(OverlayShadow),
 			s.Y(func() float32 { return float32(-12 * depth()) }),
 			s.Scale(func() float32 { return 1 - .055*float32(depth()) }),
-			ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: ui.Animation{Duration: 350 * time.Millisecond}}),
-			s.Enter(s.Opacity(0), s.Y(48)), s.Exit(s.Opacity(0)),
+			ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: lasting(toastTime), ExitDuration: toastLeave}),
+			s.Enter(s.Opacity(0), s.Y(16)), s.Exit(s.Opacity(0)),
 			s.MinHeight(func() float32 { return behind(0) }), s.MaxHeight(func() float32 { return behind(10000) }),
 		)
 		// A message alone sits level with its icon; with more under it, all
@@ -437,22 +442,23 @@ func Toasts(close string) {
 				bg, hover, _ := variant.colors()
 				t.ActionButton().Style(
 					s.Height(ButtonMd), s.PaddingX(Space3), s.Gap(Space2), s.Radius(RadiusField), s.NoShrink(true), s.Align(s.Center),
-					s.Justify(s.Center), s.Background(bg), s.Hover(s.Background(hover)), s.Pressed(s.Scale(.97)), s.Cursor(s.CursorPointer),
+					s.Justify(s.Center), s.Background(bg), s.Hover(s.Background(hover)), s.Pressed(s.Scale(.97)), s.Cursor(s.CursorPointer), pressMotion,
 				).Children(func() { buttonContent(variant, ButtonMd, "", t.Action) })
 			}
+			// Its room is kept while it is unseen, so that no text is under it.
+			x := t.CloseButton()
+			x.Label(close).Style(
+				s.Width(Space6), s.Height(Space6), s.Radius(RadiusSm), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center),
+				s.Hover(s.Background(Default)), s.Cursor(s.CursorPointer),
+				s.GroupHover(s.Opacity(1)), s.FocusVisible(s.Opacity(1)),
+				s.Opacity(func() float32 {
+					if status == StatusDanger { // it does not go by itself
+						return 1
+					}
+					return 0
+				}),
+			)
+			x.Children(func() { Icon("Close", Space3, Muted) })
 		})
-		x := t.CloseButton()
-		x.Label(close).Style(
-			s.Position(s.Absolute), s.Top(-Space1), s.Right(-Space1), s.Width(20), s.Height(20), s.Radius(10),
-			s.Align(s.Center), s.Justify(s.Center), s.Background(Overlay), s.BorderWidth(1), s.BorderColor(Border),
-			s.GroupHover(s.Opacity(1)), s.FocusVisible(s.Opacity(1)),
-			s.Opacity(func() float32 {
-				if status == StatusDanger && depth() == 0 { // it does not go by itself
-					return 1
-				}
-				return 0
-			}),
-		)
-		x.Children(func() { Icon("Close", Space3, Muted) })
 	})
 }

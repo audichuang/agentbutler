@@ -1,6 +1,8 @@
 package kit
 
 import (
+	"regexp"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -121,21 +123,32 @@ func KeyValueEditor(m *KeyValues, o KeyValueOptions) ui.Element {
 	return col
 }
 
+var twoDigits = regexp.MustCompile("^[^0-9]*[0-9][0-9]")
+
 // FloatingBar is the bar of actions on a multiple selection, over the bottom
 // of its parent: a count and what body adds.
 func FloatingBar(count func() string, body func()) {
+	rise := s.Of(
+		ui.Animate(&ui.Transition{Opacity: true, Pose: true, Animation: lasting(baseTime)}),
+		s.Enter(s.Opacity(0), s.Y(Space3)), s.Exit(s.Opacity(0), s.Y(Space3)),
+	)
 	// The row only centers the bar and takes no pointer. It reaches well past
 	// its parent on both sides, so that a column too narrow for the bar neither
 	// squeezes it nor moves it off center, as React's does.
 	const past = 512
-	ui.Row().Style(s.Position(s.Absolute), s.Left(-past), s.Right(-past), s.Bottom(Space6), s.Justify(s.Center)).PassThrough(true).Children(func() {
+	ui.Row().Style(s.Position(s.Absolute), s.Left(-past), s.Right(-past), s.Bottom(Space6), s.Justify(s.Center), rise).PassThrough(true).Children(func() {
 		bar := ui.Row().Style(
-			s.Padding(Space2, Space2, Space2, Space4), s.Gap(Space4), s.Align(s.Center), s.Radius(RadiusCard), s.Background(Overlay),
-			s.Shadow(OverlayShadow),
+			s.Padding(Space2, Space2, Space2, Space4), s.GapX(Space4), s.GapY(Space1), s.Align(s.Center), s.Radius(RadiusCard), s.Background(Overlay),
+			// What is too long for one line goes on the next, inside the list.
+			s.Shadow(OverlayShadow), s.Wrap(true), s.MaxWidth(320-2*Space2),
 		).Role(ui.RoleToolbar)
 		bar.Children(func() {
-			ui.Text(count).Style(s.FontSize(TextSm), s.FixedLineHeight(LineSm), s.FontWeight(s.Medium), s.TextColor(Foreground), s.NoWrap(true))
-			ui.Row().Style(s.Gap(Space2)).Children(body)
+			ui.Row().Style(s.NoShrink(true)).Children(func() {
+				ui.Text(count).Style(s.FontSize(TextSm), s.FixedLineHeight(LineSm), s.FontWeight(s.Medium), s.TextColor(Foreground), s.NoWrap(true), s.FontFeatures("tnum"))
+				// The room of a second digit, so that the bar stays as the count grows.
+				ui.Show(func() bool { return !twoDigits.MatchString(count()) }, func() { ui.Box().Style(s.Width(Space2)) })
+			})
+			ui.Row().Style(s.Gap(Space2), s.Wrap(true)).Children(body)
 		})
 	})
 }
