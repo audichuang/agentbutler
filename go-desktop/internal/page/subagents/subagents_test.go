@@ -631,6 +631,7 @@ func TestNoAgents(t *testing.T) {
 	s := open(t, stub.Options{}, nil, stub.SubagentsRule{Method: "GET", Path: "agents/availability", Status: 200, Body: "[]"})
 	s.Env.RetryAgents()
 	// With no agent in use there is nothing to list, and nowhere to create.
+	s.wait("an empty list", func() bool { return !s.HasText("code-reviewer") })
 	s.shows(t9n.T("noSubAgentsDescription"))
 	s.click(t9n.T("createSubAgent"))
 	s.shows(t9n.T("noAgentsAvailable"))
