@@ -40,7 +40,7 @@ func globalOnly(t *testing.T) []stub.SubagentsRule {
 func TestManageAgentsOffersThoseOfTheProject(t *testing.T) {
 	h := open(t, "", stub.Options{}, globalOnly(t)...)
 	h.click("postgres")
-	h.button(h.tr("addToAgent"))
+	h.button(h.tr("manageAgents"))
 	h.shows(h.tr("selectAgentsForMcp"), "Codex")
 	h.hides("Cursor")
 }

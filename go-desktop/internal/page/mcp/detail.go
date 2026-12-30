@@ -99,7 +99,7 @@ func (v *view) detail(key string) {
 							if copied.Peek() > 0 {
 								icon, label = "CheckCircle", t.T("copied")
 							}
-							kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addToAgent"), manage.show)
+							kit.Button(kit.Primary, kit.ButtonMd, "Cog6Tooth", t.T("manageAgents"), manage.show)
 							kit.Button(kit.Secondary, kit.ButtonMd, "DocumentDuplicate", t.T("transfer"), transfer.show)
 							b := kit.Button(kit.Secondary, kit.ButtonMd, icon, label, copyConfig)
 							if copied.Peek() > 0 {
@@ -113,7 +113,8 @@ func (v *view) detail(key string) {
 						}
 						kit.IconButton(icon, 16, 32, color, label, star)
 						kit.IconButton("Pencil", 16, 32, kit.Muted, t.T("editTooltip"), func() { v.panel.Set(panel{kind: "edit", key: key}) })
-						kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteTooltip"), deleting)
+						kit.IconButton("Trash", 16, 32, s.Color{}, t.T("deleteTooltip"), deleting).
+							Style(s.TextColor(kit.Muted), s.Hover(s.Background(kit.DangerSoft), s.TextColor(kit.DangerSoftForeground)))
 					})
 					ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
 						v.agentChips(g)

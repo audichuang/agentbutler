@@ -386,7 +386,7 @@ func TestServerWritesGoToTheProject(t *testing.T) {
 	t.Run("manage agents", func(t *testing.T) {
 		h := open(t, "", stub.Options{})
 		h.click("postgres")
-		h.button(h.tr("addToAgent"))
+		h.button(h.tr("manageAgents"))
 		h.click("Codex")
 		h.button(h.tr("applyChanges"))
 		h.wrote(`POST /mcps/reconcile {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"postgres"},"added":null,"removed":["codex"],"confirm":true}`)
@@ -415,7 +415,7 @@ func TestServerChecksAskTheProject(t *testing.T) {
 		asked []string
 	}{
 		"manage agents": {func(h harness) {
-			h.button(h.tr("addToAgent"))
+			h.button(h.tr("manageAgents"))
 			h.click("Codex")
 			h.button(h.tr("applyChanges"))
 		}, []string{"mcps/native", "mcps/unread", "agents/all/mcps"}},
@@ -527,7 +527,7 @@ func TestViewSource(t *testing.T) {
 func TestAgentChangesGoToTheProject(t *testing.T) {
 	for name, c := range map[string]struct{ open, tick, want string }{
 		"skill":     {"manageAgents", "Codex", `POST /skills/reconcile {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"deploy"},"added":null,"removed":["codex"],"confirm":true}`},
-		"sub-agent": {"addToAgent", "Codex", `POST /sub-agents/reconcile {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"code-reviewer"},"added":["codex"],"removed":null,"confirm":true}`},
+		"sub-agent": {"manageAgents", "Codex", `POST /sub-agents/reconcile {"source":{"agent":"claude","scope":"project","project_root":"` + root + `","name":"code-reviewer"},"added":["codex"],"removed":null,"confirm":true}`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := open(t, "", stub.Options{})

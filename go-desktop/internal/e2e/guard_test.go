@@ -84,7 +84,7 @@ func (w *window) check(name string) {
 	w.t.Helper()
 	w.go_("/skills?skill=" + name)
 	w.click(tr.T("refreshSkills"))
-	w.wait(tr.T("apply"), ui.RoleButton)
+	w.wait(tr.T("update"), ui.RoleButton)
 	w.Advance(time.Minute) // past the toast of the check
 }
 
@@ -133,7 +133,7 @@ func TestGuardEditedSkills(t *testing.T) {
 
 	// One skill: Enter and Escape keep the user's version.
 	for _, key := range []ui.Key{ui.KeyEnter, ui.KeyEscape} {
-		w.button(tr.T("apply"))
+		w.button(tr.T("update"))
 		w.wait(tr.T("guardKeepMine"), ui.RoleButton)
 		w.sees(tr.T("guardEditedBody"), tr.T("guardEditedTitle", "name", "edit-a"))
 		w.quiet()
@@ -143,7 +143,7 @@ func TestGuardEditedSkills(t *testing.T) {
 			t.Fatalf("key %v did not keep: %s", key, w.read(master("edit-a", "SKILL.md")))
 		}
 	}
-	w.button(tr.T("apply"))
+	w.button(tr.T("update"))
 	w.button(tr.T("guardOverwrite"))
 	w.until("the overwrite", func() bool { return holds("edit-a", "second version") })
 	if holds("edit-a", "my own note") {
@@ -198,13 +198,13 @@ func TestGuardWarningSigns(t *testing.T) {
 
 	// An update from the detail page.
 	w.check("warn-update")
-	w.button(tr.T("apply"))
+	w.button(tr.T("update"))
 	asked()
 	w.sees(tr.T("guardStoppedOne", "name", "warn-update"))
 	w.Key(0, ui.KeyEnter)
 	w.gone(tr.T("guardDoNotInstall"))
 	untouched("warn-update")
-	w.button(tr.T("apply"))
+	w.button(tr.T("update"))
 	asked()
 	w.button(tr.T("guardInstallAnyway"))
 	w.until("the accepted update", func() bool { return exists(script("warn-update")) })

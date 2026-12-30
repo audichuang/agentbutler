@@ -54,7 +54,23 @@ func (a actions) count(part string) (n int) {
 // The commit the check judged goes along: the server installs that one or none.
 func TestApplyUpdate(t *testing.T) {
 	a := openActions(t, nil, ok("GET", "skills/check-updates", "check-updates-judged"))
-	a.button(zh.T("apply"))
+	// A10: Update sits after Manage Agents and Copy, and the old source Apply button is gone.
+	if a.HasText(zh.T("apply")) {
+		t.Fatalf("old apply button still shown: %q", a.Texts())
+	}
+	manage, ok1 := a.AccessByRole(ui.RoleButton, zh.T("manageAgents"))
+	copyBtn, ok2 := a.AccessByRole(ui.RoleButton, zh.T("transfer"))
+	updBtn, ok3 := a.AccessByRole(ui.RoleButton, zh.T("update"))
+	if !ok1 || !ok2 || !ok3 || !(manage.Bounds.X < copyBtn.Bounds.X && copyBtn.Bounds.X < updBtn.Bounds.X) {
+		t.Fatalf("detail button order wrong: manage=%v copy=%v update=%v", manage.Bounds, copyBtn.Bounds, updBtn.Bounds)
+	}
+	// A4: Location row puts Trash last, after editor and folder buttons.
+	folder, okF := a.AccessByRole(ui.RoleButton, zh.T("openFolder"))
+	delLoc, okD := a.AccessByRole(ui.RoleButton, zh.T("delete"))
+	if !okF || !okD || delLoc.Bounds.X <= folder.Bounds.X {
+		t.Fatalf("location trash (%v) should be right of openFolder (%v)", delLoc.Bounds, folder.Bounds)
+	}
+	a.button(zh.T("update"))
 	a.wrote("POST /skills/apply-update ", `"name":"pdf"`, `"scope":"global"`, `"confirm":true`, `"judgedCommit":"288800e4b040c86e80082810c04ca488006c7040"`)
 	a.sees(zh.T("skillSyncedSuccessfully"))
 }
@@ -69,7 +85,7 @@ func TestCheckForUpdates(t *testing.T) {
 	a.quiet()
 	a.net.Set()
 	a.button(zh.T("checkForSkillUpdates"))
-	a.sees(zh.T("apply"))
+	a.sees(zh.T("update"))
 }
 
 func TestLocationsShowMore(t *testing.T) {
@@ -93,7 +109,7 @@ func TestLocationsShowMore(t *testing.T) {
 
 func TestApplyUpdateRefused(t *testing.T) {
 	a := openActions(t, nil, ok("POST", "skills/apply-update", "apply-update-refused"))
-	a.button(zh.T("apply"))
+	a.button(zh.T("update"))
 	a.sees("上游已經移動到另一個 commit")
 }
 

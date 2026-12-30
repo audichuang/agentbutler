@@ -774,8 +774,9 @@ func TestHiddenAgentsAreWrittenToo(t *testing.T) {
 func TestManageAgents(t *testing.T) {
 	b := &backend{}
 	h := open(t, "/mcp?server="+url.QueryEscape(logic.McpMergeKey(context7)), b, stub.Options{}, nil)
-	h.click(h.tr("addToAgent"))
-	h.has(h.tr("manageAgents"), h.tr("alreadyAdded"), h.tr("unconfigured"))
+	h.click(h.tr("manageAgents"))
+	title := h.tr("manageAgentsOf", "name", "context7")
+	h.has(title, h.tr("alreadyAdded"), h.tr("unconfigured"))
 	h.click(h.tr("applyChanges"))
 	wantSent(t, b.sent())
 	h.tag("Claude Code")
@@ -784,16 +785,16 @@ func TestManageAgents(t *testing.T) {
 		return 200, `{"success_count":0,"failed_count":1,"results":[{"agent":"claude","scope":"global","project_root":null,"action":"copy","success":false,"ok":false,"already_present":false,"error":"permission denied"}]}`
 	})
 	h.click(h.tr("applyChanges"))
-	h.shows("permission denied")
+	h.shows(h.tr("agentAddFailedReason", "reason", "permission denied"))
 	h.has(h.tr("agentChangesFailed", "success", 0, "failed", 1))
-	h.described("Claude Code", h.tr("unknownError"), "permission denied")
+	h.described("Claude Code", h.tr("agentAddFailed"), "permission denied")
 	h.described("Codex", h.tr("alreadyAdded"))
 	request := `POST mcps/reconcile {"source":{"agent":"codex","scope":"global","project_root":null,"name":"context7"},"added":["claude"],"removed":null,"confirm":true}`
 	wantSent(t, b.sent(), request)
 	b.script(func(string) (int, string) { return 200, `{"success_count":1,"failed_count":0,"results":[]}` })
 	h.click(h.tr("applyChanges"))
 	h.shows(h.tr("agentChangesApplied", "count", 1))
-	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("manageAgents")) })
+	h.until("the dialog to close", func() bool { return !h.HasText(title) })
 	wantSent(t, b.sent(), request)
 }
 
@@ -805,7 +806,7 @@ func TestManageAgentsAsksBeforeLosingFields(t *testing.T) {
 	}
 	h := open(t, "/mcp", b, stub.Options{}, nil)
 	h.click("github")
-	h.click(h.tr("addToAgent"))
+	h.click(h.tr("manageAgents"))
 	h.tag("Codex")
 	h.click(h.tr("applyChanges"))
 	title := h.tr("coverageRemoveOwnTitle", "resource", "github", "agent", "Codex")
@@ -914,14 +915,18 @@ func TestTransfer(t *testing.T) {
 	h.button(h.tr("transfer"))
 	h.shows("disk full")
 	// The toast and Codex's row.
-	var told int
+	rowMsg := h.tr("agentAddFailedReason", "reason", "disk full")
+	var toastHit, rowHit int
 	for _, text := range h.Texts() {
 		if text == "disk full" {
-			told++
+			toastHit++
+		}
+		if text == rowMsg {
+			rowHit++
 		}
 	}
-	if told != 2 {
-		t.Errorf("said %d times: %q", told, h.Texts())
+	if toastHit == 0 || rowHit == 0 {
+		t.Errorf("toast=%d row=%d: %q", toastHit, rowHit, h.Texts())
 	}
 	b.sent()
 	b.script(func(string) (int, string) {
@@ -1105,13 +1110,13 @@ func TestClosedManageWritesNothing(t *testing.T) {
 	held(b, release)
 	h := open(t, "/mcp", b, stub.Options{}, nil)
 	h.click("github")
-	h.click(h.tr("addToAgent"))
+	h.click(h.tr("manageAgents"))
 	h.tag("Codex")
 	h.click(h.tr("applyChanges"))
 	h.button(h.tr("menu.close"))
 	h.until("the dialog to close", func() bool { return !h.HasText(h.tr("applyChanges")) && !h.HasText(h.tr("applying")) })
 	wantSent(t, b.sent())
-	h.click(h.tr("addToAgent"))
+	h.click(h.tr("manageAgents"))
 	h.has(h.tr("applyChanges"))
 	h.lacks(h.tr("applying"))
 	close(release)
@@ -1126,7 +1131,7 @@ func TestAnUnreadConfigIsNotNothingLost(t *testing.T) {
 	b := &backend{}
 	h := open(t, "/mcp", b, stub.Options{}, nil)
 	h.click("github")
-	h.click(h.tr("addToAgent"))
+	h.click(h.tr("manageAgents"))
 	b.mu.Lock()
 	b.read = func(r *http.Request) (int, string, bool) {
 		switch path := r.URL.Path; {
