@@ -243,6 +243,7 @@
 	"codexConfigOverridden": "Another Codex setting, such as one your organization manages, decides whether this plugin is on, so nothing changed.",
 	"codexMarketplaceInUse": "Uninstall the plugins of this marketplace first: {{names}}.",
 	"codexPluginUpdateRestartHint": "Restart Codex to load the new version.",
+	"codexMarketLoading": "Codex downloads its plugin catalog again when it is over three hours old. That can take a few minutes.",
 	"codexNotInstalled": "Codex CLI not found. Install it, then retry.",
 	"codexPluginsTooOld": "The agentbutler on that computer is too old to manage Codex plugins. Update it first.",
 	"pluginMarketMore": "Only the first {{count}} are listed. Type a name to find others.",

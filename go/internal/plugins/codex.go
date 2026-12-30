@@ -8,6 +8,7 @@ package plugins
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -90,8 +91,69 @@ func (c *Codex) json(out any, args ...string) error {
 // Version is "codex --version".
 func (c *Codex) Version() (string, error) { return c.cli.Version() }
 
-// List lists the installed plugins, and with available the others too.
-func (c *Codex) List(available bool) ([]CodexPlugin, error) {
+// Installed lists the installed plugins and returns Codex's folder. "codex plugin
+// list" would first download OpenAI's whole catalog, minutes of it, whenever its
+// copy is over three hours old.
+func (c *Codex) Installed() (list []CodexPlugin, home string, err error) {
+	var answer struct {
+		Marketplaces []struct {
+			Name    string
+			Plugins []struct {
+				ID, Version, LocalVersion, InstallPolicy string
+				Installed, Enabled                       bool
+				Source                                   struct{ Type, Path string }
+			}
+		}
+		MarketplaceLoadErrors []struct{ MarketplacePath, Message string }
+	}
+	if home, err = c.ask("plugin/installed", map[string]any{}, &answer); err != nil {
+		return nil, "", err
+	}
+	for _, e := range answer.MarketplaceLoadErrors {
+		c.cli.Log.Warnf("Codex cannot read marketplace %s: %s", e.MarketplacePath, e.Message)
+	}
+	markets, err := c.markets()
+	if err != nil {
+		return nil, "", err
+	}
+	repositories := map[string]string{}
+	for _, m := range markets {
+		if m.MarketplaceSource.SourceType == "git" {
+			repositories[m.Name] = m.MarketplaceSource.Source
+		}
+	}
+	for _, m := range answer.Marketplaces {
+		for _, e := range m.Plugins {
+			remote := e.Source.Type == "remote"
+			// "codex plugin" neither lists nor removes what is shared between accounts.
+			if !e.Installed || remote && m.Name != "openai-curated-remote" {
+				continue
+			}
+			id, err := ParseID(e.ID)
+			if err != nil {
+				c.cli.Log.Warnf("Skipping a Codex plugin: %s", err)
+				continue
+			}
+			p := CodexPlugin{
+				ID: id, Version: cmp.Or(e.LocalVersion, e.Version), Installed: true, Enabled: e.Enabled,
+				BuiltIn: codexBuiltIn(id, e.InstallPolicy), Remote: remote, Repository: repositories[m.Name],
+			}
+			if e.Source.Type == "local" {
+				p.folder = e.Source.Path
+			}
+			list = append(list, p)
+		}
+	}
+	return list, home, nil
+}
+
+func codexBuiltIn(id ID, policy string) bool {
+	return codexOwn(id.Source) || policy == "INSTALLED_BY_DEFAULT"
+}
+
+// List is "codex plugin list": the installed plugins and, with "--available",
+// the others. Without "--marketplace" it may take minutes, see Installed.
+func (c *Codex) List(options ...string) ([]CodexPlugin, error) {
 	type entry struct {
 		PluginID, Version, InstallPolicy string
 		Installed, Enabled               bool
@@ -99,11 +161,7 @@ func (c *Codex) List(available bool) ([]CodexPlugin, error) {
 		MarketplaceSource                struct{ SourceType, Source string }
 	}
 	var answer struct{ Installed, Available []entry }
-	args := []string{"plugin", "list", "--json"}
-	if available {
-		args = append(args, "--available")
-	}
-	if err := c.json(&answer, args...); err != nil {
+	if err := c.json(&answer, append([]string{"plugin", "list", "--json"}, options...)...); err != nil {
 		return nil, err
 	}
 	var out []CodexPlugin
@@ -115,7 +173,7 @@ func (c *Codex) List(available bool) ([]CodexPlugin, error) {
 		}
 		p := CodexPlugin{
 			ID: id, Version: e.Version, Installed: e.Installed, Enabled: e.Enabled,
-			BuiltIn: codexOwn(id.Source) || e.InstallPolicy == "INSTALLED_BY_DEFAULT",
+			BuiltIn: codexBuiltIn(id, e.InstallPolicy),
 			Blocked: e.InstallPolicy == "NOT_AVAILABLE", Remote: e.Source.Source == "remote",
 		}
 		if e.Source.Source == "local" {
@@ -157,11 +215,11 @@ func (p CodexPlugin) Info(home string) *Info {
 
 // Get returns the installed plugin id.
 func (c *Codex) Get(id ID) (CodexPlugin, error) {
-	list, err := c.List(false)
+	list, _, err := c.Installed()
 	if err != nil {
 		return CodexPlugin{}, err
 	}
-	if i := slices.IndexFunc(list, func(p CodexPlugin) bool { return p.ID == id && p.Installed }); i >= 0 {
+	if i := slices.IndexFunc(list, func(p CodexPlugin) bool { return p.ID == id }); i >= 0 {
 		return list[i], nil
 	}
 	return CodexPlugin{}, &Refusal{"CODEX_PLUGIN_NOT_INSTALLED", "Plugin '" + id.String() + "' is not installed in Codex"}
@@ -245,17 +303,19 @@ func (c *Codex) SetEnabled(id ID, on bool) (CodexPlugin, error) {
 func (c *Codex) setEnabled(id ID, on bool) error {
 	_, err := c.ask("config/value/write", map[string]any{
 		"keyPath": "plugins.\"" + id.String() + "\".enabled", "value": on, "mergeStrategy": "upsert",
-	})
+	}, nil)
 	return err
 }
 
 // Home is Codex's own folder, which a wrapper of codex may have moved.
-func (c *Codex) Home() (string, error) { return c.ask("", nil) }
+func (c *Codex) Home() (string, error) { return c.ask("", nil, nil) }
 
 // ask starts "codex app-server", sends it one request, none when method is "",
-// and returns Codex's folder once it is answered.
-func (c *Codex) ask(method string, params any) (home string, err error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+// and returns Codex's folder once it is answered, the answer being in out unless
+// that is nil.
+func (c *Codex) ask(method string, params, out any) (home string, err error) {
+	// Codex itself waits 30 s for OpenAI's servers before it lists without them.
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, c.cli.Binary, "app-server")
 	cmd.Env = append(os.Environ(), git.GitProxyEnv()...)
@@ -268,7 +328,7 @@ func (c *Codex) ask(method string, params any) (home string, err error) {
 	if err != nil {
 		return "", err
 	}
-	out, err := cmd.StdoutPipe()
+	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return "", err
 	}
@@ -279,7 +339,7 @@ func (c *Codex) ask(method string, params any) (home string, err error) {
 		in.Close() // which ends it
 		stop := time.AfterFunc(5*time.Second, cancel)
 		defer stop.Stop()
-		io.Copy(io.Discard, out)
+		io.Copy(io.Discard, stdout)
 		cmd.Wait()
 	}()
 
@@ -298,24 +358,33 @@ func (c *Codex) ask(method string, params any) (home string, err error) {
 			break // it ended; what it answered or printed says why
 		}
 	}
-	answers := bufio.NewReader(out)
+	answers := bufio.NewReader(stdout)
 	for {
 		line, readErr := answers.ReadBytes('\n')
 		var answer struct {
 			ID     any
-			Result struct{ CodexHome string }
+			Result json.RawMessage
 			Error  *struct{ Message string }
 		}
 		if len(line) > 0 && json.Unmarshal(line, &answer) == nil {
 			if answer.Error != nil {
 				return "", fmt.Errorf("codex app-server: %s", answer.Error.Message)
 			}
-			if answer.Result.CodexHome != "" {
-				home = answer.Result.CodexHome
+			if answer.ID == 1.0 {
+				var hello struct{ CodexHome string }
+				if err := json.Unmarshal(answer.Result, &hello); err != nil {
+					return "", wrap(err, "failed to parse the answer of codex app-server")
+				}
+				home = hello.CodexHome
 			}
 			if answer.ID == float64(last) {
 				if home == "" {
 					return "", errors.New("codex app-server does not say where Codex keeps its files; update Codex")
+				}
+				if out != nil {
+					if err := json.Unmarshal(answer.Result, out); err != nil {
+						return "", wrap(err, "failed to parse the answer of codex app-server")
+					}
 				}
 				return home, nil
 			}
@@ -329,19 +398,25 @@ func (c *Codex) ask(method string, params any) (home string, err error) {
 	}
 }
 
+type codexMarketplace struct {
+	Name, Root        string
+	MarketplaceSource struct{ SourceType, Source string }
+}
+
+func (c *Codex) markets() ([]codexMarketplace, error) {
+	var answer struct{ Marketplaces []codexMarketplace }
+	err := c.json(&answer, "plugin", "marketplace", "list", "--json")
+	return answer.Marketplaces, err
+}
+
 // Marketplaces lists the marketplaces Codex knows.
 func (c *Codex) Marketplaces() ([]Marketplace, error) {
-	var answer struct {
-		Marketplaces []struct {
-			Name, Root        string
-			MarketplaceSource struct{ SourceType, Source string }
-		}
-	}
-	if err := c.json(&answer, "plugin", "marketplace", "list", "--json"); err != nil {
+	markets, err := c.markets()
+	if err != nil {
 		return nil, err
 	}
 	var out []Marketplace
-	for _, m := range answer.Marketplaces {
+	for _, m := range markets {
 		out = append(out, Marketplace{Name: m.Name, InstallLocation: m.Root, Source: codexSource(m.MarketplaceSource.SourceType, m.MarketplaceSource.Source)})
 	}
 	return out, nil
@@ -380,7 +455,8 @@ func (c *Codex) AddMarketplace(source string) (Marketplace, error) {
 func (c *Codex) RemoveMarketplace(name string) error {
 	codexWrites.Lock()
 	defer codexWrites.Unlock()
-	installed, err := c.List(false)
+	// This way codex fails for a marketplace it cannot read.
+	installed, err := c.List("--marketplace=" + name)
 	if err != nil {
 		return err
 	}

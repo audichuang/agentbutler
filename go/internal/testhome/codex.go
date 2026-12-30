@@ -107,7 +107,8 @@ func (w *CodexWorld) act(args []string) error {
 	case line == "--version":
 		fmt.Println("codex-cli 0.180.0")
 	case is("plugin list"):
-		return say(w.list(is("plugin list --json --available")))
+		_, only, _ := strings.Cut(line, "--marketplace=")
+		return say(w.list(is("plugin list --json --available"), only))
 	case is("plugin add"):
 		m := w.Markets[market]
 		if m == nil || m.Plugins[name] == "" {
@@ -159,10 +160,13 @@ func (w *CodexWorld) act(args []string) error {
 	return nil
 }
 
-func (w *CodexWorld) list(available bool) any {
+func (w *CodexWorld) list(available bool, only string) any {
 	installed, others := []any{}, []any{}
 	for _, market := range slices.Sorted(maps.Keys(w.Markets)) {
 		m := w.Markets[market]
+		if only != "" && market != only {
+			continue
+		}
 		for _, name := range slices.Sorted(maps.Keys(m.Plugins)) {
 			id := name + "@" + market
 			e := map[string]any{"pluginId": id, "version": m.Plugins[name], "installed": false, "enabled": false, "installPolicy": "AVAILABLE"}
@@ -201,6 +205,28 @@ func (w *CodexWorld) serve() error {
 		case "initialize":
 			out.Encode(map[string]any{"id": m.ID, "result": map[string]string{"codexHome": w.home}})
 			out.Encode(map[string]any{"method": "remoteControl/status/changed", "params": map[string]string{}})
+		case "plugin/installed":
+			w.Calls = append(w.Calls, m.Method)
+			w.save()
+			markets := []any{}
+			for _, market := range slices.Sorted(maps.Keys(w.Markets)) {
+				list := []any{}
+				for _, name := range slices.Sorted(maps.Keys(w.Markets[market].Plugins)) {
+					id := name + "@" + market
+					p := w.Installed[id]
+					if p == nil {
+						continue
+					}
+					e := map[string]any{"id": id, "version": nil, "localVersion": p.Version, "installed": true, "enabled": p.Enabled, "installPolicy": "AVAILABLE",
+						"source": map[string]string{"type": "local", "path": filepath.Join(w.home, "markets", market, name)}}
+					if w.Markets[market].Kind == "remote" {
+						e["version"], e["source"] = p.Version, map[string]string{"type": "remote"}
+					}
+					list = append(list, e)
+				}
+				markets = append(markets, map[string]any{"name": market, "plugins": list})
+			}
+			out.Encode(map[string]any{"id": m.ID, "result": map[string]any{"marketplaces": markets, "marketplaceLoadErrors": []any{}}})
 		case "config/value/write":
 			id, _ := strings.CutPrefix(m.Params.KeyPath, "plugins.\"")
 			id, ok := strings.CutSuffix(id, "\".enabled")

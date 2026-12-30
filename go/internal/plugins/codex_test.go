@@ -121,3 +121,39 @@ func TestCodexInfoReadsTheInstalledCopy(t *testing.T) {
 		t.Errorf("%+v", info)
 	}
 }
+
+// Without a marketplace named, "codex plugin list" may download OpenAI's whole
+// catalog first, which takes minutes.
+func TestCodexInstalledLeavesTheCatalogAlone(t *testing.T) {
+	c, w := codexWorld(t)
+	list, home, err := c.Installed()
+	if err != nil || home != w.Home() || len(list) != 3 {
+		t.Fatalf("%+v %s %v", list, home, err)
+	}
+	for _, p := range list {
+		if want := map[string]CodexPlugin{
+			"demo@acme":                   {Version: "1.0.0", Repository: "https://github.com/acme/market.git"},
+			"browser@openai-bundled":      {Version: "9", Enabled: true, BuiltIn: true},
+			"gmail@openai-curated-remote": {Version: "0.1", Enabled: true, Remote: true},
+		}[p.ID.String()]; p.Version != want.Version || p.Enabled != want.Enabled || p.BuiltIn != want.BuiltIn || p.Remote != want.Remote || p.Repository != want.Repository {
+			t.Errorf("%+v", p)
+		}
+	}
+	if _, err := c.SetEnabled(ID{"demo", "acme"}, true); err != nil {
+		t.Error(err)
+	}
+	if _, _, err := c.Update(ID{"demo", "acme"}); err != nil {
+		t.Error(err)
+	}
+	if err := c.Uninstall(ID{"demo", "acme"}); err != nil {
+		t.Error(err)
+	}
+	if err := c.RemoveMarketplace("acme"); err != nil {
+		t.Error(err)
+	}
+	for _, call := range w.Read().Calls {
+		if strings.HasPrefix(call, "plugin list") && !strings.Contains(call, "--marketplace=") {
+			t.Error(call)
+		}
+	}
+}

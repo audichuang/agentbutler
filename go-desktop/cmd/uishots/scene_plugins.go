@@ -122,6 +122,7 @@ func init() {
 		{name: "plugins-long-name", stub: pluginsBackend("", ""), act: click(long)},
 		{name: "plugins-detail-loading", stub: pluginsBackend("GET plugins/detail", ""), loading: true},
 		{name: "plugins-market-loading", stub: pluginsBackend("GET plugins-market", ""), act: press(open)},
+		{name: "plugins-codex-market-loading", stub: pluginsBackend("GET codex-plugins-market", ""), act: press(open, "Codex")},
 		{name: "plugins-sources-loading", stub: pluginsBackend("GET plugins/marketplaces", ""), act: press(sources, open)},
 		{name: "plugins-pending-update", stub: pluginsBackend("POST plugins/update", ""), act: press(t.T("updatePlugin"))},
 		{name: "plugins-pending-uninstall", stub: pluginsBackend("POST plugins/uninstall", ""), act: press(t.T("uninstall"), t.T("uninstallPlugin"))},

@@ -559,22 +559,31 @@ func (c *Client) IsCodex() bool { return c.pluginsAt != "" }
 
 func (c *Client) plugins(path string) string { return cmp.Or(c.pluginsAt, "plugins") + path }
 
+// pluginBudget is what an answer about plugins may take, 0 for the usual. Codex
+// waits 30 s each time OpenAI's servers cannot be reached.
+func (c *Client) pluginBudget() time.Duration {
+	if c.IsCodex() {
+		return fetchBudget
+	}
+	return 0
+}
+
 func pluginID(id string) url.Values { return url.Values{"plugin_id": {id}} }
 
 func (c *Client) ListPlugins(ctx context.Context) (CCPluginListResponse, error) {
-	return get[CCPluginListResponse](ctx, c, c.plugins(""), nil)
+	return fetch[CCPluginListResponse](ctx, c, request{method: "GET", path: c.plugins(""), timeout: c.pluginBudget()})
 }
 
 func (c *Client) PluginDetail(ctx context.Context, id string) (CCPluginDetailResponse, error) {
-	return get[CCPluginDetailResponse](ctx, c, c.plugins("/detail"), pluginID(id))
+	return fetch[CCPluginDetailResponse](ctx, c, request{method: "GET", path: c.plugins("/detail"), query: pluginID(id), timeout: c.pluginBudget()})
 }
 
 func (c *Client) EnablePlugin(ctx context.Context, id string) (CCPluginResponse, error) {
-	return fetch[CCPluginResponse](ctx, c, request{method: "POST", path: c.plugins("/enable"), query: pluginID(id)})
+	return fetch[CCPluginResponse](ctx, c, request{method: "POST", path: c.plugins("/enable"), query: pluginID(id), timeout: c.pluginBudget()})
 }
 
 func (c *Client) DisablePlugin(ctx context.Context, id string) (CCPluginResponse, error) {
-	return fetch[CCPluginResponse](ctx, c, request{method: "POST", path: c.plugins("/disable"), query: pluginID(id)})
+	return fetch[CCPluginResponse](ctx, c, request{method: "POST", path: c.plugins("/disable"), query: pluginID(id), timeout: c.pluginBudget()})
 }
 
 func (c *Client) InstallPlugin(ctx context.Context, body CCPluginInstallRequest) (CCPluginInstallResponse, error) {
@@ -651,7 +660,11 @@ func (c *Client) DeletePluginConfig(ctx context.Context, id string) (CCPluginCon
 }
 
 func (c *Client) PluginMarket(ctx context.Context) ([]CCPluginMarketResponse, error) {
-	return fetch[[]CCPluginMarketResponse](ctx, c, request{method: "GET", path: c.plugins("-market"), timeout: 30 * time.Second})
+	budget := 30 * time.Second
+	if c.IsCodex() { // which downloads OpenAI's catalog when its copy is old
+		budget = repairBudget
+	}
+	return fetch[[]CCPluginMarketResponse](ctx, c, request{method: "GET", path: c.plugins("-market"), timeout: budget})
 }
 
 func (c *Client) ListMarketplaces(ctx context.Context) (CCMarketplaceListResponse, error) {

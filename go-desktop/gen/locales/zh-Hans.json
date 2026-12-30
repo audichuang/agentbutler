@@ -243,6 +243,7 @@
 	"codexConfigOverridden": "另一个 Codex 设置（例如组织管理的设置）决定了这个插件的开关，所以没有改成功。",
 	"codexMarketplaceInUse": "请先移除这个来源的插件：{{names}}。",
 	"codexPluginUpdateRestartHint": "重启 Codex 以加载新版本。",
+	"codexMarketLoading": "Codex 的插件目录超过三小时没更新时会重新下载，可能要几分钟。",
 	"codexNotInstalled": "找不到 Codex CLI。安装后再点重试。",
 	"codexPluginsTooOld": "那台电脑上的 agentbutler 太旧，还不能管理 Codex 插件。请先更新它。",
 	"pluginMarketMore": "只列出前 {{count}} 个。输入名称可以找到其他插件。",
