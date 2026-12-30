@@ -145,7 +145,7 @@ func (v *view) askUninstall(p api.CCPluginResponse, scope, name string) {
 	t := v.e.T
 	v.ask(&confirmation{
 		title: t.T("confirmUninstallTitle"), confirm: t.T("uninstall"), status: kit.StatusDanger,
-		body: func() string { return t.T("confirmUninstallDescription", "name", name) },
+		body: func() string { return t.T("confirmUninstallInScope", "name", name, "scope", v.scopeLabel(scope)) },
 		run: func() {
 			v.askOpen.Set(false)
 			v.uninstall(p, scope)

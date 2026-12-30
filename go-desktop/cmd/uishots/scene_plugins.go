@@ -133,7 +133,7 @@ func init() {
 			}
 			return press(t.T("marketplaceAddSubmit"))(m, tt)
 		}},
-		{name: "plugins-partial-install", stub: pluginsBackend("", `"security-guidance@`), act: after(open, t.T("pluginInstallAll"))},
+		{name: "plugins-partial-install", stub: pluginsBackend("", `"security-guidance@`), act: after(open, t.T("pluginInstallAllCount", "count", 4))},
 		{name: "plugins-partial-uninstall", stub: pluginsBackend("", `"context7@`), act: after(t.T("multiSelect"), "context7", t.T("deleteSelected"), t.T("deleteSelected"))},
 		{name: "plugins-codex", act: click("Codex")},
 		{name: "plugins-codex-builtin", stub: pluginsBackend("", ""), act: click("Codex", "browser")},
