@@ -21,16 +21,17 @@ const (
 
 func lasting(d time.Duration) ui.Animation { return ui.Animation{Duration: d} }
 
+// Made once and shared: to MyGo each new Transition is a new style, which its
+// table keeps until a sweep.
 var (
 	// HoverMotion fades the color of what is under the pointer.
 	HoverMotion = ui.Animate(&ui.Transition{Colors: true, Animation: lasting(hoverTime)})
 
-	// pressMotion takes the scale of a press at once and gives it back over a
-	// moment, with the color.
-	pressMotion = s.Of(
-		ui.Animate(&ui.Transition{Colors: true, Pose: true, Animation: lasting(fastTime)}),
-		s.Pressed(ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: -1}})),
-	)
+	turnMotion   = ui.Animate(&ui.Transition{Pose: true, Animation: lasting(baseTime)})
+	switchMotion = ui.Animate(&ui.Transition{Pose: true, Colors: true, Animation: lasting(baseTime)})
+
+	giveBack = ui.Animate(&ui.Transition{Colors: true, Pose: true, Animation: lasting(fastTime)})
+	atOnce   = ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: -1}})
 
 	// popoverMotion grows from the trigger: MyGo sets the origin by the side
 	// the panel ends up on.
@@ -66,6 +67,13 @@ var (
 		s.Enter(s.Opacity(0), s.Scale(.8)),
 	)
 )
+
+// pressed takes the scale of a press, and look, at once and gives them back over
+// a moment. An element gets it once and no other s.Pressed: MyGo keeps what it
+// makes of two for every element ever made, until a sweep.
+func pressed(scale float32, look ...s.Attr) s.Attr {
+	return s.Of(giveBack, s.Pressed(atOnce, s.Scale(scale), s.Of(look...)))
+}
 
 // Slide is the identity of one group of items among which the raised highlight
 // slides: a new one for each group.
@@ -106,7 +114,7 @@ func Chevron(open func() bool, leading bool, size float32, color s.Color) ui.Ele
 			return turn
 		}
 		return 0
-	}), ui.Animate(&ui.Transition{Pose: true, Animation: lasting(baseTime)}))
+	}), turnMotion)
 }
 
 // Pop has el grow and come back once as it is made: a star just set.

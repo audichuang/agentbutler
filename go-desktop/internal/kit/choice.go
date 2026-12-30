@@ -140,11 +140,10 @@ func Switch(on *ui.Signal[bool], label string) ui.Element {
 	enterDoesNothing(b)
 	ringAtStart(b, 34, 20, RadiusField)
 	b.Children(func() {
-		slide := ui.Animate(&ui.Transition{Animation: lasting(baseTime), Colors: true, Pose: true})
 		track := ui.Row().Style(
 			s.Width(34), s.Height(20), s.Radius(RadiusField), s.Align(s.Center), s.PaddingLeft(TrackInset),
 			s.NoShrink(true), s.Background(Scrollbar), s.GroupHover(s.Background(Scrollbar.Alpha(.8))),
-			s.When(on.Get, s.Background(Accent), s.GroupHover(s.Background(AccentHover))), slide,
+			s.When(on.Get, s.Background(Accent), s.GroupHover(s.Background(AccentHover))), switchMotion,
 		)
 		b.Group()
 		track.Children(func() {
@@ -158,7 +157,7 @@ func Switch(on *ui.Signal[bool], label string) ui.Element {
 						return 14 // 34 less the thumb and both ends
 					}
 					return 0
-				}), slide,
+				}), switchMotion,
 			)
 		})
 		if label != "" {

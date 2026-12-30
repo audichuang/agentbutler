@@ -160,7 +160,7 @@ func PendingButton(v Variant, height float32, icon, label string, pending func()
 // label.
 func IconOnly(v Variant, height float32, icon, label string, click func()) ui.Element {
 	_, _, fg := v.colors()
-	b := buttonShell(v, height).Label(label).Style(s.Width(height), s.PaddingX(0), s.Pressed(s.Scale(.95)))
+	b := buttonShellPressed(v, height, .95).Label(label).Style(s.Width(height), s.PaddingX(0))
 	if click != nil {
 		b.OnClick(click)
 	}
@@ -168,7 +168,9 @@ func IconOnly(v Variant, height float32, icon, label string, click func()) ui.El
 	return b
 }
 
-func buttonShell(v Variant, height float32) ui.Element {
+func buttonShell(v Variant, height float32) ui.Element { return buttonShellPressed(v, height, .97) }
+
+func buttonShellPressed(v Variant, height, scale float32) ui.Element {
 	bg, hover, _ := v.colors()
 	pad := float32(Space3)
 	if height == ButtonXS {
@@ -176,8 +178,8 @@ func buttonShell(v Variant, height float32) ui.Element {
 	}
 	b := ui.ButtonBase().Style(
 		s.Height(height), s.PaddingX(pad), s.Gap(Space2), s.Radius(RadiusField), s.NoShrink(true),
-		s.Background(bg), s.Hover(s.Background(hover)), s.Pressed(s.Background(hover), s.Scale(.97)),
-		s.Cursor(s.CursorPointer), faded, pressMotion,
+		s.Background(bg), s.Hover(s.Background(hover)), pressed(scale, s.Background(hover)),
+		s.Cursor(s.CursorPointer), faded,
 	)
 	if height == ButtonXS {
 		b.Style(s.Gap(Space1), s.Radius(RadiusSm))
@@ -209,7 +211,7 @@ func buttonContent(v Variant, height float32, icon, label string) {
 func CloseButton(label string, click func()) ui.Element {
 	b := ui.ButtonBase().Style(
 		s.Width(Space6), s.Height(Space6), s.Radius(RadiusSm), s.NoShrink(true),
-		s.Hover(s.Background(Default)), s.Pressed(s.Scale(.95)), s.Cursor(s.CursorPointer), pressMotion,
+		s.Hover(s.Background(Default)), pressed(.95), s.Cursor(s.CursorPointer),
 	).Label(label)
 	if click != nil {
 		b.OnClick(click)
@@ -243,7 +245,7 @@ func IconButtonBusy(icon string, mark, box float32, color s.Color, label string,
 func iconShell(box float32, label string) ui.Element {
 	return ui.ButtonBase().Style(
 		s.Width(box), s.Height(box), s.Radius(RadiusSm), s.NoShrink(true),
-		s.Hover(s.Background(Default)), s.Pressed(s.Scale(.95)), s.Cursor(s.CursorPointer), faded, pressMotion,
+		s.Hover(s.Background(Default)), pressed(.95), s.Cursor(s.CursorPointer), faded,
 	).Label(label).Tooltip(label).TooltipPlacement(ui.Placement{Side: ui.SideTop, Offset: 3})
 }
 

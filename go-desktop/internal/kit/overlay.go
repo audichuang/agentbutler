@@ -442,7 +442,7 @@ func Toasts(close string) {
 				bg, hover, _ := variant.colors()
 				t.ActionButton().Style(
 					s.Height(ButtonMd), s.PaddingX(Space3), s.Gap(Space2), s.Radius(RadiusField), s.NoShrink(true), s.Align(s.Center),
-					s.Justify(s.Center), s.Background(bg), s.Hover(s.Background(hover)), s.Pressed(s.Scale(.97)), s.Cursor(s.CursorPointer), pressMotion,
+					s.Justify(s.Center), s.Background(bg), s.Hover(s.Background(hover)), pressed(.97), s.Cursor(s.CursorPointer),
 				).Children(func() { buttonContent(variant, ButtonMd, "", t.Action) })
 			}
 			// Its room is kept while it is unseen, so that no text is under it.
