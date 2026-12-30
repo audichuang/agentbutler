@@ -717,7 +717,7 @@
 	"reinstallPlugin": "重新安装插件",
 	"reinstall": "重新安装",
 	"confirmUninstallTitle": "确认卸载",
-	"confirmUninstallDescription": "确定要卸载「{{name}}」吗？此操作无法恢复。",
+	"confirmUninstallDescription": "确定要卸载 '{{name}}' 吗？此操作无法撤销。",
 	"confirmReinstallTitle": "确认重新安装",
 	"confirmReinstallDescription": "这将重新安装 '{{name}}' 并保留您的配置。",
 	"pluginUninstalled": "插件卸载成功",

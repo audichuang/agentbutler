@@ -717,7 +717,7 @@
 	"reinstallPlugin": "重新安裝外掛",
 	"reinstall": "重新安裝",
 	"confirmUninstallTitle": "確認解除安裝",
-	"confirmUninstallDescription": "確定要解除安裝「{{name}}」嗎？此操作無法復原。",
+	"confirmUninstallDescription": "確定要解除安裝 '{{name}}' 嗎？此操作無法撤銷。",
 	"confirmReinstallTitle": "確認重新安裝",
 	"confirmReinstallDescription": "這將重新安裝 '{{name}}' 並保留您的配置。",
 	"pluginUninstalled": "外掛解除安裝成功",

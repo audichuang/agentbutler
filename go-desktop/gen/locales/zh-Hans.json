@@ -248,7 +248,6 @@
 	"pluginMarketMore": "只列出前 {{count}} 个。输入名称可以找到其他插件。",
 	"pluginInstallSelectedCount": "安装所选（{{count}}）",
 	"pluginInstallAllCount": "全部安装（{{count}}）",
-	"confirmUninstallDescription": "确定要卸载「{{name}}」吗？此操作无法恢复。",
 	"confirmUninstallInScope": "确定要卸载「{{name}}」（{{scope}}）吗？此操作无法恢复。",
 	"installAllSkillsFromSource": "安装此来源的所有技能",
 	"skillsshLockErrorTitle": "无法读取安装记录",

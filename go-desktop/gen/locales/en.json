@@ -248,7 +248,6 @@
 	"pluginMarketMore": "Only the first {{count}} are listed. Type a name to find others.",
 	"pluginInstallSelectedCount": "Install selected ({{count}})",
 	"pluginInstallAllCount": "Install all ({{count}})",
-	"confirmUninstallDescription": "Are you sure you want to uninstall \"{{name}}\"? This action cannot be undone.",
 	"confirmUninstallInScope": "Are you sure you want to uninstall \"{{name}}\" from {{scope}}? This action cannot be undone.",
 	"installAllSkillsFromSource": "Install all skills from this source",
 	"skillsshLockErrorTitle": "Could not read installation records",

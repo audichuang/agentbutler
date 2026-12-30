@@ -704,7 +704,7 @@
 	"reinstallPlugin": "Reinstall Plugin",
 	"reinstall": "Reinstall",
 	"confirmUninstallTitle": "Confirm Uninstall",
-	"confirmUninstallDescription": "Are you sure you want to uninstall \"{{name}}\"? This action cannot be undone.",
+	"confirmUninstallDescription": "Are you sure you want to uninstall '{{name}}'? This action cannot be undone.",
 	"confirmReinstallTitle": "Confirm Reinstall",
 	"confirmReinstallDescription": "This will reinstall '{{name}}' and preserve your configuration.",
 	"pluginUninstalled": "Plugin uninstalled successfully",
