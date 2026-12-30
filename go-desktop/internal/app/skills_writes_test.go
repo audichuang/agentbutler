@@ -174,7 +174,7 @@ func TestManageAgentsRefused(t *testing.T) {
 	a.button(zh.T("applyChanges"))
 	a.button(zh.T("applyChanges"))
 	// The dialog stays, its row marked and the choice still made.
-	a.sees("boom", zh.T("unknownError"))
+	a.sees("boom", zh.T("agentRemoveFailed"))
 	a.net.Set()
 	a.button(zh.T("applyChanges"))
 	a.button(zh.T("applyChanges"))

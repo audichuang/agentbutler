@@ -302,7 +302,7 @@ func TestLongNameStaysInTheDetail(t *testing.T) {
 	}
 	// The actions are still there beside it.
 	f.click(f.tr("uninstallPlugin"))
-	f.see(f.tr("confirmUninstallDescription", "name", long))
+	f.see(f.tr("confirmUninstallInScope", "name", long, "scope", f.tr("scopeSwitchGlobal")))
 }
 
 func TestEmpty(t *testing.T) {
@@ -452,7 +452,7 @@ func TestFailedUninstallReadsAgain(t *testing.T) {
 func TestScopeChoosesWhereTheyGo(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.click(f.tr("scope"))
-	f.click("project")
+	f.click(f.tr("scopeSwitchProject"))
 	f.click(f.tr("updatePlugin"))
 	f.sends(`POST plugins/update {"plugin_id":"` + design + `","scope":"project"}`)
 }
@@ -475,7 +475,7 @@ func TestPendingUpdateIsSentOnce(t *testing.T) {
 func TestUninstallAsksFirst(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.click(f.tr("uninstallPlugin"))
-	f.see(f.tr("confirmUninstallDescription", "name", "frontend-design"))
+	f.see(f.tr("confirmUninstallInScope", "name", "frontend-design", "scope", f.tr("scopeSwitchGlobal")))
 	f.click(f.tr("cancel"))
 	f.Advance(time.Second)
 	if w := f.writes(); len(w) != 0 {
@@ -655,7 +655,7 @@ func TestMarketInstallIsPendingAndSentOnce(t *testing.T) {
 	f.click(f.tr("install") + " code-review")
 	f.until("the request", func() bool { return len(f.writes()) == 1 })
 	f.Click(f.tr("install") + " code-review")
-	f.click(f.tr("pluginInstallAll"))
+	f.click(f.tr("pluginInstallAllCount", "count", 3))
 	f.until("the rest", func() bool { return len(f.writes()) == 2 })
 	f.Advance(200 * time.Millisecond)
 	// One install of each at a time, and none twice by the batch.
@@ -684,7 +684,7 @@ func TestMarketInstallAllGoesOnPastAFailure(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.set(func() { f.fails[`"security-guidance@`] = "Failed to install plugin" })
 	f.market()
-	f.click(f.tr("pluginInstallAll"))
+	f.click(f.tr("pluginInstallAllCount", "count", 4))
 	// Every listed plugin is installed, one after another, in the list's order.
 	f.sends(
 		installLine("code-review@claude-plugins-official"),
@@ -694,20 +694,25 @@ func TestMarketInstallAllGoesOnPastAFailure(t *testing.T) {
 	)
 	f.see("Failed to install plugin")
 	// The one that failed is offered again.
-	f.see(f.tr("pluginInstallableCount", "count", 1))
+	f.see(f.tr("pluginInstallAllCount", "count", 1))
 }
 
 func TestMarketInstallSelected(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.market()
+	f.see(f.tr("pluginInstallSelectedCount", "count", 0))
 	f.click(f.tr("select") + " security-guidance")
-	f.see(f.tr("pluginSelectedCount", "count", 1))
-	// What is ticked survives a look at the marketplaces.
+	f.see(f.tr("pluginInstallSelectedCount", "count", 1))
+	// What is ticked survives a look at the marketplaces, and the install
+	// buttons stay on the plugins tab only.
 	f.click(f.tr("pluginMarketTabMarketplaces"))
 	f.Settle(t)
+	if f.says(f.tr("pluginInstallSelectedCount", "count", 1)) || f.says(f.tr("pluginInstallAllCount", "count", 4)) {
+		t.Fatalf("install buttons showed on sources tab: %q", f.Texts())
+	}
 	f.click(f.tr("pluginMarketTabPlugins"))
-	f.see(f.tr("pluginSelectedCount", "count", 1))
-	f.click(f.tr("pluginInstallSelected"))
+	f.see(f.tr("pluginInstallSelectedCount", "count", 1))
+	f.click(f.tr("pluginInstallSelectedCount", "count", 1))
 	f.sends(installLine("security-guidance@claude-plugins-official"))
 }
 
@@ -715,11 +720,11 @@ func TestMarketRows(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.market()
 	f.click(f.tr("uninstallPlugin") + " context7")
-	f.see(f.tr("confirmUninstallDescription", "name", "context7"))
+	f.see(f.tr("confirmUninstallInScope", "name", "context7", "scope", f.tr("scopeSwitchGlobal")))
 	// Escape answers neither the question nor the market under it.
 	f.Key(0, ui.KeyEscape)
 	f.Advance(time.Second)
-	f.see(f.tr("confirmUninstallDescription", "name", "context7"))
+	f.see(f.tr("confirmUninstallInScope", "name", "context7", "scope", f.tr("scopeSwitchGlobal")))
 	f.see("episodic-memory")
 	f.click(f.tr("uninstall"))
 	f.sends(`POST plugins/uninstall {"plugin_id":"` + docs + `","scope":"global","keep_data":false,"prune":false}`)
@@ -773,7 +778,7 @@ func TestMarketSearchAndCategory(t *testing.T) {
 		t.Fatalf("the category shows %q", f.Texts())
 	}
 	// What is not listed is not installed by "all".
-	f.click(f.tr("pluginInstallAll"))
+	f.click(f.tr("pluginInstallAllCount", "count", 1))
 	f.sends(installLine("postgres-tools@claude-plugins-official"))
 	f.click(f.tr("pluginMarketCategory"))
 	f.click(f.tr("all"))
@@ -982,4 +987,194 @@ func TestCompactCount(t *testing.T) {
 			t.Errorf("compactCount(%d, %s) = %q, want %q", c.n, c.lang, got, c.want)
 		}
 	}
+}
+
+func TestMarketLayoutAndFooterStaysStill(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.Resize(1200, 600)
+	f.Advance(100 * time.Millisecond)
+	f.set(func() { f.fails["GET plugins-market"] = "market down" })
+	f.click(f.tr("installFromMarket"))
+	f.see(f.tr("pluginMarket"))
+	f.see("market down")
+
+	// The market dialog stays 80% of the 600px window across error, data, and
+	// no-match states, so tabs, search, and footer never shift.
+	dialogY := func() (float32, float32, float32) {
+		var dialogH, searchY, closeY float32
+		for _, a := range f.AccessAll() {
+			if a.Role == ui.RoleDialog && a.Name == f.tr("pluginMarket") {
+				dialogH = a.Bounds.H
+			}
+			if a.Role == ui.RoleTextField && a.Name == f.tr("searchPlugins") && a.Bounds.X > 100 && a.Bounds.Y > 80 {
+				searchY = a.Bounds.Y
+			}
+			if a.Role == ui.RoleButton && a.Name == f.tr("menu.close") && a.Bounds.Y > 400 {
+				closeY = a.Bounds.Y
+			}
+		}
+		return dialogH, searchY, closeY
+	}
+	errH, errSearchY, errCloseY := dialogY()
+	if errH < 475 || errH > 485 {
+		t.Fatalf("market dialog height = %v on 600px window, want ~480", errH)
+	}
+	f.set(func() { clear(f.fails) })
+	f.click(f.tr("retry"))
+	f.see("code-review")
+	dataH, dataSearchY, dataCloseY := dialogY()
+	if dataH != errH || dataSearchY != errSearchY || dataCloseY != errCloseY {
+		t.Fatalf("shifted between error (%v,%v,%v) and data (%v,%v,%v)", errH, errSearchY, errCloseY, dataH, dataSearchY, dataCloseY)
+	}
+	// Disabled at zero selected.
+	if btn, ok := f.AccessByRole(ui.RoleButton, f.tr("pluginInstallSelectedCount", "count", 0)); !ok || !btn.Disabled {
+		t.Fatalf("install selected button at 0 should be disabled: %+v", btn)
+	}
+	// No-match search keeps the exact same geometry.
+	f.click(f.tr("searchPlugins"))
+	f.Type("zzzzz")
+	f.see(f.tr("noPluginsFound"))
+	noneH, noneSearchY, noneCloseY := dialogY()
+	if noneH != dataH || noneSearchY != dataSearchY || noneCloseY != dataCloseY {
+		t.Fatalf("shifted on no-match (%v,%v,%v) vs data (%v,%v,%v)", noneH, noneSearchY, noneCloseY, dataH, dataSearchY, dataCloseY)
+	}
+	// Sources tab keeps the same footer close Y.
+	f.click(f.tr("pluginMarketTabMarketplaces"))
+	f.Settle(t)
+	_, _, srcCloseY := dialogY()
+	if srcCloseY != dataCloseY {
+		t.Fatalf("footer shifted on sources tab: %v vs %v", srcCloseY, dataCloseY)
+	}
+}
+
+func TestScopeLabelsTranslated(t *testing.T) {
+	v := &view{e: &page.Env{T: i18n.Load("zh-Hant")}}
+	for raw, want := range map[string]string{
+		"global":  "全域",
+		"project": "專案",
+		"local":   "本機",
+	} {
+		if got := v.scopeLabel(raw); got != want {
+			t.Errorf("scopeLabel(%q) = %q, want %q", raw, got, want)
+		}
+	}
+}
+
+func TestTrashLastAndSwitchesLineUp(t *testing.T) {
+	f := open(t, stub.Options{})
+	sw, ok1 := f.AccessByRole(ui.RoleSwitch, f.tr("disablePlugin"))
+	tr, ok2 := f.AccessByRole(ui.RoleButton, f.tr("uninstallPlugin"))
+	if !ok1 || !ok2 {
+		t.Fatalf("missing detail switch/trash: %v %v", ok1, ok2)
+	}
+	if tr.Bounds.X <= sw.Bounds.X {
+		t.Fatalf("detail trash (%v) should be right of switch (%v)", tr.Bounds.X, sw.Bounds.X)
+	}
+	// In Codex market, a built-in row without trash keeps its room so its switch
+	// lines up with a removable row's switch.
+	f.click("Codex")
+	f.see("review-kit")
+	f.click(f.tr("installFromMarket"))
+	f.see("review-kit")
+	if _, ok := f.AccessByRole(ui.RoleSwitch, f.tr("disablePlugin")+" browser"); !ok {
+		f.click("openai-bundled")
+	}
+	swBuiltIn, okA := f.AccessByRole(ui.RoleSwitch, f.tr("disablePlugin")+" browser")
+	swRemovable, okB := f.AccessByRole(ui.RoleSwitch, f.tr("disablePlugin")+" review-kit")
+	if !okA || !okB {
+		t.Fatalf("missing codex market switches: %v %v", okA, okB)
+	}
+	if swBuiltIn.Bounds.X != swRemovable.Bounds.X {
+		t.Fatalf("switches misaligned: built-in X=%v, removable X=%v", swBuiltIn.Bounds.X, swRemovable.Bounds.X)
+	}
+}
+
+func TestPluginSwitchKeepsElementAndSlidesBackOnFailure(t *testing.T) {
+	f := open(t, stub.Options{})
+	hold := make(chan struct{})
+	f.set(func() {
+		f.hold = hold
+		f.fails["POST plugins/disable"] = "write denied"
+	})
+	sw, ok := f.AccessByRole(ui.RoleSwitch, f.tr("disablePlugin"))
+	if !ok {
+		t.Fatal("missing disable switch")
+	}
+	f.ClickAt(sw.Bounds.Center())
+	f.Advance(16 * time.Millisecond)
+	if !f.Animating() {
+		t.Fatal("switch did not animate over optimistic rebuild")
+	}
+	// Let the initial slide finish while the request is still in flight.
+	f.Advance(500 * time.Millisecond)
+	if f.Animating() {
+		t.Fatal("switch still animating after settling")
+	}
+	// Fail the write: the optimistic cache rolls back and the switch slides back.
+	close(hold)
+	f.until("failure toast", func() bool { return f.says("write denied") })
+	f.Advance(16 * time.Millisecond)
+	if !f.Animating() {
+		t.Fatal("switch did not slide back on failure")
+	}
+	f.Advance(500 * time.Millisecond)
+	if _, ok := f.AccessByRole(ui.RoleSwitch, f.tr("disablePlugin")); !ok {
+		t.Fatal("switch did not return to enabled state")
+	}
+}
+
+func TestPluginMcpValuesMasked(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.see("figma-bridge")
+	noLeak := func(secret string) {
+		t.Helper()
+		if f.HasText(secret) {
+			t.Fatalf("hidden value %q leaked into Texts: %q", secret, f.Texts())
+		}
+		for _, a := range f.AccessAll() {
+			if strings.Contains(a.Name, secret) || strings.Contains(a.Description, secret) || strings.Contains(a.Value, secret) {
+				t.Fatalf("hidden value %q leaked into AccessInfo: %+v", secret, a)
+			}
+		}
+	}
+
+	// Scroll down to MCP servers section so all buttons are laid out.
+	f.Wheel(ui.Point{X: 800, Y: 500}, 0, 2000, true, 0)
+	f.Advance(200 * time.Millisecond)
+	f.see("FIGMA_TOKEN")
+	f.see("LOG_LEVEL")
+	f.see("Authorization")
+	f.see(maskedValue)
+	noLeak("${FIGMA_TOKEN}")
+	noLeak("Bearer ${DESIGN_TOKEN}")
+
+	// Copy config still copies real unmasked env values while hidden.
+	f.click(f.tr("copyConfig") + " figma-bridge")
+	f.see(f.tr("copyConfigSuccess"))
+	if clip := f.Clipboard(); !strings.Contains(clip, `"${FIGMA_TOKEN}"`) {
+		t.Fatalf("copyConfig did not copy real value: %q", clip)
+	}
+
+	// Reveal one env value only; header and other env stay hidden.
+	showFigma := f.tr("showValue", "name", "FIGMA_TOKEN")
+	if btn, ok := f.AccessByRole(ui.RoleButton, showFigma); !ok || !btn.Focusable {
+		t.Fatalf("reveal button missing or not focusable: %+v", btn)
+	}
+	f.click(showFigma)
+	f.see("${FIGMA_TOKEN}")
+	f.see(f.tr("hideValue", "name", "FIGMA_TOKEN"))
+	noLeak("Bearer ${DESIGN_TOKEN}")
+
+	// Background refresh keeps the revealed row open.
+	f.Env.Changed()
+	f.Advance(200 * time.Millisecond)
+	f.see("${FIGMA_TOKEN}")
+	noLeak("Bearer ${DESIGN_TOKEN}")
+
+	// Switching to another plugin and coming back hides again.
+	f.click("context7")
+	f.see("Up-to-date documentation lookup for any library")
+	f.click("frontend-design")
+	f.see("figma-bridge")
+	noLeak("${FIGMA_TOKEN}")
 }

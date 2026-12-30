@@ -297,6 +297,42 @@ func TestThemeAndLanguageApplyAtOnce(t *testing.T) {
 	}
 }
 
+func TestAppearanceMaxWidthAndSidebarSlide(t *testing.T) {
+	s := open(t, "appearance", stub.Options{}, nil, nil)
+	s.shows("佈景主題", "側邊欄")
+	s.Advance(time.Second)
+	// Content stays at most 720 DIP wide (inset by Space6 = 24).
+	if reset, ok := s.AccessByRole(ui.RoleButton, s.Env.T.T("resetSidebar")); !ok {
+		t.Fatal("missing reset sidebar button")
+	} else if right := reset.Bounds.X + reset.Bounds.W; right > 720+24+1 {
+		t.Errorf("appearance content wider than 720: reset right = %v", right)
+	}
+	// Moving a sidebar row slides it smoothly with Position transition.
+	moveDown := s.Env.T.T("moveSidebarItemDown", "name", s.Env.T.T("mcpServers"))
+	btn, ok := s.AccessByRole(ui.RoleButton, moveDown)
+	if !ok {
+		t.Fatalf("missing %q", moveDown)
+	}
+	s.ClickAt(btn.Bounds.Center())
+	s.Advance(16 * time.Millisecond)
+	if !s.Animating() {
+		t.Error("sidebar row move did not animate")
+	}
+	s.Advance(time.Second)
+	// Under Reduce Motion, Position snaps immediately.
+	s.SetReduceMotion(true)
+	moveUp := s.Env.T.T("moveSidebarItemUp", "name", s.Env.T.T("mcpServers"))
+	btnUp, ok := s.AccessByRole(ui.RoleButton, moveUp)
+	if !ok {
+		t.Fatalf("missing %q", moveUp)
+	}
+	s.ClickAt(btnUp.Bounds.Center())
+	s.Advance(16 * time.Millisecond)
+	if s.Animating() {
+		t.Error("sidebar row move animated under Reduce Motion")
+	}
+}
+
 func TestTabFollowsTheAddress(t *testing.T) {
 	s := open(t, "application", stub.Options{}, nil, nil)
 	s.shows("9.9.9")

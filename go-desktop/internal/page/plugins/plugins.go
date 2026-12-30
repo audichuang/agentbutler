@@ -223,6 +223,18 @@ func (v *view) scopeFor(p api.CCPluginResponse) string {
 	return displayScope(p)
 }
 
+func (v *view) scopeLabel(scope string) string {
+	switch scope {
+	case "global":
+		return v.e.T.T("scopeSwitchGlobal")
+	case "project":
+		return v.e.T.T("scopeSwitchProject")
+	case "local":
+		return v.e.T.T("scopeSwitchLocal")
+	}
+	return scope
+}
+
 // installScope is where the market installs: the scope shown in the detail.
 func (v *view) installScope() string {
 	if p, ok := find(v.plugins(), v.activeID()); ok {
@@ -253,7 +265,8 @@ func (v *view) confirmDialog() {
 			return
 		}
 		kit.AlertDialog(v.askOpen, kit.AlertOptions{
-			Title: q.c.title, Body: q.body, Width: 420, Circle: q.c.status,
+			Title: q.c.title, Body: q.body, Width: 420,
+			Danger: q.c.status == kit.StatusDanger, Circle: q.c.status,
 			Cancel: v.e.T.T("cancel"), Confirm: q.c.confirm,
 			OnConfirm: q.c.run, Pending: q.c.pending, Disabled: q.c.disabled,
 		})

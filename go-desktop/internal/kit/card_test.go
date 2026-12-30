@@ -88,3 +88,34 @@ func TestChosenTagIsFilledAndReadable(t *testing.T) {
 		})
 	}
 }
+
+// Selecting a marked tag keeps the exact width reserved for its check mark so
+// siblings never rewrap, and a long label truncates inside its container.
+func TestCardTagGroupKeepsWidthAndClipsLongLabel(t *testing.T) {
+	long := "An extraordinarily long agent display name that must truncate inside a 260 DIP container without overflowing"
+	options := []Option{{ID: "a", Label: "Alpha"}, {ID: "b", Label: "Beta"}, {ID: "c", Label: long}}
+	chosen := ui.NewSignalFunc[[]string](nil, slices.Equal[[]string])
+	tt := newTester(t, func() {
+		ui.Column().Style(s.Width(260), s.Padding(Space2), s.Align(s.Stretch)).Children(func() {
+			CardTagGroup("Agents", options, chosen, true)
+		})
+	})
+	alphaBefore, ok1 := tt.AccessNamed("Alpha")
+	betaBefore, ok2 := tt.AccessNamed("Beta")
+	longInfo, ok3 := tt.AccessNamed(long)
+	if !ok1 || !ok2 || !ok3 {
+		t.Fatalf("missing tags: %v %v %v", ok1, ok2, ok3)
+	}
+	if err := tt.Click("Alpha"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(100 * time.Millisecond)
+	alphaAfter, _ := tt.AccessNamed("Alpha")
+	betaAfter, _ := tt.AccessNamed("Beta")
+	if alphaAfter.Bounds.W != alphaBefore.Bounds.W || betaAfter.Bounds != betaBefore.Bounds {
+		t.Errorf("toggling shifted layout: alpha %v -> %v, beta %v -> %v", alphaBefore.Bounds, alphaAfter.Bounds, betaBefore.Bounds, betaAfter.Bounds)
+	}
+	if right := longInfo.Bounds.X + longInfo.Bounds.W; right > 260 {
+		t.Errorf("long tag overflowed container: right=%v > 260", right)
+	}
+}

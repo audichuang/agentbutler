@@ -62,7 +62,7 @@ func (v *view) detail(key string) {
 								kit.Text(*first.Description, kit.TextSm, kit.LineSm, kit.Muted)
 							}
 							page.DetailButtons(func() {
-								kit.Button(kit.Primary, kit.ButtonMd, "Plus", t.T("addToAgent"), manage.show)
+								kit.Button(kit.Primary, kit.ButtonMd, "Cog6Tooth", t.T("manageAgents"), manage.show)
 								kit.Button(kit.Secondary, kit.ButtonMd, "DocumentDuplicate", t.T("transfer"), func() {
 									// Without an agent there is nothing to copy from.
 									if first.Agent != nil {
@@ -72,7 +72,8 @@ func (v *view) detail(key string) {
 							})
 						}, func() {
 							kit.IconButton("Pencil", 16, 32, kit.Muted, t.T("editSubAgent"), func() { v.panel.Set(panel{editPanel, key}) })
-							kit.IconButton("Trash", 16, 32, kit.Muted, t.T("deleteSubAgent"), ask)
+							kit.IconButton("Trash", 16, 32, s.Color{}, t.T("deleteSubAgent"), ask).
+								Style(s.TextColor(kit.Muted), s.Hover(s.Background(kit.DangerSoft), s.TextColor(kit.DangerSoftForeground)))
 						})
 						if len(ids) > 0 {
 							kit.Section(t.T("agents"), func() {

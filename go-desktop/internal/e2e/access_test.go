@@ -45,7 +45,7 @@ func TestKeyboardAndNames(t *testing.T) {
 		{"/skills", "kb-skill", "manageAgents"},
 		{"/skills", "kb-skill", "transfer"},
 		{"/mcp", "kb-server", "deleteTooltip"},
-		{"/mcp", "kb-server", "addToAgent"},
+		{"/mcp", "kb-server", "manageAgents"},
 		{"/sub-agents", "kb-agent", "deleteSubAgent"},
 		{"/settings?tab=logs", "", "logRotationSettings"},
 		{"/skills", "", "addSkill"},

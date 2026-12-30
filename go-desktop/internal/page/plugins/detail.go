@@ -24,6 +24,17 @@ type detailQueries struct {
 	detail  *page.Query[api.CCPluginDetailResponse]
 	editors *page.Query[[]api.ToolInfoDto]
 	prefs   *page.Query[logic.IntegrationPreferences]
+	// revealed holds per-row env/header reveal state for the active plugin so
+	// refreshes preserve what the user opened while switching plugins resets it.
+	revealed map[string]*ui.Signal[bool]
+}
+
+func (q detailQueries) revealOf(key, name string) *ui.Signal[bool] {
+	id := key + "\x00" + name
+	if q.revealed[id] == nil {
+		q.revealed[id] = ui.NewSignal(false)
+	}
+	return q.revealed[id]
 }
 
 func (v *view) detailPane() {
@@ -34,13 +45,14 @@ func (v *view) detailPane() {
 				return
 			}
 			q := detailQueries{
-				detail:  page.Use(v.e, query.PluginDetail(v.api, id)),
-				editors: page.Use(v.e, query.CodeEditors(v.e.API)),
-				prefs:   page.Use(v.e, query.IntegrationPreferences(v.e.Store)),
+				detail:   page.Use(v.e, query.PluginDetail(v.api, id)),
+				editors:  page.Use(v.e, query.CodeEditors(v.e.API)),
+				prefs:    page.Use(v.e, query.IntegrationPreferences(v.e.Store)),
+				revealed: map[string]*ui.Signal[bool]{},
 			}
 			ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 				ui.Column().Style(s.Padding(kit.Space6), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
-					ui.Dynamic(func() { v.card(id, q) })
+					v.detailBody(id, q)
 				})
 			})
 		})
@@ -50,10 +62,7 @@ func (v *view) detailPane() {
 func (v *view) emptyDetail() {
 	t := v.e.T
 	kit.Centered().Style(s.Padding(kit.Space12), s.Gap(kit.Space4)).Children(func() {
-		// EmptyMedia's mb-2 adds to the gap.
-		ui.Box().Style(
-			s.MarginBottom(kit.Space2), s.Width(64), s.Height(64), s.Radius(32), s.Background(kit.SurfaceSecondary), s.Align(s.Center), s.Justify(s.Center),
-		).Children(func() { kit.Icon("PuzzlePiece", 32, kit.Muted) })
+		kit.HueTile(kit.HuePlugin, "PuzzlePiece", 48).Style(s.MarginBottom(kit.Space2))
 		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Center)).Children(func() {
 			kit.Text(t.T("plugins"), kit.TextBase, kit.LineBase, kit.Foreground).Style(s.FontWeight(s.Medium))
 			kit.Text(t.T("pluginsEmptyStateHint"), kit.TextSm, kit.LineSm, kit.Muted)
@@ -72,33 +81,56 @@ func fromDetail(d api.CCPluginDetailResponse) api.CCPluginResponse {
 	}
 }
 
-func (v *view) card(id string, q detailQueries) {
+type pluginSnap struct {
+	p      api.CCPluginResponse
+	detail query.State[api.CCPluginDetailResponse]
+	ok     bool
+}
+
+func (v *view) currentPlugin(id string, q detailQueries) pluginSnap {
 	p, ok := find(v.plugins(), id)
 	if !ok {
-		return
+		return pluginSnap{}
 	}
 	detail := q.detail.State()
 	if detail.HasData {
 		p = fromDetail(detail.Data)
 	}
-	scope := v.scopeFor(p)
+	return pluginSnap{p: p, detail: detail, ok: true}
+}
+
+func (v *view) detailBody(id string, q detailQueries) {
+	p, ok := find(ui.Untrack(v.plugins), id)
+	if !ok {
+		return
+	}
 	ui.Column().Style(s.Gap(kit.Space8), s.MaxWidth(800), s.Align(s.Stretch)).Children(func() {
-		v.header(p, scope)
-		ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
-			v.sourceCard(p, scope)
-			v.location(p, scope)
-			switch {
-			case detail.Err != nil:
-				v.failure(detail.Err, q.detail.Refetch)
-			case !detail.HasData:
-				// Not yet known is not the same as none.
-				ui.Column().Style(s.Align(s.Center)).Children(func() { kit.Spinner(24) })
-			}
-			if detail.HasData {
-				v.providedSkills(id, scope, detail.Data.ProvidedSkills, q)
-				v.mcpServers(id, detail.Data.MCPConfig)
-			}
-		})
+		v.header(id, p.Name, q)
+		ui.Dynamic(func() { v.detailSections(id, q) })
+	})
+}
+
+func (v *view) detailSections(id string, q detailQueries) {
+	snap := v.currentPlugin(id, q)
+	if !snap.ok {
+		return
+	}
+	p, detail := snap.p, snap.detail
+	scope := v.scopeFor(p)
+	ui.Column().Style(s.Gap(kit.Space8), s.Align(s.Stretch)).Children(func() {
+		v.sourceCard(p, scope)
+		v.location(p, scope)
+		switch {
+		case detail.Err != nil:
+			v.failure(detail.Err, q.detail.Refetch)
+		case !detail.HasData:
+			// Not yet known is not the same as none.
+			ui.Column().Style(s.Align(s.Center)).Children(func() { kit.Spinner(24) })
+		}
+		if detail.HasData {
+			v.providedSkills(id, scope, detail.Data.ProvidedSkills, q)
+			v.mcpServers(id, detail.Data.MCPConfig, q)
+		}
 	})
 }
 
@@ -106,58 +138,128 @@ func iconButton(icon string, box float32, label string, click func()) ui.Element
 	return kit.IconButton(icon, 16, box, kit.Muted, label, click)
 }
 
-func (v *view) header(p api.CCPluginResponse, scope string) {
+// trashButton draws a muted trash icon that turns red on hover. Passing an
+// unset color lets the SVG inherit the button's TextColor across hover states.
+func trashButton(box float32, label string, click func()) ui.Element {
+	return kit.IconButton("Trash", 16, box, s.Color{}, label, click).
+		Style(s.TextColor(kit.Muted), s.Hover(s.Background(kit.DangerSoft), s.TextColor(kit.DangerSoftForeground)))
+}
+
+func (v *view) header(id, name string, q detailQueries) {
 	t := v.e.T
-	page.DetailHead(func() { kit.Monogram(kit.HuePlugin, p.Name, 48) }, p.Name, func() {
-		if p.Description != nil && *p.Description != "" {
-			kit.Text(*p.Description, kit.TextSm, kit.LineSm, kit.Muted)
-		}
-		if len(p.Scopes) < 2 {
-			return
-		}
-		picked := ui.NewSignal(scope)
-		ui.Box().Style(s.Width(128), s.MarginTop(kit.Space2), s.Align(s.Stretch)).Children(func() {
-			kit.SelectBox(picked, scopeNames(p), kit.SelectOptions{Secondary: true}).Label(t.T("scope")).
-				OnChange(func() {
-					v.scopeOf, v.scope = p.ID, picked.Peek()
-					v.e.Changed()
-				})
+	type metaKey struct {
+		desc, scopes, scope string
+	}
+	type leadKey struct {
+		builtIn, canReinstall, busy bool
+		scope                       string
+	}
+	type trailKey struct {
+		builtIn, busy bool
+		scope         string
+	}
+	untracked := func() pluginSnap { return ui.Untrack(func() pluginSnap { return v.currentPlugin(id, q) }) }
+	page.DetailHead(func() { kit.Monogram(kit.HuePlugin, name, 48) }, name, func() {
+		kit.DynamicOn(func() metaKey {
+			snap := v.currentPlugin(id, q)
+			if !snap.ok {
+				return metaKey{}
+			}
+			return metaKey{deref(snap.p.Description), strings.Join(scopeNames(snap.p), "\x00"), v.scopeFor(snap.p)}
+		}, func(k metaKey) {
+			if k.desc != "" {
+				kit.Text(k.desc, kit.TextSm, kit.LineSm, kit.Muted)
+			}
+			snap := untracked()
+			if !snap.ok || len(snap.p.Scopes) < 2 {
+				return
+			}
+			picked := ui.NewSignal(k.scope)
+			ui.Box().Style(s.Width(128), s.MarginTop(kit.Space2), s.Align(s.Stretch)).Children(func() {
+				kit.SelectBox(picked, scopeNames(snap.p), kit.SelectOptions{Secondary: true, Name: v.scopeLabel}).Label(t.T("scope")).
+					OnChange(func() {
+						v.scopeOf, v.scope = snap.p.ID, picked.Peek()
+						v.e.Changed()
+					})
+			})
 		})
 	}, func() {
-		// Updating Codex's installs it anew already.
-		if p.SourceInfo.CanReinstall && !v.codex() {
-			b := iconButton("ArrowPath", 32, t.T("reinstallPlugin"), func() { v.askReinstall(p, scope) })
-			if v.busy["reinstall "+p.ID] {
-				b.Disabled(true)
-				kit.Spin(b, time.Second)
+		kit.DynamicOn(func() leadKey {
+			snap := v.currentPlugin(id, q)
+			if !snap.ok {
+				return leadKey{}
 			}
-		}
-		switch {
-		case p.BuiltIn:
-			kit.TextChip(kit.Default, t.T("codexBuiltIn")).Tooltip(t.T("codexPluginBuiltIn")).Style(s.AlignSelf(s.Center))
-		case v.busy["uninstall "+p.ID]:
-			ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
-				kit.SpinnerColor(16, kit.Muted)
-			})
-		default:
-			iconButton("Trash", 32, t.T("uninstallPlugin"), func() { v.askUninstall(p, scope, p.Name) })
-		}
-		v.enableSwitch(p, "")
+			v.e.Version()
+			return leadKey{snap.p.BuiltIn, snap.p.SourceInfo.CanReinstall, v.busy["reinstall "+snap.p.ID], v.scopeFor(snap.p)}
+		}, func(k leadKey) {
+			snap := untracked()
+			if !snap.ok {
+				return
+			}
+			if k.builtIn {
+				kit.TextChip(kit.Default, t.T("codexBuiltIn")).Tooltip(t.T("codexPluginBuiltIn")).Style(s.AlignSelf(s.Center))
+			}
+			// Updating Codex's installs it anew already.
+			if k.canReinstall && !v.codex() {
+				b := iconButton("ArrowPath", 32, t.T("reinstallPlugin"), func() { v.askReinstall(snap.p, k.scope) })
+				if k.busy {
+					b.Disabled(true)
+					kit.Spin(b, time.Second)
+				}
+			}
+		})
+		v.enableSwitch(id, "")
+		kit.DynamicOn(func() trailKey {
+			snap := v.currentPlugin(id, q)
+			if !snap.ok {
+				return trailKey{}
+			}
+			v.e.Version()
+			return trailKey{snap.p.BuiltIn, v.busy["uninstall "+snap.p.ID], v.scopeFor(snap.p)}
+		}, func(k trailKey) {
+			snap := untracked()
+			if !snap.ok || k.builtIn {
+				return
+			}
+			if k.busy {
+				ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.Align(s.Center), s.Justify(s.Center)).Children(func() {
+					kit.SpinnerColor(16, kit.Muted)
+				})
+				return
+			}
+			trashButton(32, t.T("uninstallPlugin"), func() { v.askUninstall(snap.p, k.scope, snap.p.Name) })
+		})
 	})
 }
 
-// enableSwitch turns p on and off; name, unless "", tells the switches of a
-// list apart.
-func (v *view) enableSwitch(p api.CCPluginResponse, name string) {
-	label := v.e.T.T("enablePlugin")
-	if p.Enabled {
-		label = v.e.T.T("disablePlugin")
+// enableSwitch turns plugin id on and off; name, unless "", tells the switches
+// of a list apart. Keeping the switch mounted across optimistic cache rebuilds
+// lets its thumb slide finish, and slide back when the write fails.
+func (v *view) enableSwitch(id, name string) {
+	enabled := func() bool {
+		if p, ok := find(v.plugins(), id); ok {
+			return p.Enabled
+		}
+		return false
 	}
-	on := ui.NewSignal(p.Enabled)
-	sw := kit.Switch(on, "").Label(strings.TrimSpace(label + " " + name)).Tooltip(label)
-	sw.Disabled(v.busy["toggle "+p.ID])
+	on := ui.NewSignal(ui.Untrack(enabled))
+	ui.Watch(enabled, func(now, _ bool) { on.Set(now) })
+	label := func() string {
+		if on.Get() {
+			return v.e.T.T("disablePlugin")
+		}
+		return v.e.T.T("enablePlugin")
+	}
+	sw := kit.Switch(on, "").
+		Label(func() string { return strings.TrimSpace(label() + " " + name) }).
+		Tooltip(label)
+	sw.Disabled(func() bool { v.e.Version(); return v.busy["toggle "+id] })
 	sw.Style(s.AlignSelf(s.Center))
-	sw.OnChange(func() { v.toggle(p) })
+	sw.OnChange(func() {
+		if p, ok := find(v.plugins(), id); ok {
+			v.toggle(p)
+		}
+	})
 }
 
 func pairsTitle(title string) {
@@ -264,14 +366,14 @@ func (v *view) providedSkills(id, scope string, skills []api.CCPluginSkillInfo, 
 		ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 			for _, skill := range skills {
 				ui.Column().Style(
-					s.Padding(kit.Space3, kit.Space3), s.Gap(kit.Space2), s.Align(s.Stretch), s.Radius(kit.RadiusField),
+					s.Padding(kit.Space3, kit.Space3), s.Gap(kit.Space1), s.Align(s.Stretch), s.Radius(kit.RadiusField),
 					s.Background(kit.SurfaceSecondary),
 				).Children(func() {
-					ui.Row().Style(s.Gap(kit.Space3), s.Align(s.Start)).Children(func() {
+					ui.Row().Style(s.Gap(kit.Space3), s.Align(s.Center)).Children(func() {
 						kit.Text(skill.Name, kit.TextSm, kit.LineSm, kit.Foreground).
 							Style(s.FontWeight(s.Medium), s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.BreakAll(true))
 						if chosen != "" {
-							iconButton("CodeBracket", 32, t.T("editInEditor"), func() { v.openInEditor(id, scope, skill.Name, chosen) }).
+							iconButton("CodeBracket", kit.ButtonSm, t.T("editInEditor"), func() { v.openInEditor(id, scope, skill.Name, chosen) }).
 								Label(t.T("editInEditor") + " " + skill.Name)
 						}
 					})
@@ -347,13 +449,13 @@ func copyText(server api.CCPluginMcpServerResponse, mode string) (string, error)
 	return logic.McpImportJSON(server.Name, transport)
 }
 
-func (v *view) mcpServers(id string, config *api.CCPluginMcpConfigResponse) {
+func (v *view) mcpServers(id string, config *api.CCPluginMcpConfigResponse, q detailQueries) {
 	if config == nil || len(config.Servers) == 0 {
 		return
 	}
 	kit.Section(v.e.T.T("mcpServers"), func() {
 		for _, server := range config.Servers {
-			v.mcpServer(id+" "+server.Name, server)
+			v.mcpServer(id+" "+server.Name, server, q)
 		}
 	})
 }
@@ -379,7 +481,7 @@ func codeBox(text string) {
 const metaLimit = 200
 
 // mcpServer is one server's card; key tells what is unfolded in it apart.
-func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse) {
+func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse, q detailQueries) {
 	t := v.e.T
 	c := ui.Current()
 	transport := server.TransportType
@@ -412,8 +514,8 @@ func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse) {
 				codeBox(shown)
 			})
 		}
-		v.pairs(key+" env", t.T("envCount", "count", len(server.Env)), server.Env)
-		v.pairs(key+" headers", t.T("headersCount", "count", len(server.Headers)), server.Headers)
+		v.pairs(key+" env", t.T("envCount", "count", len(server.Env)), server.Env, q)
+		v.pairs(key+" headers", t.T("headersCount", "count", len(server.Headers)), server.Headers, q)
 		ui.Row().Style(
 			s.PaddingTop(kit.Space3), s.Gap(kit.Space2), s.BorderWidth(1, 0, 0, 0), s.BorderColor(kit.Separator.Alpha(.7)),
 		).Children(func() {
@@ -436,7 +538,10 @@ func (v *view) mcpServer(key string, server api.CCPluginMcpServerResponse) {
 // collapsedPairs is how many of the variables or headers show unasked.
 const collapsedPairs = 2
 
-func (v *view) pairs(key, title string, values map[string]string) {
+// maskedValue is eight fixed dots so hidden values reveal neither content nor length.
+const maskedValue = "••••••••"
+
+func (v *view) pairs(key, title string, values map[string]string, q detailQueries) {
 	if len(values) == 0 {
 		return
 	}
@@ -453,14 +558,43 @@ func (v *view) pairs(key, title string, values map[string]string) {
 				}
 				ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Stretch)).Children(func() {
 					for _, name := range shown {
-						ui.Column().Style(
-							s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space1), s.Align(s.Stretch), s.Radius(kit.RadiusSm),
+						val := values[name]
+						revealed := q.revealOf(key, name)
+						ui.Row().Style(
+							s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center), s.Radius(kit.RadiusSm),
 							s.Background(kit.Surface),
 						).Children(func() {
-							kit.Text(name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
-							ui.Text(values[name]).Selectable().Style(
-								s.Font("monospace"), s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Foreground),
-							)
+							ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
+								kit.Text(name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
+								kit.DynamicOn(revealed.Get, func(on bool) {
+									if !on {
+										kit.Text(maskedValue, kit.TextXS, kit.LineSm, kit.Muted).Style(s.Font("monospace"))
+										return
+									}
+									ui.Text(val).Selectable().Style(
+										s.Font("monospace"), s.FontSize(kit.TextXS), s.FixedLineHeight(kit.LineSm), s.TextColor(kit.Foreground),
+									)
+								})
+							})
+							label := func() string {
+								if revealed.Get() {
+									return t.T("hideValue", "name", name)
+								}
+								return t.T("showValue", "name", name)
+							}
+							b := ui.ButtonBase().Style(
+								s.Width(kit.Control), s.Height(kit.Control), s.Radius(kit.RadiusSm), s.NoShrink(true),
+								s.Hover(s.Background(kit.Default)), s.Cursor(s.CursorPointer), s.Align(s.Center), s.Justify(s.Center),
+							).Label(label).Tooltip(label).TooltipPlacement(ui.Placement{Side: ui.SideTop, Offset: 3}).
+								OnClick(func() { revealed.Set(!revealed.Peek()) })
+							b.Children(func() {
+								ui.Icon(func() *ui.SVG {
+									if revealed.Get() {
+										return kit.SVG("EyeSlash")
+									}
+									return kit.SVG("Eye")
+								}).Style(s.Width(kit.Space4), s.Height(kit.Space4), s.TextColor(kit.Muted), s.NoShrink(true))
+							})
 						})
 					}
 				})

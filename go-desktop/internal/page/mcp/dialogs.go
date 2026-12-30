@@ -31,9 +31,16 @@ func installScope(scope string) api.InstallScopeDto { return api.InstallScopeDto
 func outcomes(rows []api.OperationResultDto) map[string]result {
 	out := map[string]result{}
 	for _, r := range rows {
-		now := result{status: "success"}
+		action := ""
+		switch r.Action {
+		case api.OperationActionDtoCopy:
+			action = "add"
+		case api.OperationActionDtoDelete:
+			action = "remove"
+		}
+		now := result{status: "success", action: action}
 		if !r.Success {
-			now = result{"error", deref(r.Error)}
+			now = result{status: "error", action: action, why: deref(r.Error)}
 		}
 		// An agent with a refused row stays refused.
 		if out[r.Agent].status != "error" {
@@ -43,10 +50,13 @@ func outcomes(rows []api.OperationResultDto) map[string]result {
 	return out
 }
 
-func failedResults(agents []string, why string) map[string]result {
+func failedResults(added, removed []string, why string) map[string]result {
 	out := map[string]result{}
-	for _, a := range agents {
-		out[a] = result{"error", why}
+	for _, a := range added {
+		out[a] = result{status: "error", action: "add", why: why}
+	}
+	for _, a := range removed {
+		out[a] = result{status: "error", action: "remove", why: why}
 	}
 	return out
 }
@@ -99,7 +109,7 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 			applying.Set(false)
 			switch {
 			case err != nil:
-				results.Set(failedResults(touched, v.why(err)))
+				results.Set(failedResults(added, removed, v.why(err)))
 				v.toast(kit.StatusDanger, v.why(err), "")
 			case res.FailedCount > 0:
 				results.Set(outcomes(res.Results))
@@ -126,7 +136,11 @@ func (v *view) newManage(group func() page.McpGroup) dialog {
 			open.Set(true)
 		},
 		dialog: func() {
-			kit.Modal(open, kit.ModalOptions{Title: t.T("manageAgents"), Close: t.T("menu.close"), Width: dialogWidth}, func() {
+			title := t.T("manageAgents")
+			if g := group(); len(g.Items) > 0 && g.Items[0].Name != "" {
+				title = t.T("manageAgentsOf", "name", g.Items[0].Name)
+			}
+			kit.Modal(open, kit.ModalOptions{Title: title, Close: t.T("menu.close"), Width: dialogWidth}, func() {
 				padded(0, func() {
 					agentRows(t.T("selectAgentsForMcp"), func() {
 						for _, a := range agents {
@@ -208,7 +222,7 @@ func (v *view) newTransfer(group func() page.McpGroup) dialog {
 			applying.Set(false)
 			switch {
 			case err != nil:
-				results.Set(failedResults(agents, v.why(err)))
+				results.Set(failedResults(agents, nil, v.why(err)))
 				v.toast(kit.StatusDanger, v.why(err), "")
 			case res.FailedCount > 0:
 				results.Set(outcomes(res.Results))

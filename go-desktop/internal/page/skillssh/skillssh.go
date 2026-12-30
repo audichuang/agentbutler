@@ -98,13 +98,38 @@ func (l *installed) retry() {
 	}
 }
 
-// notice says that the "installed" marks cannot be trusted, where the React
-// page just leaves them out.
+// notice says in plain words that some installed marks may be missing, with
+// the raw error folded away.
 func (l *installed) notice() {
+	t := l.e.T
 	kit.DynamicOn(l.failure, func(reason string) {
-		if reason != "" {
-			page.LoadError(l.e, reason, l.retry).Style(s.MarginBottom(kit.Space3), s.AlignSelf(s.Start))
+		if reason == "" {
+			return
 		}
+		open := ui.NewSignal(false)
+		kit.Notice(kit.NoticeOptions{
+			Status: kit.StatusDanger, Title: t.T("skillsshLockErrorTitle"), Description: t.T("skillsshLockErrorBody"),
+			Action: func() {
+				ui.Column().Style(s.Gap(kit.Space2), s.Align(s.Start), s.Shrink(1), s.MinWidth(s.Px(0))).Children(func() {
+					kit.Button(kit.Secondary, kit.ButtonSm, "", t.T("retry"), l.retry)
+					fold := ui.CollapsibleBase(open)
+					fold.Trigger.Style(s.Gap(kit.Space1), s.Align(s.Center), s.Cursor(s.CursorPointer)).Label(t.T("errorBoundaryDetailsToggle"))
+					fold.Trigger.Children(func() {
+						kit.Line(t.T("errorBoundaryDetailsToggle"), kit.TextXS, kit.LineXS, kit.Muted)
+						ui.Icon(func() *ui.SVG {
+							if open.Get() {
+								return kit.SVG("ChevronUp")
+							}
+							return kit.SVG("ChevronDown")
+						}).Style(s.Width(kit.Space3), s.Height(kit.Space3), s.TextColor(kit.Muted), s.NoShrink(true))
+					})
+					fold.Panel(func(panel ui.Element) {
+						panel.Style(s.PaddingTop(kit.Space1))
+						kit.Text(reason, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
+					})
+				})
+			},
+		}).Style(s.MarginBottom(kit.Space4), s.AlignSelf(s.Stretch))
 	})
 }
 
@@ -158,7 +183,7 @@ func installedChip(e *page.Env) {
 func View(e *page.Env, r *ui.Route) {
 	locks := &installed{e: e}
 	in := newInstaller(e)
-	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch), s.Padding(kit.Space6), s.Overflow(s.Clip)).Children(func() {
+	ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch), s.Padding(kit.Space6, kit.Space6, 0, kit.Space6), s.Overflow(s.Clip)).Children(func() {
 		locks.open()
 		if r.Match("/skills-sh/search") {
 			// The same page shows every query.

@@ -56,10 +56,10 @@ var reveal = mygo.Shell.ShowItemInFolder
 func (v *view) sourcesTab() {
 	listed := page.Use(v.e, query.Marketplaces(v.api))
 	ui.Column().Style(
-		s.MinHeight(256), s.MaxHeight(416), s.Align(s.Stretch), s.Shrink(1), s.Overflow(s.Clip),
+		s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch), s.Overflow(s.Clip),
 	).Children(func() {
 		v.addForm(listed)
-		ui.ScrollView().Style(s.Grow(1), s.Shrink(1), s.MinHeight(s.Px(0)), s.Align(s.Stretch)).Children(func() {
+		ui.ScrollView().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinHeight(s.Px(0)), s.Align(s.Stretch)).Children(func() {
 			ui.Dynamic(func() { v.marketplaces(listed) })
 		})
 	})
@@ -79,7 +79,7 @@ func (v *view) addForm(listed *page.Query[api.CCMarketplaceListResponse]) {
 	blank := func() bool { return strings.TrimSpace(m.text.Get()) == "" }
 	held := func() bool { v.e.Version(); return m.locked() }
 	ui.Column().Style(
-		s.Padding(kit.Space3), s.Align(s.Stretch), s.NoShrink(true), s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Separator.Alpha(.5)),
+		s.Padding(0, 0, kit.Space3, 0), s.Align(s.Stretch), s.NoShrink(true), s.BorderWidth(0, 0, 1, 0), s.BorderColor(kit.Separator.Alpha(.5)),
 	).Children(func() {
 		kit.Form(func() {
 			ui.Row().Style(s.Gap(kit.Space2), s.Align(s.End)).Children(func() {
@@ -136,7 +136,7 @@ func (v *view) marketplaces(listed *page.Query[api.CCMarketplaceListResponse]) {
 		middle(func() { note("CircleStack", kit.Muted, t.T("marketplaceNoneTitle")) })
 		return
 	}
-	ui.Column().Style(s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
+	ui.Column().Style(s.PaddingTop(kit.Space3), s.Align(s.Stretch), s.NoShrink(true)).Children(func() {
 		kit.Table(t.T("pluginMarketTabMarketplaces"),
 			[]kit.Column{{Title: t.T("name")}, {Title: t.T("actions"), Width: 104, End: true, HideTitle: true}},
 			rows, func(m api.CCMarketplaceEntryResponse) string { return m.Name },
@@ -215,6 +215,7 @@ func (v *view) marketplaceActions(entry api.CCMarketplaceEntryResponse) {
 			}
 		}
 		if v.codex() && logic.CodexMarketplaceProtected(name) || !v.codex() && logic.MarketplaceProtected(name) {
+			ui.Box().Style(s.Width(kit.Control), s.Height(kit.Control), s.NoShrink(true))
 			return
 		}
 		if removing {
@@ -222,8 +223,8 @@ func (v *view) marketplaceActions(entry api.CCMarketplaceEntryResponse) {
 				Children(func() { kit.SpinnerColor(16, kit.Danger) })
 			return
 		}
-		x := kit.IconButton("Trash", 16, 32, kit.Danger, t.T("marketplaceRemove"), func() { v.removeMarketplace(name) }).
-			Label(t.T("marketplaceRemove") + " " + name).Style(s.Background(kit.Default))
+		x := trashButton(32, t.T("marketplaceRemove"), func() { v.removeMarketplace(name) }).
+			Label(t.T("marketplaceRemove") + " " + name)
 		x.Disabled(updating || m.updatingAll)
 	})
 }

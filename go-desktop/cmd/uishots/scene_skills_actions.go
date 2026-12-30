@@ -153,7 +153,7 @@ func init() {
 	})
 	add("manage", nil, nil, press(t.T("manageAgents")))
 	add("transfer", project, nil, press(t.T("transfer")))
-	add("apply-pending", nil, with(hold("POST", "skills/apply-update")), press(t.T("apply")))
+	add("apply-pending", nil, with(hold("POST", "skills/apply-update")), press(t.T("update")))
 	add("update-all-partial", nil, nil, press(t.T("sourceUpdateAll")), shows(t.T("sourceUpdateSomeFailedOne", "count", 1)))
 	add("refresh", nil, nil, first(t.T("refreshSkills")), shows(t.T("skillCheckCompleteWithUpdates", "count", 1)), func(_ *app.Model, tt *ui.Tester) error {
 		// The press hid the tooltip until the pointer comes back.

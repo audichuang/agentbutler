@@ -245,5 +245,21 @@
 	"codexPluginUpdateRestartHint": "Restart Codex to load the new version.",
 	"codexNotInstalled": "Codex CLI not found. Install it, then retry.",
 	"codexPluginsTooOld": "The agentbutler on that computer is too old to manage Codex plugins. Update it first.",
-	"pluginMarketMore": "Only the first {{count}} are listed. Type a name to find others."
+	"pluginMarketMore": "Only the first {{count}} are listed. Type a name to find others.",
+	"pluginInstallSelectedCount": "Install selected ({{count}})",
+	"pluginInstallAllCount": "Install all ({{count}})",
+	"confirmUninstallDescription": "Are you sure you want to uninstall \"{{name}}\"? This action cannot be undone.",
+	"confirmUninstallInScope": "Are you sure you want to uninstall \"{{name}}\" from {{scope}}? This action cannot be undone.",
+	"installAllSkillsFromSource": "Install all skills from this source",
+	"skillsshLockErrorTitle": "Could not read installation records",
+	"skillsshLockErrorBody": "Some installed badges may be missing. You can still search and install skills.",
+	"scopeSwitchLocal": "Local",
+	"manageAgentsOf": "Manage agents for {{name}}",
+	"agentAddFailed": "Failed to add",
+	"agentAddFailedReason": "Failed to add: {{reason}}",
+	"agentRemoveFailed": "Failed to remove",
+	"agentRemoveFailedReason": "Failed to remove: {{reason}}",
+	"update": "Update",
+	"showValue": "Show {{name}}",
+	"hideValue": "Hide {{name}}"
 }

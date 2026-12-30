@@ -25,6 +25,7 @@ const (
 
 type agentState struct {
 	status status
+	action string // "add" or "remove"
 	err    string
 }
 
@@ -45,7 +46,14 @@ func all(ids []string, state agentState) map[string]agentState {
 func results(rows []api.OperationResultDto) map[string]agentState {
 	m := make(map[string]agentState, len(rows))
 	for _, r := range rows {
-		state := agentState{status: succeeded}
+		action := ""
+		switch r.Action {
+		case api.OperationActionDtoCopy:
+			action = "add"
+		case api.OperationActionDtoDelete:
+			action = "remove"
+		}
+		state := agentState{status: succeeded, action: action}
 		if !r.Success {
 			state.status = refused
 			if r.Error != nil {
@@ -104,7 +112,7 @@ func (v *view) agentList(l agentList) {
 			var state ui.Element
 			row := kit.CheckboxRow(checked, a.DisplayName, func() {
 				page.AgentIcon(a.ID, a.DisplayName, page.IconSM, false).Style(s.AlignSelf(s.Start))
-				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Start)).Children(func() {
+				ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 					kit.Line(a.DisplayName, kit.TextSm, kit.LineSm, kit.Foreground).Style(s.FontWeight(s.Medium), faded)
 					type under struct {
 						state agentState
@@ -112,20 +120,49 @@ func (v *view) agentList(l agentList) {
 					}
 					// React names these marks with keys no language has ("processing",
 					// "success", "failed"); these say the same with ones there are.
-					state = ui.Column().Style(s.Align(s.Start))
+					state = ui.Column().Style(s.Align(s.Stretch))
 					state.Children(func() {
 						kit.DynamicOn(func() under { return under{l.states.Get()[a.ID], l.diff(a.ID)} }, func(u under) {
-							ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Start)).Children(func() {
+							ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 								switch u.state.status {
 								case pending:
 									kit.Spin(kit.Icon("ArrowPath", 16, kit.Muted), time.Second).Label(t.T("applying")).Style(s.AlignSelf(s.Start))
 								case succeeded:
 									mark("CheckCircle", kit.Success, t.T("done"))
 								case refused:
-									mark("XCircle", kit.Danger, t.T("unknownError"))
-									if u.state.err != "" {
-										kit.Text(u.state.err, kit.TextXS, kit.LineXS, kit.Danger).Role(ui.RoleAlert).Label(u.state.err)
+									act := u.state.action
+									if act == "" {
+										switch u.diff {
+										case "adding":
+											act = "add"
+										case "removing":
+											act = "remove"
+										}
 									}
+									iconLabel, msg := t.T("unknownError"), u.state.err
+									switch act {
+									case "add":
+										iconLabel = t.T("agentAddFailed")
+										if u.state.err != "" {
+											msg = t.T("agentAddFailedReason", "reason", u.state.err)
+										} else {
+											msg = iconLabel
+										}
+									case "remove":
+										iconLabel = t.T("agentRemoveFailed")
+										if u.state.err != "" {
+											msg = t.T("agentRemoveFailedReason", "reason", u.state.err)
+										} else {
+											msg = iconLabel
+										}
+									}
+									ui.Row().Style(s.Gap(kit.Space1), s.Align(s.Start)).Children(func() {
+										mark("XCircle", kit.Danger, iconLabel)
+										if msg != "" {
+											kit.Text(msg, kit.TextXS, kit.LineXS, kit.DangerSoftForeground).
+												Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Role(ui.RoleAlert).Label(msg)
+										}
+									})
 								default:
 									text, color := t.T(u.diff), kit.Muted //keys: adding removing alreadyAdded unconfigured
 									switch u.diff {

@@ -96,6 +96,7 @@ func init() {
 
 	scenes = append(scenes,
 		scene{name: "mcp-list", at: "/mcp"},
+		scene{name: "mcp-detail-revealed", at: "/mcp", act: press(t.T("showValue", "name", "GITHUB_HOST"))},
 		scene{name: "mcp-detail-http", at: remote},
 		scene{name: "mcp-detail-long", at: at(api.TransportDto{Type: "stdio", Command: "uvx", Args: []string{
 			"mcp-server-postgres", "--connection-string",
@@ -119,8 +120,8 @@ func init() {
 		scene{name: "mcp-import-confirm", at: "/mcp", act: then(add("importFromJson"), paste, press(t.T("parseAndImport")))},
 		scene{name: "mcp-import-several", at: "/mcp", act: then(add("importFromJson"), typed(t.T("jsonConfig"), `{"mcpServers":{"zeta":{"url":"https://z.test/mcp","type":"http"},"alpha":{"command":"npx"}}}`), press(t.T("parseAndImport")))},
 		scene{name: "mcp-delete", at: "/mcp", act: press(t.T("deleteTooltip"))},
-		scene{name: "mcp-manage", at: "/mcp", act: press(t.T("addToAgent"))},
-		scene{name: "mcp-manage-partial", at: "/mcp", stub: stub.Options{Upstream: mcpWrites("reconcile-partial")}, act: then(press(t.T("addToAgent")), tag("Codex"), press(t.T("applyChanges")))},
+		scene{name: "mcp-manage", at: "/mcp", act: press(t.T("manageAgents"))},
+		scene{name: "mcp-manage-partial", at: "/mcp", stub: stub.Options{Upstream: mcpWrites("reconcile-partial")}, act: then(press(t.T("manageAgents")), tag("Codex"), press(t.T("applyChanges")))},
 		scene{name: "mcp-transfer", at: "/mcp", prefs: project, act: press(t.T("transfer"), t.T("selectScopePlaceholder"), "demo-app")},
 		scene{name: "mcp-multi", at: "/mcp", act: multi},
 		scene{name: "mcp-bulk-delete", at: "/mcp", act: then(multi, press(t.T("deleteSelected")))},

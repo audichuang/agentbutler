@@ -78,7 +78,7 @@ func init() {
 		}
 	}
 	press := func(key string) step {
-		return at1(tr.T(key), ui.RoleButton) //keys: createSubAgent editSubAgent save deleteSubAgent addToAgent applyChanges transfer
+		return at1(tr.T(key), ui.RoleButton) //keys: createSubAgent editSubAgent save deleteSubAgent manageAgents applyChanges transfer
 	}
 	// pick waits for the agent: the targets of a transfer are read once its scope
 	// is chosen.
@@ -196,12 +196,12 @@ func init() {
 		return nil
 	}, press("deleteSubAgent"), shows("failed to read /Users/demo/.claude/agents: Permission denied"))...)
 
-	manage := []step{click("test-writer"), press("addToAgent")}
+	manage := []step{click("test-writer"), press("manageAgents")}
 	add("manage", false, nil, manage...)
 	add("manage-changes", false, nil, append(manage, pick("Codex"), pick("Claude Code"))...)
 	add("manage-pending", false, rules(hold("POST", "reconcile")), append(manage, pick("Codex"), press("applyChanges"))...)
 	add("manage-partial", false, rules(answer("POST", "reconcile", "reconcile.partial")),
-		click("code-reviewer"), press("addToAgent"), pick("Claude Code"), press("applyChanges"),
+		click("code-reviewer"), press("manageAgents"), pick("Claude Code"), press("applyChanges"),
 		shows("Permission denied (os error 13)"))
 	add("manage-error", false, rules(refuse("POST", "reconcile", "failed to write /Users/demo/.codex: "+denied)),
 		append(manage, pick("Codex"), press("applyChanges"), shows("failed to write /Users/demo/.codex: "+denied))...)

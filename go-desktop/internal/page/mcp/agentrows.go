@@ -15,8 +15,8 @@ import (
 )
 
 // result is how an operation went for one agent: "", "pending", "success" or
-// "error" with its reason.
-type result struct{ status, why string }
+// "error" with its action ("add" or "remove") and reason.
+type result struct{ status, action, why string }
 
 // agentRow is one agent to check. change says what checking it would do:
 // "adding", "removing", "installed" or "unconfigured".
@@ -28,7 +28,7 @@ func (v *view) agentRow(a api.AgentInfo, checked *ui.Signal[bool], disabled func
 	row := kit.CheckboxRow(checked, a.DisplayName, func() {
 		page.AgentIcon(a.ID, a.DisplayName, page.IconSM, false)
 		ui.Column().Style(
-			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Start),
+			s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch),
 			// HeroUI fades the texts of a disabled row once more.
 			s.When(disabled, s.Opacity(.5)),
 		).Children(func() {
@@ -37,7 +37,7 @@ func (v *view) agentRow(a api.AgentInfo, checked *ui.Signal[bool], disabled func
 				result
 				change string
 			}
-			state = ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Start))
+			state = ui.Column().Style(s.Gap(kit.Space1), s.Align(s.Stretch))
 			state.Children(func() {
 				kit.DynamicOn(func() shown { return shown{outcome(), change()} }, func(now shown) {
 					line := func(text string, color s.Color) { kit.Text(text, kit.TextXS, kit.LineXS, color) }
@@ -47,8 +47,39 @@ func (v *view) agentRow(a api.AgentInfo, checked *ui.Signal[bool], disabled func
 					case now.status == "success":
 						kit.Icon("CheckCircle", 16, kit.Success).Role(ui.RoleImage).Label(t.T("done")).Style(s.AlignSelf(s.Start))
 					case now.status == "error":
-						kit.Icon("XCircle", 16, kit.Danger).Role(ui.RoleImage).Label(t.T("unknownError")).Style(s.AlignSelf(s.Start))
-						line(now.why, kit.Danger)
+						act := now.action
+						if act == "" {
+							switch now.change {
+							case "adding":
+								act = "add"
+							case "removing":
+								act = "remove"
+							}
+						}
+						iconLabel, msg := t.T("unknownError"), now.why
+						switch act {
+						case "add":
+							iconLabel = t.T("agentAddFailed")
+							if now.why != "" {
+								msg = t.T("agentAddFailedReason", "reason", now.why)
+							} else {
+								msg = iconLabel
+							}
+						case "remove":
+							iconLabel = t.T("agentRemoveFailed")
+							if now.why != "" {
+								msg = t.T("agentRemoveFailedReason", "reason", now.why)
+							} else {
+								msg = iconLabel
+							}
+						}
+						ui.Row().Style(s.Gap(kit.Space1), s.Align(s.Start)).Children(func() {
+							kit.Icon("XCircle", 16, kit.Danger).Role(ui.RoleImage).Label(iconLabel).Style(s.AlignSelf(s.Start))
+							if msg != "" {
+								kit.Text(msg, kit.TextXS, kit.LineXS, kit.DangerSoftForeground).
+									Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0))).Role(ui.RoleAlert).Label(msg)
+							}
+						})
 					case now.change == "adding":
 						line("+ "+t.T("adding"), kit.Success)
 					case now.change == "removing":

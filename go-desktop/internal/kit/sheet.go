@@ -7,15 +7,18 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// SheetModal is a Modal that body lays out itself, edge to edge, as the plugin
-// market with its tabs and its footer bar. It grows with its content up to
-// maxHeight percent of the window, and close names the X in the corner.
-func SheetModal(open *ui.Signal[bool], label, close string, width, maxHeight float32, body func()) {
+// SheetModal is a Modal whose body lays itself out in a fixed share of the
+// window's height, as the plugin market with its tabs and footer. close names
+// the X in the corner.
+func SheetModal(open *ui.Signal[bool], label, close string, width, height float32, body func()) {
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		backdrop.Style(s.Background(Backdrop))
 		dialogPanel(panel, width, label)
-		panel.Style(s.MaxWidth(s.Percent(96)), s.MaxHeight(s.Percent(maxHeight)), s.Overflow(s.Clip))
+		panel.Style(s.MaxWidth(s.Percent(96)), s.Height(s.Percent(height)), s.MaxHeight(s.Percent(height)), s.Overflow(s.Clip))
 		panel.Children(func() {
+			if label != "" {
+				heading(label)
+			}
 			body()
 			closeAt(close, func() { open.Set(false) })
 		})

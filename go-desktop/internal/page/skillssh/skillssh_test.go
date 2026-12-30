@@ -413,6 +413,7 @@ func TestInstallAllIntoProject(t *testing.T) {
 	show(t, p, "pptx")
 	click(t, p, "Claude Code")
 	click(t, p, "安裝所有技能")
+	shows(t, p, "安裝此來源的所有技能", "github/anthropics/skills")
 	click(t, p, "安裝到專案")
 	shows(t, p, "安裝到指定專案，而不是全域範圍。")
 	// A project has to be chosen.
@@ -509,12 +510,19 @@ func TestClosedWhilePending(t *testing.T) {
 
 func TestLockFailure(t *testing.T) {
 	p, _ := open(t, "/skills-sh", stub.Options{Broken: "skills/lock/global"}, nil)
+	until(t, p, has(p, p.Env.T.T("skillsshLockErrorTitle")))
+	shows(t, p, p.Env.T.T("skillsshLockErrorBody"))
+	// Raw error stays folded until asked for, and no installed badge shows.
+	hides(t, p, "status code 500")
+	if n := count(p, "已安裝"); n != 0 {
+		t.Fatalf("expected 0 installed badges during lock failure, got %d", n)
+	}
+	click(t, p, p.Env.T.T("errorBoundaryDetailsToggle"))
 	until(t, p, has(p, "status code 500"))
-	hides(t, p, "已安裝")
 	p.Stub.Set(stub.Options{})
 	click(t, p, "重試")
 	until(t, p, func() bool { return count(p, "已安裝") == 3 })
-	hides(t, p, "status code 500")
+	hides(t, p, p.Env.T.T("skillsshLockErrorTitle"), "status code 500")
 }
 
 func TestInstalledKeys(t *testing.T) {
