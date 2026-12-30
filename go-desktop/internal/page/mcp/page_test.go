@@ -1576,3 +1576,25 @@ func TestNewValueIsMasked(t *testing.T) {
 		})
 	}
 }
+
+// Once hidden, an earlier value that comes back is hidden too.
+func TestEarlierValueIsMasked(t *testing.T) {
+	command, token := "one", "old-token"
+	b := servers(func() string { return "[" + server("github", "claude", command, token) + "]" })
+	h := open(t, "/mcp", b, stub.Options{}, nil)
+	change := func(c, v string) {
+		b.mu.Lock()
+		command, token = c, v
+		b.mu.Unlock()
+		h.click(h.tr("refreshServers"))
+		h.until("the change", func() bool { return h.HasText(c) })
+	}
+	h.click(h.tr("showValue", "name", "TOKEN"))
+	h.has("old-token")
+	change("two", "new-token")
+	h.click(h.tr("showValue", "name", "TOKEN"))
+	h.has("new-token")
+	h.click(h.tr("hideValue", "name", "TOKEN"))
+	change("three", "old-token")
+	h.lacks("old-token")
+}

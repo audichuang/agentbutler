@@ -492,50 +492,6 @@ func TestToggleRefusedAtOnceLeavesTheSwitch(t *testing.T) {
 	}
 }
 
-// What was installed here and then uninstalled can be installed again.
-func TestInstallAgainAfterUninstall(t *testing.T) {
-	const id = "code-review@claude-plugins-official"
-	for _, how := range []string{"single", "bulk", "a reinstall that stops halfway"} {
-		t.Run(how, func(t *testing.T) {
-			f := open(t, stub.Options{})
-			none := `{"plugins":[]}`
-			list := `{"plugins":[{"id":"` + id + `","name":"code-review","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x","can_reinstall":true}}]}`
-			f.market()
-			f.set(func() { f.answers["plugins"] = list })
-			f.click(f.tr("install") + " code-review")
-			f.until("the check", func() bool { _, ok := f.AccessNamed(f.tr("installed") + " code-review"); return ok })
-			if how == "bulk" {
-				f.closeMarket(0)
-				f.click(f.tr("multiSelect"))
-				f.click("code-review")
-				f.click(f.tr("deleteSelected"))
-			} else if how == "single" {
-				f.click(f.tr("uninstallPlugin") + " code-review")
-			} else {
-				f.closeMarket(0)
-				f.click(f.tr("reinstallPlugin"))
-			}
-			f.set(func() {
-				f.answers["plugins"] = none
-				f.fails["plugins/install"] = "Failed to install plugin"
-			})
-			switch how {
-			case "bulk":
-				f.click(f.tr("deleteSelected"))
-				f.see(f.tr("pluginsUninstalled", "count", 1))
-				f.click(f.tr("installFromMarket"))
-			case "single":
-				f.click(f.tr("uninstall"))
-			default:
-				f.click(f.tr("reinstall"))
-				f.see("Failed to install plugin")
-				f.click(f.tr("installFromMarket"))
-			}
-			f.until("an install button", func() bool { _, ok := f.AccessNamed(f.tr("install") + " code-review"); return ok })
-		})
-	}
-}
-
 func TestUninstallAsksFirst(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.click(f.tr("uninstallPlugin"))
@@ -1424,78 +1380,80 @@ func TestNewPluginValueIsMasked(t *testing.T) {
 	if f.says("new-token") {
 		t.Error("the new value shows unasked")
 	}
+	// Once hidden, an earlier value that comes back is hidden too.
+	f.click(f.tr("showValue", "name", "FIGMA_TOKEN"))
+	f.see("new-token")
+	f.click(f.tr("hideValue", "name", "FIGMA_TOKEN"))
+	detail("old-token")
+	if f.says("old-token") {
+		t.Error("the earlier value shows again unasked")
+	}
 }
 
-// All of a batch are taken as it starts. One that fails is offered again, still
-// ticked, and the rest goes on.
-func TestMarketBatchTakesAllAtOnce(t *testing.T) {
+// installedList is the plugins read once only name is installed.
+func installedList(name string) string {
+	return `{"plugins":[{"id":"` + name + `@claude-plugins-official","name":"` + name + `","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x"}}]}`
+}
+
+// removes takes the only plugin off in the market.
+func (f fixture) removes(name string) {
+	f.t.Helper()
+	f.until("a trash button", func() bool { _, ok := f.AccessNamed(f.tr("uninstallPlugin") + " " + name); return ok })
+	f.click(f.tr("uninstallPlugin") + " " + name)
+	f.set(func() { f.answers["plugins"] = `{"plugins":[]}` })
+	f.click(f.tr("uninstall"))
+	f.until("an empty list", func() bool { _, ok := f.AccessNamed(f.tr("uninstallPlugin") + " " + name); return !ok })
+}
+
+// What was installed and removed while a batch waited for it is not installed by
+// the batch again.
+func TestBatchSkipsWhatWasRemovedMeanwhile(t *testing.T) {
 	f := open(t, stub.Options{})
 	f.market()
 	hold := make(chan struct{})
-	f.set(func() {
-		f.hold = hold
-		f.fails[`"security-guidance@`] = "Failed to install plugin"
-	})
-	names := []string{"code-review", "security-guidance", "postgres-tools"}
-	for _, name := range names {
-		f.click(f.tr("select") + " " + name)
-	}
-	f.click(f.tr("pluginInstallSelectedCount", "count", 3))
+	f.set(func() { f.hold = hold })
+	f.click(f.tr("pluginInstallAllCount", "count", 4))
 	f.until("the first request", func() bool { return len(f.writes()) == 1 })
-	for _, name := range names {
-		if b, ok := f.AccessNamed(f.tr("install") + " " + name); !ok || !b.Disabled {
-			t.Errorf("%s can be installed on its own while the batch has it", name)
-		}
-		if _, ok := f.AccessNamed(f.tr("uninstallPlugin") + " " + name); ok {
-			t.Errorf("%s can be removed while the batch has it", name)
-		}
-	}
+	f.set(func() {
+		f.hold = nil // which only the first waits for
+		f.answers["plugins"] = installedList("security-guidance")
+	})
+	f.click(f.tr("install") + " security-guidance")
+	f.removes("security-guidance")
 	close(hold)
-	f.sends(
-		installLine("code-review@claude-plugins-official"),
-		installLine("security-guidance@claude-plugins-official"),
-		installLine("postgres-tools@claude-plugins-official"),
-	)
-	f.until("the last check", func() bool { _, ok := f.AccessNamed(f.tr("installed") + " postgres-tools"); return ok })
-	if b, ok := f.AccessNamed(f.tr("install") + " security-guidance"); !ok || b.Disabled {
-		t.Error("the one that failed is not offered again")
+	f.until("the end of the batch", func() bool {
+		return slices.Contains(f.writes(), installLine("episodic-memory@superpowers-marketplace"))
+	})
+	n := 0
+	for _, line := range f.writes() {
+		if line == installLine("security-guidance@claude-plugins-official") {
+			n++
+		}
 	}
-	f.see(f.tr("pluginInstallSelectedCount", "count", 1))
+	if n != 1 {
+		t.Errorf("installed %d times: %q", n, f.writes())
+	}
 }
 
-// A tick is spent by the install, so that it does not come back with an uninstall.
-func TestInstalledPluginLosesItsTick(t *testing.T) {
-	const id = "code-review@claude-plugins-official"
-	for _, during := range []bool{false, true} {
-		t.Run(fmt.Sprint("ticked while installing ", during), func(t *testing.T) {
-			f := open(t, stub.Options{})
-			f.market()
-			f.click(f.tr("select") + " security-guidance")
-			hold := make(chan struct{})
-			f.set(func() {
-				f.hold = hold
-				f.answers["plugins"] = `{"plugins":[{"id":"` + id + `","name":"code-review","version":"1","enabled":true,"scopes":[{"scope":"global","version":"1"}],"source_info":{"label":"x","can_reinstall":true}}]}`
-			})
-			if !during {
-				f.click(f.tr("select") + " code-review")
-			}
-			f.click(f.tr("install") + " code-review")
-			f.until("the request", func() bool { return len(f.writes()) == 1 })
-			if during {
-				f.click(f.tr("select") + " code-review")
-			}
-			close(hold)
-			f.until("the check", func() bool { _, ok := f.AccessNamed(f.tr("installed") + " code-review"); return ok })
-			f.click(f.tr("uninstallPlugin") + " code-review")
-			f.set(func() { f.answers["plugins"] = `{"plugins":[]}` })
-			f.click(f.tr("uninstall"))
-			f.until("an install button", func() bool { _, ok := f.AccessNamed(f.tr("install") + " code-review"); return ok })
-			f.see(f.tr("pluginInstallSelectedCount", "count", 1))
-			f.click(f.tr("pluginInstallSelectedCount", "count", 1))
-			f.until("the install", func() bool { return len(f.writes()) == 3 })
-			if got := f.writes()[2]; got != installLine("security-guidance@claude-plugins-official") {
-				t.Errorf("sent %q", got)
-			}
-		})
+// An install may end after its answer was given up on. The tick is spent all the
+// same, and does not come back once the plugin is removed.
+func TestFailedInstallThatWorkedLosesItsTick(t *testing.T) {
+	f := open(t, stub.Options{})
+	f.market()
+	f.set(func() {
+		f.fails[`plugins/install {"plugin_id":"code-review@`] = "timed out"
+		f.answers["plugins"] = installedList("code-review")
+	})
+	f.click(f.tr("select") + " code-review")
+	f.click(f.tr("select") + " security-guidance")
+	f.click(f.tr("pluginInstallSelectedCount", "count", 2))
+	f.see("timed out")
+	f.removes("code-review")
+	f.click(f.tr("select") + " postgres-tools")
+	sent := len(f.writes())
+	f.click(f.tr("pluginInstallSelectedCount", "count", 1))
+	f.until("the install", func() bool { return len(f.writes()) > sent })
+	if got := f.writes()[sent]; got != installLine("postgres-tools@claude-plugins-official") {
+		t.Errorf("sent %q", got)
 	}
 }

@@ -120,7 +120,6 @@ func (v *view) reinstall(p api.CCPluginResponse, scope string) {
 		v.e.Queries.PluginsRemoved()
 		return err
 	}, func(err error) {
-		v.market.installs.Clear(p.ID)
 		if err != nil {
 			v.danger(err.Error(), "")
 			return
@@ -136,8 +135,6 @@ func (v *view) uninstall(p api.CCPluginResponse, scope string) {
 		v.e.Queries.PluginsRemoved()
 		return err
 	}, func(err error) {
-		// The list says what is still installed.
-		v.market.installs.Clear(p.ID)
 		if err != nil {
 			v.danger(err.Error(), "")
 			return

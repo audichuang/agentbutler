@@ -485,15 +485,20 @@ func StarButton(starred bool, label string, pop kit.Pop, click func()) {
 	pop.On(ui.Box()).Children(func() { kit.IconButton(icon, 16, 32, color, label, click) })
 }
 
-// Reveals are the masked values of a detail that the user has shown, each a
-// signal that stays while the detail is read anew.
-type Reveals map[string]*ui.Signal[bool]
+// Reveals says of each masked row of a detail whether the user has shown it. It
+// stays while the detail is read anew, and as long as the value is the same.
+type Reveals map[string]reveal
 
-func (r Reveals) of(id string) *ui.Signal[bool] {
-	if r[id] == nil {
-		r[id] = ui.NewSignal(false).OwnedWrite()
+type reveal struct {
+	value string
+	open  *ui.Signal[bool]
+}
+
+func (r Reveals) of(id, value string) *ui.Signal[bool] {
+	if e, ok := r[id]; !ok || e.value != value {
+		r[id] = reveal{value, ui.NewSignal(false).OwnedWrite()}
 	}
-	return r[id]
+	return r[id].open
 }
 
 // maskedValue is eight fixed dots so that a hidden value tells neither its
@@ -503,7 +508,7 @@ const maskedValue = "••••••••"
 // MaskedRow is a variable or header under its name, hidden until its button is
 // pressed. id tells it apart in shown; look is the row's fill and corners.
 func MaskedRow(t i18n.Table, shown Reveals, id, name, value string, look ...s.Attr) {
-	open := shown.of(id + "\x00" + value) // another value is not what was shown
+	open := shown.of(id, value)
 	ui.Row().Style(s.Padding(kit.Space2, kit.Space3), s.Gap(kit.Space2), s.Align(s.Center)).Style(look...).Children(func() {
 		ui.Column().Style(s.Grow(1), s.Basis(s.Px(0)), s.MinWidth(s.Px(0)), s.Gap(kit.Space1), s.Align(s.Stretch)).Children(func() {
 			kit.Text(name, kit.TextXS, kit.LineXS, kit.Muted).Style(s.Font("monospace"))
